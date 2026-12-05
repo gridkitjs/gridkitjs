@@ -40,6 +40,28 @@ export {
   type TimeFieldOptions,
 } from "./date/dateField";
 export {
+  dateRangeKind,
+  dateTimeRangeKind,
+  daysToDateTimeRange,
+  daysToInstantRange,
+  formatDateRange,
+  formatDaySpan,
+  formatTimeRange,
+  formatTimeSpan,
+  instantRangeKind,
+  resolveDateRange,
+  spanOf,
+  timeRangeKind,
+  type DateRange,
+  type DefaultTimes,
+  type DurationLike,
+  type OvernightFlags,
+  type RangeTextOptions,
+  type TimeRange,
+  type TimeRangeContext,
+  type ZonedRangeContext,
+} from "./date/dateRange";
+export {
   formatDate,
   formatDateTime,
   formatInstant,
@@ -83,6 +105,18 @@ export {
   type DateUnreadableReason,
   type PivotOptions,
 } from "./date/reading";
+export {
+  commonDatePresets,
+  datePresetLabel,
+  isRelativeDateRule,
+  relativePreset,
+  resolveDateRule,
+  sameRule,
+  type CalendarUnit,
+  type DatePreset,
+  type DateRuleContext,
+  type RelativeDateRule,
+} from "./date/relative";
 export {
   idleSegments,
   segmentReducer,

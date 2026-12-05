@@ -40,6 +40,13 @@ function rendered(
     timeAmbiguous: messages.timeAmbiguous("02:30"),
     dateSegmentName: messages.dateSegmentName("dayPeriod"),
     dateSegmentPlaceholder: messages.dateSegmentPlaceholder("year"),
+    relativeRangeLabel: messages.relativeRangeLabel({
+      kind: "last",
+      unit: "day",
+      count: 7,
+      includeToday: true,
+    }),
+    rangeNextDay: messages.rangeNextDay,
     checkFailed: messages.checkFailed,
     clear: messages.clear,
     showPassword: messages.showPassword,
@@ -109,6 +116,8 @@ describe("defaultFormsMessages", () => {
       timeAmbiguous: "02:30 happens twice here: clocks go back",
       dateSegmentName: "AM/PM",
       dateSegmentPlaceholder: "yyyy",
+      relativeRangeLabel: "Last 7 days",
+      rangeNextDay: "+1",
       checkFailed: "This value could not be checked",
       clear: "Clear",
       showPassword: "Show password",
@@ -145,6 +154,43 @@ describe("defaultFormsMessages", () => {
       severityCount: "2 warnings",
       messageSummaryTitle: "There are 2 problems with this form",
     });
+  });
+
+  test("names every kind of relative rule", () => {
+    const label = defaultFormsMessages.relativeRangeLabel;
+    expect([
+      label({ kind: "period", unit: "day", offset: 0 }),
+      label({ kind: "period", unit: "day", offset: -1 }),
+      label({ kind: "period", unit: "day", offset: 1 }),
+      label({ kind: "period", unit: "day", offset: -3 }),
+      label({ kind: "period", unit: "week", offset: 0 }),
+      label({ kind: "period", unit: "month", offset: -1 }),
+      label({ kind: "period", unit: "quarter", offset: 1 }),
+      label({ kind: "period", unit: "year", offset: 2 }),
+      label({ kind: "period", unit: "year", offset: 0, fiscal: true }),
+      label({ kind: "last", unit: "day", count: 7, includeToday: false }),
+      label({ kind: "last", unit: "month", count: 1, includeToday: true }),
+      label({ kind: "next", unit: "day", count: 7, includeToday: false }),
+      label({ kind: "next", unit: "week", count: 2, includeToday: true }),
+      label({ kind: "toDate", unit: "month" }),
+      label({ kind: "toDate", unit: "year", fiscal: true }),
+    ]).toEqual([
+      "Today",
+      "Yesterday",
+      "Tomorrow",
+      "3 days ago",
+      "This week",
+      "Last month",
+      "Next quarter",
+      "In 2 years",
+      "This fiscal year",
+      "Last 7 days before today",
+      "Last 1 month",
+      "Next 7 days",
+      "Next 2 weeks from today",
+      "Month to date",
+      "Fiscal year to date",
+    ]);
   });
 
   test("says one in the singular", () => {

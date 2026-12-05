@@ -1,4 +1,5 @@
 import type { SegmentType } from "../date/layout";
+import type { RelativeDateRule } from "../date/relative";
 import { localeKey } from "../localeKey";
 import type { Severity } from "./severity";
 
@@ -71,6 +72,10 @@ export interface FormsMessages {
   dateSegmentName: (type: SegmentType) => string;
   /** What an empty segment shows: "mm". */
   dateSegmentPlaceholder: (type: SegmentType) => string;
+  /** A relative rule's name, for a preset or a rule held as the value: "Last 7 days", "This month". */
+  relativeRangeLabel: (rule: RelativeDateRule) => string;
+  /** Written after a time range's end on the day after its start: "22:00 – 06:00 +1". */
+  rangeNextDay: string;
   /** A commit refused without a message, or a check that failed. */
   checkFailed: string;
   /** The clear button's accessible name. */
@@ -196,6 +201,49 @@ const SEGMENT_PLACEHOLDERS: Readonly<Record<SegmentType, string>> = {
   period: "--",
 };
 
+/** "day", "fiscal quarter": a rule's unit as words. */
+function unitWords(unit: string, fiscal: boolean | undefined): string {
+  return fiscal === true && (unit === "quarter" || unit === "year")
+    ? `fiscal ${unit}`
+    : unit;
+}
+
+/** A rule's English name: "Today", "Last month", "Last 7 days", "Year to date". */
+function relativeLabel(rule: RelativeDateRule, n: CountFormat): string {
+  switch (rule.kind) {
+    case "period": {
+      const { offset } = rule;
+      const unit = unitWords(rule.unit, rule.fiscal);
+      const units = counted(n, Math.abs(offset), [unit, `${unit}s`]);
+      const days = rule.unit === "day";
+      if (offset === 0) {
+        return days ? "Today" : `This ${unit}`;
+      }
+      if (offset === -1) {
+        return days ? "Yesterday" : `Last ${unit}`;
+      }
+      if (offset === 1) {
+        return days ? "Tomorrow" : `Next ${unit}`;
+      }
+      return offset < 0 ? `${units} ago` : `In ${units}`;
+    }
+    case "last":
+    case "next": {
+      const units = counted(n, rule.count, [rule.unit, `${rule.unit}s`]);
+      if (rule.kind === "last") {
+        return rule.includeToday
+          ? `Last ${units}`
+          : `Last ${units} before today`;
+      }
+      return rule.includeToday ? `Next ${units} from today` : `Next ${units}`;
+    }
+    case "toDate": {
+      const unit = unitWords(rule.unit, rule.fiscal);
+      return `${unit.charAt(0).toUpperCase()}${unit.slice(1)} to date`;
+    }
+  }
+}
+
 /** The singular and plural noun a count of each severity takes. */
 const SEVERITY_NOUNS: Readonly<Record<Severity, readonly [string, string]>> = {
   error: ["error", "errors"],
@@ -254,6 +302,8 @@ export function createDefaultFormsMessages(
     timeAmbiguous: (typed) => `${typed} happens twice here: clocks go back`,
     dateSegmentName: (type) => SEGMENT_NAMES[type],
     dateSegmentPlaceholder: (type) => SEGMENT_PLACEHOLDERS[type],
+    relativeRangeLabel: (rule) => relativeLabel(rule, n),
+    rangeNextDay: "+1",
     checkFailed: "This value could not be checked",
     clear: "Clear",
     showPassword: "Show password",
