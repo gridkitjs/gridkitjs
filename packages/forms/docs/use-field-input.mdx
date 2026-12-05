@@ -5,13 +5,9 @@ description: "The hook every forms input is built on: binds a native text contro
 
 `useFieldInput(props, kind, options)` binds a native `<input>` or `<textarea>` to a field: the value and the text being typed, the [events](/docs/forms/events) in their order, controlled and imperative changes, validation, and a hidden input that submits the value under `name`. It renders nothing itself: spread `controlProps` on the control and draw `hiddenInput` beside it. `kind` says how the input reads, writes and submits its value, and `options` how it behaves.
 
-<Callout type="note" title="First iteration">
-  This hook is a first iteration and may change before the first release.
-</Callout>
-
 ## When to use it
 
-To build an input of your own that behaves like the forms inputs, which are built on it. The control's text belongs to the field, never to React, so the control is uncontrolled: it gets `defaultValue`, and the field writes its text while keeping the caret where the user left it.
+To build an input of your own that behaves like the forms inputs, which are built on it. It is the public API for writing an input, covered by the [forms stability policy](/docs/forms/overview#stability) like every other export of `@gridkitjs/forms`; to join a control that keeps its own value to a `Field` instead, use [`useField`](/docs/forms/field#your-own-input). The control's text belongs to the field, never to React, so the control is uncontrolled: it gets `defaultValue`, and the field writes its text while keeping the caret where the user left it.
 
 ## Example
 

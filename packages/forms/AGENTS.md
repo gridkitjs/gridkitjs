@@ -45,6 +45,8 @@ The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section.
 
 Every input is built on `useFieldInput` (`src/useFieldInput.tsx`), which
+is also public, the API for writing an input of your own, so its props,
+options and result are covered like any component's. It
 holds no lifecycle of its own: the field's is the forms-core controller's,
 and what the browser is in the middle of is forms-dom's. The hook creates
 the controller once, hands it the latest props during render
