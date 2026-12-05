@@ -60,6 +60,33 @@ test.describe("forms playground page", () => {
     await expect(name).toHaveAttribute("aria-invalid", "true");
   });
 
+  test("logs the date inputs' events and shows one instant in two zones", async ({
+    mount,
+  }) => {
+    const root = await mount(<FormsPlayground />);
+    const rows = root
+      .getByRole("table", { name: "Event log" })
+      .locator("tbody tr");
+    const month = root.getByRole("spinbutton", { name: "Due date month" });
+
+    await month.click();
+    await month.pressSequentially("03142026");
+
+    await expect(
+      rows.filter({ hasText: "onChangeDateInput: Due date" }),
+    ).toHaveCount(1);
+    const berlin = root.getByRole("spinbutton", {
+      name: "Meeting in Berlin hour",
+    });
+    const second = root.getByRole("spinbutton", {
+      name: "The same meeting hour",
+    });
+    await expect(berlin).toHaveValue("3");
+    await expect(second).toHaveValue("7");
+    await root.getByLabel("Second zone").selectOption("UTC");
+    await expect(second).toHaveValue("2");
+  });
+
   test("the Required toggle stars the field, until the page marks no fields", async ({
     mount,
     page,

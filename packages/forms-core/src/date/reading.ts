@@ -4,6 +4,7 @@ import {
   dayPeriodOf,
   segmentIndex,
   segmentValue,
+  splitSegments,
   type DateLayout,
   type SegmentType,
 } from "./layout";
@@ -249,6 +250,21 @@ export function readDateSegments(
   if (filledTimes < timeIndexes.length) {
     return unreadableBecause("timeIncomplete");
   }
+  const time = timeOfSegments(texts, layout);
+  return time === null
+    ? unreadableBecause("unreadable")
+    : read(date, time, info);
+}
+
+/** The time of day filled time segments hold; `null` for an hour outside the cycle or minutes past 59. */
+function timeOfSegments(
+  texts: readonly string[],
+  layout: DateLayout,
+): PlainTime | null {
+  const value = (type: SegmentType): number | null => {
+    const index = segmentIndex(layout, type);
+    return index < 0 ? null : segmentValue(layout, index, texts[index] ?? "");
+  };
   const dayPeriod = value("dayPeriod");
   const hour = hourOfDay(
     value("hour") ?? -1,
@@ -257,10 +273,33 @@ export function readDateSegments(
   );
   const minute = value("minute") ?? 0;
   const second = value("second") ?? 0;
-  if (hour === null || minute > 59 || second > 59) {
-    return unreadableBecause("unreadable");
+  return hour === null || minute > 59 || second > 59
+    ? null
+    : plainTime(hour, minute, second);
+}
+
+/**
+ * The time of day a field's segments hold once every time segment is
+ * filled, whatever its date segments hold: a date-time field keeps it when
+ * a shortcut sets the date. `null` for text that is not segments, a layout
+ * without time segments, or a time not yet complete.
+ */
+export function segmentsTime(
+  layout: DateLayout,
+  text: string,
+): PlainTime | null {
+  const texts = splitSegments(layout, text);
+  const timeIndexes = layout.segments
+    .map((segment, index) => (TIME_TYPES.has(segment.type) ? index : -1))
+    .filter((index) => index >= 0);
+  if (
+    texts === null ||
+    timeIndexes.length === 0 ||
+    timeIndexes.some((index) => (texts[index] ?? "") === "")
+  ) {
+    return null;
   }
-  return read(date, plainTime(hour, minute, second), info);
+  return timeOfSegments(texts, layout);
 }
 
 const ISO =

@@ -1,0 +1,143 @@
+---
+title: "DateInput"
+description: "DateInput: a date typed segment by segment in the locale's order, with arrows, shortcuts such as t and +3, pastes in any common form, and limits."
+---
+
+`DateInput` takes a date typed segment by segment in the locale's order: `03/14/2026` in en-US, `14.03.2026` in de-DE, `2026/03/14` in ja-JP. Typing moves on by itself, the arrow keys move between segments and step them, separators are optional, and the whole field is one Tab stop. Letters and signs are shortcuts (`t`, `+3`, `-1w`), and a pasted date in any common form is read whole. The value is a `PlainDate`, an ISO string such as `"2026-03-14"`, or `null` when empty.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+  The calendar popup comes later.
+</Callout>
+
+## When to use it
+
+For a day: a due date, a birthday, an invoice date. For a time of day use [`TimeInput`](/docs/forms/time-input), for both [`DateTimeInput`](/docs/forms/date-time-input).
+
+## Example
+
+```tsx title="App.tsx"
+import { DateInput, Field, Form, type PlainDate } from "@gridkitjs/forms";
+
+const weekend = (date: PlainDate) =>
+  [0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay());
+
+export function App() {
+  return (
+    <Form>
+      <Field label="Due date">
+        <DateInput name="due" min="2026-01-01" isDateDisabled={weekend} />
+      </Field>
+      <Field label="Birthday">
+        <DateInput name="birthday" max="2026-12-31" shortcuts={false} />
+      </Field>
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+```
+
+## Props
+
+Besides the props every input takes (see [TextInput](/docs/forms/text-input#props): `value`, `defaultValue`, `parse`, `format`, `validate`, `required`, `name`, `message`, `invalid`, `mode`, `readOnly`, `disabled`, `prefix`, `suffix`, `clearable`, `loading`, `density`, the handlers and the refs). There is no `placeholder`: each segment shows its own.
+
+| Prop              | Type                           | Default                   | Description                                                               |
+| ----------------- | ------------------------------ | ------------------------- | ------------------------------------------------------------------------- |
+| `min`, `max`      | `PlainDate`                    |                           | The first and last day allowed, inclusive. Steps never leave them.        |
+| `isDateDisabled`  | `(date: PlainDate) => boolean` |                           | Days that cannot be chosen: "This date isn't available".                  |
+| `shortcuts`       | `boolean`                      | `true`                    | Letters and signs open a box for shortcuts.                               |
+| `timeZone`        | `string`                       | the runtime's             | Where "today" is, for shortcuts, the two-digit year and steps from empty. |
+| `displayFormat`   | `Intl.DateTimeFormatOptions`   | `{ dateStyle: "medium" }` | How display mode, `details.formatted` and the limit messages write a day. |
+| `numberingSystem` | `string`                       | the locale's              | The digits the segments show: `"latn"` shows 0 to 9 in an Arabic field.   |
+| `revertOnEscape`  | `boolean`                      | `true`                    | <Kbd>Escape</Kbd> puts back the last committed value.                     |
+| `ref`             | `Ref<HTMLInputElement>`        |                           | The first segment's native control.                                       |
+
+`format` writes display mode's text only: the segments are not free text. `parse` reads the segments, pastes and the shortcut box, wrapping the input's own reading.
+
+## Typing
+
+- Digits fill the segment and move on once it is full (`3` in a month is March) or a separator is typed: `3/14/2026`, `0314` `2026` and `3142026` all give 14 March.
+- A year left with one or two digits takes the century within 80 years back and 19 ahead (`26` is 2026, `46` is 1946); past `max`, the century before.
+- Shortcuts, always counted from today: `t` today, `+3` or `-3` days, `+1w`, `+2m`, `-1y`, `s` and `e` for the start and end of this month, `+1ms` for the start of next month. `t`, `s` and `e` apply at once; anything longer is applied by <Kbd>Enter</Kbd>, <Kbd>Tab</Kbd> or leaving.
+- A paste reads `2026-03-14`, `20260314`, `3/14/2026` in the locale's order, `March 14, 2026` or `14. März 2026`; digits that fit go into the segment; anything else is refused.
+- Digits in any script are read, and the locale's own are shown. The calendar is Gregorian.
+
+Incomplete text keeps the last value and says "Complete the date" once committed; 31 February says "This date doesn't exist".
+
+## Overriding a default
+
+Every default goes through the events: refuse or change a value in `onBeforeChange`, or read your own words with `parse`:
+
+```tsx title="App.tsx"
+import {
+  DateInput,
+  parsed,
+  type Parser,
+  type PlainDate,
+} from "@gridkitjs/forms";
+
+const parse: Parser<PlainDate> = (text, { defaultParse }) =>
+  text.trim().toLowerCase() === "eoy"
+    ? parsed("2026-12-31")
+    : defaultParse(text);
+
+export function App() {
+  return <DateInput aria-label="Due date" parse={parse} />;
+}
+```
+
+## Events
+
+Every event carries `DateDetails`: `date` (the day as a JS `Date` at local midnight, as the grid reads a day), `formatted` (as display mode writes it), `segment` (the segment an edit was in: `"month"`, `"day"`, `"year"`; `null` for a paste or a change from code), `shortcut` (`"t"`, `"+3"`) and `reading` (how typed text read). The order is every input's: `onBeforeInput`, `onInput`, `onBeforeChange`, `onChange`, `onValidate`, and on leaving `onBeforeCommit`, `onCommit`, `onBlur`. A step is `source: "step"`. Moving between segments fires nothing.
+
+## Keyboard
+
+| Key                                             | In a segment                                                     |
+| ----------------------------------------------- | ---------------------------------------------------------------- |
+| Digits                                          | Type into the segment; it moves on when full.                    |
+| <Kbd>/</Kbd>, <Kbd>.</Kbd>, <Kbd>-</Kbd>, space | Finish the segment and move on.                                  |
+| <Kbd>←</Kbd>, <Kbd>→</Kbd>                      | The segment beside it on screen.                                 |
+| <Kbd>↑</Kbd>, <Kbd>↓</Kbd>                      | Step the segment, wrapping; an empty one starts at today's.      |
+| <Kbd>PageUp</Kbd>, <Kbd>PageDown</Kbd>          | Step by 10 years, 3 months or 7 days.                            |
+| <Kbd>Home</Kbd>, <Kbd>End</Kbd>                 | The segment's lowest or highest value.                           |
+| <Kbd>Backspace</Kbd>                            | Delete a digit; in an empty segment, go back one.                |
+| <Kbd>Delete</Kbd>                               | Empty the segment.                                               |
+| Letters, <Kbd>+</Kbd>                           | Shortcuts.                                                       |
+| <Kbd>Enter</Kbd>                                | Commit.                                                          |
+| <Kbd>Escape</Kbd>                               | Put back the last committed value; in the shortcut box, go back. |
+| <Kbd>Tab</Kbd>                                  | Leave the field, committing it.                                  |
+
+A click in the box beside the segments focuses the first empty one. On a phone each segment brings up the numeric keypad.
+
+## Accessibility
+
+The root is a `role="group"` named by the label. Each segment is an `<input role="spinbutton">` named by the label and its own name ("Due date, month"), with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` (a day's follows its month) and `aria-valuetext` (the month's name, or "Empty"). The literals are hidden from screen readers.
+
+## States
+
+- **Display mode** shows the date as `displayFormat` writes it, or the empty dash.
+- **Read-only**: the segments take focus but neither typing nor steps.
+- **Disabled**, **invalid** with its severity, **loading** and the densities: as [TextInput](/docs/forms/text-input#behaviour). A floating label rests in the empty box until it has focus.
+
+## Class names
+
+| Class                            | Element   | Description                                                                                 |
+| -------------------------------- | --------- | ------------------------------------------------------------------------------------------- |
+| `.gridkit-forms-date-input`      | `<div>`   | The root, `role="group"`. States: is-compact, is-comfortable.                               |
+| `.gridkit-forms-segments`        | `<span>`  | The segments, in a row.                                                                     |
+| `.gridkit-forms-segment-run`     | `<span>`  | Number segments that read left to right, `dir="ltr"`.                                       |
+| `.gridkit-forms-segment`         | `<input>` | A segment. States: is-year, is-month, is-day, is-hour, is-minute, is-second, is-day-period. |
+| `.gridkit-forms-segment-literal` | `<span>`  | The text between segments.                                                                  |
+| `.gridkit-forms-date-text`       | `<input>` | The shortcut box, in the segments' place while it shows.                                    |
+
+The box and its adornments are [TextInput](/docs/forms/text-input#class-names)'s. The focused segment reads `--gridkit-forms-segment-active-bg` and `--gridkit-forms-segment-active-fg` (the accent by default), an empty one's placeholder `--gridkit-forms-segment-placeholder-color`.
+
+## Messages and localization
+
+From `FormsMessages`: `dateIncomplete`, `dateNonexistent`, `dateUnreadable(example)`, `dateYearDigits`, `tooEarly(limit)`, `tooLate(limit)`, `dateUnavailable`, `required`, and for the segments `dateSegmentName(type)`, `dateSegmentPlaceholder(type)` and `segmentEmpty`. The order, separators and digits come from the locale (the prop's, the `Field`'s, the form's or the [`FormsProvider`](/docs/forms/overview)'s) through `Intl`.
+
+## See also
+
+- [Dates](/docs/forms-core/dates) for the value types, the readers and the shortcuts.
+- [Segments](/docs/forms-dom/segments) for the browser behaviour.
+- [Events](/docs/forms/events) for the order the events fire in.

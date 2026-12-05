@@ -1,9 +1,9 @@
 # @gridkitjs/forms-dom
 
 Framework-free browser behaviours a GridKit forms renderer attaches to its
-own controls: the text-input pipeline, toggles, auto-grow, Enter navigation,
-focus helpers, and later the overlays, list keyboard, virtualizer and
-announcer the grid shares. Plain TypeScript with the DOM. Private until its
+own controls: the text-input pipeline, segmented dates, toggles, auto-grow,
+Enter navigation, focus helpers, and later the overlays, list keyboard,
+virtualizer and announcer the grid shares. Plain TypeScript with the DOM. Private until its
 first release: `"private": true` keeps it out of the release, pack and docs
 tooling. Read the root [Structure](../../AGENTS.md#structure) section for how
 it fits with `forms-core` and `forms`.
@@ -24,10 +24,11 @@ and into the docs as described under [Docs](#docs).
 
 ## State and teardown
 
-| Machine             | File                           | States                                                   | Tests                                                 |
-| ------------------- | ------------------------------ | -------------------------------------------------------- | ----------------------------------------------------- |
-| `TextPipelineState` | `src/text/attachTextInput.ts`  | `ready`, `editing`, `composing`, `rewriting`, `detached` | `forms-events.spec.tsx`, `forms-field-input.spec.tsx` |
-| `HoldRepeatState`   | `src/step/attachHoldRepeat.ts` | `idle`, `waiting`, `repeating`, `detached`               | `forms-number-input.spec.tsx`                         |
+| Machine                       | File                             | States                                                   | Tests                                                  |
+| ----------------------------- | -------------------------------- | -------------------------------------------------------- | ------------------------------------------------------ |
+| `TextPipelineState`           | `src/text/attachTextInput.ts`    | `ready`, `editing`, `composing`, `rewriting`, `detached` | `forms-events.spec.tsx`, `forms-field-input.spec.tsx`  |
+| `HoldRepeatState`             | `src/step/attachHoldRepeat.ts`   | `idle`, `waiting`, `repeating`, `detached`               | `forms-number-input.spec.tsx`                          |
+| `SegmentEntry` (forms-core's) | `src/segments/attachSegments.ts` | `idle`, `active`, `typing`, `composing`, `text`          | `forms-segments.spec.tsx`, `forms-date-input.spec.tsx` |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section. Every behaviour releases what it
@@ -50,6 +51,12 @@ and `detach` each clear the timer and release the capture.
 `attachStepKeys` (`src/step/attachStepKeys.ts`) holds its listeners and
 the wheel travel not yet stepped on; its `detach` removes them.
 `forms-number-input.spec.tsx` covers both.
+
+`attachSegments` holds the segment reducer's `SegmentEntry` (forms-core's
+machine, whose transitions forms-core tests), its listeners on one
+`AbortController`, a focus group on the group and the free-text box's
+text pipeline; `detach` releases all three. The field's text stays the
+controller's: before each action the entry is caught up with it.
 
 `attachEnterNavigation` (`src/form/formControls.ts`) holds one `keydown`
 listener on the form and no state; its `detach` removes it.

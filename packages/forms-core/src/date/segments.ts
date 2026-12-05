@@ -1,4 +1,5 @@
 import type { ChangeSource } from "../field/events";
+import type { FormsMessages } from "../messages/formsMessages";
 import { digitValue, isDigit } from "../number/digits";
 import type { StepDirection, StepSize } from "../number/stepNumber";
 import {
@@ -12,6 +13,7 @@ import {
   type DateLayout,
   type SegmentType,
 } from "./layout";
+import { dateTimeFormat } from "./format";
 import { cleanDateText, foldWord } from "./text";
 import { daysInMonth } from "./values";
 
@@ -111,6 +113,12 @@ export interface SegmentStep {
   readonly focus: number | "text" | null;
   /** What the change was, for the event; `null` when the text did not change. */
   readonly source: ChangeSource | null;
+  /**
+   * A one-letter free text applied at once (`t`): forms-dom reports it as
+   * typed before the segments it gave, so the events name the shortcut.
+   * Absent otherwise.
+   */
+  readonly applied?: string;
 }
 
 const IDLE: SegmentEntry = { kind: "idle" };
@@ -175,6 +183,8 @@ interface Draft {
   texts: string[];
   /** The free text, while the entry is `text`. */
   free: string;
+  /** A one-letter free text applied at once, if any. */
+  applied: string | null;
 }
 
 function draftOf(state: SegmentState, layout: DateLayout): Draft {
@@ -186,6 +196,7 @@ function draftOf(state: SegmentState, layout: DateLayout): Draft {
     entry: state.entry,
     texts: [...(texts ?? layout.segments.map(() => ""))],
     free: state.entry.kind === "text" ? state.text : "",
+    applied: null,
   };
 }
 
@@ -209,6 +220,7 @@ function stepOf(
         : { entry: draft.entry, text },
     focus: focusOf(draft.entry),
     source: text === before.text ? null : source,
+    ...(draft.applied === null ? {} : { applied: draft.applied }),
   };
 }
 
@@ -339,6 +351,7 @@ function applyOneLetter(draft: Draft, context: SegmentContext): void {
   if (texts === null) {
     return;
   }
+  draft.applied = draft.free;
   draft.texts = [...texts];
   draft.entry = {
     kind: "active",
@@ -399,12 +412,10 @@ function typeText(draft: Draft, text: string, context: SegmentContext): void {
 }
 
 /** The days segment `day` steps within: its month's, once the month (and year) are set. */
-function dayLimit(draft: Draft, layout: DateLayout): number {
+function dayLimit(texts: readonly string[], layout: DateLayout): number {
   const value = (type: SegmentType) => {
     const index = segmentIndex(layout, type);
-    return index < 0
-      ? null
-      : segmentValue(layout, index, draft.texts[index] ?? "");
+    return index < 0 ? null : segmentValue(layout, index, texts[index] ?? "");
   };
   const month = value("month");
   if (month === null || month < 1 || month > 12) {
@@ -445,7 +456,7 @@ function clampDay(draft: Draft, layout: DateLayout): void {
   const day = segmentIndex(layout, "day");
   const value =
     day < 0 ? null : segmentValue(layout, day, draft.texts[day] ?? "");
-  const limit = dayLimit(draft, layout);
+  const limit = dayLimit(draft.texts, layout);
   if (value !== null && value > limit) {
     draft.texts[day] = writeSegment(layout, day, limit);
   }
@@ -468,7 +479,7 @@ function step(
   const current = segmentValue(layout, index, draft.texts[index] ?? "");
   const range: readonly [number, number] = [
     segment.min,
-    type === "day" ? dayLimit(draft, layout) : segment.max,
+    type === "day" ? dayLimit(draft.texts, layout) : segment.max,
   ];
   const candidates = (): number[] => {
     if (type === "dayPeriod") {
@@ -726,4 +737,47 @@ export function segmentReducer(
 /** A state in which no segment has focus, showing `text`. */
 export function idleSegments(text: string): SegmentState {
   return { entry: IDLE, text };
+}
+
+/** What a segment's spinbutton tells assistive technology. */
+export interface SegmentAria {
+  /** The number it holds; `null` while empty. A day period is 0 or 1. */
+  readonly valueNow: number | null;
+  readonly valueMin: number;
+  /** The segment's highest value; a day's follows its month once the month is set. */
+  readonly valueMax: number;
+  /** The month's name, the day period's text, the digits; `messages.segmentEmpty` while empty. */
+  readonly valueText: string;
+}
+
+/**
+ * The value, range and value text of segment `index` among the field's
+ * segment `texts`, for its `aria-valuenow`, `aria-valuemin`,
+ * `aria-valuemax` and `aria-valuetext`: a month reads as its name in
+ * `locale` ("March"), a day period as its text, anything else as its
+ * digits, and an empty segment as "Empty".
+ */
+export function segmentAria(
+  layout: DateLayout,
+  index: number,
+  texts: readonly string[],
+  locale: Intl.LocalesArgument,
+  messages: FormsMessages,
+): SegmentAria {
+  const segment = layout.segments[index];
+  const text = texts[index] ?? "";
+  const valueNow = segmentValue(layout, index, text);
+  const valueMin = segment?.min ?? 0;
+  const valueMax =
+    segment?.type === "day" ? dayLimit(texts, layout) : (segment?.max ?? 0);
+  if (valueNow === null) {
+    return { valueNow, valueMin, valueMax, valueText: messages.segmentEmpty };
+  }
+  const valueText =
+    segment?.type === "month" && valueNow >= 1 && valueNow <= 12
+      ? dateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(
+          Date.UTC(2026, valueNow - 1, 1),
+        )
+      : text;
+  return { valueNow, valueMin, valueMax, valueText };
 }

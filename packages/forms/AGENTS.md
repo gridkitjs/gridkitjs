@@ -93,6 +93,24 @@ malformed one. forms-dom lays composed text into the mask at
 (`lastCaret`). It holds no lifecycle of its own.
 `forms-masked-input.spec.tsx` covers it.
 
+`DateInput`, `TimeInput` and `DateTimeInput` (`src/date/`) share one
+internal `SegmentedControl`, which draws the segments from forms-core's
+layout and calls `useSegmentedInput` (`src/date/useSegmentedInput.tsx`),
+the sibling of `useFieldInput` for an input of several controls: it makes
+the controller, builds the segment reducer's context from it (a paste
+reads through the controller's `read`, so the app's `parse` sees it)
+and attaches forms-dom's `attachSegments` to the group in a layout
+effect that detaches it. Each input builds its kind (forms-core's date,
+time, date-time or instant parser, formatter and details) and holds
+where the segments are through `createSegmentsAccess`, so its reading
+can ask where typing stands: a short year still being typed is not
+pivoted, and a date-time shortcut keeps the time typed. An instant's
+info message for a skipped or repeated hour is one piece of state, set by
+the change that read it and shown while the value stays. They hold no
+lifecycle of their own. `forms-date-input.spec.tsx`,
+`forms-time-input.spec.tsx` and `forms-date-time-input.spec.tsx` cover
+them.
+
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,
 which calls `useFieldInput` with the `toggle` option: the hook then
 attaches forms-dom's `attachToggle` in place of the text pipeline, turns

@@ -28,6 +28,7 @@ export {
   instantDetails,
   instantFormatter,
   instantParser,
+  instantZoneMessage,
   timeDetails,
   timeFormatter,
   timeParser,
@@ -140,6 +141,7 @@ export {
   pivotYear,
   readDateText,
   readTimeText,
+  segmentsTime,
   type DateReadingInfo,
   type DateReadOptions,
   type DateTextReading,
@@ -160,8 +162,10 @@ export {
 } from "./date/relative";
 export {
   idleSegments,
+  segmentAria,
   segmentReducer,
   type SegmentAction,
+  type SegmentAria,
   type SegmentContext,
   type SegmentEntry,
   type SegmentState,

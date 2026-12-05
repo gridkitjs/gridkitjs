@@ -13,12 +13,14 @@ import {
 import {
   dateLayout,
   joinSegments,
+  splitSegments,
   type DateLayout,
   type SegmentType,
 } from "./layout";
 import { pivotYear } from "./reading";
 import {
   idleSegments,
+  segmentAria,
   segmentReducer,
   type SegmentAction,
   type SegmentContext,
@@ -413,7 +415,7 @@ describe("segmentReducer: moving, the day period and the free text", () => {
     ).toBe("paste");
   });
 
-  test("a one-letter text that reads is applied at once", () => {
+  test("a one-letter text that reads is applied at once, naming what was applied", () => {
     const date = field("en-US");
     date.focus(0);
     expect(date.act({ type: "key", text: "t" })).toMatchObject({
@@ -423,7 +425,9 @@ describe("segmentReducer: moving, the day period and the free text", () => {
       },
       focus: 2,
       source: "typing",
+      applied: "t",
     });
+    expect(date.act({ type: "key", text: "1" })).not.toHaveProperty("applied");
   });
 
   test("emptying the free text goes back to the segments", () => {
@@ -629,5 +633,53 @@ describe("typed dates, per locale", () => {
     expect(typed.state().text).toBe(
       formatDateSegments(typed.layout, "2026-03-14"),
     );
+  });
+});
+
+describe("segmentAria", () => {
+  const layout = dateLayout({ locale: "en-US", fields: "dateTime" }, messages);
+  const texts = (text: string) => splitSegments(layout, text) ?? [];
+  const at = (type: SegmentType) =>
+    layout.segments.findIndex((segment) => segment.type === type);
+
+  test("a month reads as its name, a day period as its text, the rest as digits", () => {
+    const filled = texts(formatDateTimeSegments(layout, "2026-03-14T15:05"));
+    expect(segmentAria(layout, at("month"), filled, "en-US", messages)).toEqual(
+      {
+        valueNow: 3,
+        valueMin: 1,
+        valueMax: 12,
+        valueText: new Intl.DateTimeFormat("en-US", {
+          month: "long",
+          timeZone: "UTC",
+        }).format(Date.UTC(2026, 2, 1)),
+      },
+    );
+    expect(
+      segmentAria(layout, at("dayPeriod"), filled, "en-US", messages),
+    ).toMatchObject({ valueNow: 1, valueMin: 0, valueMax: 1 });
+    expect(
+      segmentAria(layout, at("dayPeriod"), filled, "en-US", messages).valueText,
+    ).toBe(layout.dayPeriods[1]);
+    expect(segmentAria(layout, at("year"), filled, "en-US", messages)).toEqual({
+      valueNow: 2026,
+      valueMin: 1,
+      valueMax: 9999,
+      valueText: "2026",
+    });
+  });
+
+  test("an empty segment is Empty, and a day's highest follows its month", () => {
+    const february = texts(formatDateTimeSegments(layout, "2026-02-14T15:05"));
+    expect(
+      segmentAria(layout, at("day"), february, "en-US", messages).valueMax,
+    ).toBe(28);
+    const empty = layout.segments.map(() => "");
+    expect(segmentAria(layout, at("day"), empty, "en-US", messages)).toEqual({
+      valueNow: null,
+      valueMin: 1,
+      valueMax: 31,
+      valueText: "Empty",
+    });
   });
 });

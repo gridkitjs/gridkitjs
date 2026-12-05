@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
 import { FormsProvider } from "@gridkitjs/forms";
+import {
+  DateInputDemo,
+  DateTimeInputDemo,
+  TimeInputDemo,
+} from "./demos/DateInputDemo";
 import { FieldDemo } from "./demos/FieldDemo";
 import { FormStructureDemo } from "./demos/FormStructureDemo";
 import { MaskedInputDemo } from "./demos/MaskedInputDemo";
@@ -58,6 +63,9 @@ export function FormsPlayground() {
                 <PercentInputDemo />
                 <NumberRangeInputDemo />
                 <MaskedInputDemo />
+                <DateInputDemo />
+                <TimeInputDemo />
+                <DateTimeInputDemo />
                 <CheckboxDemo />
                 <SwitchDemo />
                 <FieldDemo />

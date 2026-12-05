@@ -68,6 +68,14 @@ export interface TextInputOptions {
    * selection is left alone.
    */
   readonly lastCaret?: ((text: string) => number) | undefined;
+  /**
+   * Who starts and ends the edit. `"own"` (the default): the control's
+   * focus and blur do, and Tab commits. `"group"`: the control is one of
+   * several that edit one field (a segmented date's free-text box), so the
+   * group around it does, and the control calls neither `focus` nor `blur`
+   * and leaves Tab alone.
+   */
+  readonly focus?: "own" | "group" | undefined;
 }
 
 export interface AttachedTextInput {
@@ -194,7 +202,8 @@ function errorText(messages: readonly FieldMessage[]): string {
  * browser event as its `nativeEvent`:
  *
  * - `focus` and `blur` start and end the edit; the blur commits it, unless
- *   Tab did.
+ *   Tab did. With `options.focus` set to `"group"`, the group around the
+ *   control does all three instead.
  * - `beforeinput` asks `onBeforeInput`, then the field's own
  *   `filterInput`, with the text the edit would leave, then lets the edit
  *   happen, prevents it, inserts the handler's data in its place, or
@@ -615,7 +624,11 @@ export function attachTextInput<V, D extends object>(
         }
         return;
       case "Tab":
-        if (!modified && controller.commit("tab", event).kind === "refused") {
+        if (
+          !modified &&
+          !inGroup() &&
+          controller.commit("tab", event).kind === "refused"
+        ) {
           event.preventDefault();
         }
         return;
@@ -644,8 +657,14 @@ export function attachTextInput<V, D extends object>(
     }
   }
 
+  function inGroup(): boolean {
+    return options.focus === "group";
+  }
+
   function onFocus(event: FocusEvent): void {
-    controller.focus(event);
+    if (!inGroup()) {
+      controller.focus(event);
+    }
     if (options.selectOnFocus === true && !pointerFocus) {
       control.select();
     }
@@ -701,7 +720,9 @@ export function attachTextInput<V, D extends object>(
   element.addEventListener(
     "blur",
     (event) => {
-      controller.blur(event);
+      if (!inGroup()) {
+        controller.blur(event);
+      }
     },
     { signal },
   );
@@ -714,7 +735,7 @@ export function attachTextInput<V, D extends object>(
   const unsubscribe = controller.subscribe(render);
 
   // A control focused before it was attached (`autofocus`) starts its edit now.
-  if (hasFocus(control)) {
+  if (hasFocus(control) && !inGroup()) {
     controller.focus(null);
   }
   render();

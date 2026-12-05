@@ -11,11 +11,12 @@ import {
   dateTimeFormatter,
   instantDetails,
   instantFormatter,
+  instantZoneMessage,
   timeDetails,
   timeFormatter,
 } from "./dateField";
 import { formatDate, formatInstant, formatTime } from "./format";
-import type { PlainDate } from "./values";
+import type { PlainDate, PlainTime } from "./values";
 
 const TODAY: PlainDate = "2026-11-25";
 
@@ -194,5 +195,39 @@ describe("instantDetails", () => {
         options,
       ).zone,
     ).toEqual({ reading: "repeated", offset: "+02:00" });
+  });
+});
+
+describe("instantZoneMessage", () => {
+  const options = {
+    today: () => TODAY,
+    timeZone: "Europe/Berlin",
+    locale: "de-DE",
+    messages,
+  } as const;
+  const time = (text: PlainTime) => formatTime(text, "de-DE");
+
+  test("names the hour read in place of a skipped one", () => {
+    expect(instantZoneMessage("29.03.2026, 02:30", options)).toBe(
+      messages.timeSkipped(time("02:30"), time("03:30")),
+    );
+  });
+
+  test("names the offset a repeated hour is read with", () => {
+    const offset = new Intl.DateTimeFormat("de-DE", {
+      timeZone: "Europe/Berlin",
+      timeZoneName: "longOffset",
+    })
+      .formatToParts(new Date("2026-10-25T00:30:00.000Z"))
+      .find((part) => part.type === "timeZoneName")?.value;
+    expect(instantZoneMessage("25.10.2026, 02:30", options)).toBe(
+      messages.timeRepeated(time("02:30"), offset ?? ""),
+    );
+  });
+
+  test("is null for a plain hour, an offset of its own, or text that is no date", () => {
+    expect(instantZoneMessage("14.03.2026, 15:05", options)).toBeNull();
+    expect(instantZoneMessage("2026-03-29T02:30:00+01:00", options)).toBeNull();
+    expect(instantZoneMessage("14.03.", options)).toBeNull();
   });
 });

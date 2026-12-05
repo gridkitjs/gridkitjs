@@ -4,6 +4,7 @@
     "text-pipeline",
     "auto-grow",
     "stepping",
+    "segments",
     "toggles",
     "form-navigation"
   ]

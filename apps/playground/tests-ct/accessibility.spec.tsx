@@ -10,6 +10,7 @@ import { expectNoAxeViolations, FORMS_SCOPE } from "./support/axe";
 import { expect, test } from "./support/coverage";
 import { mountGrid } from "./support/mountGrid";
 import ContextMenuGrid from "./support/ContextMenuGrid";
+import DateInputHarness from "./support/forms/DateInputHarness";
 import FieldGroupHarness from "./support/forms/FieldGroupHarness";
 import FieldHarness from "./support/forms/FieldHarness";
 import FormHarness from "./support/forms/FormHarness";
@@ -18,6 +19,7 @@ import MaskedInputHarness from "./support/forms/MaskedInputHarness";
 import NumberInputHarness from "./support/forms/NumberInputHarness";
 import NumberRangeInputHarness from "./support/forms/NumberRangeInputHarness";
 import SearchInputHarness from "./support/forms/SearchInputHarness";
+import SegmentsHarness from "./support/forms/SegmentsHarness";
 import SummaryHarness from "./support/forms/SummaryHarness";
 import TextInputHarness from "./support/forms/TextInputHarness";
 import ToggleHarness from "./support/forms/ToggleHarness";
@@ -829,6 +831,45 @@ const fieldScans: readonly {
   readonly field: () => React.JSX.Element;
 }[] = [
   {
+    name: "an empty date input, a group of spinbuttons with no value",
+    field: () => <DateInputHarness />,
+  },
+  {
+    name: "a date input showing an error, with a clear button",
+    field: () => (
+      <DateInputHarness
+        clearable
+        defaultValue="2026-03-14"
+        message="The office is closed that day"
+      />
+    ),
+  },
+  {
+    name: "a 12-hour time input with its day period",
+    field: () => <DateInputHarness input="time" defaultValue="15:05" />,
+  },
+  {
+    name: "a right-to-left ar-EG date-time input",
+    field: () => (
+      <DateInputHarness
+        input="dateTime"
+        locale="ar-EG"
+        dir="rtl"
+        defaultValue="2026-03-14T15:05"
+      />
+    ),
+  },
+  {
+    name: "an instant input in display mode",
+    field: () => (
+      <DateInputHarness
+        input="instant"
+        mode="display"
+        defaultValue="2026-03-14T14:05:00.000Z"
+      />
+    ),
+  },
+  {
     name: "an empty number input, a spinbutton with no value",
     field: () => <NumberInputHarness locale="en-US" />,
   },
@@ -1184,6 +1225,24 @@ for (const palette of ["gridkit-light", "gridkit-dark"]) {
       await expectNoAxeViolations(page, FORMS_SCOPE);
     });
   }
+}
+
+for (const palette of ["gridkit-light", "gridkit-dark"]) {
+  test(`an axe scan of bare segments finds no violations under .${palette}`, async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <div className={palette}>
+        <SegmentsHarness defaultValue="2026-03-14" />
+      </div>,
+    );
+    await expect(root.getByRole("spinbutton").first()).toHaveAttribute(
+      "aria-valuenow",
+      "3",
+    );
+    await expectNoAxeViolations(page, ["[role=group][aria-label=Date]"]);
+  });
 }
 
 const structureScans: readonly {
