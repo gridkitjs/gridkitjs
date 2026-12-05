@@ -74,6 +74,22 @@ export interface FormsMessages {
   dateSegmentPlaceholder: (type: SegmentType) => string;
   /** An empty segment's value, as a screen reader reads it. */
   segmentEmpty: string;
+  /** A calendar's button to the month before. */
+  previousMonth: string;
+  /** A calendar's button to the month after. */
+  nextMonth: string;
+  /** A calendar's view of months and years, which its title opens. */
+  chooseMonthYear: string;
+  /** The list of years in a calendar's month and year view. */
+  calendarYears: string;
+  /** The heading of a calendar's column of week numbers, as a screen reader reads it. */
+  weekColumn: string;
+  /** A week number in a calendar, as a screen reader reads it. */
+  weekLabel: (week: number) => string;
+  /** Read after the first day of a range in a calendar. */
+  calendarRangeStart: string;
+  /** Read after the last day of a range in a calendar. */
+  calendarRangeEnd: string;
   /** A relative rule's name, for a preset or a rule held as the value: "Last 7 days", "This month". */
   relativeRangeLabel: (rule: RelativeDateRule) => string;
   /** Written after a time range's end on the day after its start: "22:00 – 06:00 +1". */
@@ -317,6 +333,14 @@ export function createDefaultFormsMessages(
     dateSegmentName: (type) => SEGMENT_NAMES[type],
     dateSegmentPlaceholder: (type) => SEGMENT_PLACEHOLDERS[type],
     segmentEmpty: "Empty",
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+    chooseMonthYear: "Choose month and year",
+    calendarYears: "Years",
+    weekColumn: "Week",
+    weekLabel: (week) => `Week ${n(week)}`,
+    calendarRangeStart: "start of range",
+    calendarRangeEnd: "end of range",
     relativeRangeLabel: (rule) => relativeLabel(rule, n),
     rangeNextDay: "+1",
     periodQuarterPrefix: "Q",

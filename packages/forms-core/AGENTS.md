@@ -31,11 +31,13 @@ and into the docs as described under [Docs](#docs).
 
 ## State and teardown
 
-| Machine        | File                                 | States                                                                                                        | Tests                                                                                                 |
-| -------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `fieldReducer` | `src/field/fieldReducer.ts`          | a `FieldPhase`: `idle`, `editing`, `checking` (async `onBeforeCommit`), `leaving`                             | `src/field/fieldReducer.test.ts`, `src/field/plan.test.ts`, `src/field/createFieldController.test.ts` |
-| `ReadWait`     | `src/field/createFieldController.ts` | `none`, `composing` (an input method owns the text), `delayed` (holds the `changeDelay` timer)                | `src/field/createFieldController.test.ts`                                                             |
-| `SegmentEntry` | `src/date/segments.ts`               | `idle`, `active` (`advanced` after a move), `typing` (digits so far), `composing`, `text` (the free-text box) | `src/date/segments.test.ts`                                                                           |
+| Machine        | File                                       | States                                                                                                        | Tests                                                                                                 |
+| -------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `fieldReducer` | `src/field/fieldReducer.ts`                | a `FieldPhase`: `idle`, `editing`, `checking` (async `onBeforeCommit`), `leaving`                             | `src/field/fieldReducer.test.ts`, `src/field/plan.test.ts`, `src/field/createFieldController.test.ts` |
+| `ReadWait`     | `src/field/createFieldController.ts`       | `none`, `composing` (an input method owns the text), `delayed` (holds the `changeDelay` timer)                | `src/field/createFieldController.test.ts`                                                             |
+| `SegmentEntry` | `src/date/segments.ts`                     | `idle`, `active` (`advanced` after a move), `typing` (digits so far), `composing`, `text` (the free-text box) | `src/date/segments.test.ts`                                                                           |
+| `CalendarView` | `src/date/calendar.ts` (`calendarReducer`) | `days`, `months` (the month and year jump), beside the months shown and the focused day                       | `src/date/calendar.test.ts`                                                                           |
+| `RangePick`    | `src/date/rangePick.ts`                    | `idle`, `anchored` (a first day chosen, previewing the other end), `dragging` (a mouse or pen pressed)        | `src/date/rangePick.test.ts`                                                                          |
 
 The convention is in the root [State](../../AGENTS.md#state) section: a
 lifecycle is one union tagged `kind`, every transition in one reducer, tested
@@ -58,6 +60,8 @@ parts. The part a request is about is held for that request alone.
 
 `src/date/segments.ts` holds no listeners or timers: `segmentReducer` is
 pure, and forms-dom holds the `SegmentEntry` and releases its own listeners.
+`calendarReducer` and `rangePickReducer` are pure too: the calendars in
+`forms` hold their states, and the pointer capture a drag takes.
 
 The date tests take their zone and "now" as arguments, so they run the same
 in any process zone; run them also west of UTC and in a zone with daylight
