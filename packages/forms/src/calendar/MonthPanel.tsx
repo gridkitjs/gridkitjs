@@ -165,6 +165,21 @@ function dayLabel(look: CalendarLook, date: PlainDate, marks: DayMarks) {
   return [full, ...ends].join(", ");
 }
 
+const WEEKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 7];
+
+/**
+ * How weekday headers are written: the short names ("Mon", "Mo."), unless
+ * one is longer than four characters, as Arabic's are, which would not
+ * fit a cell; then the narrow ones.
+ */
+function weekdayHeaderWidth(locale: Intl.LocalesArgument): "short" | "narrow" {
+  return WEEKDAYS.every(
+    (weekday) => formatWeekday(weekday, locale, "short").length <= 4,
+  )
+    ? "short"
+    : "narrow";
+}
+
 /**
  * One month as a grid (the APG date picker's): weekday headers from
  * `Intl`, week numbers when asked, six weeks of days with the days of the
@@ -189,6 +204,7 @@ export function MonthGridTable({
     weekNumbering: look.weekNumbering,
   });
   const weekNumber = new Intl.NumberFormat(look.locale, { useGrouping: false });
+  const headerWidth = weekdayHeaderWidth(look.locale);
   return (
     <table
       className="gridkit-forms-calendar-grid"
@@ -215,7 +231,7 @@ export function MonthGridTable({
               scope="col"
               abbr={formatWeekday(weekday, look.locale, "long")}
             >
-              {formatWeekday(weekday, look.locale, "short")}
+              {formatWeekday(weekday, look.locale, headerWidth)}
             </th>
           ))}
         </tr>
