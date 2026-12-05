@@ -97,7 +97,11 @@ export interface FieldEnv<V, D extends object, N> {
   /** Whether two values are one; `null` equals only itself. */
   readonly same: (a: V | null, b: V | null) => boolean;
   readonly validate: (value: V | null, text: string) => readonly FieldMessage[];
-  readonly details: (current: FieldState<V>, previous: FieldState<V>) => D;
+  readonly details: (
+    current: FieldState<V>,
+    previous: FieldState<V>,
+    cause: ChangeCause<N>,
+  ) => D;
   readonly messages: FormsMessages;
   readonly commitOnLeave: boolean;
 }
@@ -141,8 +145,8 @@ interface EventValues<V> {
 
 /**
  * An event's shared fields, with the input's details computed from the
- * state now and the state the request started from. The base fields go
- * last, so a details key can never hide one.
+ * state now, the state the request started from and the change's cause.
+ * The base fields go last, so a details key can never hide one.
  */
 function eventBase<V, D extends object, N>(
   env: FieldEnv<V, D, N>,
@@ -151,7 +155,7 @@ function eventBase<V, D extends object, N>(
   cause: ChangeCause<N>,
 ): FieldEventBase<V, N> & D {
   return {
-    ...env.details(env.get(), start),
+    ...env.details(env.get(), start, cause),
     ...values,
     source: cause.source,
     nativeEvent: cause.nativeEvent,

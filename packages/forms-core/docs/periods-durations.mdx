@@ -1,0 +1,73 @@
+---
+title: "Periods and durations"
+description: "Accounting periods with fiscal years, and durations typed as 1h 30m, 1:30 or 1.5, read and written in any locale."
+---
+
+forms-core holds accounting and reporting periods as strings (`"2026-11"`, `"2026-Q3"`, `"FY2026-P04"`), each resolving to a half-open range of days, and durations as a number of minutes read from `1h 30m`, `1:30`, `1.5` or `90m`.
+
+<Callout type="note" title="First iteration">
+  This API is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+To read or write a period or a duration outside an input: the days a fiscal period covers, a timesheet value typed in a cell. `PeriodInput` and `DurationInput` in @gridkitjs/forms are built on these functions.
+
+## Example
+
+```ts
+import { parseDuration, periodOf, periodRange } from "@gridkitjs/forms-core";
+
+const april = { start: 4, namedBy: "end" } as const;
+periodOf("2026-02-14", "fiscalMonth", april); // "FY2026-P11"
+periodRange("FY2026", april); // { start: "2025-04-01", end: "2026-04-01" }
+
+parseDuration("1h 30m"); // { kind: "duration", value: 90 }
+parseDuration("1.5"); // { kind: "duration", value: 90 }: a bare number is hours
+```
+
+## Periods
+
+| Granularity     | Value          | Days                                                    |
+| --------------- | -------------- | ------------------------------------------------------- |
+| `month`         | `"2026-11"`    | [2026-11-01, 2026-12-01)                                |
+| `quarter`       | `"2026-Q3"`    | [2026-07-01, 2026-10-01)                                |
+| `year`          | `"2026"`       | [2026-01-01, 2027-01-01)                                |
+| `fiscalYear`    | `"FY2026"`     | From the fiscal start: April, [2025-04-01, 2026-04-01). |
+| `fiscalQuarter` | `"FY2026-Q1"`  | Three fiscal months.                                    |
+| `fiscalMonth`   | `"FY2026-P04"` | One fiscal month, P01 to P12.                           |
+
+A `FiscalYear` is a start month and a naming: by the year it ends in (`namedBy: "end"`, the default here, so FY2026 runs April 2025 to March 2026) or the year it starts in. Fiscal periods are plain months; 4-4-5 and other retail calendars are not covered. `periodRange`, `periodOf`, `comparePeriods`, `addPeriods`, `toPeriod` and `isPeriod` work on them; `formatPeriod` writes display mode's text ("November 2026", "Q3 2026", "FY2026 P04").
+
+A period field types in segments laid out by `periodLayout` (`11/2026`, `Q3 2026`, `FY2026 P04`) through the same segment reducer as dates. `periodParser` also reads pasted text (`Nov 2026`, `3Q2026`, `FY26 P4`, `Q1 FY26`) and the shortcuts `t`, `+1` and `-1` for this, next and previous period.
+
+## Durations
+
+| Typed                                           | Minutes                                         |
+| ----------------------------------------------- | ----------------------------------------------- |
+| `1h 30m`, `1h30m`, `1:30`, `1.5`, `90m`, `1h30` | 90                                              |
+| `1h 75m`                                        | 135: minutes over 59 in unit form               |
+| `2d`                                            | 2,880, or 960 with `hoursPerDay: 8`             |
+| `45`                                            | 2,700 (hours), or 45 with `inputUnit: "minute"` |
+| `1,5` in `de-DE`                                | 90                                              |
+| `-30m`                                          | Refused unless `allowNegative`                  |
+
+`parseDuration(text, options)` reads unit words in the locale or in English, any digits and the locale's decimal separator, rounds half up to the `precision` (`"minute"` or `"second"`) and holds the value in `valueUnit` (minutes by default). `formatDuration(value, options)` writes it in a `notation`: `"units"` through `Intl.DurationFormat` ("1h 30m"), `"clock"` ("1:30", hours not wrapped) or `"decimal"` hours ("1.5").
+
+| Option          | Default    | Description                          |
+| --------------- | ---------- | ------------------------------------ |
+| `valueUnit`     | `"minute"` | The unit the value is held in.       |
+| `inputUnit`     | `"hour"`   | What a bare number means.            |
+| `precision`     | `"minute"` | The smallest part that can be typed. |
+| `notation`      | `"units"`  | How the value is written.            |
+| `hoursPerDay`   | `24`       | How long `d` is.                     |
+| `allowNegative` | `false`    | Whether a duration may be negative.  |
+
+## Messages
+
+From `FormsMessages`: `periodQuarterPrefix` ("Q"), `fiscalYearPrefix` ("FY"), `fiscalPeriodPrefix` ("P"), `periodUnreadable(example)`, `durationUnreadable(example)` ("Enter a duration such as 1h 30m") and `durationNegative`.
+
+## See also
+
+- [Dates](/docs/forms-core/dates) for the segment layout and reducer periods share.
+- [Date ranges](/docs/forms-core/date-ranges) for ranges of days.

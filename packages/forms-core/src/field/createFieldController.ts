@@ -88,9 +88,18 @@ export interface FieldOptions<
    */
   readonly filterInput?: InputFilter<N> | undefined;
   readonly validators?: readonly Validator<V>[] | undefined;
-  /** The input's own details, added to every event it fires. */
+  /**
+   * The input's own details, added to every event it fires. `cause` is
+   * the change the event is about: its source and, for a text edit, where
+   * in the text it happened (a date field names the segment from it).
+   */
   readonly details?:
-    ((current: FieldState<V>, previous: FieldState<V>) => D) | undefined;
+    | ((
+        current: FieldState<V>,
+        previous: FieldState<V>,
+        cause: ChangeCause<N>,
+      ) => D)
+    | undefined;
   /**
    * Milliseconds typing must pause before the text is read (`onChange`),
    * for a search box. `onInput` fires at once, and a commit reads at once.
@@ -148,6 +157,12 @@ export interface FieldController<V, D extends object = NoDetails, N = unknown> {
     edit: TextEdit<N>,
     before: string,
   ) => InputFilterDecision;
+  /**
+   * How `text` reads with the field's parser (the app's `parse` around the
+   * input's own), changing nothing: a segmented date field checks a paste
+   * with it before taking it.
+   */
+  readonly read: (text: string) => ParseResult<V>;
   readonly focus: (nativeEvent: N | null) => void;
   /** Reads any unread text, then commits it. */
   readonly commit: (
@@ -498,6 +513,7 @@ export function createFieldController<
     },
     filterComposition: (edit, before) =>
       options.filterInput?.(edit, before) ?? { kind: "allow" },
+    read: (text) => parserOf(options)(text),
     focus: (nativeEvent) => {
       perform(() => {
         runFocus(env(), nativeEvent);

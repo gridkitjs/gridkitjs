@@ -3,7 +3,15 @@ import { describe, expect, test } from "vitest";
 import { defaultFormsMessages } from "../messages/formsMessages";
 import { numberFormatter, numberParser } from "../number/numberField";
 import { numberRangeKind } from "../number/numberRange";
-import type { Range, RangeOptions } from "../range/range";
+import {
+  resolveRange,
+  sameRange,
+  type NoFlags,
+  type Range,
+  type RangeKind,
+  type RangeOptions,
+  type RangeValue,
+} from "../range/range";
 import {
   rangeDetails,
   rangeEnds,
@@ -150,6 +158,38 @@ describe("createCompositeController: typing in a part", () => {
       span: 15,
     });
     expect(composite.field.getText()).toBe("10 – 25");
+  });
+
+  test("details receive the part edit's cause", () => {
+    const sources: string[] = [];
+    const { start } = numberRange(
+      {},
+      {
+        details: (current, _previous, { changed, texts, cause }) => {
+          sources.push(`${String(changed)} ${cause.source}`);
+          return rangeDetails(
+            numberRangeKind,
+            current.value,
+            changed,
+            texts,
+            "[)",
+            undefined,
+          );
+        },
+      },
+    );
+    start.focus("focus");
+    type(start, "10");
+
+    expect(sources).toContain("start typing");
+  });
+
+  test("a part reads text with its own parser, changing nothing", () => {
+    const { start, names } = numberRange();
+    expect(start.read("1,500")).toEqual({ kind: "value", value: 1500 });
+    expect(start.read("x")).toMatchObject({ kind: "unreadable" });
+    expect(start.getText()).toBe("");
+    expect(names()).toEqual([]);
   });
 
   test("an edit that reads as the same value fires onInput only", () => {
@@ -368,6 +408,53 @@ describe("createCompositeController: a value set whole", () => {
     composite.field.sync({ start: 5, end: null });
 
     expect([start.getText(), end.getText()]).toEqual(["5", ""]);
+  });
+
+  test("a controlled rule written inline settles after one render", () => {
+    interface LastRule {
+      readonly last: number;
+    }
+    const { compare, orient, openFlags, span, compareSpans } = numberRangeKind;
+    const kind: RangeKind<number, NoFlags, number, undefined, LastRule> = {
+      compare,
+      orient,
+      openFlags,
+      span,
+      compareSpans,
+      resolve: (rule) => ({ start: 100 - rule.last, end: 100 }),
+    };
+    type Value = RangeValue<number, NoFlags, LastRule>;
+    const inline = (): Value => ({ kind: "relative", rule: { last: 7 } });
+    const part = {
+      defaultParse: numberParser({ locale: "en-US" }),
+      defaultFormat: numberFormatter<number>({ locale: "en-US" }),
+    };
+    const composite = createCompositeController<Value, RangeEnds<number>>({
+      value: inline(),
+      messages: defaultFormsMessages,
+      parts: { start: part, end: part },
+      assemble: (ends, context) =>
+        readRangeEnds(kind, ends, { bounds: "[]" }, undefined, context),
+      split: (value) =>
+        rangeEnds(
+          kind,
+          value === null ? null : resolveRange(kind, value, undefined),
+          "[]",
+          undefined,
+        ),
+      join: (texts) => `${texts.start} – ${texts.end}`,
+      equals: (a, b) => sameRange(kind, a, b),
+    });
+    let renders = 0;
+    composite.subscribe(() => {
+      renders += 1;
+    });
+
+    composite.field.sync(inline());
+    composite.field.sync(inline());
+
+    expect(renders).toBe(0);
+    expect(composite.field.getText()).toBe("93 – 100");
   });
 
   test("a step in a part is an edit of the field", () => {

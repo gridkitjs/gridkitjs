@@ -5,8 +5,10 @@ its reducer, event objects and their order, the parse and format contract,
 validators, messages and their catalogue, and reading and writing numbers in
 every locale with exact decimals (`src/number/`, on `Intl` alone, with no
 number library), the range model every range input shares
-(`src/range/`), and the mask engine with its presets (`src/mask/`). Plain
-TypeScript with no DOM.
+(`src/range/`), the mask engine with its presets (`src/mask/`), and dates,
+times, zones, segmented typing, date ranges with relative rules, periods
+and durations (`src/date/`, on `Date`'s UTC fields and `Intl`, with no date
+library). Plain TypeScript with no DOM.
 Private until its first release: `"private": true` keeps it out of the
 release, pack and docs tooling. Read the root
 [Structure](../../AGENTS.md#structure) section for how it fits with
@@ -29,10 +31,11 @@ and into the docs as described under [Docs](#docs).
 
 ## State and teardown
 
-| Machine        | File                                 | States                                                                                         | Tests                                                                                                 |
-| -------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `fieldReducer` | `src/field/fieldReducer.ts`          | a `FieldPhase`: `idle`, `editing`, `checking` (async `onBeforeCommit`), `leaving`              | `src/field/fieldReducer.test.ts`, `src/field/plan.test.ts`, `src/field/createFieldController.test.ts` |
-| `ReadWait`     | `src/field/createFieldController.ts` | `none`, `composing` (an input method owns the text), `delayed` (holds the `changeDelay` timer) | `src/field/createFieldController.test.ts`                                                             |
+| Machine        | File                                 | States                                                                                                        | Tests                                                                                                 |
+| -------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `fieldReducer` | `src/field/fieldReducer.ts`          | a `FieldPhase`: `idle`, `editing`, `checking` (async `onBeforeCommit`), `leaving`                             | `src/field/fieldReducer.test.ts`, `src/field/plan.test.ts`, `src/field/createFieldController.test.ts` |
+| `ReadWait`     | `src/field/createFieldController.ts` | `none`, `composing` (an input method owns the text), `delayed` (holds the `changeDelay` timer)                | `src/field/createFieldController.test.ts`                                                             |
+| `SegmentEntry` | `src/date/segments.ts`               | `idle`, `active` (`advanced` after a move), `typing` (digits so far), `composing`, `text` (the free-text box) | `src/date/segments.test.ts`                                                                           |
 
 The convention is in the root [State](../../AGENTS.md#state) section: a
 lifecycle is one union tagged `kind`, every transition in one reducer, tested
@@ -52,6 +55,16 @@ field the app sees are `createFieldController`s, and the composite only
 relays part edits to the field and pushes the field's value back into the
 parts. The part a request is about is held for that request alone.
 `src/field/createCompositeController.test.ts` covers it.
+
+`src/date/segments.ts` holds no listeners or timers: `segmentReducer` is
+pure, and forms-dom holds the `SegmentEntry` and releases its own listeners.
+
+The date tests take their zone and "now" as arguments, so they run the same
+in any process zone; run them also west of UTC and in a zone with daylight
+saving. On Windows set the zone with PowerShell
+(`$env:TZ = 'America/Los_Angeles'`), which Git Bash's `TZ=` does not pass
+to Node. Expected text comes from `Intl` at run time, not from literals,
+because engines differ (Node writes U+202F before AM/PM in `formatToParts`).
 
 ## Commands
 

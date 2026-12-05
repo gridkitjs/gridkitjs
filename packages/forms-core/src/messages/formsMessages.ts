@@ -1,3 +1,5 @@
+import type { SegmentType } from "../date/layout";
+import type { RelativeDateRule } from "../date/relative";
 import { localeKey } from "../localeKey";
 import type { Severity } from "./severity";
 
@@ -40,6 +42,52 @@ export interface FormsMessages {
   rangeOverflow: (max: string) => string;
   /** A number is off its step, written as the field writes numbers. */
   stepMismatch: (step: string) => string;
+  /** A date or time is before `min`, written as display mode writes it. */
+  tooEarly: (limit: string) => string;
+  /** A date or time is after `max`, written as display mode writes it. */
+  tooLate: (limit: string) => string;
+  /** A day `isDateDisabled` marks unavailable. */
+  dateUnavailable: string;
+  /** A date's segments are partly filled. */
+  dateIncomplete: string;
+  /** A time's segments are partly filled, or a 12-hour time has no AM or PM. */
+  timeIncomplete: string;
+  /** A date's month has no such day: 31 February. */
+  dateNonexistent: string;
+  /** Text that is not a date; `example` is today as the field writes it. */
+  dateUnreadable: (example: string) => string;
+  /** Text that is not a time; `example` is a time as the field writes it. */
+  timeUnreadable: (example: string) => string;
+  /** A year typed with three digits. */
+  dateYearDigits: string;
+  /** A wall clock in an hour the clocks skipped, read as the hour after: `typed` and `read` as the field writes times. */
+  timeSkipped: (typed: string, read: string) => string;
+  /** A wall clock in an hour that happens twice, read with `offset` ("GMT+02:00"). */
+  timeRepeated: (time: string, offset: string) => string;
+  /** A wall clock in an hour the clocks skipped, refused. */
+  timeNonexistent: (typed: string) => string;
+  /** A wall clock in an hour that happens twice, refused. */
+  timeAmbiguous: (typed: string) => string;
+  /** A segment's name, read with the field's label: "month". */
+  dateSegmentName: (type: SegmentType) => string;
+  /** What an empty segment shows: "mm". */
+  dateSegmentPlaceholder: (type: SegmentType) => string;
+  /** A relative rule's name, for a preset or a rule held as the value: "Last 7 days", "This month". */
+  relativeRangeLabel: (rule: RelativeDateRule) => string;
+  /** Written after a time range's end on the day after its start: "22:00 – 06:00 +1". */
+  rangeNextDay: string;
+  /** Written before a quarter: "Q3 2026". */
+  periodQuarterPrefix: string;
+  /** Written before a fiscal year: "FY2026". */
+  fiscalYearPrefix: string;
+  /** Written before a fiscal period: "FY2026 P04". */
+  fiscalPeriodPrefix: string;
+  /** Text that is not a period; `example` is the current period as the field writes it. */
+  periodUnreadable: (example: string) => string;
+  /** Text that is not a duration; `example` is 90 minutes as the field writes them. */
+  durationUnreadable: (example: string) => string;
+  /** A negative duration where the field takes none. */
+  durationNegative: string;
   /** A commit refused without a message, or a check that failed. */
   checkFailed: string;
   /** The clear button's accessible name. */
@@ -141,6 +189,73 @@ const SEVERITY_LABELS: Readonly<Record<Severity, string>> = {
   success: "Success",
 };
 
+const SEGMENT_NAMES: Readonly<Record<SegmentType, string>> = {
+  year: "year",
+  month: "month",
+  day: "day",
+  hour: "hour",
+  minute: "minute",
+  second: "second",
+  dayPeriod: "AM/PM",
+  quarter: "quarter",
+  period: "period",
+};
+
+const SEGMENT_PLACEHOLDERS: Readonly<Record<SegmentType, string>> = {
+  year: "yyyy",
+  month: "mm",
+  day: "dd",
+  hour: "--",
+  minute: "--",
+  second: "--",
+  dayPeriod: "--",
+  quarter: "-",
+  period: "--",
+};
+
+/** "day", "fiscal quarter": a rule's unit as words. */
+function unitWords(unit: string, fiscal: boolean | undefined): string {
+  return fiscal === true && (unit === "quarter" || unit === "year")
+    ? `fiscal ${unit}`
+    : unit;
+}
+
+/** A rule's English name: "Today", "Last month", "Last 7 days", "Year to date". */
+function relativeLabel(rule: RelativeDateRule, n: CountFormat): string {
+  switch (rule.kind) {
+    case "period": {
+      const { offset } = rule;
+      const unit = unitWords(rule.unit, rule.fiscal);
+      const units = counted(n, Math.abs(offset), [unit, `${unit}s`]);
+      const days = rule.unit === "day";
+      if (offset === 0) {
+        return days ? "Today" : `This ${unit}`;
+      }
+      if (offset === -1) {
+        return days ? "Yesterday" : `Last ${unit}`;
+      }
+      if (offset === 1) {
+        return days ? "Tomorrow" : `Next ${unit}`;
+      }
+      return offset < 0 ? `${units} ago` : `In ${units}`;
+    }
+    case "last":
+    case "next": {
+      const units = counted(n, rule.count, [rule.unit, `${rule.unit}s`]);
+      if (rule.kind === "last") {
+        return rule.includeToday
+          ? `Last ${units}`
+          : `Last ${units} before today`;
+      }
+      return rule.includeToday ? `Next ${units} from today` : `Next ${units}`;
+    }
+    case "toDate": {
+      const unit = unitWords(rule.unit, rule.fiscal);
+      return `${unit.charAt(0).toUpperCase()}${unit.slice(1)} to date`;
+    }
+  }
+}
+
 /** The singular and plural noun a count of each severity takes. */
 const SEVERITY_NOUNS: Readonly<Record<Severity, readonly [string, string]>> = {
   error: ["error", "errors"],
@@ -182,6 +297,31 @@ export function createDefaultFormsMessages(
     rangeUnderflow: (min) => `Enter ${min} or more`,
     rangeOverflow: (max) => `Enter ${max} or less`,
     stepMismatch: (step) => `Enter a multiple of ${step}`,
+    tooEarly: (limit) => `Enter ${limit} or later`,
+    tooLate: (limit) => `Enter ${limit} or earlier`,
+    dateUnavailable: "This date isn't available",
+    dateIncomplete: "Complete the date",
+    timeIncomplete: "Complete the time",
+    dateNonexistent: "This date doesn't exist",
+    dateUnreadable: (example) => `Enter a date such as ${example}`,
+    timeUnreadable: (example) => `Enter a time such as ${example}`,
+    dateYearDigits: "Enter the year with 2 or 4 digits",
+    timeSkipped: (typed, read) =>
+      `Clocks go forward here: ${typed} is read as ${read}`,
+    timeRepeated: (time, offset) => `${time} happens twice; read as ${offset}`,
+    timeNonexistent: (typed) =>
+      `${typed} doesn't exist here: clocks go forward`,
+    timeAmbiguous: (typed) => `${typed} happens twice here: clocks go back`,
+    dateSegmentName: (type) => SEGMENT_NAMES[type],
+    dateSegmentPlaceholder: (type) => SEGMENT_PLACEHOLDERS[type],
+    relativeRangeLabel: (rule) => relativeLabel(rule, n),
+    rangeNextDay: "+1",
+    periodQuarterPrefix: "Q",
+    fiscalYearPrefix: "FY",
+    fiscalPeriodPrefix: "P",
+    periodUnreadable: (example) => `Enter a period such as ${example}`,
+    durationUnreadable: (example) => `Enter a duration such as ${example}`,
+    durationNegative: "Enter a duration of zero or more",
     checkFailed: "This value could not be checked",
     clear: "Clear",
     showPassword: "Show password",

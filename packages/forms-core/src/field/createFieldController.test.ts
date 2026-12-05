@@ -833,3 +833,61 @@ describe("validation", () => {
     expect(field.names()).toContain("onCommit");
   });
 });
+
+describe("details", () => {
+  test("receive the change's cause, where the edit happened included", () => {
+    const controller = createFieldController<string, { at: string }, string>({
+      defaultParse: textParser(),
+      defaultFormat: formatText,
+      messages: defaultFormsMessages,
+      details: (_current, _previous, cause) => ({
+        at: `${cause.source}@${String(cause.input?.selectionStart ?? null)}`,
+      }),
+      onInput: (event) => {
+        seen.push(`input ${event.at}`);
+      },
+      onChange: (event) => {
+        seen.push(`change ${event.at}`);
+      },
+      onCommit: (event) => {
+        seen.push(`commit ${event.at}`);
+      },
+    });
+    const seen: string[] = [];
+    controller.focus(null);
+    controller.input({
+      ...typed("ab"),
+      input: {
+        inputType: "insertText",
+        data: "b",
+        selectionStart: 1,
+        selectionEnd: 1,
+        isComposing: false,
+      },
+    });
+    controller.commit("enter", null);
+
+    expect(seen).toEqual([
+      "input typing@1",
+      "change typing@1",
+      "commit typing@null",
+    ]);
+  });
+});
+
+describe("read", () => {
+  test("reads text with the app's parse around the input's own, changing nothing", () => {
+    const field = textField({
+      defaultValue: "a",
+      parse: (text, { defaultParse }) =>
+        text === "none" ? parsed(null) : defaultParse(text),
+    });
+    const { controller } = field;
+    const before = controller.getState();
+
+    expect(controller.read("none")).toEqual({ kind: "value", value: null });
+    expect(controller.read("b")).toEqual({ kind: "value", value: "b" });
+    expect(controller.getState()).toBe(before);
+    expect(field.names()).toEqual([]);
+  });
+});

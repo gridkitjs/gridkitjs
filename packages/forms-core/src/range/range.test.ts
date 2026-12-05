@@ -9,6 +9,7 @@ import {
   resolveRange,
   sameRange,
   shownEnd,
+  type NoFlags,
   type RangeKind,
   type RangeValue,
 } from "./range";
@@ -314,6 +315,27 @@ describe("sameRange", () => {
         { start: "22:00", end: "06:00", overnight: false },
       ),
     ).toBe(false);
+  });
+
+  test("compares two rules by value, as plain data by default", () => {
+    const week = (days: number): RangeValue<number, NoFlags, LastWeekRule> => ({
+      kind: "relative",
+      rule: { days },
+    });
+    expect(sameRange(dayKind, week(7), week(7))).toBe(true);
+    expect(sameRange(dayKind, week(7), week(8))).toBe(false);
+    expect(sameRange(dayKind, week(7), { start: 93, end: 100 })).toBe(false);
+  });
+
+  test("compares two rules by the kind's sameRule when it has one", () => {
+    const anyLength = { ...dayKind, sameRule: () => true };
+    expect(
+      sameRange(
+        anyLength,
+        { kind: "relative", rule: { days: 7 } },
+        { kind: "relative", rule: { days: 30 } },
+      ),
+    ).toBe(true);
   });
 });
 

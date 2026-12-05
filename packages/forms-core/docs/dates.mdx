@@ -1,0 +1,126 @@
+---
+title: "Dates"
+description: "Date and time values as ISO strings, time zones through Intl, reading and writing in any locale, segments, shortcuts, limits and week numbers."
+---
+
+forms-core holds the date and time logic every date input draws on, with no date library: four value types that are ISO strings (`PlainDate`, `PlainTime`, `PlainDateTime`, `Instant`), time zones through `Intl.DateTimeFormat`, a segment layout read from `Intl` for any locale, readers for typed and pasted text, the segmented-typing reducer, shortcuts (`t`, `+3`, `-1w`), limits and week numbers.
+
+<Callout type="note" title="First iteration">
+  This API is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+To write a date input of your own, or to read, compare and write dates outside one: a `yyyy-mm-dd` string from the grid, a pasted date, today in a user's zone. The date inputs in @gridkitjs/forms are built on these functions.
+
+## Example
+
+```ts
+import {
+  addMonths,
+  dateLayout,
+  defaultFormsMessages,
+  formatDate,
+  formatDateSegments,
+  instantOf,
+  readDateShortcut,
+  todayIn,
+} from "@gridkitjs/forms-core";
+
+addMonths("2026-01-31", 1); // "2026-02-28": clamped to the month's length
+
+const today = todayIn("America/Los_Angeles", Date.now());
+readDateShortcut("+1ms", today); // the start of next month
+
+const layout = dateLayout(
+  { locale: "de-DE", fields: "date" },
+  defaultFormsMessages,
+);
+formatDateSegments(layout, "2026-03-14"); // "14.03.2026"
+formatDate("2026-03-14", "en-US"); // "Mar 14, 2026"
+
+instantOf("2026-03-29T02:30", "Europe/Berlin");
+// { kind: "skipped", instant: "2026-03-29T01:30:00.000Z", wallClock: "2026-03-29T03:30" }
+```
+
+## The values
+
+| Type            | Form                         | What it is for                                    |
+| --------------- | ---------------------------- | ------------------------------------------------- |
+| `PlainDate`     | `"2026-03-14"`               | A day: due date, birthday.                        |
+| `PlainTime`     | `"15:05"`, `"15:05:09"`      | A time of day: opening hours.                     |
+| `PlainDateTime` | `"2026-03-14T15:05"`         | A wall clock with no zone.                        |
+| `Instant`       | `"2026-03-14T14:05:00.000Z"` | An exact moment, typed and shown in a named zone. |
+
+They are Temporal's own strings, kept apart by template-literal types, so a date-time cannot be passed where a date is expected. They are JSON as they stand, compare as strings in canonical form, and are primitives, so a controlled value written inline never loops. `null` is empty. The types check the shape, not the calendar, so a string from outside is read first: `toPlainDate`, `toPlainTime`, `toPlainDateTime` and `toInstant` return the value in canonical form, or `null`.
+
+| Function                                                                | Does                                                              |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `plainDate(y, m, d)`, `plainTime(h, m, s?, ms?)`, `plainDateTime(d, t)` | Build a value; a `RangeError` for one that does not exist.        |
+| `isPlainDate(value)` and the other guards                               | Whether a value is one, in canonical form.                        |
+| `addDays`, `addMonths`, `addYears`, `daysBetween`                       | Day arithmetic; months and years clamp (31 January plus a month). |
+| `dayOfWeek`, `startOfMonth`, `endOfMonth`, `daysInMonth`                | Weekdays (1 Monday to 7 Sunday) and month edges.                  |
+| `compareDates`, `compareTimes`, `compareDateTimes`, `compareInstants`   | Order two values of one type.                                     |
+| `dateFromPlainDate`, `plainDateFromDate`                                | A day and a `Date` at local midnight, as the grid reads a day.    |
+| `dateFromInstant`, `instantFromDate`                                    | An instant and a `Date`, exactly.                                 |
+
+Arithmetic runs on a `Date`'s UTC fields, so the process zone never shifts a day. The Gregorian calendar only, years 1 to 9999.
+
+## Time zones
+
+`instantOf(dateTime, timeZone, disambiguation)` reads a wall clock in a zone as a `ZonedReading`: `exact`, `skipped` (an hour the clocks skipped, read as `wallClock`), `repeated` (an hour that happens twice, with the `other` moment) or `rejected`. `disambiguation` answers as Temporal does: `"compatible"` (the default) reads a skipped 02:30 as 03:30 and takes the first of a repeated hour, `"earlier"`, `"later"` and `"reject"`.
+
+`wallClockOf(instant, timeZone)`, `offsetOf(instant, timeZone)` (`"+01:00"`), `todayIn(timeZone, now)`, `nowIn(timeZone, now)` and `startOfDayIn(date, timeZone)` (01:00 on a day whose midnight is skipped) cover the rest. `now` is always an argument, in milliseconds, so a test fixes it. `runtimeTimeZone()` is the one place the runtime's zone is read.
+
+## Reading text
+
+A date field's text is its segments joined by the locale's literals: `03/14/2026` in `en-US`, `14.03.2026` in `de-DE`, `2026/03/14` in `ja-JP`. `dateParser`, `timeParser`, `dateTimeParser` and `instantParser` read it as an input's own `defaultParse`:
+
+- **Segments**, strictly: all empty is `null`, an empty segment is "Complete the date", 31 February is "This date doesn't exist", a 12-hour time without AM or PM is "Complete the time". A year still being typed is incomplete (the field passes `activeSegment`); once left, one or two digits pivot and three are refused.
+- **Pasted and free text**, leniently, by `readDateText`: shortcuts, ISO (`2026-03-14`, `2026-03-14T15:05Z`), eight digits, three numbers in the locale's order (four digits first always means year, month, day), a month name in the locale or in English (`14. März 2026`, `Sat, 14 Mar 2026`), and a time after the date. Digits in any script read.
+
+Two-digit years take the century within 80 years back and 19 ahead (`pivotYear`); past `max` the century before, so a birthday field reads `36` as 1936. Anything else is "Enter a date such as 03/14/2026", the example being today in the field's segments.
+
+## Writing
+
+`formatDate`, `formatTime`, `formatDateTime` and `formatInstant` write display mode's text with `Intl.DateTimeFormat`: `dateStyle: "medium"` and `timeStyle: "short"` by default, or the options given. `dateFormatter` and its siblings write a value in the field's segments, whatever the purpose.
+
+## Segments
+
+`dateLayout({ locale, fields, hourCycle?, precision?, numberingSystem? }, messages)` reads a field's segments from `Intl.DateTimeFormat#formatToParts`: their order, the literals between them, the hour cycle, which segments pad, the day-period texts and the locale's digits. Nothing is written per locale, so each engine shows its own. `splitSegments` and `joinSegments` turn the field's text into segment texts and back; `segmentRuns(layout, "rtl")` groups segments that read left to right inside a right-to-left field.
+
+`segmentReducer(state, action, context)` holds every transition of segmented typing, pure: typing moves on once a segment is complete, a separator finishes a segment, Backspace in an empty one goes back, arrows step and wrap (a day within its month, never past the limits the context allows), leaving pads a segment and pivots a short year, and a letter or sign in a date segment opens the free-text box for a shortcut.
+
+## Shortcuts
+
+`readDateShortcut(text, today)` reads the shortcut grammar, always counted from today, never from the value:
+
+| Typed               | Day                                       |
+| ------------------- | ----------------------------------------- |
+| `t`                 | Today.                                    |
+| `+3`, `+3d`, `-3`   | Three days on, or back.                   |
+| `-1w`, `+2m`, `+1y` | Weeks, months, years; months clamp.       |
+| `s`, `e`            | The start or end of this month.           |
+| `+1ms`, `-1me`      | The start of next month, the end of last. |
+
+## Limits
+
+`minDateRule`, `maxDateRule`, `minTimeRule`, `maxTimeRule`, `minDateTimeRule`, `maxDateTimeRule`, `minInstantRule` and `maxInstantRule` are validators, inclusive, writing the limit in display form ("Enter Mar 1, 2026 or later"). `availableDateRule(isDateDisabled)` marks a day unavailable.
+
+## Weeks and the month grid
+
+`weekInfo(locale)` gives the first day of week and the weekend from `Intl.Locale#getWeekInfo`, the getter some engines shipped before it, or a table by region. `weekOf(date, numbering, firstDay)` numbers weeks the `"iso"` way (from Monday, week 1 holding the first Thursday) or the `"simple"` way (week 1 holding 1 January); `defaultWeekNumbering(firstDay)` is ISO where weeks start on Monday. `monthGrid(year, month, { firstDayOfWeek, weekNumbering })` lays a month out as six weeks with their numbers, for a calendar.
+
+## Events
+
+`dateDetails`, `timeDetails`, `dateTimeDetails` and `instantDetails` build what a date input adds to its events: `date` (a JS `Date`), `formatted`, `segment` (the segment an edit was in, from the change's cause), `shortcut`, `reading` (how typed text read) and, for an instant, `zone` (`exact`, `skipped` or `repeated`, and the offset).
+
+## Messages
+
+From `FormsMessages`: `dateIncomplete`, `timeIncomplete`, `dateNonexistent`, `dateUnreadable(example)`, `timeUnreadable(example)`, `dateYearDigits`, `tooEarly(limit)`, `tooLate(limit)`, `dateUnavailable`, `timeSkipped(typed, read)`, `timeRepeated(time, offset)`, `timeNonexistent(typed)`, `timeAmbiguous(typed)`, and each segment's `dateSegmentName(type)` and `dateSegmentPlaceholder(type)`, English by default.
+
+## See also
+
+- [Date ranges](/docs/forms-core/date-ranges) for ranges, relative rules and presets.
+- [Periods and durations](/docs/forms-core/periods-durations).
+- [Field state](/docs/forms-core/field-state) for the controller a date input drives.
