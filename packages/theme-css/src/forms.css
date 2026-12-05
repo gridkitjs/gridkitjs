@@ -1419,7 +1419,9 @@
     max-block-size: calc(var(--gridkit-forms-calendar-cell-size, 2.25rem) * 4);
     margin-block-start: var(--gridkit-spacing);
     padding-block-start: var(--gridkit-spacing);
+    overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-gutter: stable;
     border-block-start: var(--gridkit-border-width) solid var(--gridkit-line);
   }
 
@@ -1452,7 +1454,9 @@
    * list seven options high that scrolls on its own, the chosen option in
    * the strong selected colour like a chosen day. A date-time picker sets
    * the columns beside its calendar, and below it where the page is too
-   * narrow for both.
+   * narrow for both. A list scrolls only up and down: `scrollbar-gutter`
+   * keeps room for its scrollbar beside the options, which would otherwise
+   * squeeze them into scrolling sideways too.
    */
   .gridkit-forms-time-columns {
     display: flex;
@@ -1463,7 +1467,9 @@
     display: flex;
     flex-direction: column;
     max-block-size: calc(var(--gridkit-forms-calendar-cell-size, 2.25rem) * 7);
+    overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-gutter: stable;
     overscroll-behavior: contain;
     scrollbar-width: thin;
   }
