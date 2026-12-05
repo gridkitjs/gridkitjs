@@ -6,6 +6,7 @@ import {
   maxDigits,
   segmentIndex,
   segmentValue,
+  shownHour,
   splitSegments,
   writeSegment,
   type DateLayout,
@@ -410,20 +411,6 @@ function dayLimit(draft: Draft, layout: DateLayout): number {
   }
   // Without a year, February may have 29 days.
   return daysInMonth(value("year") ?? 2000, month);
-}
-
-/** An hour of the day (0 to 23) as the layout's hour segment shows it. */
-function shownHour(hour: number, hourCycle: DateLayout["hourCycle"]): number {
-  switch (hourCycle) {
-    case "h12":
-      return hour % 12 === 0 ? 12 : hour % 12;
-    case "h11":
-      return hour % 12;
-    case "h24":
-      return hour === 0 ? 24 : hour;
-    default:
-      return hour;
-  }
 }
 
 /** Where a step takes segment `index` from `value`, wrapping within `low` to `high`. */

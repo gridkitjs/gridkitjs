@@ -395,6 +395,37 @@ export function joinSegments(
     .join("");
 }
 
+/** An hour of the day (0 to 23) as an hour segment in `hourCycle` shows it: 15 is 3 in a 12-hour cycle. */
+export function shownHour(
+  hour: number,
+  hourCycle: DateLayout["hourCycle"],
+): number {
+  switch (hourCycle) {
+    case "h12":
+      return hour % 12 === 0 ? 12 : hour % 12;
+    case "h11":
+      return hour % 12;
+    case "h24":
+      return hour === 0 ? 24 : hour;
+    default:
+      return hour;
+  }
+}
+
+/** The field's text for each segment type's number: written and joined; a segment with no number stays empty. */
+export function formatSegments(
+  layout: DateLayout,
+  values: Partial<Record<SegmentType, number>>,
+): string {
+  return joinSegments(
+    layout,
+    layout.segments.map((segment, index) => {
+      const value = values[segment.type];
+      return value === undefined ? "" : writeSegment(layout, index, value);
+    }),
+  );
+}
+
 /** The length of the segment text at `position` in `text`, or -1 when none fits. */
 function segmentLength(
   layout: DateLayout,

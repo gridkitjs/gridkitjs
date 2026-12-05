@@ -404,6 +404,14 @@ function namesOf(locale: Intl.LocalesArgument): Names {
   return names;
 }
 
+/** The month a word names in `locale` or in English, long or short, without case, accents or a trailing dot; `null` for none. */
+export function monthOfName(
+  word: string,
+  locale: Intl.LocalesArgument,
+): number | null {
+  return namesOf(locale).months.get(foldWord(word)) ?? null;
+}
+
 const TOKENS = /\p{L}[\p{L}\p{M}]*\.?|\d+/gu;
 
 /**

@@ -76,6 +76,18 @@ export interface FormsMessages {
   relativeRangeLabel: (rule: RelativeDateRule) => string;
   /** Written after a time range's end on the day after its start: "22:00 – 06:00 +1". */
   rangeNextDay: string;
+  /** Written before a quarter: "Q3 2026". */
+  periodQuarterPrefix: string;
+  /** Written before a fiscal year: "FY2026". */
+  fiscalYearPrefix: string;
+  /** Written before a fiscal period: "FY2026 P04". */
+  fiscalPeriodPrefix: string;
+  /** Text that is not a period; `example` is the current period as the field writes it. */
+  periodUnreadable: (example: string) => string;
+  /** Text that is not a duration; `example` is 90 minutes as the field writes them. */
+  durationUnreadable: (example: string) => string;
+  /** A negative duration where the field takes none. */
+  durationNegative: string;
   /** A commit refused without a message, or a check that failed. */
   checkFailed: string;
   /** The clear button's accessible name. */
@@ -304,6 +316,12 @@ export function createDefaultFormsMessages(
     dateSegmentPlaceholder: (type) => SEGMENT_PLACEHOLDERS[type],
     relativeRangeLabel: (rule) => relativeLabel(rule, n),
     rangeNextDay: "+1",
+    periodQuarterPrefix: "Q",
+    fiscalYearPrefix: "FY",
+    fiscalPeriodPrefix: "P",
+    periodUnreadable: (example) => `Enter a period such as ${example}`,
+    durationUnreadable: (example) => `Enter a duration such as ${example}`,
+    durationNegative: "Enter a duration of zero or more",
     checkFailed: "This value could not be checked",
     clear: "Clear",
     showPassword: "Show password",

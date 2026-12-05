@@ -16,10 +16,10 @@ import {
 } from "./format";
 import {
   dateLayout,
-  joinSegments,
+  formatSegments,
   segmentSpans,
+  shownHour,
   splitSegments,
-  writeSegment,
   type DateLayout,
   type DateLayoutFields,
   type DateSegmentType,
@@ -163,32 +163,12 @@ function timeValues(
   hourCycle: DateLayout["hourCycle"],
 ): Partial<Record<SegmentType, number>> {
   const { hour, minute, second } = timeParts(time);
-  const twelve = hour % 12;
-  const shown =
-    hourCycle === "h12"
-      ? twelve === 0
-        ? 12
-        : twelve
-      : hourCycle === "h11"
-        ? twelve
-        : hourCycle === "h24" && hour === 0
-          ? 24
-          : hour;
-  return { hour: shown, minute, second, dayPeriod: hour >= 12 ? 1 : 0 };
-}
-
-/** The field's text for a value's numbers: each segment written, joined. */
-function segmentsText(
-  layout: DateLayout,
-  values: Partial<Record<SegmentType, number>>,
-): string {
-  return joinSegments(
-    layout,
-    layout.segments.map((segment, index) => {
-      const value = values[segment.type];
-      return value === undefined ? "" : writeSegment(layout, index, value);
-    }),
-  );
+  return {
+    hour: shownHour(hour, hourCycle),
+    minute,
+    second,
+    dayPeriod: hour >= 12 ? 1 : 0,
+  };
 }
 
 /** A day written in a date layout's segments: "03/14/2026", "14.03.2026". */
@@ -196,7 +176,7 @@ export function formatDateSegments(
   layout: DateLayout,
   date: PlainDate,
 ): string {
-  return segmentsText(layout, dateParts(date));
+  return formatSegments(layout, dateParts(date));
 }
 
 /** A time of day written in a time layout's segments: "3:05 PM", "15:05". */
@@ -204,7 +184,7 @@ export function formatTimeSegments(
   layout: DateLayout,
   time: PlainTime,
 ): string {
-  return segmentsText(layout, timeValues(time, layout.hourCycle));
+  return formatSegments(layout, timeValues(time, layout.hourCycle));
 }
 
 /** A wall clock written in a date-time layout's segments: "03/14/2026, 3:05 PM". */
@@ -213,7 +193,7 @@ export function formatDateTimeSegments(
   dateTime: PlainDateTime,
 ): string {
   const { date, time } = splitDateTime(dateTime);
-  return segmentsText(layout, {
+  return formatSegments(layout, {
     ...dateParts(date),
     ...timeValues(time, layout.hourCycle),
   });
