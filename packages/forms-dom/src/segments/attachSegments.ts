@@ -564,6 +564,9 @@ export function attachSegments<V, D extends object>(
       return;
     }
     event.preventDefault();
+    if (target.readOnly) {
+      return;
+    }
     const inputType = event.inputType;
     const cause: EditCause = {
       nativeEvent: event,
