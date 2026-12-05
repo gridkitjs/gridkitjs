@@ -580,11 +580,11 @@ export function formatMonthName(
   return formatDay(plainDate(2026, month, 1), locale, { month: width });
 }
 
-/** A weekday's name: "Mon", "Monday". */
+/** A weekday's name: "M", "Mon", "Monday". */
 export function formatWeekday(
   weekday: Weekday,
   locale: Intl.LocalesArgument,
-  width: "short" | "long",
+  width: "narrow" | "short" | "long",
 ): string {
   return formatDay(addDays(A_MONDAY, weekday - 1), locale, {
     weekday: width,

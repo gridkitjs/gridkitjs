@@ -324,6 +324,7 @@ describe("calendar text", () => {
     expect(formatCalendarMonth("2026-03", "de-DE")).toBe(title("de-DE"));
     expect(formatWeekday(1, "en-US", "long")).toBe("Monday");
     expect(formatWeekday(7, "en-US", "short")).toBe("Sun");
+    expect(formatWeekday(7, "en-US", "narrow")).toBe("S");
     expect(formatDayOfMonth("2026-03-04", "en-US")).toBe("4");
     expect(formatDayOfMonth("2026-03-04", "ar-EG")).toBe(
       new Intl.NumberFormat("ar-EG").format(4),
