@@ -1,4 +1,4 @@
-import { visibleRange, type VisibleRange } from "@gridkitjs/core/renderer";
+import { visibleRange, type VisibleRange } from "@gridkitjs/forms-core";
 
 export interface RowVirtualizerOptions {
   /** The height assumed for a row not yet measured. */

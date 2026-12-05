@@ -1,7 +1,6 @@
 // Browser behaviours a GridKit renderer attaches to its own markup. Each one
 // owns its listeners and observers and reports through callbacks, so it names
 // no framework's types.
-export { createLiveAnnouncer, type LiveAnnouncer } from "./announcer";
 export {
   bodyCellFrom,
   bodyRowFrom,
@@ -10,11 +9,6 @@ export {
   type BodyRowTarget,
   type GroupRowTarget,
 } from "./bodyTargets";
-export {
-  attachChecklist,
-  type AttachedChecklist,
-  type ChecklistOptions,
-} from "./checklist/attachChecklist";
 export {
   attachContextMenuTrigger,
   type ContextMenuRequest,
@@ -69,29 +63,7 @@ export {
   type MenuOptions,
   type MenuSubmenuFocus,
 } from "./menu/attachMenu";
-export {
-  attachOverlay,
-  type OverlayAnchor,
-  type OverlayDismissReason,
-  type OverlayInitialFocus,
-  type OverlayOptions,
-} from "./overlay/attachOverlay";
-export {
-  placeOverlay,
-  type OverlayAlign,
-  type OverlayPlacement,
-  type OverlayPlacementOptions,
-  type OverlayPosition,
-  type OverlayRect,
-  type OverlaySide,
-  type OverlaySize,
-} from "./overlay/placeOverlay";
 export type { PointerPress } from "./pointerGesture";
-export {
-  createRowVirtualizer,
-  type RowVirtualizer,
-  type RowVirtualizerOptions,
-} from "./rowVirtualizer";
 export { attachToolbar } from "./toolbar/attachToolbar";
 export {
   observeToolbarOverflow,
@@ -99,9 +71,34 @@ export {
   type ToolbarOverflowItem,
   type ToolbarOverflowOptions,
 } from "./toolbar/observeToolbarOverflow";
-export { writingDirection } from "./writingDirection";
 export {
   printDocument,
   type PrintDocumentOptions,
 } from "./print/printDocument";
 export { printStyles } from "./print/styles";
+export { createLiveAnnouncer } from "./announcer";
+// Defined in forms-dom, which the forms packages share; the same functions
+// under the same names.
+export {
+  attachChecklist,
+  attachOverlay,
+  createRowVirtualizer,
+  placeOverlay,
+  writingDirection,
+  type AttachedChecklist,
+  type ChecklistOptions,
+  type LiveAnnouncer,
+  type OverlayAlign,
+  type OverlayAnchor,
+  type OverlayDismissReason,
+  type OverlayInitialFocus,
+  type OverlayOptions,
+  type OverlayPlacement,
+  type OverlayPlacementOptions,
+  type OverlayPosition,
+  type OverlayRect,
+  type OverlaySide,
+  type OverlaySize,
+  type RowVirtualizer,
+  type RowVirtualizerOptions,
+} from "@gridkitjs/forms-dom";

@@ -172,8 +172,10 @@ class, so every rule stays inside GridKit's elements and none restyles a
 host page's own.
 
 `scripts/class-names.test.mjs` fails when a class or `data-gridkit-*`
-attribute written in `core`, `dom` or `react` source is missing from the
-tables on `docs/class-names.mdx`, or the page lists one no source writes. A
+attribute written in `core`, `dom` or `react` source, or a `data-gridkit-*`
+attribute (not `data-gridkit-forms-*`) of a behaviour the grid shares from
+`forms-dom`, is missing from the tables on `docs/class-names.mdx`, or the
+page lists one no source writes. A
 name built at run time (`is-sorted-${direction}`) is covered by any listed
 name that starts with its prefix. Rename or add a class, and its row on that
 page changes in the same commit. It also fails when `forms-core`,

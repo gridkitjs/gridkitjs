@@ -2,12 +2,12 @@ import {
   applyColumnResize,
   type ColumnResizeSession,
 } from "@gridkitjs/core/renderer";
+import { writingDirection } from "@gridkitjs/forms-dom";
 import {
   mayStartGesture,
   startPointerGesture,
   type PointerPress,
 } from "./pointerGesture";
-import { writingDirection } from "./writingDirection";
 
 export interface ColumnResizeGestureHandlers {
   /** Every pointer move, with the width the column takes there. */

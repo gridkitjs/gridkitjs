@@ -5,6 +5,8 @@
  * there is still written somewhere. A name built at run time, such as
  * `is-sorted-${direction}`, shows up in the source as its prefix
  * (`is-sorted-`), which the page covers with any name that starts with it.
+ * The behaviours the grid shares with the forms live in `forms-dom`, so the
+ * `data-gridkit-*` attributes written there count as the grid's too.
  *
  * The forms packages, `forms-core`, `forms-dom` and `forms`, are held to
  * their own prefix instead: every class they write starts with
@@ -22,6 +24,8 @@ const sourceDirs = (names) =>
 const SOURCE_DIRS = sourceDirs(["core", "dom", "react"]);
 const FORMS_SOURCE_DIRS = sourceDirs(["forms-core", "forms-dom", "forms"]);
 const FORMS_NAME = /^(?:gridkit-forms-|is-|data-gridkit-)/;
+/** An attribute of a shared behaviour, which the grid renders as well. */
+const SHARED_NAME = /^data-gridkit-(?!forms-)/;
 const DOCS_PAGE = path.resolve(
   import.meta.dirname,
   "..",
@@ -145,11 +149,16 @@ describe("comparing source and page", () => {
 });
 
 describe("docs/class-names.mdx", () => {
-  const source = new Set(
-    SOURCE_DIRS.flatMap(sourceFiles).flatMap((file) => [
-      ...sourceNames(readFileSync(file, "utf8")),
-    ]),
-  );
+  const names = (/** @type {string[]} */ dirs) =>
+    dirs
+      .flatMap(sourceFiles)
+      .flatMap((file) => [...sourceNames(readFileSync(file, "utf8"))]);
+  const source = new Set([
+    ...names(SOURCE_DIRS),
+    ...names(sourceDirs(["forms-dom"])).filter((name) =>
+      SHARED_NAME.test(name),
+    ),
+  ]);
   const page = pageNames(readFileSync(DOCS_PAGE, "utf8"));
 
   test("lists every class and data attribute the grid renders, and no other", () => {

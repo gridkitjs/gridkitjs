@@ -2,10 +2,11 @@
 
 Framework-free browser behaviours a GridKit forms renderer attaches to its
 own controls: the text-input pipeline, segmented dates, toggles, auto-grow,
-Enter navigation, focus helpers and overlays, and later the list keyboard,
-virtualizer and announcer the grid shares. Plain TypeScript with the DOM. Private until its
-first release: `"private": true` keeps it out of the release, pack and docs
-tooling. Read the root [Structure](../../AGENTS.md#structure) section for how
+Enter navigation, focus helpers, and the behaviours the grid shares: overlays,
+the checklist keyboard, the row virtualizer, `writingDirection` and the live
+announcer, which `@gridkitjs/dom` re-exports under the same names. Plain
+TypeScript with the DOM. Private until its first release: `"private": true`
+keeps it out of the release, pack and docs tooling. Read the root [Structure](../../AGENTS.md#structure) section for how
 it fits with `forms-core` and `forms`.
 
 ## What must not go in it
@@ -29,6 +30,8 @@ and into the docs as described under [Docs](#docs).
 | `TextPipelineState`           | `src/text/attachTextInput.ts`    | `ready`, `editing`, `composing`, `rewriting`, `detached` | `forms-events.spec.tsx`, `forms-field-input.spec.tsx`  |
 | `HoldRepeatState`             | `src/step/attachHoldRepeat.ts`   | `idle`, `waiting`, `repeating`, `detached`               | `forms-number-input.spec.tsx`                          |
 | `SegmentEntry` (forms-core's) | `src/segments/attachSegments.ts` | `idle`, `active`, `typing`, `composing`, `text`          | `forms-segments.spec.tsx`, `forms-date-input.spec.tsx` |
+| `VirtualizerPhase`            | `src/rowVirtualizer.ts`          | `ready`, `awaiting-row`, `destroyed`                     | `row-virtualization.spec.tsx`                          |
+| `ChecklistState`              | `src/listbox/attachChecklist.ts` | `settled`, `awaiting-item`, `detached`                   | `checklist.spec.tsx`                                   |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section. Every behaviour releases what it
@@ -85,7 +88,18 @@ detaches every overlay above it. The stack, with its one Escape listener
 on `window`, lives on `globalThis` under
 `Symbol.for("@gridkitjs/overlay-stack")` so that overlays from separately
 bundled packages nest in one stack. `placeOverlay` is pure and tested with
-Vitest; `forms-overlay.spec.tsx` covers the rest.
+Vitest; `overlay.spec.tsx` covers the rest through `@gridkitjs/dom`'s
+re-export, and the picker specs through the forms.
+
+`createRowVirtualizer` (`src/rowVirtualizer.ts`) holds the measured
+heights, its scroll listener, a `ResizeObserver` on the scroll element and
+one shared by the rows; `destroy` releases them and drops a
+`scrollToIndex` still waiting for its row. `attachChecklist`
+(`src/listbox/attachChecklist.ts`) holds its listeners, a
+`MutationObserver` on the list and a move waiting for its item to mount;
+`detach` releases them. `createLiveAnnouncer` (`src/announcer.ts`) holds
+only its live region, which `destroy` removes. The grid's
+`row-virtualization`, `checklist` and `accessibility` specs cover them.
 
 ## Commands
 

@@ -7,7 +7,7 @@ An overlay is a panel shown above the page beside an anchor: a menu, a popover, 
 
 ## Overlay
 
-`attachOverlay(anchor, panel, options)` shows a panel the renderer has already put in the page — a menu, a popover, a filter editor, usually rendered into `document.body` so no scrolling ancestor clips it — beside `anchor`, an element or an `{ x, y }` point, and returns the function that ends it.
+`attachOverlay(anchor, panel, options)` shows a panel the renderer has already put in the page — a menu, a popover, a filter editor, usually rendered into `document.body` so no scrolling ancestor clips it — beside `anchor`, an element or an `{ x, y }` point, and returns the function that ends it. It is defined in `@gridkitjs/forms-dom`, which the forms packages share, and re-exported here; both names are the same function.
 
 ```ts
 import { attachOverlay } from "@gridkitjs/dom";
@@ -46,16 +46,18 @@ Focus moves to the panel's first focusable element (`"first"`), or to the panel 
 
 It asks to close with one of these reasons. Nothing on the anchor counts, so a button that toggles the panel closes it with its own click.
 
-| Reason      | When                                                                                                                                                                                                                         |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `"escape"`  | <Kbd>Escape</Kbd> was pressed while it was the topmost overlay.                                                                                                                                                              |
-| `"outside"` | A pointer went down outside it and outside every overlay above it.                                                                                                                                                           |
-| `"scroll"`  | Something outside it scrolled — it is placed in viewport coordinates, so the anchor would move away from it. With `ignoreScrollAfterInput`, not in the two animation frames after an `input` or `change` event in the panel. |
-| `"resize"`  | The window resized.                                                                                                                                                                                                          |
-| `"blur"`    | The window lost focus, or focus moved somewhere outside it and outside every overlay above it.                                                                                                                               |
-| `"parent"`  | The overlay it was opened above detached. It is detached straight after, whatever the caller does with the dismissal.                                                                                                        |
+| Reason      | When                                                                                                                                                                                                                                               |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"escape"`  | <Kbd>Escape</Kbd> was pressed while it was the topmost overlay.                                                                                                                                                                                    |
+| `"outside"` | A pointer went down outside it and outside every overlay above it.                                                                                                                                                                                 |
+| `"scroll"`  | Something outside it scrolled that moves the anchor — it is placed in viewport coordinates, so the anchor would move away from it. With `ignoreScrollAfterInput`, not in the two animation frames after an `input` or `change` event in the panel. |
+| `"resize"`  | The window resized.                                                                                                                                                                                                                                |
+| `"blur"`    | The window lost focus, or focus moved somewhere outside it and outside every overlay above it.                                                                                                                                                     |
+| `"parent"`  | The overlay it was opened above detached. It is detached straight after, whatever the caller does with the dismissal.                                                                                                                              |
 
 A panel whose controls change the page under it passes `ignoreScrollAfterInput`, so that what its own controls cause does not close it: a column chooser hiding a column narrows a grid scrolled to its end, and the browser scrolls that grid back within its narrower content. A scroll the user makes outside the panel still closes it.
+
+Only a scroll that can move the anchor counts: the document's, or that of an element holding an element anchor, such as the grid body around a header cell. A scroll elsewhere on the page, a log following its newest line, say, leaves the panel open. An `{ x, y }` anchor has no element to hold, so every scroll outside the panel counts.
 
 ### Returning focus
 
@@ -91,9 +93,11 @@ Overlays stack in the order they attach, so a submenu opened from a menu, or a p
 - An overlay counts everything inside the overlays above it as inside itself: a click or a focus move into a submenu keeps its menu open, while a click elsewhere in the menu closes only the submenu, and a click outside both closes both.
 - Detaching an overlay first dismisses every overlay still above it with `"parent"` and detaches it, topmost first, so a submenu never outlives its menu.
 
+The stack is one per page, kept on `globalThis` under `Symbol.for("@gridkitjs/overlay-stack")`, so overlays from separately bundled packages, a form's date picker beside a grid's menu, say, nest in it too.
+
 ## Placement
 
-`placeOverlay(anchorRect, panelSize, viewport, { placement, gap, offset, direction })` is the placement on its own: pure arithmetic over boxes, returning `{ top, left, placement }`, for a renderer that positions its own panels. Its `direction` defaults to `"ltr"`.
+`placeOverlay(anchorRect, panelSize, viewport, { placement, gap, offset, direction })` is the placement on its own: pure arithmetic over boxes, returning `{ top, left, placement }`, for a renderer that positions its own panels. Its `direction` defaults to `"ltr"`. It is defined in `@gridkitjs/forms-dom`, which the forms packages share, and re-exported here; both names are the same function.
 
 ## Context menu trigger
 

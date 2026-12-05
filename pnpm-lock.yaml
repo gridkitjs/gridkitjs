@@ -142,6 +142,9 @@ importers:
       '@gridkitjs/core':
         specifier: workspace:*
         version: link:../core
+      '@gridkitjs/forms-dom':
+        specifier: workspace:^
+        version: link:../forms-dom
     devDependencies:
       tsup:
         specifier: ^8.5.1

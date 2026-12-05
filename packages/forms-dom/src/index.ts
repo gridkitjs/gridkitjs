@@ -2,6 +2,11 @@
 // Each one owns its listeners and reports through callbacks or a forms-core
 // controller, so it names no framework's types.
 export {
+  createLiveAnnouncer,
+  type LiveAnnouncer,
+  type LiveAnnouncerOptions,
+} from "./announcer";
+export {
   attachFocusGroup,
   type AttachedFocusGroup,
   type FocusGroupOptions,
@@ -17,6 +22,11 @@ export {
   type AttachedFitCount,
   type FitCountOptions,
 } from "./layout/attachFitCount";
+export {
+  attachChecklist,
+  type AttachedChecklist,
+  type ChecklistOptions,
+} from "./listbox/attachChecklist";
 export {
   attachOverlay,
   type OverlayAnchor,
@@ -35,9 +45,10 @@ export {
   type OverlaySize,
 } from "./overlay/placeOverlay";
 export {
-  writingDirection,
-  type WritingDirection,
-} from "./overlay/writingDirection";
+  createRowVirtualizer,
+  type RowVirtualizer,
+  type RowVirtualizerOptions,
+} from "./rowVirtualizer";
 export { scheduleTimeout } from "./scheduleTimeout";
 export {
   attachHoldRepeat,
@@ -73,3 +84,4 @@ export {
   type SegmentsController,
   type SegmentsOptions,
 } from "./segments/attachSegments";
+export { writingDirection } from "./writingDirection";

@@ -9,7 +9,7 @@ import {
   type OverlayPlacementOptions,
   type OverlayRect,
 } from "./placeOverlay";
-import { writingDirection } from "./writingDirection";
+import { writingDirection } from "../writingDirection";
 
 /** What an overlay opens beside: an element, or a point in viewport coordinates. */
 export type OverlayAnchor =

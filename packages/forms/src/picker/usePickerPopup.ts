@@ -6,12 +6,12 @@ import {
   type PopupOpenChange,
   type PopupOpenReason,
   type PopupState,
+  type WritingDirection,
 } from "@gridkitjs/forms-core";
 import {
   attachOverlay,
   writingDirection,
   type OverlayDismissReason,
-  type WritingDirection,
 } from "@gridkitjs/forms-dom";
 import {
   useCallback,

@@ -273,7 +273,7 @@ test.describe("dismissal", () => {
     await expect(root.getByTestId("dismissed")).toHaveText("none");
   });
 
-  test("a scroll outside the panel dismisses it, a scroll inside does not", async ({
+  test("a scroll of what holds its anchor dismisses it, a scroll inside does not", async ({
     mount,
     page,
   }) => {
@@ -292,12 +292,39 @@ test.describe("dismissal", () => {
       .toBe(100);
     await expect(panel).toBeVisible();
 
-    await root.getByTestId("scroller").evaluate((element) => {
+    await root.getByTestId("anchor-scroller").evaluate((element) => {
       element.scrollTop = 100;
     });
 
     await expect(panel).toBeHidden();
     await expect(root.getByTestId("dismissed")).toHaveText("scroll");
+  });
+
+  test("a scroll elsewhere on the page keeps it open", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<OverlayHarness />);
+    const panel = await openPanel(root, page);
+
+    await root.getByTestId("scroller").evaluate((element) => {
+      element.scrollTop = 100;
+    });
+    await expect
+      .poll(() =>
+        root.getByTestId("scroller").evaluate((element) => element.scrollTop),
+      )
+      .toBe(100);
+    // A scroll event fires in the frame after the scroll.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
+    );
+
+    await expect(panel).toBeVisible();
+    await expect(root.getByTestId("dismissed")).toHaveText("none");
   });
 
   test("a window resize dismisses it", async ({ mount, page }) => {
@@ -588,5 +615,38 @@ test.describe("inside a grid", () => {
         element.selectionEnd,
       ]),
     ).toEqual([0, "hello".length]);
+  });
+});
+
+test.describe("page stack", () => {
+  /** How many overlays the page's stack holds, read where any copy of the code finds it. */
+  function stackSize(page: Page): Promise<number | null> {
+    return page.evaluate(() => {
+      const holder = globalThis as unknown as Record<
+        symbol,
+        { overlays: unknown[] } | undefined
+      >;
+      return (
+        holder[Symbol.for("@gridkitjs/overlay-stack")]?.overlays.length ?? null
+      );
+    });
+  }
+
+  test("lives on globalThis, and empties as the overlays close", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<OverlayHarness />);
+    const panel = await openPanel(root, page);
+    await panel.getByRole("button", { name: "Open child" }).click();
+    await expect(page.getByRole("dialog", { name: "Child" })).toBeVisible();
+
+    expect(await stackSize(page)).toBe(2);
+
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+
+    await expect(panel).toBeHidden();
+    expect(await stackSize(page)).toBe(0);
   });
 });
