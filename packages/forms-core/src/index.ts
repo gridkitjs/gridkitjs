@@ -9,6 +9,31 @@ export {
   type BooleanWords,
 } from "./boolean";
 export {
+  monthGrid,
+  type CalendarDay,
+  type CalendarWeek,
+  type MonthGrid,
+  type MonthGridOptions,
+} from "./date/calendar";
+export {
+  formatDate,
+  formatDateTime,
+  formatInstant,
+  formatTime,
+} from "./date/format";
+export {
+  availableDateRule,
+  maxDateRule,
+  maxDateTimeRule,
+  maxInstantRule,
+  maxTimeRule,
+  minDateRule,
+  minDateTimeRule,
+  minInstantRule,
+  minTimeRule,
+} from "./date/limits";
+export { readDateShortcut } from "./date/shortcuts";
+export {
   addDays,
   addMonths,
   addYears,
@@ -49,6 +74,15 @@ export {
   type TimeParts,
   type Weekday,
 } from "./date/values";
+export {
+  defaultWeekNumbering,
+  startOfWeek,
+  weekInfo,
+  weekOf,
+  type WeekInfo,
+  type WeekNumbering,
+  type WeekOfYear,
+} from "./date/week";
 export {
   exactInstantOf,
   instantOf,

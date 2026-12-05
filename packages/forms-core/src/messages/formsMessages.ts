@@ -40,6 +40,12 @@ export interface FormsMessages {
   rangeOverflow: (max: string) => string;
   /** A number is off its step, written as the field writes numbers. */
   stepMismatch: (step: string) => string;
+  /** A date or time is before `min`, written as display mode writes it. */
+  tooEarly: (limit: string) => string;
+  /** A date or time is after `max`, written as display mode writes it. */
+  tooLate: (limit: string) => string;
+  /** A day `isDateDisabled` marks unavailable. */
+  dateUnavailable: string;
   /** A commit refused without a message, or a check that failed. */
   checkFailed: string;
   /** The clear button's accessible name. */
@@ -182,6 +188,9 @@ export function createDefaultFormsMessages(
     rangeUnderflow: (min) => `Enter ${min} or more`,
     rangeOverflow: (max) => `Enter ${max} or less`,
     stepMismatch: (step) => `Enter a multiple of ${step}`,
+    tooEarly: (limit) => `Enter ${limit} or later`,
+    tooLate: (limit) => `Enter ${limit} or earlier`,
+    dateUnavailable: "This date isn't available",
     checkFailed: "This value could not be checked",
     clear: "Clear",
     showPassword: "Show password",
