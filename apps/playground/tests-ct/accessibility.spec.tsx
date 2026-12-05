@@ -1437,7 +1437,7 @@ for (const palette of ["gridkit-light", "gridkit-dark"]) {
   }
 }
 
-/** A date input's field, and the calendar popup it portals into `document.body`. */
+/** A segmented input's field, and the picker popup it portals into `document.body`. */
 const DATE_PICKER_SCOPE = [...FORMS_SCOPE, ".gridkit-forms-picker-popup"];
 
 const datePickerScans: readonly {
@@ -1468,6 +1468,29 @@ const datePickerScans: readonly {
       <DateInputHarness defaultValue="2026-03-14" locale="ar-EG" dir="rtl" />
     ),
   },
+  {
+    name: "a time input's open time columns, with times out of range",
+    field: () => (
+      <DateInputHarness
+        input="time"
+        defaultValue="15:05"
+        min="09:00"
+        max="17:00"
+        minuteStep={5}
+      />
+    ),
+  },
+  {
+    name: "a right-to-left ar-EG time input's open time columns",
+    field: () => (
+      <DateInputHarness
+        input="time"
+        defaultValue="15:05"
+        locale="ar-EG"
+        dir="rtl"
+      />
+    ),
+  },
 ];
 
 for (const palette of ["gridkit-light", "gridkit-dark"]) {
@@ -1488,7 +1511,7 @@ for (const palette of ["gridkit-light", "gridkit-dark"]) {
           {field()}
         </div>,
       );
-      await root.locator(".gridkit-forms-calendar-button").click();
+      await root.locator(".gridkit-forms-picker-button").click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await prepare?.(page);
       await expectNoAxeViolations(page, DATE_PICKER_SCOPE);

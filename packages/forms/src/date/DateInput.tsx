@@ -9,6 +9,7 @@ import {
   isPlainDate,
   maxDateRule,
   minDateRule,
+  nowIn,
   pivotYear,
   requiredRule,
   runtimeTimeZone,
@@ -16,6 +17,7 @@ import {
   type DateDetails,
   type DateFieldOptions,
   type PlainDate,
+  type PlainDateTime,
   type PopupOpenChange,
 } from "@gridkitjs/forms-core";
 import { useMemo, useState } from "react";
@@ -44,13 +46,18 @@ export interface DateInputProps
 }
 
 /** The day cell that takes focus as a calendar popup opens: the chosen day, else today. */
-function focusedDay(panel: HTMLElement): HTMLElement | null {
+export function focusedDay(panel: HTMLElement): HTMLElement | null {
   return panel.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]');
 }
 
 /** Today in `timeZone`, or the runtime's zone, read when it is asked for. */
 export function todayFor(timeZone: string | undefined): () => PlainDate {
   return () => todayIn(timeZone ?? runtimeTimeZone(), Date.now());
+}
+
+/** The wall clock now in `timeZone`, or the runtime's zone, read when it is asked for. */
+export function nowFor(timeZone: string | undefined): () => PlainDateTime {
+  return () => nowIn(timeZone ?? runtimeTimeZone(), Date.now());
 }
 
 function DateInputControl({

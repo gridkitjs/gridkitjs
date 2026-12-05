@@ -6,7 +6,7 @@ import {
   type PopupOpenChange,
   type SegmentType,
 } from "@gridkitjs/forms-core";
-import { Fragment, type ReactNode, type Ref } from "react";
+import { Fragment, useRef, type ReactNode, type Ref } from "react";
 import { DisplayValue } from "../DisplayValue";
 import { useFieldContext } from "../field/fieldContext";
 import { classNames } from "../field/parts";
@@ -62,6 +62,12 @@ export interface SegmentedPicker<V> {
   /** Where focus goes in the popup as it opens; its first control by default. */
   readonly initialFocus?:
     ((panel: HTMLElement) => HTMLElement | null) | undefined;
+  /**
+   * Whether Tab leaves the popup at its ends: Tab from its last stop goes
+   * on to the button, Shift+Tab from its first back to the segments, and
+   * either closes it (`"blur"`). Without, Tab stays inside it.
+   */
+  readonly tabOut?: boolean | undefined;
   /** The popup's content, drawn while it is open. */
   readonly content: (context: PickerContext<V>) => ReactNode;
 }
@@ -246,6 +252,7 @@ export function SegmentedControl<V, D extends object>({
 }) {
   const field = useFieldContext();
   const settings = useFormSettings();
+  const buttonRef = useRef<HTMLButtonElement>(null);
   // Read before the field binds, which needs the popup's `isInside`.
   const { readOnly, disabled, mode } = useInputSettings(props);
   const popup = usePickerPopup({
@@ -356,6 +363,7 @@ export function SegmentedControl<V, D extends object>({
           picker !== undefined &&
           !input.readOnly && (
             <PickerButton
+              buttonRef={buttonRef}
               picker={popup}
               popupId={popupId}
               label={picker.label}
@@ -395,6 +403,14 @@ export function SegmentedControl<V, D extends object>({
           id={popupId}
           label={picker.label}
           className={picker.popupClassName}
+          onTabOut={
+            picker.tabOut === true
+              ? (backward) => {
+                  const button = backward ? null : buttonRef.current;
+                  popup.close("blur", button ?? undefined);
+                }
+              : undefined
+          }
         >
           {picker.content({
             value: input.state.value,

@@ -55,8 +55,12 @@ export interface PickerPopup {
   /** Read as the popup opened; `null` while it is closed. */
   readonly scope: PickerScope | null;
   readonly open: (reason: PopupOpenReason) => void;
-  /** Closes it, handing focus back to the field unless it left for somewhere else. */
-  readonly close: (reason: PopupCloseReason) => void;
+  /**
+   * Closes it, handing focus back to the field unless it left for
+   * somewhere else: to `returnTo` when given (the picker button, for Tab
+   * out of the popup), else to where it was as the popup opened.
+   */
+  readonly close: (reason: PopupCloseReason, returnTo?: HTMLElement) => void;
   /** Its button: opens it, or closes it. */
   readonly toggle: () => void;
   /** Whether `node` is in the popup, which the field's focus group counts as inside the field. */
@@ -156,7 +160,10 @@ export function usePickerPopup(options: PickerPopupOptions): PickerPopup {
   );
 
   const close = useCallback(
-    (reason: PopupCloseReason): void => {
+    (reason: PopupCloseReason, returnTo?: HTMLElement): void => {
+      if (returnTo !== undefined && latestState.current.kind === "open") {
+        returnTarget.current = returnTo;
+      }
       dispatch({ type: "close", reason });
     },
     [dispatch],

@@ -45,7 +45,7 @@ export interface DateInputHarnessProps {
   readonly disabled?: boolean;
   readonly density?: Density;
   readonly dir?: "ltr" | "rtl";
-  /** The date input's calendar button and popup; on unless `false`. */
+  /** The input's picker button and popup (`calendar`, or `picker` on a time input); on unless `false`. */
   readonly calendar?: boolean;
 }
 
@@ -128,6 +128,8 @@ export default function DateInputHarness({
             hourCycle={hourCycle}
             precision={precision}
             minuteStep={minuteStep}
+            picker={calendar}
+            onOpenChange={onOpenChange}
           />
         );
       case "dateTime":

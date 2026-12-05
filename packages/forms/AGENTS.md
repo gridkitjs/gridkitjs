@@ -35,11 +35,11 @@ at the top level.
 
 ## State and teardown
 
-| Machine                       | File                                    | States                                                 | Tests                           |
-| ----------------------------- | --------------------------------------- | ------------------------------------------------------ | ------------------------------- |
-| `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture) | `forms-range-calendar.spec.tsx` |
-| `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                       | `forms-calendar.spec.tsx`       |
-| `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                   | `forms-date-picker.spec.tsx`    |
+| Machine                       | File                                    | States                                                 | Tests                                                      |
+| ----------------------------- | --------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------- |
+| `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture) | `forms-range-calendar.spec.tsx`                            |
+| `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                       | `forms-calendar.spec.tsx`                                  |
+| `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                   | `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx` |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section.
@@ -154,8 +154,13 @@ field before the press that closed it moves on. The segments' focus
 group counts the popup as inside (`isInside`), so opening it neither
 commits nor blurs the field. `DateInput`'s content is `PopupCalendar`
 (`src/calendar/PopupCalendar.tsx`), `CalendarBody` without a field of its
-own, whose choice the input commits as a pick. `forms-date-picker.spec.tsx`
-covers them.
+own, whose choice the input commits as a pick. `TimeInput`'s is
+`TimePicker` (`src/time/`): `TimeColumns` draws forms-core's
+`timeColumns` as one listbox per column, each holding only the option
+focus moved to without choosing, and every choice is a pick that leaves
+the popup open; its picker sets `tabOut`, so Tab past either end of the
+popup closes it. None holds a lifecycle of its own.
+`forms-date-picker.spec.tsx` and `forms-time-picker.spec.tsx` cover them.
 
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,
 which calls `useFieldInput` with the `toggle` option: the hook then

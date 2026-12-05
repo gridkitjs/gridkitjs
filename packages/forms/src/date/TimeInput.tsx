@@ -6,19 +6,24 @@ import {
   maxTimeRule,
   minTimeRule,
   requiredRule,
+  splitDateTime,
   timeDetails,
   timeFormatter,
   timeParser,
   type PlainDate,
   type PlainTime,
+  type PopupOpenChange,
   type TimeDetails,
   type TimeFieldOptions,
 } from "@gridkitjs/forms-core";
 import { useEffect, useMemo, useState } from "react";
 import { warnOnce } from "../dev";
 import { useFieldContext } from "../field/fieldContext";
-import { InputFrame } from "../text/parts";
+import { ClockIcon, InputFrame } from "../text/parts";
+import { firstTimeOption, segmentTimeOption } from "../time/TimeColumns";
+import { TimePicker } from "../time/TimePicker";
 import { useInputSettings, validatorsOf } from "../useFieldInput";
+import { nowFor } from "./DateInput";
 import { SegmentedControl } from "./SegmentedControl";
 import type { SegmentedInputProps, TimeSettings } from "./segmentedProps";
 import { createSegmentsAccess, type SegmentedKind } from "./useSegmentedInput";
@@ -29,6 +34,10 @@ export interface TimeInputProps
   readonly min?: PlainTime | undefined;
   /** The latest time allowed, inclusive. */
   readonly max?: PlainTime | undefined;
+  /** The clock button and its popup of time columns; on by default. */
+  readonly picker?: boolean | undefined;
+  /** The time columns' popup opened or closed, with why. */
+  readonly onOpenChange?: ((change: PopupOpenChange) => void) | undefined;
 }
 
 /** A time field has no days; its segments step from 0. */
@@ -40,6 +49,8 @@ function TimeInputControl({
   hourCycle,
   precision,
   minuteStep,
+  picker = true,
+  onOpenChange,
   required,
   validate,
   ...props
@@ -103,6 +114,36 @@ function TimeInputControl({
       kind={kind}
       rootClassName="gridkit-forms-time-input"
       segments={segments}
+      picker={
+        picker
+          ? {
+              label: messages.chooseTime,
+              icon: <ClockIcon />,
+              buttonClassName: "gridkit-forms-time-button",
+              popupClassName: "gridkit-forms-time-popup",
+              onOpenChange,
+              initialFocus: (panel) =>
+                segmentTimeOption(panel) ?? firstTimeOption(panel),
+              tabOut: true,
+              content: ({ value, id, pick, close }) => (
+                <TimePicker
+                  id={id}
+                  value={value}
+                  options={{
+                    layout: kind.layout,
+                    minuteStep,
+                    min: min ?? null,
+                    max: max ?? null,
+                  }}
+                  strings={messages}
+                  now={() => splitDateTime(nowFor(undefined)()).time}
+                  onPick={pick}
+                  close={close}
+                />
+              ),
+            }
+          : undefined
+      }
     />
   );
 }
@@ -112,7 +153,9 @@ function TimeInputControl({
  * in en-US, `15:05` in de-DE) unless `hourCycle` sets one: typing moves on
  * by itself, the arrow keys move between segments and step them (minutes
  * by `minuteStep`), `a` and `p` set the day period, and a pasted time in
- * any common form is read whole. Its value is a `PlainTime`, an ISO string
+ * any common form is read whole. The clock button, F4 or Alt+ArrowDown
+ * opens columns of hours, minutes, seconds and day periods to choose from,
+ * each choice set at once. Its value is a `PlainTime`, an ISO string
  * (`"15:05"`, with seconds under `precision="second"`), `null` when empty.
  * `min` and `max` add their messages. It takes every shared input prop and
  * the events of `@gridkitjs/forms` with `TimeDetails`.

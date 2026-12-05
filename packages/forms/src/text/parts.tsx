@@ -64,6 +64,15 @@ export function SearchIcon() {
   );
 }
 
+export function ClockIcon() {
+  return (
+    <Icon>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 6v6l4 2" />
+    </Icon>
+  );
+}
+
 export function CalendarIcon() {
   return (
     <Icon>

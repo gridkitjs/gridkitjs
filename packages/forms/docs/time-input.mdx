@@ -1,9 +1,9 @@
 ---
 title: "TimeInput"
-description: "TimeInput: a time of day typed segment by segment in the locale's hour cycle, with arrows, a minute step and optional seconds."
+description: "TimeInput: a time of day typed in the locale's hour cycle, or chosen in columns of hours and minutes, with a minute step and optional seconds."
 ---
 
-`TimeInput` takes a time of day typed segment by segment in the locale's hour cycle: `3:05 PM` in en-US, `15:05` in de-DE, or the cycle `hourCycle` sets. It types and steps as [`DateInput`](/docs/forms/date-input) does, without shortcuts. The value is a `PlainTime`, an ISO string such as `"15:05"` (`"15:05:09"` with seconds), or `null` when empty.
+`TimeInput` takes a time of day typed segment by segment in the locale's hour cycle: `3:05 PM` in en-US, `15:05` in de-DE, or the cycle `hourCycle` sets. It types and steps as [`DateInput`](/docs/forms/date-input) does, without shortcuts, and the clock button opens columns of hours, minutes and day periods to choose the time from with the mouse alone. The value is a `PlainTime`, an ISO string such as `"15:05"` (`"15:05:09"` with seconds), or `null` when empty.
 
 <Callout type="note" title="First iteration">
   This component is a first iteration and may change before the first release.
@@ -37,12 +37,14 @@ export function App() {
 
 Besides `DateInput`'s shared props (`displayFormat`, `numberingSystem`, `revertOnEscape`, `ref` and every input's):
 
-| Prop         | Type                   | Default      | Description                                                                                         |
-| ------------ | ---------------------- | ------------ | --------------------------------------------------------------------------------------------------- |
-| `min`, `max` | `PlainTime`            |              | The earliest and latest time allowed, inclusive. `min` after `max` warns: that window is a range.   |
-| `hourCycle`  | `"h12" \| "h23"`       | the locale's | A 12-hour clock with AM/PM, or a 24-hour one.                                                       |
-| `precision`  | `"minute" \| "second"` | `"minute"`   | `"second"` adds a seconds segment and keeps seconds in the value.                                   |
-| `minuteStep` | `number`               | `1`          | What <Kbd>↑</Kbd> and <Kbd>↓</Kbd> add to the minutes, snapping to it. Typed minutes stay as typed. |
+| Prop           | Type                                | Default      | Description                                                                                                                           |
+| -------------- | ----------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `min`, `max`   | `PlainTime`                         |              | The earliest and latest time allowed, inclusive. `min` after `max` warns: that window is a range.                                     |
+| `hourCycle`    | `"h12" \| "h23"`                    | the locale's | A 12-hour clock with AM/PM, or a 24-hour one.                                                                                         |
+| `precision`    | `"minute" \| "second"`              | `"minute"`   | `"second"` adds a seconds segment and keeps seconds in the value.                                                                     |
+| `minuteStep`   | `number`                            | `1`          | What <Kbd>↑</Kbd> and <Kbd>↓</Kbd> add to the minutes, snapping to it, and the minutes the popup offers. Typed minutes stay as typed. |
+| `picker`       | `boolean`                           | `true`       | The clock button and its popup of time columns.                                                                                       |
+| `onOpenChange` | `(change: PopupOpenChange) => void` |              | The popup opened or closed, with why, as [DateInput's](/docs/forms/date-input#calendar-popup).                                        |
 
 Display mode writes `timeStyle: "short"`, or `"medium"` with seconds, unless `displayFormat` says otherwise.
 
@@ -50,19 +52,57 @@ Display mode writes `timeStyle: "short"`, or `"medium"` with seconds, unless `di
 
 Digits fill the hour, minutes and seconds and move on by themselves: `1505` is 15:05 in de-DE. In a 12-hour clock `a` and `p`, or the first letter of the locale's own day periods, set AM or PM, and <Kbd>↑</Kbd> or <Kbd>↓</Kbd> flip it; a tap on the focused day period flips it too. <Kbd>PageUp</Kbd> and <Kbd>PageDown</Kbd> step hours and minutes by 10. A pasted `15:05`, `3:05 PM`, `3 pm` or `1505` is read whole. A 12-hour time without AM or PM is "Complete the time".
 
+## Time columns
+
+The clock button after the segments, <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> in a segment open a popup below the box, a modal dialog named "Choose time", with a column for each segment in the field's order: hours, minutes every `minuteStep`, seconds with `precision="second"`, and AM/PM in a 12-hour clock. Each column is a listbox written in the locale's digits, and the chosen option scrolls into the middle as it opens. Focus starts in the column of the segment it opened from, else the hours. Times outside `min` and `max` show disabled (`aria-disabled`) and cannot be chosen.
+
+- A click, a tap or a key that lands on an option sets that part at once, with `source` and `trigger` `"picker"`, and the popup stays open for the next one. An hour keeps AM or PM; AM/PM keeps the hour shown; a time that would leave `min` or `max` is brought to the nearer one. An empty field starts from `min`, else midnight.
+- "Now" chooses the time it is (minutes down to the step, within the limits) and closes the popup.
+- <Kbd>Enter</Kbd> closes it, and <Kbd>Escape</Kbd> closes it with nothing more
+  changed; both put focus back in the segment it came from. A press outside
+  closes it too.
+- <Kbd>Tab</Kbd> moves between the columns and "Now"; past "Now" it closes the
+  popup and goes on to the clock button, and <Kbd>Shift</Kbd>+<Kbd>Tab</Kbd>
+  before the first column closes it and goes back to the segments (`"blur"`).
+  Focus in the popup counts as in the field, so neither opening nor leaving it
+  this way fires `onBlur`.
+
+| Key                                    | In a column                                               |
+| -------------------------------------- | --------------------------------------------------------- |
+| <Kbd>↑</Kbd>, <Kbd>↓</Kbd>             | The option before or after, chosen unless it is disabled. |
+| <Kbd>PageUp</Kbd>, <Kbd>PageDown</Kbd> | Five options back or on, chosen.                          |
+| <Kbd>Home</Kbd>, <Kbd>End</Kbd>        | The first or last option, chosen.                         |
+| <Kbd>←</Kbd>, <Kbd>→</Kbd>             | The column beside it on screen.                           |
+| <Kbd>Space</Kbd>                       | Choose the option.                                        |
+| <Kbd>Enter</Kbd>                       | Choose the option and close the popup.                    |
+| <Kbd>Escape</Kbd>                      | Close the popup.                                          |
+
+On a touch screen each option is at least 44px tall.
+
 ## Events
 
-Every event carries `TimeDetails`: `formatted`, `segment` and `reading`, as [DateInput](/docs/forms/date-input#events)'s.
+Every event carries `TimeDetails`: `formatted`, `segment` and `reading`, as [DateInput](/docs/forms/date-input#events)'s. A time chosen in the popup is `source: "picker"` with `segment` `null`.
 
 ## Class names
 
-`DateInput`'s, with the root `.gridkit-forms-time-input` and the segments `is-hour`, `is-minute`, `is-second` and `is-day-period`.
+`DateInput`'s, with the root `.gridkit-forms-time-input` and the segments `is-hour`, `is-minute`, `is-second` and `is-day-period`. The popup:
+
+| Class                          | Element    | Description                                                                       |
+| ------------------------------ | ---------- | --------------------------------------------------------------------------------- |
+| `.gridkit-forms-picker-button` | `<button>` | The clock button, also `.gridkit-forms-time-button`. States: is-open.             |
+| `.gridkit-forms-picker-popup`  | `<div>`    | The popup, also `.gridkit-forms-time-popup`. States: is-light, is-dark.           |
+| `.gridkit-forms-time-columns`  | `<div>`    | The columns, side by side.                                                        |
+| `.gridkit-forms-time-column`   | `<div>`    | A column, `role="listbox"`. States: is-hour, is-minute, is-second, is-day-period. |
+| `.gridkit-forms-time-option`   | `<div>`    | An option, `role="option"`. States: is-selected, is-disabled.                     |
+| `.gridkit-forms-picker-footer` | `<div>`    | The row of buttons below the columns.                                             |
+| `.gridkit-forms-picker-action` | `<button>` | "Now".                                                                            |
 
 ## Messages and localization
 
-From `FormsMessages`: `timeIncomplete`, `timeUnreadable(example)`, `tooEarly(limit)`, `tooLate(limit)`, `required`, and the segments' names. The hour cycle, separators and day periods come from the locale through `Intl`.
+From `FormsMessages`: `timeIncomplete`, `timeUnreadable(example)`, `tooEarly(limit)`, `tooLate(limit)`, `required`, the segments' names (which name the columns too), `chooseTime` for the clock button and popup, and `pickerNow`. The hour cycle, separators and day periods come from the locale through `Intl`.
 
 ## See also
 
 - [DateInput](/docs/forms/date-input) for the keyboard, accessibility and states, which are the same.
-- [Dates](/docs/forms-core/dates) for `PlainTime` and the readers.
+- [Dates](/docs/forms-core/dates) for `PlainTime`, the readers and the [time columns](/docs/forms-core/dates#time-columns).
+- [Overlay](/docs/forms-dom/overlay) for the popup's browser behaviour.
