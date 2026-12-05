@@ -205,6 +205,9 @@
     .gridkit-forms-number-input,
     .gridkit-forms-number-range-input,
     .gridkit-forms-masked-input,
+    .gridkit-forms-date-input,
+    .gridkit-forms-time-input,
+    .gridkit-forms-date-time-input,
     .gridkit-forms-checkbox,
     .gridkit-forms-switch
   ),
@@ -220,6 +223,9 @@
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
       .gridkit-forms-masked-input,
+      .gridkit-forms-date-input,
+      .gridkit-forms-time-input,
+      .gridkit-forms-date-time-input,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -236,6 +242,9 @@
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
       .gridkit-forms-masked-input,
+      .gridkit-forms-date-input,
+      .gridkit-forms-time-input,
+      .gridkit-forms-date-time-input,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -252,6 +261,9 @@
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
       .gridkit-forms-masked-input,
+      .gridkit-forms-date-input,
+      .gridkit-forms-time-input,
+      .gridkit-forms-date-time-input,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -271,6 +283,9 @@
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
       .gridkit-forms-masked-input,
+      .gridkit-forms-date-input,
+      .gridkit-forms-time-input,
+      .gridkit-forms-date-time-input,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -292,6 +307,9 @@
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
       .gridkit-forms-masked-input,
+      .gridkit-forms-date-input,
+      .gridkit-forms-time-input,
+      .gridkit-forms-date-time-input,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -599,7 +617,9 @@
    */
   .gridkit-forms-field.is-label-floating:not(.is-display)
     .gridkit-forms-field-control
-    ::placeholder {
+    ::placeholder,
+  .gridkit-forms-field.is-label-floating:not(.is-display)
+    .gridkit-forms-segment-literal {
     transition: opacity var(--gridkit-forms-label-transition-duration, 0.18s)
       ease-out;
   }
@@ -618,7 +638,10 @@
   .gridkit-forms-search-input,
   .gridkit-forms-number-input,
   .gridkit-forms-number-range-input,
-  .gridkit-forms-masked-input {
+  .gridkit-forms-masked-input,
+  .gridkit-forms-date-input,
+  .gridkit-forms-time-input,
+  .gridkit-forms-date-time-input {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;
@@ -678,6 +701,9 @@
         .gridkit-forms-number-input-control,
         .gridkit-forms-masked-input-control
       ):focus
+  ),
+  .gridkit-forms-control:has(
+    :is(.gridkit-forms-segment, .gridkit-forms-date-text):focus
   ) {
     outline-width: var(--gridkit-focus-ring-width);
     outline-style: solid;
@@ -914,6 +940,101 @@
       Consolas,
       monospace
     );
+  }
+
+  /*
+   * A segmented date, time or date-time: its segments in a row inside the
+   * box, each as wide as its text (`field-sizing`, else the `size` the
+   * input sets), in tabular figures, the literals between them kept as
+   * written. Runs of number segments that read left to right carry
+   * `dir="ltr"`, so a right-to-left field lays out the rest from its
+   * start and the date reads as the locale writes it. The focused segment
+   * takes the accent (`--gridkit-forms-segment-active-bg` and
+   * `-fg`); an empty one shows its placeholder in the muted colour
+   * (`--gridkit-forms-segment-placeholder-color`). The free-text box for
+   * shortcuts takes the segments' place while it shows.
+   */
+  .gridkit-forms-segments,
+  .gridkit-forms-segment-run {
+    display: flex;
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  .gridkit-forms-segments {
+    flex: 1 1 auto;
+    align-self: stretch;
+    overflow: hidden;
+  }
+
+  .gridkit-forms-segments[hidden],
+  .gridkit-forms-date-text[hidden] {
+    display: none;
+  }
+
+  .gridkit-forms-segment {
+    flex: none;
+    min-inline-size: 1ch;
+    margin: 0;
+    padding-block: 0;
+    padding-inline: 0.0625em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+    color: inherit;
+    text-align: center;
+    caret-color: transparent;
+    background: none;
+    border: 0;
+    border-radius: calc(var(--gridkit-control-radius) / 2);
+    outline: none;
+    appearance: none;
+    field-sizing: content;
+  }
+
+  .gridkit-forms-segment::placeholder {
+    color: var(
+      --gridkit-forms-segment-placeholder-color,
+      var(--gridkit-fg-muted)
+    );
+    opacity: 1;
+  }
+
+  .gridkit-forms-segment:focus {
+    color: var(--gridkit-forms-segment-active-fg, var(--gridkit-accent-fg));
+    background-color: var(
+      --gridkit-forms-segment-active-bg,
+      var(--gridkit-accent)
+    );
+  }
+
+  .gridkit-forms-segment:focus::placeholder {
+    color: inherit;
+  }
+
+  .gridkit-forms-segment-literal {
+    flex: none;
+    white-space: pre;
+  }
+
+  .gridkit-forms-date-text {
+    flex: 1 1 auto;
+    align-self: stretch;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    line-height: 1.25;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    appearance: none;
+  }
+
+  /* A resting floating label sits where the segments are, so they wait for it to rise. */
+  .gridkit-forms-field.is-label-floating:not(.is-display, .is-label-raised)
+    .gridkit-forms-segment-literal {
+    opacity: 0;
   }
 
   /*
@@ -1678,6 +1799,13 @@
       color: CanvasText;
     }
 
+    /* The focused segment as a native field marks its selection. */
+    .gridkit-forms-segment:focus {
+      color: HighlightText;
+      background-color: Highlight;
+      forced-color-adjust: none;
+    }
+
     /*
      * The box, the track and the thumb draw in system colours themselves:
      * the outline, Highlight when on, and GrayText when disabled.
@@ -1737,6 +1865,8 @@
     .gridkit-forms-field.is-label-floating:not(.is-display)
       .gridkit-forms-field-control
       ::placeholder,
+    .gridkit-forms-field.is-label-floating:not(.is-display)
+      .gridkit-forms-segment-literal,
     .gridkit-forms-section-toggle-icon,
     .gridkit-forms-control,
     .gridkit-forms-checkbox-box,
@@ -1785,6 +1915,12 @@
     .gridkit-forms-checkbox,
     .gridkit-forms-switch {
       min-inline-size: var(--gridkit-forms-min-target-size, 24px);
+    }
+
+    /* Segments big enough to tap one at a time. */
+    .gridkit-forms-segment {
+      min-inline-size: calc(var(--gridkit-forms-min-target-size, 24px) / 2);
+      min-block-size: var(--gridkit-forms-min-target-size, 24px);
     }
 
     .gridkit-forms-checkbox.is-compact,
