@@ -83,6 +83,15 @@ export {
   type DateUnreadableReason,
   type PivotOptions,
 } from "./date/reading";
+export {
+  idleSegments,
+  segmentReducer,
+  type SegmentAction,
+  type SegmentContext,
+  type SegmentEntry,
+  type SegmentState,
+  type SegmentStep,
+} from "./date/segments";
 export { readDateShortcut } from "./date/shortcuts";
 export {
   addDays,
