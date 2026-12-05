@@ -5,9 +5,9 @@ own controls: the text-input pipeline, segmented dates, toggles, auto-grow,
 Enter navigation, focus helpers, and the behaviours the grid shares: overlays,
 the checklist keyboard, the row virtualizer, `writingDirection` and the live
 announcer, which `@gridkitjs/dom` re-exports under the same names. Plain
-TypeScript with the DOM. Private until its first release: `"private": true`
-keeps it out of the release, pack and docs tooling. Read the root [Structure](../../AGENTS.md#structure) section for how
-it fits with `forms-core` and `forms`.
+TypeScript with the DOM. Published. Read the root
+[Structure](../../AGENTS.md#structure) section for how it fits with
+`forms-core` and `forms`.
 
 ## What must not go in it
 
@@ -130,5 +130,6 @@ website does not show the forms packages yet. The writing rules are in
 
 ## Releasing
 
-Private until its first release, so it takes no changeset yet: nothing
-releases it.
+Published, so a change to what it ships needs a changeset; tests,
+docs and README edits do not. See
+[.claude/rules/versioning.md](../../.claude/rules/versioning.md).

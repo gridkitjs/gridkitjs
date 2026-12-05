@@ -3,8 +3,7 @@
 React form inputs and form structure. Renders semantic `gridkit-forms-*`
 class names and carries no styles of its own: the forms stylesheet in
 `theme-tailwind` and `theme-css` styles it. Consumes `forms-core` and
-`forms-dom`. Private until its first release: `"private": true` keeps it out
-of the release, pack and docs tooling. Read the root
+`forms-dom`. Published. Read the root
 [Structure](../../AGENTS.md#structure) section for how it fits with
 `forms-core` and `forms-dom`.
 
@@ -233,5 +232,6 @@ in [.claude/rules/docs.md](../../.claude/rules/docs.md).
 
 ## Releasing
 
-Private until its first release, so it takes no changeset yet: nothing
-releases it.
+Published, so a change to what it ships needs a changeset; tests,
+docs and README edits do not. See
+[.claude/rules/versioning.md](../../.claude/rules/versioning.md).
