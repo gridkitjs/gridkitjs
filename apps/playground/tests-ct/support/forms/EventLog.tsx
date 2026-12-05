@@ -33,6 +33,10 @@ export interface AnyFieldEvent {
   readonly raw?: string;
   readonly complete?: boolean;
   readonly pattern?: string;
+  /** A date input's details, beside `formatted` and `reading`. */
+  readonly segment?: string | null;
+  readonly shortcut?: string | null;
+  readonly zone?: { readonly reading: string; readonly offset: string } | null;
 }
 
 /** One handler call as the log keeps it: plain data a spec can read back. */
@@ -62,6 +66,9 @@ export interface LoggedEvent {
   readonly raw?: string;
   readonly complete?: boolean;
   readonly pattern?: string;
+  readonly segment?: string | null;
+  readonly shortcut?: string | null;
+  readonly zone?: { readonly reading: string; readonly offset: string } | null;
   /** The native event's type, `null` for a change the app made. */
   readonly native: string | null;
 }
