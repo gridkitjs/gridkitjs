@@ -60,7 +60,7 @@ export function App() {
 - The date types as in `DateInput` and the time as in `TimeInput`, one Tab stop for both; the `, ` between them is a separator like any other.
 - A shortcut (`t`, `+3`) or a pasted date sets the date and keeps a time already typed; with no time typed, `defaultTime`.
 - An instant typed in an hour its zone skips is read as the hour after: 02:30 on 29 March 2026 in Berlin is 03:30, with the info message "Clocks go forward here: 02:30 is read as 03:30", and the segments show 03:30 once committed. An hour that happens twice takes the first, with a message naming the offset. `disambiguation="reject"` makes both unreadable. The message stays until the value changes.
-- Display mode writes the date and time styles together; add `timeZoneName: "short"` to `displayFormat` to show the zone.
+- Display mode writes the date and time styles together. To show the zone, give `displayFormat` fields with `timeZoneName` (`Intl` takes it beside fields, not beside `dateStyle`): `{ year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }`.
 
 ## Events
 
