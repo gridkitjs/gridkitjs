@@ -4,6 +4,13 @@ export interface FocusGroupOptions {
    * (`"blur"`), the window losing focus included.
    */
   readonly onLeave: (by: "tab" | "blur", nativeEvent: FocusEvent) => void;
+  /**
+   * Whether `node`, outside the group's root, still counts as inside the
+   * group: a popup the input opened, portalled to the body. Focus moving
+   * there is not a leave; focus moving on from there to anywhere that is
+   * neither the root nor inside is.
+   */
+  readonly isInside?: ((node: Node) => boolean) | undefined;
 }
 
 export interface AttachedFocusGroup {
@@ -20,8 +27,14 @@ export interface AttachedFocusGroup {
  * group. A Tab that nothing prevented, pressed in the group just before,
  * makes it a leave by Tab.
  *
+ * Focus moving to a node `isInside` names (a popup outside `root`) is not
+ * a leave. While focus is out there, the group follows it on the document:
+ * back into `root` it is home again, and anywhere else that is not inside
+ * leaves the group.
+ *
  * It holds whether the last key pressed in the group was such a Tab,
- * cleared by the next `focusout`, key or pointer press.
+ * cleared by the next `focusout`, key or pointer press, and, while focus
+ * is in a node `isInside` names, the document listeners that follow it.
  */
 export function attachFocusGroup(
   root: HTMLElement,
@@ -29,23 +42,71 @@ export function attachFocusGroup(
 ): AttachedFocusGroup {
   let options = initialOptions;
   let tabbing = false;
+  let away: AbortController | null = null;
   const listeners = new AbortController();
   const { signal } = listeners;
 
-  root.addEventListener(
-    "keydown",
-    (event) => {
-      tabbing = event.key === "Tab" && !event.defaultPrevented;
-    },
-    { signal },
-  );
-  root.addEventListener(
-    "pointerdown",
-    () => {
-      tabbing = false;
-    },
-    { signal },
-  );
+  const isInside = (node: Node): boolean =>
+    root.contains(node) || options.isInside?.(node) === true;
+
+  function comeHome(): void {
+    away?.abort();
+    away = null;
+  }
+
+  function onKeyDown(event: KeyboardEvent): void {
+    tabbing = event.key === "Tab" && !event.defaultPrevented;
+  }
+
+  function onPointerDown(): void {
+    tabbing = false;
+  }
+
+  /** Focus has gone to a node `isInside` names, outside `root`: follow it. */
+  function goAway(): void {
+    if (away !== null) {
+      return;
+    }
+    away = new AbortController();
+    const document = root.ownerDocument;
+    document.addEventListener(
+      "focusin",
+      (event) => {
+        const { target } = event;
+        if (!(target instanceof Node)) {
+          return;
+        }
+        if (root.contains(target)) {
+          comeHome();
+          return;
+        }
+        if (isInside(target)) {
+          return;
+        }
+        const by = tabbing ? "tab" : "blur";
+        tabbing = false;
+        comeHome();
+        options.onLeave(by, event);
+      },
+      { signal: away.signal },
+    );
+    // Keys and presses in the popup tell a Tab out of it from any other leave.
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.target instanceof Node && !root.contains(event.target)) {
+          onKeyDown(event);
+        }
+      },
+      { signal: away.signal },
+    );
+    document.addEventListener("pointerdown", onPointerDown, {
+      signal: away.signal,
+    });
+  }
+
+  root.addEventListener("keydown", onKeyDown, { signal });
+  root.addEventListener("pointerdown", onPointerDown, { signal });
   root.addEventListener(
     "focusout",
     (event) => {
@@ -53,6 +114,10 @@ export function attachFocusGroup(
       tabbing = false;
       const next = event.relatedTarget;
       if (next instanceof Node && root.contains(next)) {
+        return;
+      }
+      if (next instanceof Node && isInside(next)) {
+        goAway();
         return;
       }
       options.onLeave(by, event);
@@ -66,6 +131,7 @@ export function attachFocusGroup(
     },
     detach: () => {
       listeners.abort();
+      comeHome();
     },
   };
 }

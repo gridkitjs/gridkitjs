@@ -59,6 +59,8 @@ Enter with a modifier, while an input method is composing, or already handled (a
 
 An input made of parts (the two ends of a range) commits when focus leaves the whole input, which no part's own blur can tell. `attachFocusGroup(root, { onLeave })` listens on the element around the parts: a `focusout` whose `relatedTarget` is outside `root`, or none (the window losing focus), calls `onLeave(by, nativeEvent)`, with `by` `"tab"` when a <Kbd>Tab</Kbd> nothing prevented was pressed in the group just before, else `"blur"`. Focus moving from part to part calls nothing. The returned object has `setOptions` and `detach`, which removes its listeners. Pass `onLeave` straight to a forms-core composite controller's `leave`; see [Ranges](/docs/forms-core/ranges#inputs-made-of-parts).
 
+An input that opens a popup portalled to the body passes `isInside(node)`, which names the popup: focus moving from the group into it is not a leave, so opening a calendar neither commits the field nor fires `onBlur`. While focus is in the popup the group follows it on the document. Focus coming back into `root` calls nothing; focus moving on to anything that is neither `root` nor inside calls `onLeave`, with `by` `"tab"` after a <Kbd>Tab</Kbd> pressed in the popup.
+
 ## See also
 
 - [Form](/docs/forms/form) for the component built on these.

@@ -85,13 +85,14 @@ segments.detach();
 
 `setOptions` on the returned object replaces them while the segments are attached.
 
-| Option         | Type                                   | Default    | Description                                                                                                                                |
-| -------------- | -------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `context`      | `SegmentContext`                       |            | The reducer's: the layout, where an empty segment steps from, the year pivot, shortcuts, how a paste reads whole, the minute step, limits. |
-| `locale`       | `Intl.LocalesArgument`                 |            | The language a month's name is read in, for its `aria-valuetext`.                                                                          |
-| `messages`     | `FormsMessages`                        |            | For an empty segment's `aria-valuetext` ("Empty").                                                                                         |
-| `escape`       | `"revert" \| "none"`                   | `"revert"` | What <Kbd>Escape</Kbd> in a segment does.                                                                                                  |
-| `onOpenPicker` | `(nativeEvent: KeyboardEvent) => void` |            | <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> in a segment: the renderer opens its picker.                                                  |
+| Option         | Type                                   | Default    | Description                                                                                                                                                                                       |
+| -------------- | -------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `context`      | `SegmentContext`                       |            | The reducer's: the layout, where an empty segment steps from, the year pivot, shortcuts, how a paste reads whole, the minute step, limits.                                                        |
+| `locale`       | `Intl.LocalesArgument`                 |            | The language a month's name is read in, for its `aria-valuetext`.                                                                                                                                 |
+| `messages`     | `FormsMessages`                        |            | For an empty segment's `aria-valuetext` ("Empty").                                                                                                                                                |
+| `escape`       | `"revert" \| "none"`                   | `"revert"` | What <Kbd>Escape</Kbd> in a segment does.                                                                                                                                                         |
+| `onOpenPicker` | `(nativeEvent: KeyboardEvent) => void` |            | <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> in a segment: the renderer opens its picker.                                                                                                         |
+| `isInside`     | `(node: Node) => boolean`              |            | Whether a node outside the group counts as inside the field: the picker popup, so focus moving there neither commits nor blurs it ([focus groups](/docs/forms-dom/form-navigation#focus-groups)). |
 
 The returned object also has `focus(segment?)`, which focuses a segment or the first empty one, and `getState()`, where typing stands and the text it holds, for a renderer's reading (a short year still being typed is not pivoted yet).
 
