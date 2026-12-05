@@ -84,6 +84,16 @@ export interface FormsMessages {
   pickerNow: string;
   /** A date-time picker's button that closes it. */
   pickerDone: string;
+  /** The button that opens a period input's picker, and the picker popup itself. */
+  choosePeriod: string;
+  /** A period picker's button to the year before. */
+  previousYear: string;
+  /** A period picker's button to the year after. */
+  nextYear: string;
+  /** A year picker's button to the twelve years before. */
+  previousYears: string;
+  /** A year picker's button to the twelve years after. */
+  nextYears: string;
   /** A calendar's button to the month before. */
   previousMonth: string;
   /** A calendar's button to the month after. */
@@ -348,6 +358,11 @@ export function createDefaultFormsMessages(
     chooseDateTime: "Choose date and time",
     pickerNow: "Now",
     pickerDone: "Done",
+    choosePeriod: "Choose period",
+    previousYear: "Previous year",
+    nextYear: "Next year",
+    previousYears: "Previous years",
+    nextYears: "Next years",
     previousMonth: "Previous month",
     nextMonth: "Next month",
     chooseMonthYear: "Choose month and year",
