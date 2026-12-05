@@ -1,0 +1,141 @@
+---
+title: "Segments"
+description: "attachSegments: a date, time or date-time typed segment by segment, with arrows, shortcuts, pastes and input methods, as one field and one Tab stop."
+---
+
+`attachSegments(group, controller, options)` drives a segmented field: one native `<input role="spinbutton">` per segment (month, day, year, hour, minute, AM/PM) inside `group`, typed into as one field with one Tab stop. forms-core's [`segmentReducer`](/docs/forms-core/dates#segments) decides every transition; this connects it to the browser's events and to a forms-core field controller.
+
+<Callout type="note" title="First iteration">
+  This API is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+Only to write a forms renderer of your own. [`DateInput`](/docs/forms/date-input), [`TimeInput`](/docs/forms/time-input) and [`DateTimeInput`](/docs/forms/date-time-input) attach it for you.
+
+## Example
+
+The renderer draws the segments from forms-core's `dateLayout`, marks them, and builds the reducer's context from the controller:
+
+```ts
+import {
+  createFieldController,
+  dateDetails,
+  dateFormatter,
+  dateLayout,
+  dateParser,
+  defaultFormsMessages as messages,
+  pivotYear,
+  type PlainDate,
+} from "@gridkitjs/forms-core";
+import { attachSegments } from "@gridkitjs/forms-dom";
+
+const today = (): PlainDate => "2026-11-25";
+const layout = dateLayout({ locale: "en-US", fields: "date" }, messages);
+const parsing = { today, locale: "en-US" };
+const controller = createFieldController({
+  defaultParse: dateParser(parsing),
+  defaultFormat: dateFormatter(),
+  details: (state, _previous, cause) =>
+    dateDetails(state, cause, { ...parsing, messages }),
+  messages,
+  onChange: (event) => {
+    console.log(event.value);
+  },
+});
+
+// <div id="due" role="group" aria-label="Due date">
+//   <span data-gridkit-forms-segments>
+//     <input data-gridkit-forms-segment="month" role="spinbutton" tabindex="0">
+//     <span aria-hidden="true">/</span>
+//     <input data-gridkit-forms-segment="day" role="spinbutton" tabindex="-1">
+//     ...
+//   </span>
+//   <input data-gridkit-forms-segment-text hidden>
+// </div>
+const group = document.getElementById("due") as HTMLElement;
+const segments = attachSegments(group, controller, {
+  context: {
+    layout,
+    reference: (type) =>
+      type === "year" ? 2026 : type === "month" ? 11 : type === "day" ? 25 : 0,
+    pivotYear: (digits) => pivotYear(digits, { today: today() }),
+    shortcuts: true,
+    readWhole: (text) => {
+      const result = controller.read(text);
+      return result.kind === "value" && result.value !== null
+        ? dateFormatter()(result.value, {
+            defaultFormat: () => "",
+            locale: "en-US",
+            messages,
+            purpose: "edit",
+          })
+        : null;
+    },
+  },
+  locale: "en-US",
+  messages,
+});
+
+// When it leaves the page:
+segments.detach();
+```
+
+## Options
+
+`setOptions` on the returned object replaces them while the segments are attached.
+
+| Option         | Type                                   | Default    | Description                                                                                                                                |
+| -------------- | -------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `context`      | `SegmentContext`                       |            | The reducer's: the layout, where an empty segment steps from, the year pivot, shortcuts, how a paste reads whole, the minute step, limits. |
+| `locale`       | `Intl.LocalesArgument`                 |            | The language a month's name is read in, for its `aria-valuetext`.                                                                          |
+| `messages`     | `FormsMessages`                        |            | For an empty segment's `aria-valuetext` ("Empty").                                                                                         |
+| `escape`       | `"revert" \| "none"`                   | `"revert"` | What <Kbd>Escape</Kbd> in a segment does.                                                                                                  |
+| `onOpenPicker` | `(nativeEvent: KeyboardEvent) => void` |            | <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> in a segment: the renderer opens its picker.                                                  |
+
+The returned object also has `focus(segment?)`, which focuses a segment or the first empty one, and `getState()`, where typing stands and the text it holds, for a renderer's reading (a short year still being typed is not pivoted yet).
+
+## The markup it finds
+
+| Marker                            | Element                                                                                        |
+| --------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `data-gridkit-forms-segment`      | Each segment's `<input>`, in typing order (the order of the layout's segments).                |
+| `data-gridkit-forms-segments`     | The element around the segments, hidden while the free-text box shows.                         |
+| `data-gridkit-forms-segment-text` | The free-text box, an `<input>` for shortcuts and text that is not segments; hidden otherwise. |
+
+The renderer draws the segments' `placeholder`, `role`, `tabindex` (0 on the first, -1 on the rest) and names. This writes each segment's text, `aria-valuenow`, `aria-valuemin`, `aria-valuemax` (a day's follows its month) and `aria-valuetext` (a month's name, the day period's text, "Empty"), and which of the segments and the free-text box shows while focus is elsewhere.
+
+## Behaviour
+
+- Every cancelable edit of a segment is prevented and the segment's text is written from the reducer, so a segment holds only what the reducer put there. Typing comes from `beforeinput`, so Android keyboards work as hardware ones do.
+- A text change is an edit to the controller: `onBeforeInput` first (refused, nothing changes), then `onInput` with the segment's place in the field's text as the edit's selection, from which forms-core's `dateDetails` names the segment. Steps report `source: "step"` and `inputType: null`. Moving between segments fires nothing.
+- A letter or a sign in a date segment opens the free-text box, which runs the [text pipeline](/docs/forms-dom/text-pipeline) in group focus mode. A one-letter shortcut that reads (`t`) is applied at once, reported first as the text typed so the events name it. Emptying the box, or <Kbd>Escape</Kbd>, goes back to the segments.
+- A paste reads whole through the controller's `read`, so the app's `parse` sees it; digits that fit the segment are typed into it; anything else is refused.
+- An input method composes inside the segment; when it ends, the segment is put back and what it composed is typed through the reducer.
+- Focus entering the group starts the edit; leaving finishes the segment (pads it, pivots a short year) and blurs the field, which commits. A press on the box outside a segment focuses the first empty one; a press on the focused day period flips it.
+
+## Keyboard
+
+| Key                                    | In a segment                                                       |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| Digits                                 | Type into the segment; it moves on when full.                      |
+| A separator                            | Finishes the segment and moves on.                                 |
+| <Kbd>←</Kbd>, <Kbd>→</Kbd>             | The segment beside it on screen, so a right-to-left field mirrors. |
+| <Kbd>↑</Kbd>, <Kbd>↓</Kbd>             | Steps the segment, wrapping.                                       |
+| <Kbd>PageUp</Kbd>, <Kbd>PageDown</Kbd> | A large step.                                                      |
+| <Kbd>Home</Kbd>, <Kbd>End</Kbd>        | The segment's lowest or highest value.                             |
+| <Kbd>Backspace</Kbd>                   | Deletes a digit; in an empty segment, goes back one.               |
+| <Kbd>Delete</Kbd>                      | Empties the segment.                                               |
+| <Kbd>Enter</Kbd>                       | Finishes the segment and commits.                                  |
+| <Kbd>Tab</Kbd>                         | Finishes the segment, commits and leaves the field.                |
+| <Kbd>Escape</Kbd>                      | Puts back the last committed value.                                |
+
+## Teardown
+
+It holds where typing stands (the reducer's `SegmentEntry`), its listeners, a focus group on `group` and the free-text box's pipeline. `detach()` releases all of them; the controller is left as it is.
+
+## See also
+
+- [Dates](/docs/forms-core/dates) for the layout, the reducer and the readers.
+- [Text pipeline](/docs/forms-dom/text-pipeline) for the free-text box's behaviour.
+- [DateInput](/docs/forms/date-input), which attaches it.

@@ -41,3 +41,9 @@ export {
   type AttachedToggle,
   type ToggleOptions,
 } from "./toggle/attachToggle";
+export {
+  attachSegments,
+  type AttachedSegments,
+  type SegmentsController,
+  type SegmentsOptions,
+} from "./segments/attachSegments";

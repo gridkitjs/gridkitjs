@@ -54,19 +54,20 @@ The controller is a forms-core `FieldController`, or one part of a composite inp
 `options` is a `TextInputOptions`; `setOptions` on the returned object replaces it while the control is attached.
 
 | Option          | Type                                                                | Default               | Description                                                                                                         |
-| --------------- | ------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| --------------- | ------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `selectOnFocus` | `boolean`                                                           | `false`               | Selects all the text when the control gains focus from the keyboard or from code. A pointer press places the caret. |
 | `escape`        | `"revert" \| "clear" \| "none"`                                     | `"revert"`            | What <Kbd>Escape</Kbd> does: puts back the last committed text, empties the field (a search box), or nothing.       |
 | `onClear`       | `(nativeEvent: Event) => void`                                      |                       | Called just before <Kbd>Escape</Kbd> empties the field, so the renderer can fire its own `onClear`.                 |
 | `mapCaret`      | `(previousText: string, caret: number, nextText: string) => number` | distance from the end | Where the caret goes when the field's text is written into the focused control (see [The caret](#the-caret)).       |
 | `decimalKey`    | `string`                                                            |                       | What the keypad's decimal key types, whatever the keyboard layout gives: a number field's decimal separator.        |
 | `lastCaret`     | `(text: string) => number`                                          |                       | The furthest a click may leave the caret: a mask's first empty slot. A caret clicked past it moves there.           |
+| `focus`         | `"own"                                                              | "group"`              | `"own"`                                                                                                             | Who starts and ends the edit. With `"group"` the control is one of several editing one field (a segmented date's free-text box): it calls neither `focus` nor `blur` and leaves <Kbd>Tab</Kbd> to the group around it. |
 
 ## The events it reads
 
 | Browser event                 | Request                                                                                                                                                                |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `focus`, `blur`               | `focus`, `blur`: the edit starts and ends; the blur commits, unless <Kbd>Tab</Kbd> did.                                                                                |
+| `focus`, `blur`               | `focus`, `blur`: the edit starts and ends; the blur commits, unless <Kbd>Tab</Kbd> did. Neither with `focus: "group"`.                                                 |
 | `beforeinput`                 | `beforeInput`, with the text the edit would leave; then the edit happens, is prevented, the handler's data is inserted, or the field's filter replaces the whole text. |
 | `input`                       | `input`, with the text the edit left. Its `inputType` gives the source: `paste`, `drop`, `undo`, else `typing`.                                                        |
 | `input` while not focused     | `input` with the source `autofill`: read and committed at once.                                                                                                        |
@@ -120,3 +121,4 @@ The control's custom validity holds the field's first error from the start, show
 - [Field state](/docs/forms-core/field-state) for the controller and its requests.
 - [Forms events](/docs/forms/events) for every event and its order.
 - [useFieldInput](/docs/forms/use-field-input) for the React hook that attaches it.
+- [Segments](/docs/forms-dom/segments), which runs its free-text box in group focus mode.
