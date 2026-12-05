@@ -5,6 +5,7 @@ import {
   DateTimeInputDemo,
   TimeInputDemo,
 } from "./demos/DateInputDemo";
+import { CalendarDemo, RangeCalendarDemo } from "./demos/CalendarDemo";
 import { FieldDemo } from "./demos/FieldDemo";
 import { FormStructureDemo } from "./demos/FormStructureDemo";
 import { MaskedInputDemo } from "./demos/MaskedInputDemo";
@@ -66,6 +67,8 @@ export function FormsPlayground() {
                 <DateInputDemo />
                 <TimeInputDemo />
                 <DateTimeInputDemo />
+                <CalendarDemo />
+                <RangeCalendarDemo />
                 <CheckboxDemo />
                 <SwitchDemo />
                 <FieldDemo />
