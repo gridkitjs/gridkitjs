@@ -1305,6 +1305,7 @@
 
   /* A month's own days carry the range; the other months' days beside them stay plain. */
   .gridkit-forms-calendar-day.is-outside.is-selected {
+    font-weight: normal;
     color: var(--gridkit-fg-muted);
     background-color: transparent;
   }
