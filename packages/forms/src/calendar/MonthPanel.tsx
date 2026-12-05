@@ -13,7 +13,12 @@ import {
   type Weekday,
   type WeekNumbering,
 } from "@gridkitjs/forms-core";
-import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
+import {
+  useMemo,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { classNames } from "../field/parts";
 
 /** How a day shows: chosen, an end or the middle of a range, a range previewed. */
@@ -198,11 +203,12 @@ export function MonthGridTable({
   readonly onKeyDown: (event: KeyboardEvent<HTMLTableElement>) => void;
   readonly onDayClick: (date: PlainDate, event: MouseEvent) => void;
 }) {
-  const { year, month: monthNumber } = calendarMonthParts(month);
-  const grid = monthGrid(year, monthNumber, {
-    firstDayOfWeek: look.firstDayOfWeek,
-    weekNumbering: look.weekNumbering,
-  });
+  const { firstDayOfWeek, weekNumbering } = look;
+  // The month's 42 days are laid out again only when the month or the week settings change.
+  const grid = useMemo(() => {
+    const { year, month: monthNumber } = calendarMonthParts(month);
+    return monthGrid(year, monthNumber, { firstDayOfWeek, weekNumbering });
+  }, [month, firstDayOfWeek, weekNumbering]);
   const weekNumber = new Intl.NumberFormat(look.locale, { useGrouping: false });
   const headerWidth = weekdayHeaderWidth(look.locale);
   return (
