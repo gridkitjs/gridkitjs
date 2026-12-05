@@ -37,6 +37,13 @@ export interface AnyFieldEvent {
   readonly segment?: string | null;
   readonly shortcut?: string | null;
   readonly zone?: { readonly reading: string; readonly offset: string } | null;
+  /** A period input's details, beside `formatted` and `segment`. */
+  readonly range?: {
+    readonly start: string | null;
+    readonly end: string | null;
+  } | null;
+  /** A duration input's details, beside `formatted`. */
+  readonly minutes?: number | null;
 }
 
 /** One handler call as the log keeps it: plain data a spec can read back. */
@@ -69,6 +76,13 @@ export interface LoggedEvent {
   readonly segment?: string | null;
   readonly shortcut?: string | null;
   readonly zone?: { readonly reading: string; readonly offset: string } | null;
+  /** A period input's details, beside `formatted` and `segment`. */
+  readonly range?: {
+    readonly start: string | null;
+    readonly end: string | null;
+  } | null;
+  /** A duration input's details, beside `formatted`. */
+  readonly minutes?: number | null;
   /** The native event's type, `null` for a change the app made. */
   readonly native: string | null;
 }
