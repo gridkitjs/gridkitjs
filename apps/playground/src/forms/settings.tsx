@@ -84,6 +84,7 @@ export const LOCALES: readonly Option<string>[] = [
   "de-DE",
   "fr-FR",
   "ar-EG",
+  "he-IL",
   "hi-IN",
   "ja-JP",
 ].map((tag) => ({ value: tag, label: localeNames.of(tag) ?? tag }));
