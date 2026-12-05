@@ -54,15 +54,15 @@ instantOf("2026-03-29T02:30", "Europe/Berlin");
 
 They are Temporal's own strings, kept apart by template-literal types, so a date-time cannot be passed where a date is expected. They are JSON as they stand, compare as strings in canonical form, and are primitives, so a controlled value written inline never loops. `null` is empty. The types check the shape, not the calendar, so a string from outside is read first: `toPlainDate`, `toPlainTime`, `toPlainDateTime` and `toInstant` return the value in canonical form, or `null`.
 
-| Function                                                                | Does                                                              |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `plainDate(y, m, d)`, `plainTime(h, m, s?, ms?)`, `plainDateTime(d, t)` | Build a value; a `RangeError` for one that does not exist.        |
-| `isPlainDate(value)` and the other guards                               | Whether a value is one, in canonical form.                        |
-| `addDays`, `addMonths`, `addYears`, `daysBetween`                       | Day arithmetic; months and years clamp (31 January plus a month). |
-| `dayOfWeek`, `startOfMonth`, `endOfMonth`, `daysInMonth`                | Weekdays (1 Monday to 7 Sunday) and month edges.                  |
-| `compareDates`, `compareTimes`, `compareDateTimes`, `compareInstants`   | Order two values of one type.                                     |
-| `dateFromPlainDate`, `plainDateFromDate`                                | A day and a `Date` at local midnight, as the grid reads a day.    |
-| `dateFromInstant`, `instantFromDate`                                    | An instant and a `Date`, exactly.                                 |
+| Function                                                                | Does                                                                                |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `plainDate(y, m, d)`, `plainTime(h, m, s?, ms?)`, `plainDateTime(d, t)` | Build a value; a `RangeError` for one that does not exist.                          |
+| `isPlainDate(value)` and the other guards                               | Whether a value is one, in canonical form.                                          |
+| `addDays`, `addMonths`, `addYears`, `daysBetween`                       | Day arithmetic; months and years clamp (31 January plus a month).                   |
+| `dayOfWeek`, `startOfMonth`, `endOfMonth`, `daysInMonth`, `isLeapYear`  | Weekdays (1 Monday to 7 Sunday), month edges and leap years, by integer arithmetic. |
+| `compareDates`, `compareTimes`, `compareDateTimes`, `compareInstants`   | Order two values of one type.                                                       |
+| `dateFromPlainDate`, `plainDateFromDate`                                | A day and a `Date` at local midnight, as the grid reads a day.                      |
+| `dateFromInstant`, `instantFromDate`                                    | An instant and a `Date`, exactly.                                                   |
 
 Arithmetic runs on a `Date`'s UTC fields, so the process zone never shifts a day. The Gregorian calendar only, years 1 to 9999.
 

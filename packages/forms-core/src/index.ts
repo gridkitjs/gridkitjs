@@ -225,6 +225,7 @@ export {
   endOfMonth,
   instantFromDate,
   isInstant,
+  isLeapYear,
   isPlainDate,
   isPlainDateTime,
   isPlainTime,

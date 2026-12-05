@@ -40,11 +40,20 @@ function pad(value: number, width: number): string {
   return String(value).padStart(width, "0");
 }
 
-/** The days in `month` of `year`: 28 to 31. */
+/** Whether `year` has a 29 February in the proleptic Gregorian calendar. */
+export function isLeapYear(year: number): boolean {
+  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+}
+
+const MONTH_LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/** The days in `month` of `year`: 28 to 31. A month outside 1 to 12 counts on into the years either side. */
 export function daysInMonth(year: number, month: number): number {
-  const date = new Date(0);
-  date.setUTCFullYear(year, month, 0);
-  return date.getUTCDate();
+  const index = year * 12 + month - 1;
+  const fullYear = Math.floor(index / 12);
+  const monthIndex = index - fullYear * 12;
+  const length = MONTH_LENGTHS[monthIndex] ?? 31;
+  return monthIndex === 1 && isLeapYear(fullYear) ? length + 1 : length;
 }
 
 function isDay(year: number, month: number, day: number): boolean {
@@ -243,21 +252,65 @@ export function splitDateTime(dateTime: PlainDateTime): {
   return { date: date as PlainDate, time: time as PlainTime };
 }
 
-/** Days since 1970-01-01 for a day's fields, any year. */
+// Day numbers use Howard Hinnant's `days_from_civil` and `civil_from_days`
+// (public domain, "chrono-Compatible Low-Level Date Algorithms", the
+// algorithms behind C++20 <chrono>): whole numbers only, exact in the
+// proleptic Gregorian calendar, counted in 400-year eras of 146 097 days
+// that start on 1 March, with 719 468 the day number of 0000-03-01 from
+// 1970-01-01. `Math.floor` keeps the division right for negative eras.
+const DAYS_PER_ERA = 146_097;
+const EPOCH_SHIFT = 719_468;
+
+/**
+ * Days since 1970-01-01 for a day's fields, any year. A month outside 1
+ * to 12 counts on into the years either side, and a day outside the
+ * month into the months either side, as `Date` would.
+ */
 export function dayNumberOf(year: number, month: number, day: number): number {
-  const date = new Date(0);
-  date.setUTCFullYear(year, month - 1, day);
-  return Math.round(date.getTime() / DAY_MS);
+  const index = year * 12 + month - 1;
+  const monthIndex = index - Math.floor(index / 12) * 12;
+  // The year from 1 March, so 29 February ends it.
+  const marchYear = Math.floor(index / 12) - (monthIndex < 2 ? 1 : 0);
+  const era = Math.floor(marchYear / 400);
+  const yearOfEra = marchYear - era * 400;
+  const marchMonth = monthIndex < 2 ? monthIndex + 10 : monthIndex - 2;
+  const dayOfYear = Math.floor((153 * marchMonth + 2) / 5) + day - 1;
+  const dayOfEra =
+    yearOfEra * 365 +
+    Math.floor(yearOfEra / 4) -
+    Math.floor(yearOfEra / 100) +
+    dayOfYear;
+  return era * DAYS_PER_ERA + dayOfEra - EPOCH_SHIFT;
+}
+
+/** A day's fields for `dayNumber` days after 1970-01-01, any year. */
+function fieldsOfDayNumber(dayNumber: number): DateParts {
+  const shifted = Math.floor(dayNumber) + EPOCH_SHIFT;
+  const era = Math.floor(shifted / DAYS_PER_ERA);
+  const dayOfEra = shifted - era * DAYS_PER_ERA;
+  const yearOfEra = Math.floor(
+    (dayOfEra -
+      Math.floor(dayOfEra / 1460) +
+      Math.floor(dayOfEra / 36_524) -
+      Math.floor(dayOfEra / 146_096)) /
+      365,
+  );
+  const dayOfYear =
+    dayOfEra -
+    (365 * yearOfEra + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100));
+  const marchMonth = Math.floor((5 * dayOfYear + 2) / 153);
+  const month = marchMonth < 10 ? marchMonth + 3 : marchMonth - 9;
+  return {
+    year: yearOfEra + era * 400 + (month <= 2 ? 1 : 0),
+    month,
+    day: dayOfYear - Math.floor((153 * marchMonth + 2) / 5) + 1,
+  };
 }
 
 /** The day `dayNumber` days after 1970-01-01. Throws a `RangeError` outside the years 1 to 9999. */
 export function dateOfDayNumber(dayNumber: number): PlainDate {
-  const date = new Date(dayNumber * DAY_MS);
-  return plainDate(
-    date.getUTCFullYear(),
-    date.getUTCMonth() + 1,
-    date.getUTCDate(),
-  );
+  const { year, month, day } = fieldsOfDayNumber(dayNumber);
+  return plainDate(year, month, day);
 }
 
 function dayNumber(date: PlainDate): number {
@@ -295,8 +348,9 @@ export function daysBetween(start: PlainDate, end: PlainDate): number {
 
 /** The ISO weekday of `date`: 1 for Monday to 7 for Sunday. */
 export function dayOfWeek(date: PlainDate): Weekday {
-  // 1970-01-01 was a Thursday.
-  return (((((dayNumber(date) + 3) % 7) + 7) % 7) + 1) as Weekday;
+  // Day 0, 1970-01-01, was a Thursday (4). Adding 10 (3, then a week)
+  // keeps the remainder of a day before 1970 from going negative.
+  return ((((dayNumber(date) % 7) + 10) % 7) + 1) as Weekday;
 }
 
 /** The first day of `date`'s month. */

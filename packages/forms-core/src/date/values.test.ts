@@ -11,13 +11,16 @@ import {
   dateFromInstant,
   dateFromPlainDate,
   dateFromPlainDateTime,
+  dateOfDayNumber,
   dateParts,
+  dayNumberOf,
   dayOfWeek,
   daysBetween,
   daysInMonth,
   endOfMonth,
   instantFromDate,
   isInstant,
+  isLeapYear,
   isPlainDate,
   isPlainDateTime,
   isPlainTime,
@@ -200,6 +203,58 @@ describe("day arithmetic", () => {
     expect(daysInMonth(1900, 2)).toBe(28);
     expect(daysInMonth(2000, 2)).toBe(29);
     expect(daysInMonth(4, 2)).toBe(29);
+  });
+
+  test("leap years follow the Gregorian rule", () => {
+    expect(isLeapYear(2024)).toBe(true);
+    expect(isLeapYear(2400)).toBe(true);
+    expect(isLeapYear(2000)).toBe(true);
+    expect(isLeapYear(2100)).toBe(false);
+    expect(isLeapYear(1900)).toBe(false);
+    expect(isLeapYear(2026)).toBe(false);
+    expect(plainDate(2000, 2, 29)).toBe("2000-02-29");
+    expect(() => plainDate(1900, 2, 29)).toThrow(RangeError);
+    expect(toPlainDate("1900-02-29")).toBeNull();
+  });
+
+  test("months and days past their ends count on, as Date does", () => {
+    expect(daysInMonth(2026, 14)).toBe(28);
+    expect(daysInMonth(2026, 0)).toBe(31);
+    expect(dayNumberOf(2026, 13, 1)).toBe(dayNumberOf(2027, 1, 1));
+    expect(dayNumberOf(2026, 3, 0)).toBe(dayNumberOf(2026, 2, 28));
+    expect(dayNumberOf(1970, 1, 1)).toBe(0);
+  });
+
+  test("every day from 0001-01-01 to 9999-12-31 matches Date's proleptic Gregorian calendar", () => {
+    const DAY_MS = 86_400_000;
+    const reference = new Date(0);
+    reference.setUTCFullYear(1, 0, 1);
+    const first = Math.round(reference.getTime() / DAY_MS);
+    reference.setUTCFullYear(9999, 11, 31);
+    const last = Math.round(reference.getTime() / DAY_MS);
+    const mismatches: string[] = [];
+    const civil = new Date(0);
+    const monthEnd = new Date(0);
+    for (let day = first; day <= last; day += 1) {
+      civil.setTime(day * DAY_MS);
+      const year = civil.getUTCFullYear();
+      const month = civil.getUTCMonth() + 1;
+      const dayOfMonth = civil.getUTCDate();
+      const date = dateOfDayNumber(day);
+      const weekday = civil.getUTCDay() === 0 ? 7 : civil.getUTCDay();
+      if (
+        dayNumberOf(year, month, dayOfMonth) !== day ||
+        date !== plainDate(year, month, dayOfMonth) ||
+        dayOfWeek(date) !== weekday ||
+        (dayOfMonth === 1 &&
+          daysInMonth(year, month) !==
+            new Date(monthEnd.setUTCFullYear(year, month, 0)).getUTCDate())
+      ) {
+        mismatches.push(`${String(day)}: ${date}`);
+      }
+    }
+    expect(last - first + 1).toBe(3_652_059);
+    expect(mismatches).toEqual([]);
   });
 });
 
