@@ -138,7 +138,8 @@ const LARGE_STEPS: Readonly<Record<SegmentType, number>> = {
 
 /** Separators typed between segments, beside the layout's own literals. */
 const SEPARATORS = "/.-,:";
-const SIGNS = "+-−";
+/** The signs that open a shortcut: plus, hyphen-minus and the minus sign. */
+const SIGNS = "+-\u{2212}";
 
 function focusOf(entry: SegmentEntry): number | "text" | null {
   switch (entry.kind) {
