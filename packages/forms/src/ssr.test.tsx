@@ -6,6 +6,7 @@ import {
   Checkbox,
   DateInput,
   DateTimeInput,
+  DurationInput,
   Field,
   FieldGroup,
   Fieldset,
@@ -479,6 +480,26 @@ describe("a period input on the server", () => {
     expect(html).toContain(
       '<input type="hidden" name="close" value="FY2026-P04"/>',
     );
+  });
+});
+
+describe("a duration input on the server", () => {
+  it("renders the duration in its notation as a spinbutton, and submits the number", () => {
+    const html = renderToString(
+      <DurationInput
+        aria-label="Time spent"
+        name="spent"
+        locale="en-US"
+        notation="clock"
+        defaultValue={90}
+      />,
+    );
+    expect(html).toContain('class="gridkit-forms-duration-input-control"');
+    expect(html).toContain('role="spinbutton"');
+    expect(html).toContain('value="1:30"');
+    expect(html).toContain('aria-valuenow="90"');
+    expect(html).toContain('aria-valuetext="1:30"');
+    expect(html).toContain('<input type="hidden" name="spent" value="90"/>');
   });
 });
 

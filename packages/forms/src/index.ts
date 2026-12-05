@@ -62,6 +62,10 @@ export type {
   LabelPosition,
   NecessityIndicator,
 } from "./settings";
+export {
+  DurationInput,
+  type DurationInputProps,
+} from "./duration/DurationInput";
 export { MaskedInput, type MaskedInputProps } from "./mask/MaskedInput";
 export {
   NumberInput,
@@ -114,6 +118,9 @@ export {
   type DateSegmentType,
   type DateTimeDetails,
   type DecimalString,
+  type DurationDetails,
+  type DurationNotation,
+  type DurationUnit,
   type FieldDraft,
   type FieldMessage,
   type FieldMessageInput,

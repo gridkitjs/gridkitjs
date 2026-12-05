@@ -1,0 +1,116 @@
+---
+title: "DurationInput"
+description: "DurationInput: an amount of time typed as 1h 30m, 1:30, 90m or 1.5, written back in units, clock or decimal hours, with arrow-key steps and limits."
+---
+
+`DurationInput` takes an amount of time typed freely, for timesheets and estimates: `1h 30m`, `1h30`, `90m`, `1:30` and `1.5` all read as an hour and a half, and a commit writes the text back in its `notation`. The value is a number in `valueUnit` (minutes by default), or `null` when empty. The arrow keys step it by `step`.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+For an amount of time with no start or end: hours worked, a task estimate, a service's duration. For a time of day, use [`TimeInput`](/docs/forms/time-input).
+
+## Example
+
+```tsx title="App.tsx"
+import { DurationInput, Field, Form } from "@gridkitjs/forms";
+
+export function App() {
+  return (
+    <Form>
+      <Field label="Time spent">
+        <DurationInput name="spent" min={15} max={12 * 60} />
+      </Field>
+      <Field label="Estimate" description="In working days of 8 hours">
+        <DurationInput
+          name="estimate"
+          valueUnit="hour"
+          notation="decimal"
+          hoursPerDay={8}
+          step={0.5}
+        />
+      </Field>
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+```
+
+## Props
+
+Besides the props every text input takes (see [TextInput](/docs/forms/text-input#props): `value`, `defaultValue`, `parse`, `format`, `validate`, `required`, `name`, `message`, `invalid`, `mode`, `readOnly`, `disabled`, `placeholder`, `prefix`, `suffix`, `clearable`, `selectOnFocus` (on by default), `loading`, `density`, the handlers and the refs):
+
+| Prop             | Type                                              | Default    | Description                                                                |
+| ---------------- | ------------------------------------------------- | ---------- | -------------------------------------------------------------------------- |
+| `valueUnit`      | `"millisecond" \| "second" \| "minute" \| "hour"` | `"minute"` | The unit the value is held in. Minutes keep timesheet values whole.        |
+| `inputUnit`      | `"minute" \| "hour"`                              | `"hour"`   | What a bare number means: `1.5` is 90 minutes, or 1.5 with `"minute"`.     |
+| `precision`      | `"minute" \| "second"`                            | `"minute"` | The smallest part that can be typed; finer parts round half up to it.      |
+| `notation`       | `"units" \| "clock" \| "decimal"`                 | `"units"`  | How the value is written: `1h 30m`, `1:30` or `1.5` hours.                 |
+| `hoursPerDay`    | `number`                                          | `24`       | How many hours `d` is: 8 for a working day.                                |
+| `allowNegative`  | `boolean`                                         | `false`    | Whether a duration may be negative.                                        |
+| `min`, `max`     | `number`                                          |            | The shortest and longest duration allowed, in `valueUnit`, inclusive.      |
+| `step`           | `number`                                          | 15 minutes | What <Kbd>↑</Kbd> and <Kbd>↓</Kbd> add, in `valueUnit`.                    |
+| `largeStep`      | `number`                                          | an hour    | What <Kbd>PageUp</Kbd> and <Kbd>PageDown</Kbd> add, in `valueUnit`.        |
+| `revertOnEscape` | `boolean`                                         | `true`     | <Kbd>Escape</Kbd> puts back the last committed value.                      |
+| `onStep`         | `(event: NumberStepEvent<number>) => void`        |            | A step is about to be taken, as [NumberInput](/docs/forms/number-input)'s. |
+
+## Typing
+
+| Typed (en-US)                                   | Minutes                                                   |
+| ----------------------------------------------- | --------------------------------------------------------- |
+| `1h 30m`, `1h30m`, `1h30`, `90m`, `1:30`, `1.5` | 90                                                        |
+| `1.25h`                                         | 75                                                        |
+| `1h 75m`                                        | 135: minutes over 59 in unit form                         |
+| `2d`                                            | 2,880, or 960 with `hoursPerDay={8}`                      |
+| `45`                                            | 2,700 (hours), or 45 with `inputUnit="minute"`            |
+| `1,5` in de-DE                                  | 90                                                        |
+| `-30m`                                          | "Enter a duration of zero or more" unless `allowNegative` |
+| `1:75`, `abc`                                   | "Enter a duration such as 1h 30m"                         |
+
+Unit words are read in the locale and in English, in any case (`h`, `hr`, `hours`, `Std.`). Text that is no duration keeps the last value and says why once committed. <Kbd>Enter</Kbd> or leaving rewrites the text in `notation`: `"units"` through `Intl.DurationFormat` ("1h 30m", "1 Std., 30 Min."), `"clock"` ("1:30", hours not wrapped), `"decimal"` hours ("1.5", up to two fraction digits; the value stays exact).
+
+## Events
+
+Every event carries `DurationDetails`: `formatted` (as display mode writes it) and `minutes` (the value in minutes, whatever `valueUnit` is). A step is `source: "step"`, after `onStep`. The order is every input's: `onBeforeInput`, `onInput`, `onBeforeChange`, `onChange`, `onValidate`, and on leaving `onBeforeCommit`, `onCommit`, `onBlur`.
+
+## Keyboard
+
+| Key                                    | What it does                                                         |
+| -------------------------------------- | -------------------------------------------------------------------- |
+| <Kbd>↑</Kbd>, <Kbd>↓</Kbd>             | Step by `step`, onto its grid; from empty, start at zero (or `min`). |
+| <Kbd>PageUp</Kbd>, <Kbd>PageDown</Kbd> | Step by `largeStep`.                                                 |
+| <Kbd>Home</Kbd>, <Kbd>End</Kbd>        | Go to `min` or `max` when set; otherwise move the caret.             |
+| <Kbd>Enter</Kbd>                       | Commit, rewriting the text in `notation`.                            |
+| <Kbd>Escape</Kbd>                      | Put back the last committed value.                                   |
+
+Steps never leave `min` and `max`, and never go below zero unless `allowNegative`.
+
+## Accessibility
+
+The control is a `role="spinbutton"` text box with `aria-valuenow` (the value), `aria-valuetext` (the formatted text, "1h 30m") and `aria-valuemin`, `aria-valuemax` from `min` and `max`. On a phone it brings up the text keyboard (`inputmode="text"`), since a duration needs letters or a colon.
+
+## States
+
+- **Display mode** shows the duration in its `notation`, or the empty dash.
+- **Read-only**, **disabled**, **invalid** with its severity, **loading**, the densities and a floating label: as [TextInput](/docs/forms/text-input#behaviour).
+
+## Class names
+
+| Class                                   | Element   | Description                                   |
+| --------------------------------------- | --------- | --------------------------------------------- |
+| `.gridkit-forms-duration-input`         | `<div>`   | The root. States: is-compact, is-comfortable. |
+| `.gridkit-forms-duration-input-control` | `<input>` | The text box, in tabular figures.             |
+
+The box and its adornments are [TextInput](/docs/forms/text-input#class-names)'s.
+
+## Messages and localization
+
+From `FormsMessages`: `durationUnreadable(example)`, `durationNegative`, `rangeUnderflow(min)`, `rangeOverflow(max)` and `required`. Unit words, the decimal separator and digits come from the locale through `Intl`.
+
+## See also
+
+- [Periods and durations](/docs/forms-core/periods-durations) for `parseDuration`, `formatDuration` and the grammar.
+- [NumberInput](/docs/forms/number-input) for stepping and `NumberStepEvent`.
