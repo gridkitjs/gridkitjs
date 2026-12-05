@@ -76,6 +76,14 @@ export interface FormsMessages {
   segmentEmpty: string;
   /** The button that opens a date input's calendar, and the calendar popup itself. */
   chooseDate: string;
+  /** The button that opens a time input's time columns, and their popup. */
+  chooseTime: string;
+  /** The button that opens a date-time input's calendar and time columns, and their popup. */
+  chooseDateTime: string;
+  /** A time picker's button that chooses the time it is now. */
+  pickerNow: string;
+  /** A date-time picker's button that closes it. */
+  pickerDone: string;
   /** A calendar's button to the month before. */
   previousMonth: string;
   /** A calendar's button to the month after. */
@@ -336,6 +344,10 @@ export function createDefaultFormsMessages(
     dateSegmentPlaceholder: (type) => SEGMENT_PLACEHOLDERS[type],
     segmentEmpty: "Empty",
     chooseDate: "Choose date",
+    chooseTime: "Choose time",
+    chooseDateTime: "Choose date and time",
+    pickerNow: "Now",
+    pickerDone: "Done",
     previousMonth: "Previous month",
     nextMonth: "Next month",
     chooseMonthYear: "Choose month and year",

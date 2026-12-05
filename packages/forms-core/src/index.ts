@@ -215,6 +215,20 @@ export {
 } from "./date/segments";
 export { readDateShortcut } from "./date/shortcuts";
 export {
+  ALL_DAY,
+  clampTime,
+  dayTimeLimits,
+  NO_TIME,
+  setTimeColumn,
+  snapTime,
+  timeColumns,
+  type TimeColumn,
+  type TimeColumnOption,
+  type TimeColumnsOptions,
+  type TimeColumnType,
+  type TimeLimits,
+} from "./date/timeColumns";
+export {
   addDays,
   addMonths,
   addYears,
