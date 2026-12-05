@@ -35,11 +35,12 @@ at the top level.
 
 ## State and teardown
 
-| Machine                       | File                                    | States                                                 | Tests                                                                                      |
-| ----------------------------- | --------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture) | `forms-range-calendar.spec.tsx`                                                            |
-| `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                       | `forms-calendar.spec.tsx`                                                                  |
-| `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                   | `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx`, `forms-period-picker.spec.tsx` |
+| Machine                       | File                                    | States                                                                                                       | Tests                                                                                      |
+| ----------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture)                                                       | `forms-range-calendar.spec.tsx`                                                            |
+| `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                                                                             | `forms-calendar.spec.tsx`                                                                  |
+| `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                                                                         | `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx`, `forms-period-picker.spec.tsx` |
+| `HelpState`                   | `src/field/FieldHelp.tsx`               | `closed`, `opening` (holds the overlay and the frame that fills the live region), `open` (holds the overlay) | `forms-field.spec.tsx`                                                                     |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section.
@@ -174,17 +175,22 @@ off `commitOnLeave` and tells the `Field` the control's label sits beside
 it, so a floating label sits as `top`. They hold no lifecycle of their
 own. `forms-checkbox.spec.tsx` and `forms-switch.spec.tsx` cover them.
 
-`Field` (`src/field/`) holds no lifecycle either: it keeps what its input
-last reported (shown messages, and whether the control is focused and
-empty) and gives the input its ids and states through `FieldContext`. An
-input reports from a layout effect and takes its report back in the
-effect's cleanup, so nothing outlives the input. The settings every level
-of a form shares (mode, density, label position, `readOnly`, `disabled`,
-locale, messages) live in `src/settings.tsx`, one memoized context per
-level, the outermost an optional `FormsProvider`. `forms-field.spec.tsx`
-and `forms-provider.spec.tsx` cover it. A `FieldGroup` gives its inputs
-the same context with no `controlId`, and lists every input's report,
-keyed by the input's own `useId`.
+`Field` (`src/field/`) holds no lifecycle either, apart from its help: it
+keeps what its input last reported (shown messages, and whether the control
+is focused and empty) and gives the input its ids and states through
+`FieldContext`. An input reports from a layout effect and takes its report
+back in the effect's cleanup, so nothing outlives the input. The settings
+every level of a form shares (mode, density, label position, `readOnly`,
+`disabled`, locale, messages) live in `src/settings.tsx`, one memoized
+context per level, the outermost an optional `FormsProvider`.
+`forms-field.spec.tsx` and `forms-provider.spec.tsx` cover it. Its help
+toggletip, `FieldHelp`, holds `HelpState` in a reducer; while its panel is
+drawn it attaches forms-dom's `attachOverlay` and asks for the frame that
+fills the panel's live region, in a layout effect that detaches the one and
+cancels the other, so closing or unmounting releases both. Focus moving on
+from its button closes it, since the overlay watches only its panel. A
+`FieldGroup` gives its inputs the same context with no `controlId`, and
+lists every input's report, keyed by the input's own `useId`.
 
 `Form` (`src/form/`) holds no lifecycle: it makes one `FormContext` when
 it mounts, holding forms-core's field registry, the collapsible sections

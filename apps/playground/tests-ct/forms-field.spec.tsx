@@ -489,3 +489,101 @@ test.describe("useField", () => {
     await expect(root).not.toHaveClass(/\bis-label-raised\b/);
   });
 });
+
+test.describe("Field help", () => {
+  const HELP = "We only write to confirm a change to your account.";
+
+  function helpButton(root: MountResult) {
+    return root.getByRole("button", { name: "More information" });
+  }
+
+  test("is a button after the label, named apart from the input", async ({
+    mount,
+  }) => {
+    for (const labelPosition of POSITIONS) {
+      const root = await mount(
+        <FieldHarness labelPosition={labelPosition} help={HELP} />,
+      );
+      await expect(email(root)).toHaveAccessibleName("Email");
+      await expect(helpButton(root)).toHaveAccessibleDescription("Email");
+      await expect(helpButton(root)).toHaveAttribute("aria-expanded", "false");
+      await expect(
+        root.locator(
+          ".gridkit-forms-field-label-row > .gridkit-forms-field-help-button",
+        ),
+      ).toHaveCount(1);
+      await root.unmount();
+    }
+  });
+
+  test("opens from the keyboard, leaving focus on its button, and closes on Escape or Tab", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<FieldHarness help={HELP} />);
+    const button = helpButton(root);
+    const panel = page.locator(".gridkit-forms-field-help");
+    await button.focus();
+
+    await page.keyboard.press("Enter");
+    await expect(panel).toHaveText(HELP);
+    await expect(panel).toHaveAttribute("role", "status");
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    await expect(button).toHaveAttribute(
+      "aria-controls",
+      (await panel.getAttribute("id")) ?? "",
+    );
+    await expect(button).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(button).toBeFocused();
+
+    await page.keyboard.press("Space");
+    await expect(panel).toHaveText(HELP);
+    await page.keyboard.press("Tab");
+    await expect(email(root)).toBeFocused();
+    await expect(panel).toHaveCount(0);
+  });
+
+  test("opens and closes with presses on its button, and closes on a press outside", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<FieldHarness help={HELP} />);
+    const button = helpButton(root);
+    const panel = page.locator(".gridkit-forms-field-help");
+
+    await button.click();
+    await expect(panel).toHaveText(HELP);
+    await expect(button).toHaveClass(/\bis-open\b/);
+    const buttonBox = await button.boundingBox();
+    const panelBox = await panel.boundingBox();
+    expect(panelBox?.y).toBeGreaterThan(
+      (buttonBox?.y ?? 0) + (buttonBox?.height ?? 0),
+    );
+
+    await button.click();
+    await expect(panel).toHaveCount(0);
+    await expect(button).not.toHaveClass(/\bis-open\b/);
+
+    await button.click();
+    await expect(panel).toHaveText(HELP);
+    await root.getByRole("textbox", { name: "Next" }).click();
+    await expect(panel).toHaveCount(0);
+  });
+
+  test("opens in the field's direction", async ({ mount, page }) => {
+    const root = await mount(
+      <div dir="rtl">
+        <FieldHarness help={HELP} />
+      </div>,
+    );
+    await helpButton(root).click();
+    await expect(page.locator(".gridkit-forms-field-help")).toHaveAttribute(
+      "dir",
+      "rtl",
+    );
+  });
+});

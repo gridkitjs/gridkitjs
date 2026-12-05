@@ -81,7 +81,7 @@ export interface PickerPopup {
 const ANCHOR_GAP = 4;
 
 /** The colour scheme `element` is drawn in, when it is exactly one. */
-function colorSchemeOf(element: Element): PickerScope["scheme"] {
+export function colorSchemeOf(element: Element): PickerScope["scheme"] {
   const { colorScheme } = getComputedStyle(element);
   return colorScheme === "light" || colorScheme === "dark" ? colorScheme : null;
 }

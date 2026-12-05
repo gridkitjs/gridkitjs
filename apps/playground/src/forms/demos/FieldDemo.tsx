@@ -33,8 +33,9 @@ const SEVERITIES: readonly {
 ];
 
 /**
- * `Field` around a text control in every label position, with a message
- * of every severity, and in display mode, read-only and disabled. The page
+ * `Field` around a text control in every label position, with a help
+ * button in each, with a message of every severity, and in display mode,
+ * read-only and disabled. The page
  * controls set the density and mode and make every field read-only or
  * disabled; each input reports its changes and commits to the log.
  */
@@ -42,7 +43,7 @@ export function FieldDemo() {
   return (
     <DemoSection
       title="Field"
-      description="The label in each position, the required and optional markers, help text and a message of each severity, around a TextInput. A floating label rises on focus or a value; a required field shows its error once you leave it empty."
+      description="The label in each position, the required and optional markers, help text, the help button and a message of each severity, around a TextInput. The help button opens its text beside it; Escape, a press outside or the button again closes it. A floating label rises on focus or a value; a required field shows its error once you leave it empty."
     >
       <div className="flex flex-col gap-8">
         <DemoGroup title="Label positions">
@@ -60,6 +61,21 @@ export function FieldDemo() {
             >
               <DemoInput
                 component={`Field: ${label} label`}
+                placeholder="name@example.com"
+              />
+            </DemoField>
+          ))}
+        </DemoGroup>
+        <DemoGroup title="Help">
+          {POSITIONS.map(({ position, label }) => (
+            <DemoField
+              key={position}
+              label={`${label}, with help`}
+              labelPosition={position}
+              help="We write to this address only to confirm a change to your account, never to advertise."
+            >
+              <DemoInput
+                component={`Field: ${label}, with help`}
                 placeholder="name@example.com"
               />
             </DemoField>
