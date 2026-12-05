@@ -1,6 +1,6 @@
 import { formatText, textParser } from "@gridkitjs/forms-core";
 import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   Calendar,
   Checkbox,
@@ -16,12 +16,14 @@ import {
   maskPresets,
   MessageSummary,
   NumberRangeInput,
+  PeriodInput,
   RangeCalendar,
   Switch,
   TimeInput,
   useFieldInput,
   type FieldInputKind,
   type FieldInputProps,
+  type PeriodInputProps,
 } from "./index";
 
 const TEXT: FieldInputKind<string> = {
@@ -440,6 +442,43 @@ describe("a segmented input on the server", () => {
     );
     expect(html).toContain('<input type="hidden" name="due" value=""/>');
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("a period input on the server", () => {
+  it("types its value by its granularity, a month by default", () => {
+    expectTypeOf<"2026-11">().toExtend<
+      NonNullable<PeriodInputProps["defaultValue"]>
+    >();
+    expectTypeOf<"2026-Q3">().not.toExtend<
+      NonNullable<PeriodInputProps["defaultValue"]>
+    >();
+    expectTypeOf<
+      NonNullable<PeriodInputProps<"fiscalMonth">["value"]>
+    >().toEqualTypeOf<`FY${number}-P${number}`>();
+  });
+
+  it("renders a fiscal month's segments between its prefixes, and submits the period", () => {
+    const html = renderToString(
+      <PeriodInput
+        id="close"
+        label="Close"
+        name="close"
+        granularity="fiscalMonth"
+        fiscalYearStart={4}
+        defaultValue="FY2026-P04"
+      />,
+    );
+    expect(html).toContain("gridkit-forms-period-input");
+    const segments = [
+      ...html.matchAll(/data-gridkit-forms-segment="([a-zA-Z]+)"/g),
+    ];
+    expect(segments.map((match) => match[1])).toEqual(["year", "period"]);
+    expect(html).toContain('class="gridkit-forms-segment is-period"');
+    expect(html).toContain('value="04"');
+    expect(html).toContain(
+      '<input type="hidden" name="close" value="FY2026-P04"/>',
+    );
   });
 });
 

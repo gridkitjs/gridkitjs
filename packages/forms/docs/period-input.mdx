@@ -1,0 +1,96 @@
+---
+title: "PeriodInput"
+description: "PeriodInput: a month, quarter, year or fiscal period typed in segments, with shortcuts, pastes in any common form, limits and the days it covers in every event."
+---
+
+`PeriodInput` takes an accounting or reporting period typed segment by segment: a month as the locale writes one (`11/2026` in en-US, `2026/11` in ja-JP), a quarter (`Q3 2026`), a year (`2026`), or a fiscal year, quarter or month (`FY2026`, `FY2026 Q1`, `FY2026 P04`). The value is a period string of the granularity, such as `"2026-11"`, `"2026-Q3"` or `"FY2026-P04"`, or `null` when empty, and every event carries the days it covers as a half-open range.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+  The month and quarter picker comes later.
+</Callout>
+
+## When to use it
+
+For a period as a whole: a reporting month, a quarter to close, a fiscal year's budget. For a span of days, use a date range; for one day, [`DateInput`](/docs/forms/date-input).
+
+## Example
+
+```tsx title="App.tsx"
+import { Field, Form, PeriodInput } from "@gridkitjs/forms";
+
+export function App() {
+  return (
+    <Form>
+      <Field label="Reporting month">
+        <PeriodInput name="month" min="2025-01" />
+      </Field>
+      <Field label="Quarter to close">
+        <PeriodInput name="quarter" granularity="quarter" />
+      </Field>
+      <Field label="Budget period">
+        <PeriodInput
+          name="budget"
+          granularity="fiscalMonth"
+          fiscalYearStart={4}
+          onChange={(event) => {
+            // [2025-07-01, 2025-08-01) for FY2026-P04
+            console.log(event.range);
+          }}
+        />
+      </Field>
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+```
+
+## Props
+
+Besides [DateInput](/docs/forms/date-input#props)'s shared props (`numberingSystem`, `revertOnEscape`, `ref` and every input's), except `displayFormat`:
+
+| Prop                | Type                                                                                 | Default       | Description                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------ | ------------- | --------------------------------------------------------------------------------------------- |
+| `granularity`       | `"month" \| "quarter" \| "year" \| "fiscalMonth" \| "fiscalQuarter" \| "fiscalYear"` | `"month"`     | How long a period is. It types the value: a quarter input holds `` `${number}-Q${number}` ``. |
+| `min`, `max`        | `Period<G>`                                                                          |               | The first and last period allowed, inclusive. Steps never leave them.                         |
+| `fiscalYearStart`   | `number`                                                                             | `1`           | The month a fiscal year starts in, 1 to 12.                                                   |
+| `fiscalYearNamedBy` | `"start" \| "end"`                                                                   | `"end"`       | Whether `FY2026` is the fiscal year ending in 2026 or the one starting in it.                 |
+| `shortcuts`         | `boolean`                                                                            | `true`        | Letters and signs open a box for shortcuts.                                                   |
+| `timeZone`          | `string`                                                                             | the runtime's | Where "today" is, for shortcuts, the two-digit year and steps from empty.                     |
+
+With an April start named by the year it ends in, `FY2026` runs from 1 April 2025 to 31 March 2026, `FY2026-Q1` is April to June 2025 and `FY2026-P04` is July 2025. The value keeps its name when `fiscalYearStart` changes, and its `range` moves with it; an app that stores days reads `range`.
+
+## Typing
+
+- Digits fill the segment and move on once it is full: a quarter takes 1 to 4, a fiscal period 1 to 12, a year four digits.
+- A year left with one or two digits takes the century as [DateInput](/docs/forms/date-input#typing) does.
+- Shortcuts, counted from today's period: `t` this period, `+1` the next, `-1` the previous, `+3` three on.
+- A paste reads `2026-11`, `11/2026`, `Nov 2026`, `November 2026`; `2026-Q3`, `Q3 2026`, `3Q2026`, `Q3/26`; `FY2026-P04`, `FY26 P4`, `P4 FY2026`; whatever the granularity writes.
+
+Incomplete text keeps the last value and says "Complete the date" once committed; text that is no period says "Enter a period such as Q4 2026".
+
+## Events
+
+Every event carries `PeriodDetails`: `range` (the days the period covers, half-open: `2026-11` is `{ start: "2026-11-01", end: "2026-12-01" }`), `formatted` (as display mode writes it: "November 2026", "Q3 2026", "FY2026 P04") and `segment` (the segment an edit was in: `"month"`, `"quarter"`, `"period"`, `"year"`; `null` for a paste or a change from code). The order is every input's, as [DateInput](/docs/forms/date-input#events)'s.
+
+## Keyboard and accessibility
+
+As [DateInput](/docs/forms/date-input#keyboard): <Kbd>↑</Kbd> and <Kbd>↓</Kbd> step a segment (an empty one starts at today's period), <Kbd>PageUp</Kbd> and <Kbd>PageDown</Kbd> step by 10 years, 3 months or fiscal periods, or 1 quarter, and the field is one Tab stop. Each segment is a spinbutton named by the label and its own name ("Quarter to close, quarter"); the prefixes `Q`, `FY` and `P` are literals, hidden from screen readers.
+
+## States
+
+- **Display mode** shows "November 2026" (the locale's month name), "Q3 2026" or "FY2026 P04", or the empty dash.
+- **Read-only**, **disabled**, **invalid** with its severity, **loading**, the densities and a floating label: as [DateInput](/docs/forms/date-input#states).
+
+## Class names
+
+`DateInput`'s, with the root `.gridkit-forms-period-input` (`<div>`, `role="group"`; states is-compact, is-comfortable) and the segments `is-month`, `is-quarter`, `is-period` and `is-year`.
+
+## Messages and localization
+
+From `FormsMessages`: `periodQuarterPrefix` ("Q"), `fiscalYearPrefix` ("FY"), `fiscalPeriodPrefix` ("P"), `periodUnreadable(example)`, `dateIncomplete`, `dateYearDigits`, `tooEarly(limit)`, `tooLate(limit)`, `required`, and the segments' names. A month's order and digits come from the locale through `Intl`.
+
+## See also
+
+- [Periods and durations](/docs/forms-core/periods-durations) for the period values, fiscal years and readers.
+- [DateInput](/docs/forms/date-input) for the segments' keyboard and accessibility, which are the same.

@@ -15,6 +15,7 @@ import {
   type ParseResult,
   type PlainDate,
   type SegmentState,
+  type SegmentType,
   type Severity,
 } from "@gridkitjs/forms-core";
 import {
@@ -78,6 +79,12 @@ export interface SegmentedKind<V, D extends object> {
   readonly minuteStep?: number | undefined;
   /** Today in the input's zone, read when a step or a shortcut needs it. */
   readonly today: () => PlainDate;
+  /**
+   * Where an empty segment steps from, read when a step needs it: today's
+   * year, month or day and 0 for a time unless given (a period steps from
+   * today's period).
+   */
+  readonly reference?: ((type: SegmentType) => number) | undefined;
   /** The year one or two digits left in the year segment mean. */
   readonly pivot: (digits: number) => number;
   /** A message shown beside the field's own while it holds `value`: an instant's skipped hour. */
@@ -256,6 +263,9 @@ export function useSegmentedInput<V, D extends object>(
     context: {
       layout: kind.layout,
       reference: (type) => {
+        if (kind.reference !== undefined) {
+          return kind.reference(type);
+        }
         if (!DATE_SEGMENTS.has(type)) {
           return 0;
         }

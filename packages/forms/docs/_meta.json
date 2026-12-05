@@ -13,6 +13,7 @@
     "date-time-input",
     "calendar",
     "range-calendar",
+    "period-input",
     "checkbox",
     "switch",
     "form",
