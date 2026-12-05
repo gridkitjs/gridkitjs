@@ -160,6 +160,14 @@ describe("createCompositeController: typing in a part", () => {
     expect(composite.field.getText()).toBe("10 – 25");
   });
 
+  test("a part reads text with its own parser, changing nothing", () => {
+    const { start, names } = numberRange();
+    expect(start.read("1,500")).toEqual({ kind: "value", value: 1500 });
+    expect(start.read("x")).toMatchObject({ kind: "unreadable" });
+    expect(start.getText()).toBe("");
+    expect(names()).toEqual([]);
+  });
+
   test("an edit that reads as the same value fires onInput only", () => {
     const { start, names, clear } = numberRange();
     start.focus("focus");

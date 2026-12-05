@@ -833,3 +833,20 @@ describe("validation", () => {
     expect(field.names()).toContain("onCommit");
   });
 });
+
+describe("read", () => {
+  test("reads text with the app's parse around the input's own, changing nothing", () => {
+    const field = textField({
+      defaultValue: "a",
+      parse: (text, { defaultParse }) =>
+        text === "none" ? parsed(null) : defaultParse(text),
+    });
+    const { controller } = field;
+    const before = controller.getState();
+
+    expect(controller.read("none")).toEqual({ kind: "value", value: null });
+    expect(controller.read("b")).toEqual({ kind: "value", value: "b" });
+    expect(controller.getState()).toBe(before);
+    expect(field.names()).toEqual([]);
+  });
+});

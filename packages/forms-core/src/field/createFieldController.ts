@@ -148,6 +148,12 @@ export interface FieldController<V, D extends object = NoDetails, N = unknown> {
     edit: TextEdit<N>,
     before: string,
   ) => InputFilterDecision;
+  /**
+   * How `text` reads with the field's parser (the app's `parse` around the
+   * input's own), changing nothing: a segmented date field checks a paste
+   * with it before taking it.
+   */
+  readonly read: (text: string) => ParseResult<V>;
   readonly focus: (nativeEvent: N | null) => void;
   /** Reads any unread text, then commits it. */
   readonly commit: (
@@ -498,6 +504,7 @@ export function createFieldController<
     },
     filterComposition: (edit, before) =>
       options.filterInput?.(edit, before) ?? { kind: "allow" },
+    read: (text) => parserOf(options)(text),
     focus: (nativeEvent) => {
       perform(() => {
         runFocus(env(), nativeEvent);

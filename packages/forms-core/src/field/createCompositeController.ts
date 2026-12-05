@@ -117,6 +117,7 @@ export type PartController<T, N = unknown> = Pick<
   | "input"
   | "endComposition"
   | "filterComposition"
+  | "read"
   | "focus"
   | "commit"
   | "blur"
@@ -468,6 +469,7 @@ export function createCompositeController<
         });
       },
       filterComposition: part.filterComposition,
+      read: part.read,
       focus: (nativeEvent) => {
         part.focus(nativeEvent);
         field.focus(nativeEvent);

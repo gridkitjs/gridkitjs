@@ -84,6 +84,7 @@ While typing, per edit: `onBeforeInput`, the edit, `onInput`, then reading the t
 | `input(edit)`                               | The text changed. Read at once, after `changeDelay`, or when an input method ends composing. On an idle field it is autofill: read and committed at once. |
 | `endComposition(nativeEvent)`               | Composition ended: the text is read.                                                                                                                      |
 | `filterComposition(edit, before)`           | `filterInput` alone, for the text a composition left, as one insert over the range it replaced; `before` is the text from before it. `allow` without one. |
+| `read(text)`                                | How `text` reads with the field's parser (the app's `parse` around the input's own), changing nothing: a date field checks a paste with it.               |
 | `focus(nativeEvent)`, `blur(nativeEvent)`   | Focus came or went. A blur commits unless Tab already did.                                                                                                |
 | `commit(trigger, nativeEvent)`              | Reads unread text, then commits. Returns `accepted`, `refused`, `unreadable` or `checking`.                                                               |
 | `revert(nativeEvent)`                       | Escape: back to the last commit. False when there is nothing to put back.                                                                                 |
