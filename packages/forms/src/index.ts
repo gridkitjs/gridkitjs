@@ -13,6 +13,8 @@ export type {
   FieldInputEvent,
   FieldValidateEvent,
 } from "./events";
+export { DateInput, type DateInputProps } from "./date/DateInput";
+export type { DayLimits, SegmentedInputProps } from "./date/segmentedProps";
 export { Field, type FieldProps } from "./field/Field";
 export type { FieldControlState } from "./field/fieldContext";
 export { FieldGroup, type FieldGroupProps } from "./field/FieldGroup";
@@ -82,6 +84,9 @@ export {
   unreadable,
   type ChangeSource,
   type CommitTrigger,
+  type DateDetails,
+  type DateReadingInfo,
+  type DateSegmentType,
   type DecimalString,
   type FieldDraft,
   type FieldMessage,
@@ -110,6 +115,7 @@ export {
   type ParseResult,
   type Parser,
   type PercentScale,
+  type PlainDate,
   type Range,
   type RangeBounds,
   type RangeDetails,

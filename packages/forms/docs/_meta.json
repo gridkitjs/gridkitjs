@@ -8,6 +8,7 @@
     "percent-input",
     "number-range-input",
     "masked-input",
+    "date-input",
     "checkbox",
     "switch",
     "form",

@@ -3,6 +3,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Checkbox,
+  DateInput,
   Field,
   FieldGroup,
   Fieldset,
@@ -370,5 +371,50 @@ describe("a masked input on the server", () => {
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('MaskedInput: the mask "00[0" is malformed'),
     );
+  });
+});
+
+describe("a segmented input on the server", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("renders a date's segments in the locale's order in a named group, and submits the ISO value", () => {
+    const warn = vi.spyOn(console, "warn");
+    const html = renderToString(
+      <DateInput
+        id="due"
+        label="Due"
+        name="due"
+        locale="de-DE"
+        defaultValue="2026-03-14"
+      />,
+    );
+    expect(html).toContain('role="group"');
+    expect(html).toContain('aria-labelledby="due-label"');
+    const segments = [
+      ...html.matchAll(/data-gridkit-forms-segment="([a-zA-Z]+)"/g),
+    ];
+    expect(segments.map((match) => match[1])).toEqual(["day", "month", "year"]);
+    expect(html).toContain('id="due"');
+    expect(html).toContain('aria-labelledby="due-label due-name-day"');
+    expect(html).toContain('value="14"');
+    expect(html).toContain(
+      '<input type="hidden" name="due" value="2026-03-14"/>',
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("treats a value that is not a date as empty", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const html = renderToString(
+      <DateInput
+        aria-label="Due"
+        name="due"
+        defaultValue={"14/03/2026" as never}
+      />,
+    );
+    expect(html).toContain('<input type="hidden" name="due" value=""/>');
+    expect(warn).not.toHaveBeenCalled();
   });
 });
