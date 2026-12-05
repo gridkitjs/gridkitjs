@@ -1,3 +1,4 @@
+import type { SegmentType } from "../date/layout";
 import { localeKey } from "../localeKey";
 import type { Severity } from "./severity";
 
@@ -46,6 +47,30 @@ export interface FormsMessages {
   tooLate: (limit: string) => string;
   /** A day `isDateDisabled` marks unavailable. */
   dateUnavailable: string;
+  /** A date's segments are partly filled. */
+  dateIncomplete: string;
+  /** A time's segments are partly filled, or a 12-hour time has no AM or PM. */
+  timeIncomplete: string;
+  /** A date's month has no such day: 31 February. */
+  dateNonexistent: string;
+  /** Text that is not a date; `example` is today as the field writes it. */
+  dateUnreadable: (example: string) => string;
+  /** Text that is not a time; `example` is a time as the field writes it. */
+  timeUnreadable: (example: string) => string;
+  /** A year typed with three digits. */
+  dateYearDigits: string;
+  /** A wall clock in an hour the clocks skipped, read as the hour after: `typed` and `read` as the field writes times. */
+  timeSkipped: (typed: string, read: string) => string;
+  /** A wall clock in an hour that happens twice, read with `offset` ("GMT+02:00"). */
+  timeRepeated: (time: string, offset: string) => string;
+  /** A wall clock in an hour the clocks skipped, refused. */
+  timeNonexistent: (typed: string) => string;
+  /** A wall clock in an hour that happens twice, refused. */
+  timeAmbiguous: (typed: string) => string;
+  /** A segment's name, read with the field's label: "month". */
+  dateSegmentName: (type: SegmentType) => string;
+  /** What an empty segment shows: "mm". */
+  dateSegmentPlaceholder: (type: SegmentType) => string;
   /** A commit refused without a message, or a check that failed. */
   checkFailed: string;
   /** The clear button's accessible name. */
@@ -147,6 +172,30 @@ const SEVERITY_LABELS: Readonly<Record<Severity, string>> = {
   success: "Success",
 };
 
+const SEGMENT_NAMES: Readonly<Record<SegmentType, string>> = {
+  year: "year",
+  month: "month",
+  day: "day",
+  hour: "hour",
+  minute: "minute",
+  second: "second",
+  dayPeriod: "AM/PM",
+  quarter: "quarter",
+  period: "period",
+};
+
+const SEGMENT_PLACEHOLDERS: Readonly<Record<SegmentType, string>> = {
+  year: "yyyy",
+  month: "mm",
+  day: "dd",
+  hour: "--",
+  minute: "--",
+  second: "--",
+  dayPeriod: "--",
+  quarter: "-",
+  period: "--",
+};
+
 /** The singular and plural noun a count of each severity takes. */
 const SEVERITY_NOUNS: Readonly<Record<Severity, readonly [string, string]>> = {
   error: ["error", "errors"],
@@ -191,6 +240,20 @@ export function createDefaultFormsMessages(
     tooEarly: (limit) => `Enter ${limit} or later`,
     tooLate: (limit) => `Enter ${limit} or earlier`,
     dateUnavailable: "This date isn't available",
+    dateIncomplete: "Complete the date",
+    timeIncomplete: "Complete the time",
+    dateNonexistent: "This date doesn't exist",
+    dateUnreadable: (example) => `Enter a date such as ${example}`,
+    timeUnreadable: (example) => `Enter a time such as ${example}`,
+    dateYearDigits: "Enter the year with 2 or 4 digits",
+    timeSkipped: (typed, read) =>
+      `Clocks go forward here: ${typed} is read as ${read}`,
+    timeRepeated: (time, offset) => `${time} happens twice; read as ${offset}`,
+    timeNonexistent: (typed) =>
+      `${typed} doesn't exist here: clocks go forward`,
+    timeAmbiguous: (typed) => `${typed} happens twice here: clocks go back`,
+    dateSegmentName: (type) => SEGMENT_NAMES[type],
+    dateSegmentPlaceholder: (type) => SEGMENT_PLACEHOLDERS[type],
     checkFailed: "This value could not be checked",
     clear: "Clear",
     showPassword: "Show password",

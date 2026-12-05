@@ -16,11 +16,52 @@ export {
   type MonthGridOptions,
 } from "./date/calendar";
 export {
+  dateDetails,
+  dateFormatter,
+  dateParser,
+  dateTimeDetails,
+  dateTimeFormatter,
+  dateTimeParser,
+  formatDateSegments,
+  formatDateTimeSegments,
+  formatTimeSegments,
+  instantDetails,
+  instantFormatter,
+  instantParser,
+  timeDetails,
+  timeFormatter,
+  timeParser,
+  type DateDetails,
+  type DateFieldOptions,
+  type DateTimeDetails,
+  type DateTimeFieldOptions,
+  type InstantFieldOptions,
+  type TimeDetails,
+  type TimeFieldOptions,
+} from "./date/dateField";
+export {
   formatDate,
   formatDateTime,
   formatInstant,
   formatTime,
 } from "./date/format";
+export {
+  dateLayout,
+  joinSegments,
+  segmentRuns,
+  segmentSpans,
+  segmentValue,
+  splitSegments,
+  writeSegment,
+  type DateLayout,
+  type DateLayoutFields,
+  type DateLayoutOptions,
+  type DateLayoutPart,
+  type DateSegment,
+  type DateSegmentType,
+  type SegmentRun,
+  type SegmentType,
+} from "./date/layout";
 export {
   availableDateRule,
   maxDateRule,
@@ -32,6 +73,16 @@ export {
   minInstantRule,
   minTimeRule,
 } from "./date/limits";
+export {
+  pivotYear,
+  readDateText,
+  readTimeText,
+  type DateReadingInfo,
+  type DateReadOptions,
+  type DateTextReading,
+  type DateUnreadableReason,
+  type PivotOptions,
+} from "./date/reading";
 export { readDateShortcut } from "./date/shortcuts";
 export {
   addDays,
