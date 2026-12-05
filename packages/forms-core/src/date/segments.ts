@@ -575,6 +575,15 @@ export function segmentReducer(
       if (draft.entry.kind === "text" || draft.entry.kind === "composing") {
         return unchanged;
       }
+      if (splitSegments(layout, state.text) === null) {
+        // Free text left in the field, a shortcut that did not read, goes on in the free-text box.
+        const entry: SegmentEntry = { kind: "text", before: "" };
+        return {
+          state: { entry, text: state.text },
+          focus: "text",
+          source: null,
+        };
+      }
       moveTo(draft, action.segment, context);
       return stepOf(state, draft, context, "typing");
     }
@@ -694,7 +703,9 @@ export function segmentReducer(
     case "outside": {
       const texts = splitSegments(layout, action.text);
       let entry = state.entry;
-      if (entry.kind === "typing") {
+      if (texts === null && entry.kind !== "idle" && entry.kind !== "text") {
+        entry = { kind: "text", before: "" };
+      } else if (entry.kind === "typing") {
         entry = { kind: "active", segment: entry.segment, advanced: false };
       } else if (entry.kind === "text" && texts !== null) {
         entry = {

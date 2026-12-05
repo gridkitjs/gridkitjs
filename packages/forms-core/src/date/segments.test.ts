@@ -545,6 +545,22 @@ describe("segmentReducer: leaving, finishing and outside changes", () => {
     });
   });
 
+  test("free text left in the field goes on in the free-text box when focus returns", () => {
+    const date = field("en-US", "date", { text: "+3x" });
+    expect(date.focus(0)).toEqual({
+      state: { entry: { kind: "text", before: "" }, text: "+3x" },
+      focus: "text",
+      source: null,
+    });
+    const active = field("en-US");
+    active.focus(0);
+    expect(active.act({ type: "outside", text: "+3x" })).toEqual({
+      state: { entry: { kind: "text", before: "" }, text: "+3x" },
+      focus: "text",
+      source: null,
+    });
+  });
+
   test("an outside change shows its text and drops the typing buffer", () => {
     const date = field("en-US");
     date.focus(0);
