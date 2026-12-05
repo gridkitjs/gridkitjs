@@ -7,12 +7,16 @@ import {
   addPeriods,
   comparePeriods,
   formatPeriod,
+  formatPeriodPage,
+  formatPeriodPlace,
   formatPeriodSegments,
   isPeriod,
   periodDetails,
   periodGranularity,
   periodLayout,
   periodOf,
+  periodPage,
+  periodPageYears,
   periodParser,
   periodParts,
   periodRange,
@@ -79,6 +83,42 @@ describe("period values", () => {
     expect(periodParts("FY2026-P04")).toMatchObject({ year: 2026, index: 4 });
     expect(periodParts("2026")).toMatchObject({ year: 2026, index: 1 });
     expect(() => periodParts("2026-Q5")).toThrow(RangeError);
+  });
+});
+
+describe("periodPage", () => {
+  test("holds a year's months, quarters or fiscal periods", () => {
+    expect(periodPage("month", 2026)).toEqual(
+      Array.from(
+        { length: 12 },
+        (_, index) => `2026-${String(index + 1).padStart(2, "0")}`,
+      ),
+    );
+    expect(periodPage("quarter", 2026)).toEqual([
+      "2026-Q1",
+      "2026-Q2",
+      "2026-Q3",
+      "2026-Q4",
+    ]);
+    expect(periodPage("fiscalQuarter", 2026)[0]).toBe("FY2026-Q1");
+    expect(periodPage("fiscalMonth", 2026)[11]).toBe("FY2026-P12");
+    expect(periodPageYears("month")).toBe(1);
+  });
+
+  test("holds the twelve years around a year for a year granularity", () => {
+    expect(periodPage("year", 2026)).toEqual(
+      Array.from({ length: 12 }, (_, index) => String(2017 + index)),
+    );
+    expect(periodPage("year", 2017)[0]).toBe("2017");
+    expect(periodPage("year", 2028)[0]).toBe("2017");
+    expect(periodPage("fiscalYear", 2029)[0]).toBe("FY2029");
+    expect(periodPageYears("fiscalYear")).toBe(12);
+  });
+
+  test("stops at the year 9999", () => {
+    expect(periodPage("year", 9999).at(-1)).toBe("9999");
+    expect(periodPage("year", 9999)).toHaveLength(3);
+    expect(periodPage("year", 1)[0]).toBe("0001");
   });
 });
 
@@ -163,6 +203,36 @@ describe("period layouts and text", () => {
     expect(formatPeriod("FY2026", "en-US", messages)).toBe("FY2026");
     expect(formatPeriod("FY2026-Q1", "en-US", messages)).toBe("FY2026 Q1");
     expect(formatPeriod("FY2026-P04", "en-US", messages)).toBe("FY2026 P04");
+  });
+
+  test("a picker's button writes the period without its year", () => {
+    expect(formatPeriodPlace("2026-11", "en-US", messages)).toBe(
+      new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        timeZone: "UTC",
+      }).format(Date.UTC(2026, 10, 1)),
+    );
+    expect(formatPeriodPlace("2026-Q3", "en-US", messages)).toBe("Q3");
+    expect(formatPeriodPlace("FY2026-Q1", "en-US", messages)).toBe("Q1");
+    expect(formatPeriodPlace("FY2026-P04", "en-US", messages)).toBe("P04");
+    expect(formatPeriodPlace("2026", "en-US", messages)).toBe("2026");
+    expect(formatPeriodPlace("FY2026", "en-US", messages)).toBe("FY2026");
+    expect(formatPeriodPlace("FY2026-P04", "ar-EG", messages)).toBe(
+      `P${new Intl.NumberFormat("ar-EG", { minimumIntegerDigits: 2 }).format(4)}`,
+    );
+  });
+
+  test("a picker's page title is its year, or its first and last years", () => {
+    expect(formatPeriodPage("month", 2026, "en-US", messages)).toBe("2026");
+    expect(formatPeriodPage("fiscalMonth", 2026, "en-US", messages)).toBe(
+      "FY2026",
+    );
+    expect(formatPeriodPage("year", 2026, "en-US", messages)).toBe(
+      "2017 – 2028",
+    );
+    expect(formatPeriodPage("fiscalYear", 2026, "en-US", messages)).toBe(
+      "FY2017 – FY2028",
+    );
   });
 
   test("pasted text reads in the common forms", () => {

@@ -39,9 +39,13 @@ function LoggedPeriodInput<G extends PeriodGranularity = "month">({
   ...props
 }: PeriodInputProps<G> & { readonly component: string }) {
   const handlers = useLoggedHandlers(component);
+  const reporter = useEventReporter(component);
   return (
     <PeriodInput<G>
       {...handlers}
+      onOpenChange={(change) => {
+        reporter("onOpenChange")({ value: change.open, source: change.reason });
+      }}
       {...props}
       onChange={(event) => {
         handlers.onChange(event);
@@ -104,7 +108,8 @@ function rangeText(details: PeriodDetails | null): string {
 /**
  * `PeriodInput` in every state: each granularity, a fiscal year whose
  * start month and naming are picked here with the days the period covers
- * read back from its events, shortcuts, limits, every severity's border
+ * read back from its events, shortcuts, limits, the picker popup and a
+ * field without one, every severity's border
  * and the modes.
  */
 export function PeriodInputDemo() {
@@ -119,7 +124,7 @@ export function PeriodInputDemo() {
   return (
     <DemoSection
       title="PeriodInput"
-      description="A month, quarter, year or fiscal period typed in segments. t is this period, +1 and -1 the next and previous; a pasted Nov 2026, Q3/26 or FY26 P4 is read whole. Every event carries the days the period covers, half-open."
+      description="A month, quarter, year or fiscal period typed in segments. t is this period, +1 and -1 the next and previous; a pasted Nov 2026, Q3/26 or FY26 P4 is read whole. The calendar button, F4 or Alt+Down opens a grid of the year's periods. Every event carries the days the period covers, half-open."
     >
       <div className="flex flex-col gap-8">
         <div className="flex flex-wrap items-center gap-6">
@@ -181,6 +186,13 @@ export function PeriodInputDemo() {
               granularity="quarter"
               min="2026-Q2"
               max="2026-Q3"
+              shortcuts={shortcuts}
+            />
+          </DemoField>
+          <DemoField label="No picker" description="picker={false}">
+            <LoggedPeriodInput
+              component="PeriodInput: No picker"
+              picker={false}
               shortcuts={shortcuts}
             />
           </DemoField>

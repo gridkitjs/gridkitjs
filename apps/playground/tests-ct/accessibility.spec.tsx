@@ -1436,3 +1436,116 @@ for (const palette of ["gridkit-light", "gridkit-dark"]) {
     });
   }
 }
+
+/** A segmented input's field, and the picker popup it portals into `document.body`. */
+const DATE_PICKER_SCOPE = [...FORMS_SCOPE, ".gridkit-forms-picker-popup"];
+
+const datePickerScans: readonly {
+  readonly name: string;
+  readonly field: () => React.JSX.Element;
+  /** What to do once the popup is open: open its month view. */
+  readonly prepare?: (page: Page) => Promise<void>;
+}[] = [
+  {
+    name: "a date input's open calendar popup",
+    field: () => (
+      <DateInputHarness defaultValue="2026-03-14" disabledDays={[20]} />
+    ),
+  },
+  {
+    name: "a date input's calendar popup in its month and year view",
+    field: () => <DateInputHarness defaultValue="2026-03-14" />,
+    prepare: async (page) => {
+      await page.locator(".gridkit-forms-calendar-title").click();
+      await expect(
+        page.locator(".gridkit-forms-calendar-months"),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "a right-to-left ar-EG date input's open calendar popup",
+    field: () => (
+      <DateInputHarness defaultValue="2026-03-14" locale="ar-EG" dir="rtl" />
+    ),
+  },
+  {
+    name: "a time input's open time columns, with times out of range",
+    field: () => (
+      <DateInputHarness
+        input="time"
+        defaultValue="15:05"
+        min="09:00"
+        max="17:00"
+        minuteStep={5}
+      />
+    ),
+  },
+  {
+    name: "a right-to-left ar-EG time input's open time columns",
+    field: () => (
+      <DateInputHarness
+        input="time"
+        defaultValue="15:05"
+        locale="ar-EG"
+        dir="rtl"
+      />
+    ),
+  },
+  {
+    name: "a date-time input's open calendar and time columns",
+    field: () => (
+      <DateInputHarness
+        input="dateTime"
+        defaultValue="2026-03-14T15:05"
+        min="2026-03-14T09:00"
+        precision="second"
+      />
+    ),
+  },
+  {
+    name: "a period input's open month picker, with months out of range",
+    field: () => <PeriodInputHarness defaultValue="2026-03" min="2026-02" />,
+  },
+  {
+    name: "a period input's open fiscal month picker",
+    field: () => (
+      <PeriodInputHarness
+        granularity="fiscalMonth"
+        fiscalYearStart={4}
+        defaultValue="FY2026-P04"
+      />
+    ),
+  },
+  {
+    name: "a right-to-left ar-EG period input's open quarter picker",
+    field: () => (
+      <PeriodInputHarness granularity="quarter" locale="ar-EG" dir="rtl" />
+    ),
+  },
+];
+
+for (const palette of ["gridkit-light", "gridkit-dark"]) {
+  for (const { name, field, prepare } of datePickerScans) {
+    test(`an axe scan of ${name} finds no violations under .${palette}`, async ({
+      mount,
+      page,
+    }) => {
+      await page.clock.install({ time: new Date("2026-03-25T10:00:00Z") });
+      const root = await mount(
+        <div
+          className={palette}
+          style={{
+            color: "var(--gridkit-fg)",
+            backgroundColor: "var(--gridkit-surface)",
+          }}
+        >
+          {field()}
+        </div>,
+      );
+      await root.locator(".gridkit-forms-picker-button").click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await prepare?.(page);
+      await expectNoAxeViolations(page, DATE_PICKER_SCOPE);
+    });
+  }
+}

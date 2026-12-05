@@ -91,6 +91,14 @@ export interface SegmentedKind<V, D extends object> {
   readonly note?: ((value: V | null) => FieldMessageInput | null) | undefined;
 }
 
+/** What the segments know of the input's picker popup. */
+export interface SegmentsPicker {
+  /** F4 or Alt+ArrowDown in a segment. */
+  readonly onOpen: (nativeEvent: KeyboardEvent) => void;
+  /** Whether `node` is in the popup, so focus moving there does not leave the field. */
+  readonly isInside: (node: Node) => boolean;
+}
+
 /** The props `useSegmentedInput` reads. */
 export type SegmentedHookProps<V, D extends object> = Omit<
   FieldInputProps<V, HTMLInputElement, D>,
@@ -121,6 +129,8 @@ export interface SegmentedInput<V> {
   readonly displayText: string;
   /** Fires `onClear`, then empties the field and commits it. */
   readonly clear: (nativeEvent: Event | null) => void;
+  /** The value chosen whole in a picker, then committed: `source` and `trigger` `"picker"`. */
+  readonly pick: (value: V | null, nativeEvent: Event) => void;
   /** The element around the segments and the free-text box. */
   readonly setGroup: RefCallback<HTMLElement>;
   /** The hidden input carrying `name` and the ISO value; `null` without a `name`. */
@@ -198,9 +208,12 @@ export function useSegmentedInput<V, D extends object>(
   segments: SegmentsAccess,
   {
     startAdornment,
+    picker,
   }: {
     /** Something sits at the box's start, where a resting floating label would cover it. */
     readonly startAdornment: boolean;
+    /** The input's picker popup: F4 and Alt+ArrowDown open it, and focus in it stays in the field. */
+    readonly picker?: SegmentsPicker | undefined;
   },
 ): SegmentedInput<V> {
   const { field, form, ownId, readOnly, disabled, mode, locale, messages } =
@@ -297,6 +310,8 @@ export function useSegmentedInput<V, D extends object>(
     locale,
     messages,
     escape: props.revertOnEscape === false ? "none" : "revert",
+    onOpenPicker: picker?.onOpen,
+    isInside: picker?.isInside,
   };
 
   const [group, setGroup] = useState<HTMLElement | null>(null);
@@ -415,6 +430,9 @@ export function useSegmentedInput<V, D extends object>(
         nativeEvent,
       });
       controller.clear(nativeEvent);
+    },
+    pick: (picked, nativeEvent) => {
+      controller.pick(picked, "picker", "picker", nativeEvent);
     },
     setGroup,
     hiddenInput:

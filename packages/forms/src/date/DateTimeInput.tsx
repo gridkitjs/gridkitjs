@@ -6,6 +6,7 @@ import {
   dateTimeDetails,
   dateTimeFormatter,
   dateTimeParser,
+  exactInstantOf,
   formatDateTime,
   formatInstant,
   instantDetails,
@@ -30,16 +31,20 @@ import {
   type PlainDate,
   type PlainDateTime,
   type PlainTime,
+  type PopupOpenChange,
   type TimeZoneDisambiguation,
   type Validator,
 } from "@gridkitjs/forms-core";
 import { useMemo, useState } from "react";
+import type { CalendarSettings } from "../calendar/calendarProps";
 import type { FieldChangeEvent } from "../events";
 import { useFieldContext } from "../field/fieldContext";
-import { InputFrame } from "../text/parts";
+import { CalendarIcon, InputFrame } from "../text/parts";
+import { DateTimePicker } from "../time/DateTimePicker";
+import { segmentTimeOption } from "../time/TimeColumns";
 import { useInputSettings, validatorsOf } from "../useFieldInput";
-import { todayFor } from "./DateInput";
-import { SegmentedControl } from "./SegmentedControl";
+import { focusedDay, nowFor, todayFor } from "./DateInput";
+import { SegmentedControl, type SegmentedPicker } from "./SegmentedControl";
 import type {
   DayLimits,
   SegmentedInputProps,
@@ -64,7 +69,12 @@ interface DateTimeOwnProps<T extends DateTimeValueType>
   extends
     SegmentedInputProps<DateTimeValue<T>, DateTimeDetails>,
     Omit<DayLimits, "min" | "max" | "timeZone">,
+    CalendarSettings,
     TimeSettings {
+  /** The calendar button and its popup of a calendar and time columns; on by default. */
+  readonly calendar?: boolean | undefined;
+  /** The popup opened or closed, with why. */
+  readonly onOpenChange?: ((change: PopupOpenChange) => void) | undefined;
   /** The earliest moment allowed, inclusive. */
   readonly min?: DateTimeValue<T> | undefined;
   /** The latest moment allowed, inclusive. */
@@ -137,6 +147,64 @@ function useDateTimeSetup(
   };
 }
 
+/** How a date-time input's value reads as a wall clock in its zone, and back. */
+interface WallClockView<V> {
+  readonly toWall: (value: V) => PlainDateTime;
+  readonly fromWall: (wall: PlainDateTime) => V;
+  readonly zone: string | undefined;
+}
+
+/**
+ * A date-time input's picker: a calendar and time columns working on the
+ * wall clock its value shows, unless `calendar` is `false`.
+ */
+function dateTimePicker<V>(
+  props: LocalProps | InstantProps,
+  setup: ReturnType<typeof useDateTimeSetup>,
+  view: WallClockView<V>,
+  limits: { readonly min: V | undefined; readonly max: V | undefined },
+): SegmentedPicker<V> | undefined {
+  if (props.calendar === false) {
+    return undefined;
+  }
+  const { locale, messages, layout, today, keptTime } = setup;
+  const wallOf = (value: V | undefined) =>
+    value === undefined ? null : view.toWall(value);
+  return {
+    label: messages.chooseDateTime,
+    icon: <CalendarIcon />,
+    buttonClassName: "gridkit-forms-calendar-button",
+    popupClassName: "gridkit-forms-date-time-popup",
+    onOpenChange: props.onOpenChange,
+    initialFocus: (panel) => segmentTimeOption(panel) ?? focusedDay(panel),
+    content: ({ value, id, pick, close, setEscapeHandler }) => (
+      <DateTimePicker
+        id={id}
+        value={value === null ? null : view.toWall(value)}
+        layout={layout}
+        minuteStep={props.minuteStep}
+        min={wallOf(limits.min)}
+        max={wallOf(limits.max)}
+        isDateDisabled={props.isDateDisabled}
+        timeZone={view.zone}
+        firstDayOfWeek={props.firstDayOfWeek}
+        weekNumbers={props.weekNumbers}
+        weekNumbering={props.weekNumbering}
+        locale={locale}
+        strings={messages}
+        today={today}
+        now={nowFor(view.zone)}
+        keptTime={keptTime}
+        onPick={(wall, nativeEvent) => {
+          pick(view.fromWall(wall), nativeEvent);
+        }}
+        close={close}
+        setEscapeHandler={setEscapeHandler}
+      />
+    ),
+  };
+}
+
 function LocalDateTimeControl(props: LocalProps) {
   const { min, max, isDateDisabled, validate, minuteStep, timeZone } = props;
   const setup = useDateTimeSetup(props, timeZone);
@@ -191,6 +259,16 @@ function LocalDateTimeControl(props: LocalProps) {
       kind={kind}
       rootClassName="gridkit-forms-date-time-input"
       segments={setup.segments}
+      picker={dateTimePicker(
+        props,
+        setup,
+        {
+          toWall: (value: PlainDateTime) => value,
+          fromWall: (wall) => wall,
+          zone: timeZone,
+        },
+        { min, max },
+      )}
     />
   );
 }
@@ -307,6 +385,16 @@ function InstantControl(props: InstantProps) {
       kind={kind}
       rootClassName="gridkit-forms-date-time-input"
       segments={setup.segments}
+      picker={dateTimePicker(
+        props,
+        setup,
+        {
+          toWall: (value: Instant) => wallClockOf(value, timeZone),
+          fromWall: (wall) => exactInstantOf(wall, timeZone, disambiguation),
+          zone: timeZone,
+        },
+        { min, max },
+      )}
     />
   );
 }
@@ -323,7 +411,9 @@ function isInstantProps(
  * (`03/14/2026, 3:05 PM` in en-US): `DateInput`'s keys and shortcuts for
  * the date, `TimeInput`'s for the time, one Tab stop for both. A shortcut
  * or a pasted date sets the date and keeps a time already typed; a date
- * whose time is left empty takes `defaultTime`. Its value is a wall clock,
+ * whose time is left empty takes `defaultTime`. The calendar button, F4 or
+ * Alt+ArrowDown opens a calendar with time columns beside it, to choose
+ * both with the mouse alone. Its value is a wall clock,
  * a `PlainDateTime` (`"2026-03-14T15:05"`), or with `valueType="instant"`
  * an exact moment, an `Instant` (`"2026-03-14T14:05:00.000Z"`) typed and
  * shown in the `timeZone` it requires. A wall clock in an hour the zone

@@ -1,13 +1,12 @@
 ---
 title: "DateInput"
-description: "DateInput: a date typed segment by segment in the locale's order, with arrows, shortcuts such as t and +3, pastes in any common form, and limits."
+description: "DateInput: a date typed segment by segment in the locale's order, or chosen in a calendar popup, with shortcuts such as t and +3, and limits."
 ---
 
-`DateInput` takes a date typed segment by segment in the locale's order: `03/14/2026` in en-US, `14.03.2026` in de-DE, `2026/03/14` in ja-JP. Typing moves on by itself, the arrow keys move between segments and step them, separators are optional, and the whole field is one Tab stop. Letters and signs are shortcuts (`t`, `+3`, `-1w`), and a pasted date in any common form is read whole. The value is a `PlainDate`, an ISO string such as `"2026-03-14"`, or `null` when empty.
+`DateInput` takes a date typed segment by segment in the locale's order: `03/14/2026` in en-US, `14.03.2026` in de-DE, `2026/03/14` in ja-JP. Typing moves on by itself, the arrow keys move between segments and step them, separators are optional, and the segments are one Tab stop. Letters and signs are shortcuts (`t`, `+3`, `-1w`), a pasted date in any common form is read whole, and the calendar button opens a month to choose the day from with the mouse alone. The value is a `PlainDate`, an ISO string such as `"2026-03-14"`, or `null` when empty.
 
 <Callout type="note" title="First iteration">
   This component is a first iteration and may change before the first release.
-  The calendar popup comes later.
 </Callout>
 
 ## When to use it
@@ -41,16 +40,21 @@ export function App() {
 
 Besides the props every input takes (see [TextInput](/docs/forms/text-input#props): `value`, `defaultValue`, `parse`, `format`, `validate`, `required`, `name`, `message`, `invalid`, `mode`, `readOnly`, `disabled`, `prefix`, `suffix`, `clearable`, `loading`, `density`, the handlers and the refs). There is no `placeholder`: each segment shows its own.
 
-| Prop              | Type                           | Default                   | Description                                                               |
-| ----------------- | ------------------------------ | ------------------------- | ------------------------------------------------------------------------- |
-| `min`, `max`      | `PlainDate`                    |                           | The first and last day allowed, inclusive. Steps never leave them.        |
-| `isDateDisabled`  | `(date: PlainDate) => boolean` |                           | Days that cannot be chosen: "This date isn't available".                  |
-| `shortcuts`       | `boolean`                      | `true`                    | Letters and signs open a box for shortcuts.                               |
-| `timeZone`        | `string`                       | the runtime's             | Where "today" is, for shortcuts, the two-digit year and steps from empty. |
-| `displayFormat`   | `Intl.DateTimeFormatOptions`   | `{ dateStyle: "medium" }` | How display mode, `details.formatted` and the limit messages write a day. |
-| `numberingSystem` | `string`                       | the locale's              | The digits the segments show: `"latn"` shows 0 to 9 in an Arabic field.   |
-| `revertOnEscape`  | `boolean`                      | `true`                    | <Kbd>Escape</Kbd> puts back the last committed value.                     |
-| `ref`             | `Ref<HTMLInputElement>`        |                           | The first segment's native control.                                       |
+| Prop              | Type                                | Default                             | Description                                                               |
+| ----------------- | ----------------------------------- | ----------------------------------- | ------------------------------------------------------------------------- |
+| `min`, `max`      | `PlainDate`                         |                                     | The first and last day allowed, inclusive. Steps never leave them.        |
+| `isDateDisabled`  | `(date: PlainDate) => boolean`      |                                     | Days that cannot be chosen: "This date isn't available".                  |
+| `shortcuts`       | `boolean`                           | `true`                              | Letters and signs open a box for shortcuts.                               |
+| `timeZone`        | `string`                            | the runtime's                       | Where "today" is, for shortcuts, the two-digit year and steps from empty. |
+| `displayFormat`   | `Intl.DateTimeFormatOptions`        | `{ dateStyle: "medium" }`           | How display mode, `details.formatted` and the limit messages write a day. |
+| `numberingSystem` | `string`                            | the locale's                        | The digits the segments show: `"latn"` shows 0 to 9 in an Arabic field.   |
+| `revertOnEscape`  | `boolean`                           | `true`                              | <Kbd>Escape</Kbd> puts back the last committed value.                     |
+| `calendar`        | `boolean`                           | `true`                              | The calendar button and its popup.                                        |
+| `onOpenChange`    | `(change: PopupOpenChange) => void` |                                     | The calendar popup opened or closed, with why ([below](#calendar-popup)). |
+| `firstDayOfWeek`  | `Weekday`                           | the locale's                        | The day the popup's weeks start on, 1 for Monday to 7 for Sunday.         |
+| `weekNumbers`     | `boolean`                           | `false`                             | Shows each week's number in the popup.                                    |
+| `weekNumbering`   | `"iso"`, `"simple"`                 | `"iso"` where weeks start on Monday | How those weeks are numbered.                                             |
+| `ref`             | `Ref<HTMLInputElement>`             |                                     | The first segment's native control.                                       |
 
 `format` writes display mode's text only: the segments are not free text. `parse` reads the segments, pastes and the shortcut box, wrapping the input's own reading.
 
@@ -63,6 +67,18 @@ Besides the props every input takes (see [TextInput](/docs/forms/text-input#prop
 - Digits in any script are read, and the locale's own are shown. The calendar is Gregorian.
 
 Incomplete text keeps the last value and says "Complete the date" once committed; 31 February says "This date doesn't exist".
+
+## Calendar popup
+
+The calendar button after the segments, <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> in a segment open a [`Calendar`](/docs/forms/calendar) in a popup below the box, on the chosen day or today. It is a modal dialog named "Choose date", drawn in the document's body in the field's direction and colour scheme, and flips above the box where there is no room below. It has the calendar's keys, its month buttons and its month and year view, and the same `min`, `max` and `isDateDisabled`.
+
+- Choosing a day by click, tap, <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> commits it with `source` and `trigger` `"picker"`, closes the popup and puts focus back in the segment it came from (the first one when it opened from the button).
+- <Kbd>Escape</Kbd> closes it with nothing changed and puts focus back the same
+  way; in the month view it goes back to the days first.
+- A press outside closes it, and the field then blurs as it would without a popup; the button closes it too.
+- Focus in the popup counts as in the field: opening it neither commits nor fires `onBlur`, and <Kbd>Tab</Kbd> stays inside it.
+
+`onOpenChange` hears each change once as `{ open, reason }`. Opening reports `"button"` or `"keyboard"`; closing reports `"picker"` (after the pick's commit), `"escape"`, `"outside"`, `"button"`, `"scroll"` or `"resize"` (the page moved under it), `"blur"` (focus or the window left it), `"parent"` (the overlay it was opened from closed) or `"disabled"` (the field turned disabled, read-only or display-only). A read-only field has no button.
 
 ## Overriding a default
 
@@ -88,7 +104,7 @@ export function App() {
 
 ## Events
 
-Every event carries `DateDetails`: `date` (the day as a JS `Date` at local midnight, as the grid reads a day), `formatted` (as display mode writes it), `segment` (the segment an edit was in: `"month"`, `"day"`, `"year"`; `null` for a paste or a change from code), `shortcut` (`"t"`, `"+3"`) and `reading` (how typed text read). The order is every input's: `onBeforeInput`, `onInput`, `onBeforeChange`, `onChange`, `onValidate`, and on leaving `onBeforeCommit`, `onCommit`, `onBlur`. A step is `source: "step"`. Moving between segments fires nothing.
+Every event carries `DateDetails`: `date` (the day as a JS `Date` at local midnight, as the grid reads a day), `formatted` (as display mode writes it), `segment` (the segment an edit was in: `"month"`, `"day"`, `"year"`; `null` for a paste or a change from code), `shortcut` (`"t"`, `"+3"`) and `reading` (how typed text read). A day chosen in the calendar popup is `source: "picker"`, with `segment` `null`. The order is every input's: `onBeforeInput`, `onInput`, `onBeforeChange`, `onChange`, `onValidate`, and on leaving `onBeforeCommit`, `onCommit`, `onBlur`. A step is `source: "step"`. Moving between segments fires nothing.
 
 ## Keyboard
 
@@ -103,41 +119,45 @@ Every event carries `DateDetails`: `date` (the day as a JS `Date` at local midni
 | <Kbd>Backspace</Kbd>                            | Delete a digit; in an empty segment, go back one.                |
 | <Kbd>Delete</Kbd>                               | Empty the segment.                                               |
 | Letters, <Kbd>+</Kbd>                           | Shortcuts.                                                       |
+| <Kbd>F4</Kbd>, <Kbd>Alt</Kbd>+<Kbd>↓</Kbd>      | Open the calendar popup.                                         |
 | <Kbd>Enter</Kbd>                                | Commit.                                                          |
 | <Kbd>Escape</Kbd>                               | Put back the last committed value; in the shortcut box, go back. |
-| <Kbd>Tab</Kbd>                                  | Leave the field, committing it.                                  |
+| <Kbd>Tab</Kbd>                                  | Commit, then on to the calendar button and out of the field.     |
 
-A click in the box beside the segments focuses the first empty one. On a phone each segment brings up the numeric keypad.
+A click in the box beside the segments focuses the first empty one. On a phone each segment brings up the numeric keypad, and the calendar button is at least the minimum target size. In the popup the keys are [`Calendar`](/docs/forms/calendar#keyboard-and-pointer)'s.
 
 ## Accessibility
 
-The root is a `role="group"` named by the label. Each segment is an `<input role="spinbutton">` named by the label and its own name ("Due date, month"), with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` (a day's follows its month) and `aria-valuetext` (the month's name, or "Empty"). The literals are hidden from screen readers.
+The root is a `role="group"` named by the label. Each segment is an `<input role="spinbutton">` named by the label and its own name ("Due date, month"), with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` (a day's follows its month) and `aria-valuetext` (the month's name, or "Empty"). The literals are hidden from screen readers. The calendar button is named "Choose date", with `aria-haspopup="dialog"`, `aria-expanded` and, while open, `aria-controls` naming the popup, a `role="dialog"` with `aria-modal="true"` and the same name.
 
 ## States
 
 - **Display mode** shows the date as `displayFormat` writes it, or the empty dash.
-- **Read-only**: the segments take focus but neither typing nor steps.
+- **Read-only**: the segments take focus but neither typing nor steps; no calendar button.
 - **Disabled**, **invalid** with its severity, **loading** and the densities: as [TextInput](/docs/forms/text-input#behaviour). A floating label rests in the empty box until it has focus.
 
 ## Class names
 
-| Class                            | Element   | Description                                                                                 |
-| -------------------------------- | --------- | ------------------------------------------------------------------------------------------- |
-| `.gridkit-forms-date-input`      | `<div>`   | The root, `role="group"`. States: is-compact, is-comfortable.                               |
-| `.gridkit-forms-segments`        | `<span>`  | The segments, in a row.                                                                     |
-| `.gridkit-forms-segment-run`     | `<span>`  | Number segments that read left to right, `dir="ltr"`.                                       |
-| `.gridkit-forms-segment`         | `<input>` | A segment. States: is-year, is-month, is-day, is-hour, is-minute, is-second, is-day-period. |
-| `.gridkit-forms-segment-literal` | `<span>`  | The text between segments.                                                                  |
-| `.gridkit-forms-date-text`       | `<input>` | The shortcut box, in the segments' place while it shows.                                    |
+| Class                            | Element    | Description                                                                                                                                                                                                                                        |
+| -------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.gridkit-forms-date-input`      | `<div>`    | The root, `role="group"`. States: is-compact, is-comfortable.                                                                                                                                                                                      |
+| `.gridkit-forms-segments`        | `<span>`   | The segments, in a row.                                                                                                                                                                                                                            |
+| `.gridkit-forms-segment-run`     | `<span>`   | Number segments that read left to right, `dir="ltr"`.                                                                                                                                                                                              |
+| `.gridkit-forms-segment`         | `<input>`  | A segment. States: is-year, is-month, is-day, is-hour, is-minute, is-second, is-day-period.                                                                                                                                                        |
+| `.gridkit-forms-segment-literal` | `<span>`   | The text between segments.                                                                                                                                                                                                                         |
+| `.gridkit-forms-date-text`       | `<input>`  | The shortcut box, in the segments' place while it shows.                                                                                                                                                                                           |
+| `.gridkit-forms-picker-button`   | `<button>` | The button that opens the popup, also `.gridkit-forms-calendar-button`. States: is-open.                                                                                                                                                           |
+| `.gridkit-forms-picker-popup`    | `<div>`    | The popup, `role="dialog"`, in the document's body; also `.gridkit-forms-calendar-popup`. States: is-light, is-dark (its field's colour scheme). It holds a `.gridkit-forms-calendar` with [Calendar](/docs/forms/calendar#class-names)'s classes. |
 
 The box and its adornments are [TextInput](/docs/forms/text-input#class-names)'s. The focused segment reads `--gridkit-forms-segment-active-bg` and `--gridkit-forms-segment-active-fg` (the accent by default), an empty one's placeholder `--gridkit-forms-segment-placeholder-color`.
 
 ## Messages and localization
 
-From `FormsMessages`: `dateIncomplete`, `dateNonexistent`, `dateUnreadable(example)`, `dateYearDigits`, `tooEarly(limit)`, `tooLate(limit)`, `dateUnavailable`, `required`, and for the segments `dateSegmentName(type)`, `dateSegmentPlaceholder(type)` and `segmentEmpty`. The order, separators and digits come from the locale (the prop's, the `Field`'s, the form's or the [`FormsProvider`](/docs/forms/overview)'s) through `Intl`.
+From `FormsMessages`: `dateIncomplete`, `dateNonexistent`, `dateUnreadable(example)`, `dateYearDigits`, `tooEarly(limit)`, `tooLate(limit)`, `dateUnavailable`, `required`, for the segments `dateSegmentName(type)`, `dateSegmentPlaceholder(type)` and `segmentEmpty`, `chooseDate` for the calendar button and popup, and the calendar's own (see [Calendar](/docs/forms/calendar#messages-and-localization)). The order, separators and digits come from the locale (the prop's, the `Field`'s, the form's or the [`FormsProvider`](/docs/forms/overview)'s) through `Intl`.
 
 ## See also
 
 - [Dates](/docs/forms-core/dates) for the value types, the readers and the shortcuts.
-- [Segments](/docs/forms-dom/segments) for the browser behaviour.
+- [Segments](/docs/forms-dom/segments) for the browser behaviour, and [Overlay](/docs/forms-dom/overlay) for the popup's.
+- [Calendar](/docs/forms/calendar), the calendar on its own.
 - [Events](/docs/forms/events) for the order the events fire in.

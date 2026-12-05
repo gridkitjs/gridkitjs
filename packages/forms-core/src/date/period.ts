@@ -415,6 +415,95 @@ export function formatPeriod(
   }
 }
 
+/** Whether a granularity's periods are whole years, which a picker shows twelve at a time. */
+function isYearly(granularity: PeriodGranularity): boolean {
+  return PER_YEAR[granularity] === 1;
+}
+
+/** How many years a period picker's previous and next buttons move: 1, or 12 for years. */
+export function periodPageYears(granularity: PeriodGranularity): number {
+  return isYearly(granularity) ? 12 : 1;
+}
+
+/**
+ * The periods a picker shows together on the page that holds `year`: that
+ * year's months, quarters or fiscal periods, or for a year granularity the
+ * twelve years around it (2017 to 2028 for 2026), within 1 to 9999.
+ */
+export function periodPage<G extends PeriodGranularity>(
+  granularity: G,
+  year: number,
+): readonly Period<G>[] {
+  if (isYearly(granularity)) {
+    const first = year - ((year - 1) % 12);
+    return Array.from({ length: 12 }, (_, offset) => first + offset)
+      .filter((listed) => listed <= 9999)
+      .map((listed) => periodFrom(granularity, listed, 1));
+  }
+  return Array.from({ length: PER_YEAR[granularity] }, (_, offset) =>
+    periodFrom(granularity, year, offset + 1),
+  );
+}
+
+/**
+ * A period as a picker's button writes it, without the year its page
+ * names: a month's short name by `Intl` ("Nov"), "Q3", "P04", or a year
+ * ("2026", "FY2026"), in the locale's digits.
+ */
+export function formatPeriodPlace(
+  period: Period,
+  locale: Intl.LocalesArgument,
+  messages: FormsMessages,
+): string {
+  const { granularity, index } = periodParts(period);
+  const number = (value: number, width: number) =>
+    new Intl.NumberFormat(locale, {
+      useGrouping: false,
+      minimumIntegerDigits: width,
+    }).format(value);
+  switch (granularity) {
+    case "month":
+      return dateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(
+        epochOfWallClock(plainDateTime(plainDate(2026, index, 1), "00:00")),
+      );
+    case "quarter":
+    case "fiscalQuarter":
+      return `${messages.periodQuarterPrefix}${number(index, 1)}`;
+    case "fiscalMonth":
+      return `${messages.fiscalPeriodPrefix}${number(index, 2)}`;
+    default:
+      return formatPeriod(period, locale, messages);
+  }
+}
+
+/**
+ * The title of a period picker's page that holds `year`: the year
+ * ("2026", "FY2026"), or for a year granularity its first and last years
+ * ("2017 – 2028").
+ */
+export function formatPeriodPage(
+  granularity: PeriodGranularity,
+  year: number,
+  locale: Intl.LocalesArgument,
+  messages: FormsMessages,
+): string {
+  const page = periodPage(granularity, year);
+  const first = page[0];
+  const last = page.at(-1);
+  if (first === undefined || last === undefined) {
+    return "";
+  }
+  if (isYearly(granularity)) {
+    return `${formatPeriod(first, locale, messages)} – ${formatPeriod(last, locale, messages)}`;
+  }
+  const fiscal = granularity.startsWith("fiscal");
+  return formatPeriod(
+    periodFrom(fiscal ? "fiscalYear" : "year", year, 1),
+    locale,
+    messages,
+  );
+}
+
 /** How a period field reads and writes. */
 export interface PeriodFieldOptions<G extends PeriodGranularity = "month"> {
   readonly granularity: G;

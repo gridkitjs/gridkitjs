@@ -41,6 +41,8 @@ A `FiscalYear` is a start month and a naming: by the year it ends in (`namedBy: 
 
 A period field types in segments laid out by `periodLayout` (`11/2026`, `Q3 2026`, `FY2026 P04`) through the same segment reducer as dates. `periodParser` also reads pasted text (`Nov 2026`, `3Q2026`, `FY26 P4`, `Q1 FY26`) and the shortcuts `t`, `+1` and `-1` for this, next and previous period.
 
+A period picker shows a page at a time: `periodPage(granularity, year)` is that year's months, quarters or fiscal periods, or for a year granularity the twelve years around it (2017 to 2028 for 2026); `periodPageYears(granularity)` is how far its previous and next buttons move (1, or 12). `formatPeriodPage` writes the page's title ("2026", "FY2026", "2017 – 2028") and `formatPeriodPlace` each period without its year ("Nov", "Q3", "P04").
+
 `minPeriodRule(min)` and `maxPeriodRule(max)` are validators for a period field's limits: "Enter Q2 2026 or later", the limit as `formatPeriod` writes it.
 
 ## Durations
@@ -69,7 +71,7 @@ A period field types in segments laid out by `periodLayout` (`11/2026`, `Q3 2026
 
 ## Messages
 
-From `FormsMessages`: `periodQuarterPrefix` ("Q"), `fiscalYearPrefix` ("FY"), `fiscalPeriodPrefix` ("P"), `periodUnreadable(example)`, `tooEarly(limit)` and `tooLate(limit)` for periods; `durationUnreadable(example)` ("Enter a duration such as 1h 30m"), `durationNegative`, `rangeUnderflow(min)` and `rangeOverflow(max)` for durations.
+From `FormsMessages`: `periodQuarterPrefix` ("Q"), `fiscalYearPrefix` ("FY"), `fiscalPeriodPrefix` ("P"), `periodUnreadable(example)`, `tooEarly(limit)` and `tooLate(limit)` for periods, and `choosePeriod`, `previousYear`, `nextYear`, `previousYears` and `nextYears` for their picker; `durationUnreadable(example)` ("Enter a duration such as 1h 30m"), `durationNegative`, `rangeUnderflow(min)` and `rangeOverflow(max)` for durations.
 
 ## See also
 

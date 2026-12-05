@@ -31,6 +31,7 @@
   --gridkit-icon-size: 1rem;
   --gridkit-focus-ring-width: 2px;
   --gridkit-transition-duration: 0.1s;
+  --gridkit-overlay-shadow: 0 4px 12px;
 
   --gridkit-surface-light: oklch(1 0 0);
   --gridkit-surface-dark: oklch(0.21 0.01 250);
@@ -62,6 +63,8 @@
   --gridkit-focus-ring-dark: var(--gridkit-accent-dark);
   --gridkit-accent-fg-light: var(--gridkit-surface-light);
   --gridkit-accent-fg-dark: var(--gridkit-surface-dark);
+  --gridkit-overlay-shadow-color-light: oklch(0 0 0 / 0.15);
+  --gridkit-overlay-shadow-color-dark: oklch(0 0 0 / 0.15);
 
   color-scheme: light;
   --gridkit-surface: var(--gridkit-surface-light);
@@ -79,6 +82,7 @@
   --gridkit-success: var(--gridkit-success-light);
   --gridkit-info: var(--gridkit-info-light);
   --gridkit-focus-ring: var(--gridkit-focus-ring-light);
+  --gridkit-overlay-shadow-color: var(--gridkit-overlay-shadow-color-light);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -99,6 +103,7 @@
     --gridkit-success: var(--gridkit-success-dark);
     --gridkit-info: var(--gridkit-info-dark);
     --gridkit-focus-ring: var(--gridkit-focus-ring-dark);
+    --gridkit-overlay-shadow-color: var(--gridkit-overlay-shadow-color-dark);
   }
 }
 
@@ -134,6 +139,7 @@
   --gridkit-success: var(--gridkit-success-light);
   --gridkit-info: var(--gridkit-info-light);
   --gridkit-focus-ring: var(--gridkit-focus-ring-light);
+  --gridkit-overlay-shadow-color: var(--gridkit-overlay-shadow-color-light);
 }
 
 .gridkit-dark {
@@ -153,6 +159,48 @@
   --gridkit-success: var(--gridkit-success-dark);
   --gridkit-info: var(--gridkit-info-dark);
   --gridkit-focus-ring: var(--gridkit-focus-ring-dark);
+  --gridkit-overlay-shadow-color: var(--gridkit-overlay-shadow-color-dark);
+}
+
+/* A picker popup, drawn in the body, pinned to the colour scheme of its field. */
+.gridkit-forms-picker-popup.is-light {
+  color-scheme: light;
+  --gridkit-surface: var(--gridkit-surface-light);
+  --gridkit-surface-muted: var(--gridkit-surface-muted-light);
+  --gridkit-line: var(--gridkit-line-light);
+  --gridkit-hover-line: var(--gridkit-hover-line-light);
+  --gridkit-fg: var(--gridkit-fg-light);
+  --gridkit-fg-muted: var(--gridkit-fg-muted-light);
+  --gridkit-accent: var(--gridkit-accent-light);
+  --gridkit-accent-fg: var(--gridkit-accent-fg-light);
+  --gridkit-selected: var(--gridkit-selected-light);
+  --gridkit-selected-strong: var(--gridkit-selected-strong-light);
+  --gridkit-error: var(--gridkit-error-light);
+  --gridkit-warning: var(--gridkit-warning-light);
+  --gridkit-success: var(--gridkit-success-light);
+  --gridkit-info: var(--gridkit-info-light);
+  --gridkit-focus-ring: var(--gridkit-focus-ring-light);
+  --gridkit-overlay-shadow-color: var(--gridkit-overlay-shadow-color-light);
+}
+
+.gridkit-forms-picker-popup.is-dark {
+  color-scheme: dark;
+  --gridkit-surface: var(--gridkit-surface-dark);
+  --gridkit-surface-muted: var(--gridkit-surface-muted-dark);
+  --gridkit-line: var(--gridkit-line-dark);
+  --gridkit-hover-line: var(--gridkit-hover-line-dark);
+  --gridkit-fg: var(--gridkit-fg-dark);
+  --gridkit-fg-muted: var(--gridkit-fg-muted-dark);
+  --gridkit-accent: var(--gridkit-accent-dark);
+  --gridkit-accent-fg: var(--gridkit-accent-fg-dark);
+  --gridkit-selected: var(--gridkit-selected-dark);
+  --gridkit-selected-strong: var(--gridkit-selected-strong-dark);
+  --gridkit-error: var(--gridkit-error-dark);
+  --gridkit-warning: var(--gridkit-warning-dark);
+  --gridkit-success: var(--gridkit-success-dark);
+  --gridkit-info: var(--gridkit-info-dark);
+  --gridkit-focus-ring: var(--gridkit-focus-ring-dark);
+  --gridkit-overlay-shadow-color: var(--gridkit-overlay-shadow-color-dark);
 }
 
 /*
@@ -185,6 +233,7 @@
     .gridkit-forms-duration-input,
     .gridkit-forms-calendar,
     .gridkit-forms-range-calendar,
+    .gridkit-forms-picker-popup,
     .gridkit-forms-checkbox,
     .gridkit-forms-switch
   ),
@@ -207,6 +256,7 @@
       .gridkit-forms-duration-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
+      .gridkit-forms-picker-popup,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -230,6 +280,7 @@
       .gridkit-forms-duration-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
+      .gridkit-forms-picker-popup,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -253,6 +304,7 @@
       .gridkit-forms-duration-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
+      .gridkit-forms-picker-popup,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -279,6 +331,7 @@
       .gridkit-forms-duration-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
+      .gridkit-forms-picker-popup,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -307,6 +360,7 @@
       .gridkit-forms-duration-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
+      .gridkit-forms-picker-popup,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -834,17 +888,20 @@
 
   .gridkit-forms-search-input-icon svg,
   .gridkit-forms-clear-button svg,
+  .gridkit-forms-picker-button svg,
   .gridkit-forms-text-input-reveal svg {
     inline-size: var(--gridkit-icon-size);
     block-size: var(--gridkit-icon-size);
   }
 
   /*
-   * The clear and reveal buttons: icons in the muted colour, the body
-   * colour on hover. The clear button is never focused; the reveal button
-   * shows its own ring and, while the password shows, the accent.
+   * The clear, picker and reveal buttons: icons in the muted colour, the
+   * body colour on hover. The clear button is never focused; the picker
+   * and reveal buttons show their own ring and, while the popup is open or
+   * the password shows, the accent.
    */
   .gridkit-forms-clear-button,
+  .gridkit-forms-picker-button,
   .gridkit-forms-text-input-reveal {
     display: inline-flex;
     flex: none;
@@ -861,18 +918,22 @@
   }
 
   .gridkit-forms-clear-button:hover,
+  .gridkit-forms-picker-button:hover:not(:disabled),
   .gridkit-forms-text-input-reveal:hover:not(:disabled) {
     color: var(--gridkit-fg);
   }
 
+  .gridkit-forms-picker-button.is-open,
   .gridkit-forms-text-input-reveal.is-revealed {
     color: var(--gridkit-accent);
   }
 
+  .gridkit-forms-picker-button:disabled,
   .gridkit-forms-text-input-reveal:disabled {
     cursor: default;
   }
 
+  .gridkit-forms-picker-button:focus-visible,
   .gridkit-forms-text-input-reveal:focus-visible {
     outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
   }
@@ -1141,7 +1202,9 @@
   .gridkit-forms-calendar-nav,
   .gridkit-forms-calendar-title,
   .gridkit-forms-calendar-month,
-  .gridkit-forms-calendar-year {
+  .gridkit-forms-calendar-year,
+  .gridkit-forms-period-picker-nav,
+  .gridkit-forms-period-picker-option {
     margin: 0;
     padding: 0;
     color: inherit;
@@ -1151,7 +1214,8 @@
     border-radius: var(--gridkit-control-radius);
   }
 
-  .gridkit-forms-calendar-nav {
+  .gridkit-forms-calendar-nav,
+  .gridkit-forms-period-picker-nav {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1160,12 +1224,13 @@
     color: var(--gridkit-fg-muted);
   }
 
-  .gridkit-forms-calendar-nav svg {
+  :is(.gridkit-forms-calendar-nav, .gridkit-forms-period-picker-nav) svg {
     inline-size: var(--gridkit-icon-size);
     block-size: var(--gridkit-icon-size);
   }
 
-  .gridkit-forms-calendar-nav:dir(rtl) svg {
+  :is(.gridkit-forms-calendar-nav, .gridkit-forms-period-picker-nav):dir(rtl)
+    svg {
     transform: scaleX(-1);
   }
 
@@ -1180,9 +1245,14 @@
       .gridkit-forms-calendar-nav,
       .gridkit-forms-calendar-title,
       .gridkit-forms-calendar-month,
-      .gridkit-forms-calendar-year
+      .gridkit-forms-calendar-year,
+      .gridkit-forms-period-picker-nav
     ):hover:not(:disabled, .is-selected),
-  .gridkit-forms-calendar-day:hover:not(.is-disabled, .is-selected) {
+  :is(
+      .gridkit-forms-calendar-day,
+      .gridkit-forms-period-picker-option,
+      .gridkit-forms-time-option
+    ):hover:not(.is-disabled, .is-selected) {
     color: var(--gridkit-fg);
     background-color: var(--gridkit-surface-muted);
   }
@@ -1191,8 +1261,14 @@
     .gridkit-forms-calendar-nav,
     .gridkit-forms-calendar-title,
     .gridkit-forms-calendar-month,
-    .gridkit-forms-calendar-year
-  ):disabled {
+    .gridkit-forms-calendar-year,
+    .gridkit-forms-period-picker-nav,
+    .gridkit-forms-picker-action
+  ):disabled,
+  :is(
+    .gridkit-forms-period-picker-option,
+    .gridkit-forms-time-option
+  ).is-disabled {
     cursor: default;
     opacity: 0.4;
   }
@@ -1202,7 +1278,11 @@
     .gridkit-forms-calendar-title,
     .gridkit-forms-calendar-month,
     .gridkit-forms-calendar-year,
-    .gridkit-forms-calendar-day
+    .gridkit-forms-calendar-day,
+    .gridkit-forms-period-picker-nav,
+    .gridkit-forms-period-picker-option,
+    .gridkit-forms-time-option,
+    .gridkit-forms-picker-action
   ):focus-visible {
     outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
     outline-offset: calc(var(--gridkit-focus-ring-width) * -1);
@@ -1258,7 +1338,12 @@
   }
 
   .gridkit-forms-calendar-day.is-selected,
-  :is(.gridkit-forms-calendar-month, .gridkit-forms-calendar-year).is-selected {
+  :is(
+    .gridkit-forms-calendar-month,
+    .gridkit-forms-calendar-year,
+    .gridkit-forms-period-picker-option,
+    .gridkit-forms-time-option
+  ).is-selected {
     font-weight: 600;
     color: var(--gridkit-fg);
     background-color: var(--gridkit-selected-strong);
@@ -1328,6 +1413,181 @@
     padding-block-start: var(--gridkit-spacing);
     overflow-y: auto;
     border-block-start: var(--gridkit-border-width) solid var(--gridkit-line);
+  }
+
+  /*
+   * A field's picker popup: a panel in the document's body, placed below
+   * its field by forms-dom's overlay, on the surface with a line round it
+   * and the grid's overlay shadow. It takes its field's colour scheme and
+   * `dir`, not its font size: its text is the page's.
+   */
+  .gridkit-forms-picker-popup {
+    z-index: 50;
+    padding: calc(var(--gridkit-spacing) * 2);
+    font-size: var(--gridkit-font-size);
+    color: var(--gridkit-fg);
+    background-color: var(--gridkit-surface);
+    border: var(--gridkit-border-width) solid var(--gridkit-line);
+    border-radius: var(--gridkit-radius);
+    box-shadow: var(--gridkit-overlay-shadow)
+      var(--gridkit-overlay-shadow-color);
+  }
+
+  /* A calendar in a popup fills it, with no inline gap below it. */
+  :is(.gridkit-forms-calendar-popup, .gridkit-forms-date-time-picker)
+    > .gridkit-forms-calendar {
+    display: flex;
+  }
+
+  /*
+   * A time picker: its columns side by side in the field's order, each a
+   * list seven options high that scrolls on its own, the chosen option in
+   * the strong selected colour like a chosen day. A date-time picker sets
+   * the columns beside its calendar, and below it where the page is too
+   * narrow for both.
+   */
+  .gridkit-forms-time-columns {
+    display: flex;
+    gap: var(--gridkit-spacing);
+  }
+
+  .gridkit-forms-time-column {
+    display: flex;
+    flex-direction: column;
+    max-block-size: calc(var(--gridkit-forms-calendar-cell-size, 2.25rem) * 7);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .gridkit-forms-time-option {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: calc(
+      var(--gridkit-forms-calendar-cell-size, 2.25rem) * 1.25
+    );
+    block-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    padding-inline: calc(var(--gridkit-spacing) * 2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    border-radius: var(--gridkit-control-radius);
+    outline: none;
+  }
+
+  .gridkit-forms-date-time-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: calc(var(--gridkit-spacing) * 4);
+  }
+
+  .gridkit-forms-date-time-picker .gridkit-forms-time-column {
+    max-block-size: calc(var(--gridkit-forms-calendar-cell-size, 2.25rem) * 8);
+  }
+
+  /* A picker's buttons ("Now", "Done") at its end, below a line. */
+  .gridkit-forms-picker-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--gridkit-spacing);
+    margin-block-start: calc(var(--gridkit-spacing) * 2);
+    padding-block-start: calc(var(--gridkit-spacing) * 2);
+    border-block-start: var(--gridkit-border-width) solid var(--gridkit-line);
+  }
+
+  .gridkit-forms-picker-action {
+    min-block-size: calc(
+      var(--gridkit-forms-calendar-cell-size, 2.25rem) - 0.25rem
+    );
+    padding-inline: calc(var(--gridkit-spacing) * 3);
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    background: none;
+    border: var(--gridkit-border-width) solid var(--gridkit-line);
+    border-radius: var(--gridkit-control-radius);
+  }
+
+  .gridkit-forms-picker-action:hover:not(:disabled) {
+    background-color: var(--gridkit-surface-muted);
+  }
+
+  .gridkit-forms-picker-action.is-done {
+    font-weight: 600;
+  }
+
+  /*
+   * A period picker: the year (or twelve years) between its previous and
+   * next buttons, above a grid of its periods, three to a row, quarters
+   * two. A fiscal month shows its calendar month below its number; the
+   * chosen period takes the strong selected colour and today's is ringed
+   * in the accent, as days are.
+   */
+  .gridkit-forms-period-picker {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gridkit-spacing);
+    min-inline-size: calc(var(--gridkit-forms-calendar-cell-size, 2.25rem) * 7);
+  }
+
+  .gridkit-forms-period-picker-header {
+    display: grid;
+    grid-template-columns:
+      var(--gridkit-forms-calendar-cell-size, 2.25rem) 1fr
+      var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    align-items: center;
+  }
+
+  .gridkit-forms-period-picker-title {
+    grid-column: 2;
+    justify-self: center;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .gridkit-forms-period-picker-nav.is-next {
+    grid-column: 3;
+  }
+
+  .gridkit-forms-period-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--gridkit-spacing);
+  }
+
+  .gridkit-forms-period-picker-grid.is-two-columns {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .gridkit-forms-period-picker-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    padding: calc(var(--gridkit-spacing) / 2) calc(var(--gridkit-spacing) * 2);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  .gridkit-forms-period-picker-option.is-today {
+    box-shadow: inset 0 0 0 var(--gridkit-border-width) var(--gridkit-accent);
+  }
+
+  .gridkit-forms-period-picker-hint {
+    font-size: var(--gridkit-hint-font-size);
+    font-weight: normal;
+    color: var(--gridkit-fg-muted);
+  }
+
+  /* The muted colour falls short of contrast on the selected colour. */
+  .gridkit-forms-period-picker-option.is-selected
+    > .gridkit-forms-period-picker-hint {
+    color: inherit;
   }
 
   /* The currency sign, percent sign or unit beside the number. */
@@ -2081,7 +2341,9 @@
     .gridkit-forms-calendar-day:is(.is-selected, .is-in-range),
     :is(
       .gridkit-forms-calendar-month,
-      .gridkit-forms-calendar-year
+      .gridkit-forms-calendar-year,
+      .gridkit-forms-period-picker-option,
+      .gridkit-forms-time-option
     ).is-selected {
       color: HighlightText;
       background-color: Highlight;
@@ -2093,15 +2355,31 @@
       background-color: Canvas;
     }
 
-    .gridkit-forms-calendar-day.is-today {
+    :is(
+      .gridkit-forms-calendar-day,
+      .gridkit-forms-period-picker-option
+    ).is-today {
       outline: var(--gridkit-border-width) solid CanvasText;
       outline-offset: calc(var(--gridkit-border-width) * -1);
     }
 
-    .gridkit-forms-calendar-day.is-disabled,
-    .gridkit-forms-calendar-nav:disabled {
+    :is(
+      .gridkit-forms-calendar-day,
+      .gridkit-forms-period-picker-option,
+      .gridkit-forms-time-option
+    ).is-disabled,
+    :is(
+      .gridkit-forms-calendar-nav,
+      .gridkit-forms-period-picker-nav,
+      .gridkit-forms-picker-action
+    ):disabled {
       color: GrayText;
       opacity: 1;
+    }
+
+    /* A popup keeps its edge where its shadow is gone. */
+    .gridkit-forms-picker-popup {
+      border-color: CanvasText;
     }
 
     /*
@@ -2184,10 +2462,26 @@
   /* Icon buttons big enough to hit with a finger. */
   @media (pointer: coarse) {
     .gridkit-forms-clear-button,
+    .gridkit-forms-picker-button,
     .gridkit-forms-text-input-reveal,
     .gridkit-forms-stepper-button {
       min-inline-size: var(--gridkit-forms-min-target-size, 24px);
       min-block-size: var(--gridkit-forms-min-target-size, 24px);
+    }
+
+    /* A picker's options and buttons as tall as a fingertip. */
+    .gridkit-forms-time-option,
+    .gridkit-forms-period-picker-option,
+    .gridkit-forms-picker-action {
+      min-block-size: 44px;
+    }
+
+    .gridkit-forms-time-option {
+      block-size: 44px;
+    }
+
+    .gridkit-forms-time-column {
+      max-block-size: calc(44px * 6);
     }
 
     /*

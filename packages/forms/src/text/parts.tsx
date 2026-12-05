@@ -64,6 +64,26 @@ export function SearchIcon() {
   );
 }
 
+export function ClockIcon() {
+  return (
+    <Icon>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 6v6l4 2" />
+    </Icon>
+  );
+}
+
+export function CalendarIcon() {
+  return (
+    <Icon>
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M16 2v4" />
+      <path d="M8 2v4" />
+      <path d="M3 10h18" />
+    </Icon>
+  );
+}
+
 /**
  * Keeps focus, and the selection, in the control when a button in its box
  * is pressed, by a mouse or, through the mouse events that follow a tap,
@@ -196,6 +216,7 @@ export function useOwnMessagesId(controlId: string): string | undefined {
  */
 export function ControlBox({
   className,
+  boxRef,
   severity,
   disabled,
   readOnly,
@@ -212,6 +233,8 @@ export function ControlBox({
 }: {
   /** More classes for the box, beside its own. */
   readonly className?: string | undefined;
+  /** The box itself: what a picker popup opens beside. */
+  readonly boxRef?: Ref<HTMLDivElement> | undefined;
   readonly severity: Severity | null;
   readonly disabled: boolean;
   readonly readOnly: boolean;
@@ -235,6 +258,7 @@ export function ControlBox({
 }) {
   return (
     <div
+      ref={boxRef}
       className={classNames(
         "gridkit-forms-control",
         className,

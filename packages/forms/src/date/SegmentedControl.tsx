@@ -2,12 +2,16 @@ import {
   segmentRuns,
   splitSegments,
   type DateLayout,
+  type PopupCloseReason,
+  type PopupOpenChange,
   type SegmentType,
 } from "@gridkitjs/forms-core";
-import { Fragment, type ReactNode, type Ref } from "react";
+import { Fragment, useRef, type ReactNode, type Ref } from "react";
 import { DisplayValue } from "../DisplayValue";
 import { useFieldContext } from "../field/fieldContext";
 import { classNames } from "../field/parts";
+import { PickerButton, PickerPopup } from "../picker/PickerPopup";
+import { usePickerPopup } from "../picker/usePickerPopup";
 import { useFormSettings } from "../settings";
 import {
   ControlBox,
@@ -17,12 +21,63 @@ import {
   OwnMessages,
   useOwnMessagesId,
 } from "../text/parts";
+import { useInputSettings } from "../useFieldInput";
 import type { SegmentedInputProps } from "./segmentedProps";
 import {
   useSegmentedInput,
   type SegmentedKind,
   type SegmentsAccess,
 } from "./useSegmentedInput";
+
+/** What a segmented input's picker content is given while its popup is open. */
+export interface PickerContext<V> {
+  /** The field's value now. */
+  readonly value: V | null;
+  /** The popup's `id`, a prefix for the content's own ids. */
+  readonly id: string;
+  /** Chooses `value` whole and commits it: the change and commit events with `source` and `trigger` `"picker"`. */
+  readonly pick: (value: V | null, nativeEvent: Event) => void;
+  /** Closes the popup; after a pick, with `"picker"`. Focus goes back to the segments. */
+  readonly close: (reason: PopupCloseReason) => void;
+  /** What Escape does before it closes the popup; see `PickerPopup.setEscapeHandler`. */
+  readonly setEscapeHandler: (handler: (() => boolean) | null) => void;
+}
+
+/**
+ * A segmented input's picker: the button in its box, after the segments,
+ * that opens a popup (as F4 and Alt+ArrowDown in a segment do), and what
+ * the popup draws. The popup counts as inside the field, so opening it
+ * neither commits nor blurs it.
+ */
+export interface SegmentedPicker<V> {
+  /** The button's and the popup's name: "Choose date". */
+  readonly label: string;
+  readonly icon: ReactNode;
+  /** The button's class beside `gridkit-forms-picker-button`: `gridkit-forms-calendar-button`. */
+  readonly buttonClassName: string;
+  /** The popup's class beside `gridkit-forms-picker-popup`: `gridkit-forms-calendar-popup`. */
+  readonly popupClassName: string;
+  /** The popup opened or closed, with why. */
+  readonly onOpenChange?: ((change: PopupOpenChange) => void) | undefined;
+  /** Where focus goes in the popup as it opens; its first control by default. */
+  readonly initialFocus?:
+    ((panel: HTMLElement) => HTMLElement | null) | undefined;
+  /**
+   * Whether Tab leaves the popup at its ends: Tab from its last stop goes
+   * on to the button, Shift+Tab from its first back to the segments, and
+   * either closes it (`"blur"`). Without, Tab stays inside it.
+   */
+  readonly tabOut?: boolean | undefined;
+  /** The popup's content, drawn while it is open. */
+  readonly content: (context: PickerContext<V>) => ReactNode;
+}
+
+/** Where focus goes back to in a field's box: the free-text box while it shows, else the first segment. */
+function fieldFocusTarget(box: HTMLElement): HTMLElement | null {
+  return box.querySelector<HTMLElement>(
+    "[data-gridkit-forms-segment-text]:not([hidden]), [data-gridkit-forms-segments]:not([hidden]) input[data-gridkit-forms-segment]",
+  );
+}
 
 /** A segment's state class: `is-month`, `is-day-period`. */
 function segmentClass(type: SegmentType): string {
@@ -184,6 +239,7 @@ export function SegmentedControl<V, D extends object>({
   kind,
   rootClassName,
   segments,
+  picker,
 }: {
   readonly props: SegmentedInputProps<V, D>;
   readonly kind: SegmentedKind<V, D>;
@@ -191,11 +247,32 @@ export function SegmentedControl<V, D extends object>({
   readonly rootClassName: string;
   /** Where forms-dom's segments are held, for the kind's reading. */
   readonly segments: SegmentsAccess;
+  /** The input's picker button and popup; none without. */
+  readonly picker?: SegmentedPicker<V> | undefined;
 }) {
   const field = useFieldContext();
   const settings = useFormSettings();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  // Read before the field binds, which needs the popup's `isInside`.
+  const { readOnly, disabled, mode } = useInputSettings(props);
+  const popup = usePickerPopup({
+    enabled:
+      picker !== undefined && mode !== "display" && !readOnly && !disabled,
+    onOpenChange: picker?.onOpenChange,
+    returnFocusTo: fieldFocusTarget,
+    initialFocus: picker?.initialFocus,
+  });
   const input = useSegmentedInput(props, kind, segments, {
     startAdornment: hasNode(prefix),
+    picker:
+      picker === undefined
+        ? undefined
+        : {
+            onOpen: () => {
+              popup.open("keyboard");
+            },
+            isInside: popup.isInside,
+          },
   });
   const { controlId, strings, setGroup } = input;
   const ownMessagesId = useOwnMessagesId(controlId);
@@ -216,6 +293,7 @@ export function SegmentedControl<V, D extends object>({
   }
 
   const groupId = `${controlId}-group`;
+  const popupId = `${controlId}-picker`;
   const prefixId = `${controlId}-prefix`;
   const suffixId = `${controlId}-suffix`;
   const fieldLabelId =
@@ -261,6 +339,7 @@ export function SegmentedControl<V, D extends object>({
       aria-describedby={describedBy}
     >
       <ControlBox
+        boxRef={popup.setAnchor}
         severity={input.severity}
         disabled={input.disabled}
         readOnly={input.readOnly}
@@ -279,6 +358,20 @@ export function SegmentedControl<V, D extends object>({
                 },
               }
             : null
+        }
+        end={
+          picker !== undefined &&
+          !input.readOnly && (
+            <PickerButton
+              buttonRef={buttonRef}
+              picker={popup}
+              popupId={popupId}
+              label={picker.label}
+              className={picker.buttonClassName}
+              disabled={input.disabled}
+              icon={picker.icon}
+            />
+          )
         }
       >
         <SegmentList
@@ -304,6 +397,30 @@ export function SegmentedControl<V, D extends object>({
           aria-invalid={input.invalid || undefined}
         />
       </ControlBox>
+      {picker !== undefined && (
+        <PickerPopup
+          picker={popup}
+          id={popupId}
+          label={picker.label}
+          className={picker.popupClassName}
+          onTabOut={
+            picker.tabOut === true
+              ? (backward) => {
+                  const button = backward ? null : buttonRef.current;
+                  popup.close("blur", button ?? undefined);
+                }
+              : undefined
+          }
+        >
+          {picker.content({
+            value: input.state.value,
+            id: popupId,
+            pick: input.pick,
+            close: popup.close,
+            setEscapeHandler: popup.setEscapeHandler,
+          })}
+        </PickerPopup>
+      )}
       {kind.layout.segments.map((segment) => (
         <span
           key={segment.type}

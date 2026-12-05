@@ -144,6 +144,8 @@ export {
   CALENDAR_FISCAL_YEAR,
   comparePeriods,
   formatPeriod,
+  formatPeriodPage,
+  formatPeriodPlace,
   formatPeriodSegments,
   isPeriod,
   periodDetails,
@@ -151,6 +153,8 @@ export {
   periodGranularity,
   periodLayout,
   periodOf,
+  periodPage,
+  periodPageYears,
   periodParser,
   periodParts,
   periodRange,
@@ -214,6 +218,20 @@ export {
   type SegmentStep,
 } from "./date/segments";
 export { readDateShortcut } from "./date/shortcuts";
+export {
+  ALL_DAY,
+  clampTime,
+  dayTimeLimits,
+  NO_TIME,
+  setTimeColumn,
+  snapTime,
+  timeColumns,
+  type TimeColumn,
+  type TimeColumnOption,
+  type TimeColumnsOptions,
+  type TimeColumnType,
+  type TimeLimits,
+} from "./date/timeColumns";
 export {
   addDays,
   addMonths,
@@ -459,6 +477,16 @@ export {
   type ParseResult,
   type Parser,
 } from "./parse";
+export {
+  POPUP_CLOSED,
+  popupReducer,
+  type PopupAction,
+  type PopupCloseReason,
+  type PopupOpenChange,
+  type PopupOpenReason,
+  type PopupState,
+  type PopupStep,
+} from "./popup";
 export {
   isRelativeRange,
   orderRange,

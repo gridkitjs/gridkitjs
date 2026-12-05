@@ -2,7 +2,7 @@
 
 Framework-free browser behaviours a GridKit forms renderer attaches to its
 own controls: the text-input pipeline, segmented dates, toggles, auto-grow,
-Enter navigation, focus helpers, and later the overlays, list keyboard,
+Enter navigation, focus helpers and overlays, and later the list keyboard,
 virtualizer and announcer the grid shares. Plain TypeScript with the DOM. Private until its
 first release: `"private": true` keeps it out of the release, pack and docs
 tooling. Read the root [Structure](../../AGENTS.md#structure) section for how
@@ -75,6 +75,17 @@ removes all three. `forms-text-input.spec.tsx` covers it.
 `ResizeObserver` on the element around its root and on the root's first
 child, and the last count it reported; its `detach` disconnects the
 observer. `forms-range-calendar.spec.tsx` covers it.
+
+`attachOverlay` (`src/overlay/attachOverlay.ts`) holds, while a popup is
+open, its listeners on the document, the window and the panel, a
+`ResizeObserver` on the panel, the animation frames of
+`ignoreScrollAfterInput` and its place on the overlay stack
+(`src/overlay/overlayStack.ts`); its `detach` releases all of them and
+detaches every overlay above it. The stack, with its one Escape listener
+on `window`, lives on `globalThis` under
+`Symbol.for("@gridkitjs/overlay-stack")` so that overlays from separately
+bundled packages nest in one stack. `placeOverlay` is pure and tested with
+Vitest; `forms-overlay.spec.tsx` covers the rest.
 
 ## Commands
 

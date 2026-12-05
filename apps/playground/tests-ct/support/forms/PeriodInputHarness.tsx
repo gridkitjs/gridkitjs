@@ -6,6 +6,7 @@ import {
   type FieldMode,
   type LabelPosition,
   type PeriodGranularity,
+  type PopupOpenChange,
 } from "@gridkitjs/forms";
 import { EventList, useEventRecorder, type AnyFieldEvent } from "./EventLog";
 
@@ -31,6 +32,8 @@ export interface PeriodInputHarnessProps {
   readonly readOnly?: boolean;
   readonly disabled?: boolean;
   readonly dir?: "ltr" | "rtl";
+  /** The picker button and popup; on unless `false`. */
+  readonly picker?: boolean;
 }
 
 /** Keeps focus where it is, as a toolbar button would. */
@@ -42,7 +45,9 @@ function keepFocus(event: MouseEvent): void {
  * A `PeriodInput` in a `Field` labelled "Period" (or drawn bare), inside a
  * `<form>`, with a "Next" field after it. Every handler call is logged in
  * order in the "Events" list; "Clear events" empties it without taking
- * focus, and a submit writes the form's `FormData` to "submitted".
+ * focus, and a submit writes the form's `FormData` to "submitted". Each
+ * `onOpenChange` call is written to "open changes" as `open:reason`;
+ * "Outside" is text to press outside the input and its popup.
  */
 export default function PeriodInputHarness({
   bare = false,
@@ -59,6 +64,7 @@ export default function PeriodInputHarness({
 }: PeriodInputHarnessProps) {
   const { events, record, clear } = useEventRecorder();
   const [submitted, setSubmitted] = useState("none");
+  const [openChanges, setOpenChanges] = useState<readonly string[]>([]);
   // The harness hands the input its periods as they come from a spec.
   const element = (
     <PeriodInput
@@ -76,6 +82,12 @@ export default function PeriodInputHarness({
       onBeforeCommit={record("onBeforeCommit")}
       onCommit={record("onCommit")}
       onBlur={record("onBlur")}
+      onOpenChange={(change: PopupOpenChange) => {
+        setOpenChanges((list) => [
+          ...list,
+          `${String(change.open)}:${change.reason}`,
+        ]);
+      }}
       onClear={(event: Omit<AnyFieldEvent, "value" | "text">) => {
         record("onClear")({ ...event, value: null, text: "" });
       }}
@@ -109,6 +121,8 @@ export default function PeriodInputHarness({
         <button type="submit">Submit</button>
       </form>
       <p data-testid="submitted">{submitted}</p>
+      <p data-testid="open-changes">{openChanges.join(" ")}</p>
+      <p>Outside</p>
       <button type="button" onMouseDown={keepFocus} onClick={clear}>
         Clear events
       </button>

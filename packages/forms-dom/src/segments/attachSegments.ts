@@ -32,6 +32,12 @@ export interface SegmentsOptions {
   readonly messages: FormsMessages;
   /** What Escape in a segment does: puts back the last committed value (`"revert"`, the default), or nothing. */
   readonly escape?: "revert" | "none" | undefined;
+  /**
+   * Whether `node`, outside the group, counts as inside the field: the
+   * picker popup it opened, so focus moving there neither commits nor
+   * blurs the field.
+   */
+  readonly isInside?: ((node: Node) => boolean) | undefined;
   /** F4 or Alt+ArrowDown in a segment: the renderer opens its picker. */
   readonly onOpenPicker?: ((nativeEvent: KeyboardEvent) => void) | undefined;
 }
@@ -813,6 +819,7 @@ export function attachSegments<V, D extends object>(
     onLeave: (_by, nativeEvent) => {
       leave(nativeEvent);
     },
+    isInside: (node) => options.isInside?.(node) === true,
   });
 
   // The free-text box edits the field through the reducer, which applies a

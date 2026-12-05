@@ -72,7 +72,7 @@ export function dateOf(target: EventTarget | null): PlainDate | null {
   return (cell?.dataset.gridkitFormsDate as PlainDate | undefined) ?? null;
 }
 
-function ChevronIcon({ side }: { readonly side: "start" | "end" }) {
+export function ChevronIcon({ side }: { readonly side: "start" | "end" }) {
   return (
     <svg
       viewBox="0 0 24 24"

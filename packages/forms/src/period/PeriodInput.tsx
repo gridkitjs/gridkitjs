@@ -17,6 +17,7 @@ import {
   type PeriodDetails,
   type PeriodFieldOptions,
   type PeriodGranularity,
+  type PopupOpenChange,
 } from "@gridkitjs/forms-core";
 import { useEffect, useMemo, useState } from "react";
 import { todayFor } from "../date/DateInput";
@@ -29,8 +30,9 @@ import {
 } from "../date/useSegmentedInput";
 import { warnOnce } from "../dev";
 import { useFieldContext } from "../field/fieldContext";
-import { InputFrame } from "../text/parts";
+import { CalendarIcon, InputFrame } from "../text/parts";
 import { useInputSettings, validatorsOf } from "../useFieldInput";
+import { focusedPeriod, PeriodPicker } from "./PeriodPicker";
 
 export interface PeriodInputProps<
   G extends PeriodGranularity = "month",
@@ -49,6 +51,10 @@ export interface PeriodInputProps<
   readonly shortcuts?: boolean | undefined;
   /** The zone "today" is in, for shortcuts, steps and the two-digit year: the runtime's by default. */
   readonly timeZone?: string | undefined;
+  /** The calendar button and its popup, a grid of periods; on by default. */
+  readonly picker?: boolean | undefined;
+  /** The picker popup opened or closed, with why. */
+  readonly onOpenChange?: ((change: PopupOpenChange) => void) | undefined;
 }
 
 /** The fiscal year the props name, January when `start` is no month. */
@@ -80,6 +86,8 @@ function PeriodInputControl<G extends PeriodGranularity>({
   fiscalYearNamedBy = "end",
   shortcuts = true,
   timeZone,
+  picker = true,
+  onOpenChange,
   required,
   validate,
   ...props
@@ -139,6 +147,35 @@ function PeriodInputControl<G extends PeriodGranularity>({
       kind={kind}
       rootClassName="gridkit-forms-period-input"
       segments={segments}
+      picker={
+        picker
+          ? {
+              label: messages.choosePeriod,
+              icon: <CalendarIcon />,
+              buttonClassName: "gridkit-forms-period-button",
+              popupClassName: "gridkit-forms-period-popup",
+              onOpenChange,
+              initialFocus: focusedPeriod,
+              content: ({ value, id, pick, close }) => (
+                <PeriodPicker<G>
+                  id={id}
+                  granularity={granularity}
+                  fiscalYear={fiscalYear}
+                  selected={value}
+                  min={min}
+                  max={max}
+                  today={today}
+                  locale={locale}
+                  strings={messages}
+                  onChoose={(period, nativeEvent) => {
+                    pick(period, nativeEvent);
+                    close("picker");
+                  }}
+                />
+              ),
+            }
+          : undefined
+      }
     />
   );
 }
@@ -152,7 +189,9 @@ function PeriodInputControl<G extends PeriodGranularity>({
  * by itself, the arrow keys move between segments and step them, and the
  * field is one Tab stop. A letter or a sign opens a box for shortcuts (`t`
  * this period, `+1` the next, `-1` the previous), and a pasted period in
- * any common form (`2026-Q3`, `Nov 2026`, `FY26 P4`) is read whole. Its
+ * any common form (`2026-Q3`, `Nov 2026`, `FY26 P4`) is read whole. The
+ * calendar button, F4 or Alt+ArrowDown opens a grid of the year's periods
+ * (twelve years for a year granularity) to choose one from. Its
  * value is a `Period` string of the granularity (`"2026-11"`,
  * `"FY2026-P04"`), `null` when empty, and every event's
  * `PeriodDetails.range` holds the days it covers, half-open. `min` and

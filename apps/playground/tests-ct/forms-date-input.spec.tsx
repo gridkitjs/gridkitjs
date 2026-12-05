@@ -97,6 +97,15 @@ test.describe("DateInput: typing", () => {
     await expect(eventItems(root)).toHaveText([
       "onBeforeCommit typing tab",
       "onCommit typing tab",
+    ]);
+    // Tab stops on the calendar button, still in the field, then leaves it.
+    await expect(
+      root.getByRole("button", { name: "Choose date" }),
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(eventItems(root)).toHaveText([
+      "onBeforeCommit typing tab",
+      "onCommit typing tab",
       "onBlur",
     ]);
   });

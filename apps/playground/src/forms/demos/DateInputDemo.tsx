@@ -6,6 +6,7 @@ import {
   type FieldMessageInput,
   type Instant,
   type PlainDate,
+  type PopupOpenChange,
 } from "@gridkitjs/forms";
 import { DemoSection } from "../DemoSection";
 import { useEventReporter, type ReportedEvent } from "../eventLog";
@@ -35,21 +36,50 @@ function LoggedDateInput({
   component,
   ...props
 }: Parameters<typeof DateInput>[0] & { readonly component: string }) {
-  return <DateInput {...useLoggedHandlers(component)} {...props} />;
+  const reporter = useEventReporter(component);
+  return (
+    <DateInput
+      {...useLoggedHandlers(component)}
+      onOpenChange={(change) => {
+        reporter("onOpenChange")({ value: change.open, source: change.reason });
+      }}
+      {...props}
+    />
+  );
+}
+
+/** An `onOpenChange` that reports to the log under `component`. */
+function useLoggedOpenChange(component: string) {
+  const reporter = useEventReporter(component);
+  return (change: PopupOpenChange) => {
+    reporter("onOpenChange")({ value: change.open, source: change.reason });
+  };
 }
 
 function LoggedTimeInput({
   component,
   ...props
 }: Parameters<typeof TimeInput>[0] & { readonly component: string }) {
-  return <TimeInput {...useLoggedHandlers(component)} {...props} />;
+  return (
+    <TimeInput
+      {...useLoggedHandlers(component)}
+      onOpenChange={useLoggedOpenChange(component)}
+      {...props}
+    />
+  );
 }
 
 function LoggedDateTimeInput({
   component,
   ...props
 }: Parameters<typeof DateTimeInput>[0] & { readonly component: string }) {
-  return <DateTimeInput {...useLoggedHandlers(component)} {...props} />;
+  return (
+    <DateTimeInput
+      {...useLoggedHandlers(component)}
+      onOpenChange={useLoggedOpenChange(component)}
+      {...props}
+    />
+  );
 }
 
 function LoggedInstantInput({
@@ -58,7 +88,13 @@ function LoggedInstantInput({
 }: Parameters<typeof DateTimeInput<"instant">>[0] & {
   readonly component: string;
 }) {
-  return <DateTimeInput {...useLoggedHandlers(component)} {...props} />;
+  return (
+    <DateTimeInput
+      {...useLoggedHandlers(component)}
+      onOpenChange={useLoggedOpenChange(component)}
+      {...props}
+    />
+  );
 }
 
 const SEVERITIES: readonly {
@@ -86,14 +122,15 @@ const weekend = (date: PlainDate) =>
 /**
  * `DateInput` in every state: typed in the page's locale (right to left
  * with the page's direction), with and without shortcuts, limits and
- * disabled days, every severity's border, the modes and a floating label.
+ * disabled days, the calendar popup with week numbers and without a
+ * calendar, every severity's border, the modes and a floating label.
  */
 export function DateInputDemo() {
   const [shortcuts, setShortcuts] = useState(true);
   return (
     <DemoSection
       title="DateInput"
-      description="Typed segment by segment in the page's locale: typing moves on by itself, arrows move and step, separators are optional. A letter or a sign opens a box for shortcuts: t, +3, -1w, +2m, s, e. A pasted date in any common form is read whole."
+      description="Typed segment by segment in the page's locale: typing moves on by itself, arrows move and step, separators are optional. A letter or a sign opens a box for shortcuts: t, +3, -1w, +2m, s, e. A pasted date in any common form is read whole. The calendar button, F4 or Alt+Down opens a calendar to choose the day from."
     >
       <div className="flex flex-col gap-8">
         <Toggle label="Shortcuts" checked={shortcuts} onChange={setShortcuts} />
@@ -135,6 +172,25 @@ export function DateInputDemo() {
               shortcuts={shortcuts}
               numberingSystem="latn"
               defaultValue="2026-03-14"
+            />
+          </DemoField>
+        </DemoGroup>
+        <DemoGroup title="Calendar popup">
+          <DemoField
+            label="Week numbers"
+            description="Weeks from Monday, numbered; F4 or Alt+↓ opens it"
+          >
+            <LoggedDateInput
+              component="DateInput: Week numbers"
+              firstDayOfWeek={1}
+              weekNumbers
+              defaultValue="2026-03-14"
+            />
+          </DemoField>
+          <DemoField label="No calendar" description="calendar={false}">
+            <LoggedDateInput
+              component="DateInput: No calendar"
+              calendar={false}
             />
           </DemoField>
         </DemoGroup>
@@ -181,12 +237,12 @@ export function DateInputDemo() {
   );
 }
 
-/** `TimeInput` in every state: the locale's hour cycle and both overrides, seconds, a minute step, limits, the modes. */
+/** `TimeInput` in every state: the locale's hour cycle and both overrides, seconds, a minute step, limits, without the clock, the modes. */
 export function TimeInputDemo() {
   return (
     <DemoSection
       title="TimeInput"
-      description="A time of day in the page's locale's hour cycle, or the one hourCycle sets. a and p set the day period; arrows step the minutes by minuteStep."
+      description="A time of day in the page's locale's hour cycle, or the one hourCycle sets. a and p set the day period; arrows step the minutes by minuteStep. The clock button, F4 or Alt+Down opens columns to choose the time with the mouse alone."
     >
       <div className="flex flex-col gap-8">
         <DemoGroup title="Times">
@@ -222,6 +278,9 @@ export function TimeInputDemo() {
               precision="second"
               defaultValue="00:04:37"
             />
+          </DemoField>
+          <DemoField label="No clock" description="picker={false}">
+            <LoggedTimeInput component="TimeInput: No clock" picker={false} />
           </DemoField>
         </DemoGroup>
         <DemoGroup title="Severity borders">
@@ -266,7 +325,8 @@ const ZONES = ["Europe/Berlin", "America/Los_Angeles", "Asia/Kolkata", "UTC"];
 
 /**
  * `DateTimeInput` in every state: a wall clock with a default time, a
- * shortcut that keeps the time, limits, one instant shown in two zones
+ * shortcut that keeps the time, limits, the popup with week numbers and
+ * seconds, a field without one, one instant shown in two zones
  * (the second picked here), the skipped hour of Berlin's spring change,
  * every severity's border and the modes.
  */
@@ -278,7 +338,7 @@ export function DateTimeInputDemo() {
   return (
     <DemoSection
       title="DateTimeInput"
-      description="A date and a time as one field: a wall clock (PlainDateTime), or an instant typed in its time zone. A shortcut sets the date and keeps the time typed. An hour the zone skips reads as the hour after, with an info message."
+      description="A date and a time as one field: a wall clock (PlainDateTime), or an instant typed in its time zone. A shortcut sets the date and keeps the time typed. An hour the zone skips reads as the hour after, with an info message. The calendar button opens a calendar with time columns beside it."
     >
       <div className="flex flex-col gap-8">
         <DemoGroup title="Wall clocks">
@@ -301,6 +361,23 @@ export function DateTimeInputDemo() {
               component="DateTimeInput: Within March"
               min="2026-03-01T08:00"
               max="2026-03-31T18:00"
+            />
+          </DemoField>
+          <DemoField
+            label="Week numbers"
+            description="Weeks from Monday in the popup, seconds in the columns"
+          >
+            <LoggedDateTimeInput
+              component="DateTimeInput: Week numbers"
+              firstDayOfWeek={1}
+              weekNumbers
+              precision="second"
+            />
+          </DemoField>
+          <DemoField label="No calendar" description="calendar={false}">
+            <LoggedDateTimeInput
+              component="DateTimeInput: No calendar"
+              calendar={false}
             />
           </DemoField>
         </DemoGroup>
