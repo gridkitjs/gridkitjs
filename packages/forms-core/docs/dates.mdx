@@ -121,13 +121,17 @@ A calendar's month is a `CalendarMonth`, `yyyy-mm` ("2026-03"). It shows no mont
 
 `rangePickReducer(state, action, selectable)` picks a range of days: `idle`, `anchored` (a first day chosen, `target` previewing the other end) and `dragging` (a mouse or pen pressed on a day). A second choice, or a release on another day, finishes the range and returns its `PickedDays` (`first` and `last`, ordered, both included); a disabled day is never an end; Escape (`cancel`) drops a range in progress. `formatCalendarMonth`, `formatMonthName`, `formatWeekday`, `formatDayOfMonth` and `formatCalendarYear` write a calendar's text with `Intl`, in the locale's digits.
 
+### Popups
+
+`popupReducer(state, action)` holds whether a picker popup is open: `{ kind: "closed" }` or `{ kind: "open", openedBy }`, with `openedBy` `"button"` or `"keyboard"`. `open` and `close` carry their reason and `toggle` is the button; each returns the new state and the `PopupOpenChange` an input passes to `onOpenChange` (`{ open, reason }`), or `null` when nothing changed, so opening an open popup tells nobody. A popup closes with `"escape"`, `"outside"`, `"scroll"`, `"resize"`, `"blur"`, `"parent"` (the overlay it opened above closed), `"button"`, `"picker"` (a value chosen in it) or `"disabled"` (the field turned disabled, read-only or display-only). `POPUP_CLOSED` is where one starts.
+
 ## Events
 
 `dateDetails`, `timeDetails`, `dateTimeDetails` and `instantDetails` build what a date input adds to its events: `date` (a JS `Date`), `formatted`, `segment` (the segment an edit was in, from the change's cause), `shortcut`, `reading` (how typed text read) and, for an instant, `zone` (`exact`, `skipped` or `repeated`, and the offset). `instantZoneMessage(text, options)` is the info message an instant field shows while the wall clock typed falls in a skipped or a repeated hour ("Clocks go forward here: 02:30 is read as 03:30").
 
 ## Messages
 
-From `FormsMessages`: `dateIncomplete`, `timeIncomplete`, `dateNonexistent`, `dateUnreadable(example)`, `timeUnreadable(example)`, `dateYearDigits`, `tooEarly(limit)`, `tooLate(limit)`, `dateUnavailable`, `timeSkipped(typed, read)`, `timeRepeated(time, offset)`, `timeNonexistent(typed)`, `timeAmbiguous(typed)`, and each segment's `dateSegmentName(type)` and `dateSegmentPlaceholder(type)`, with `segmentEmpty` for an empty segment's value text; for calendars, `previousMonth`, `nextMonth`, `chooseMonthYear`, `calendarYears`, `weekColumn`, `weekLabel(week)`, `calendarRangeStart` and `calendarRangeEnd`. English by default.
+From `FormsMessages`: `dateIncomplete`, `timeIncomplete`, `dateNonexistent`, `dateUnreadable(example)`, `timeUnreadable(example)`, `dateYearDigits`, `tooEarly(limit)`, `tooLate(limit)`, `dateUnavailable`, `timeSkipped(typed, read)`, `timeRepeated(time, offset)`, `timeNonexistent(typed)`, `timeAmbiguous(typed)`, and each segment's `dateSegmentName(type)` and `dateSegmentPlaceholder(type)`, with `segmentEmpty` for an empty segment's value text; for calendars, `chooseDate` (the date input's calendar button and popup), `previousMonth`, `nextMonth`, `chooseMonthYear`, `calendarYears`, `weekColumn`, `weekLabel(week)`, `calendarRangeStart` and `calendarRangeEnd`. English by default.
 
 ## See also
 

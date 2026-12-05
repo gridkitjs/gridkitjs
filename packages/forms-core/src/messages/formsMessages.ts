@@ -74,6 +74,8 @@ export interface FormsMessages {
   dateSegmentPlaceholder: (type: SegmentType) => string;
   /** An empty segment's value, as a screen reader reads it. */
   segmentEmpty: string;
+  /** The button that opens a date input's calendar, and the calendar popup itself. */
+  chooseDate: string;
   /** A calendar's button to the month before. */
   previousMonth: string;
   /** A calendar's button to the month after. */
@@ -333,6 +335,7 @@ export function createDefaultFormsMessages(
     dateSegmentName: (type) => SEGMENT_NAMES[type],
     dateSegmentPlaceholder: (type) => SEGMENT_PLACEHOLDERS[type],
     segmentEmpty: "Empty",
+    chooseDate: "Choose date",
     previousMonth: "Previous month",
     nextMonth: "Next month",
     chooseMonthYear: "Choose month and year",

@@ -460,6 +460,16 @@ export {
   type Parser,
 } from "./parse";
 export {
+  POPUP_CLOSED,
+  popupReducer,
+  type PopupAction,
+  type PopupCloseReason,
+  type PopupOpenChange,
+  type PopupOpenReason,
+  type PopupState,
+  type PopupStep,
+} from "./popup";
+export {
   isRelativeRange,
   orderRange,
   rangeFlags,
