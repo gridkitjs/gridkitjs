@@ -88,9 +88,18 @@ export interface FieldOptions<
    */
   readonly filterInput?: InputFilter<N> | undefined;
   readonly validators?: readonly Validator<V>[] | undefined;
-  /** The input's own details, added to every event it fires. */
+  /**
+   * The input's own details, added to every event it fires. `cause` is
+   * the change the event is about: its source and, for a text edit, where
+   * in the text it happened (a date field names the segment from it).
+   */
   readonly details?:
-    ((current: FieldState<V>, previous: FieldState<V>) => D) | undefined;
+    | ((
+        current: FieldState<V>,
+        previous: FieldState<V>,
+        cause: ChangeCause<N>,
+      ) => D)
+    | undefined;
   /**
    * Milliseconds typing must pause before the text is read (`onChange`),
    * for a search box. `onInput` fires at once, and a commit reads at once.

@@ -52,10 +52,15 @@ export interface AssembleContext {
 }
 
 /** What a composite input's `details` is told beside the field's state. */
-export interface CompositeDetailsContext<P extends Record<string, unknown>> {
+export interface CompositeDetailsContext<
+  P extends Record<string, unknown>,
+  N = unknown,
+> {
   readonly changed: PartChange<P>;
   readonly parts: { readonly [K in keyof P]: FieldState<P[K]> };
   readonly texts: PartTexts<P>;
+  /** The change the event is about, as `FieldOptions.details` receives it. */
+  readonly cause: ChangeCause<N>;
 }
 
 /**
@@ -97,7 +102,7 @@ export interface CompositeFieldOptions<
     | ((
         current: FieldState<V>,
         previous: FieldState<V>,
-        context: CompositeDetailsContext<P>,
+        context: CompositeDetailsContext<P, N>,
       ) => D)
     | undefined;
 }
@@ -347,7 +352,7 @@ export function createCompositeController<
       },
       details:
         details &&
-        ((current, previous) =>
+        ((current, previous, cause) =>
           details(current, previous, {
             changed: changedNow(previous),
             // Each entry is its part's state.
@@ -355,6 +360,7 @@ export function createCompositeController<
               readonly [K in keyof P]: FieldState<P[K]>;
             },
             texts: texts(),
+            cause,
           })),
     };
   }

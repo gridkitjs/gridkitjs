@@ -171,7 +171,7 @@ Emptiness is judged on the stored end, so a date range shown 1 to 1 March is sto
 | `assemble(parts, context)`            | The value the parts' values make, or why they make none (an end before its start).                              |
 | `split(value)`                        | Each part's value within a value.                                                                               |
 | `join(texts)`                         | The field's text, which events carry: the parts' texts joined.                                                  |
-| `details(current, previous, context)` | The input's own details; `context` holds the part that changed and each part's state and text.                  |
+| `details(current, previous, context)` | The input's own details; `context` holds the part that changed, each part's state and text, and the `cause`.    |
 
 The field's other options (value, validators, handlers, messages) are a field's. For a range, `readRangeEnds(kind, ends, options, context, assembleContext)` is the `assemble`, `rangeEnds(kind, range, bounds, context)` the `split`, `sameRange` the `equals`, and `rangeDetails` the details.
 

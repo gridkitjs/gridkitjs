@@ -160,6 +160,30 @@ describe("createCompositeController: typing in a part", () => {
     expect(composite.field.getText()).toBe("10 – 25");
   });
 
+  test("details receive the part edit's cause", () => {
+    const sources: string[] = [];
+    const { start } = numberRange(
+      {},
+      {
+        details: (current, _previous, { changed, texts, cause }) => {
+          sources.push(`${String(changed)} ${cause.source}`);
+          return rangeDetails(
+            numberRangeKind,
+            current.value,
+            changed,
+            texts,
+            "[)",
+            undefined,
+          );
+        },
+      },
+    );
+    start.focus("focus");
+    type(start, "10");
+
+    expect(sources).toContain("start typing");
+  });
+
   test("a part reads text with its own parser, changing nothing", () => {
     const { start, names } = numberRange();
     expect(start.read("1,500")).toEqual({ kind: "value", value: 1500 });

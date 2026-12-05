@@ -58,7 +58,7 @@ field.getText(); // "Ada": the commit normalized the text
 | `equals`               | `(a: V, b: V) => boolean`               | `Object.is` | When two values are one, so that typing a trailing zero fires no `onChange`.   |
 | `filterInput`          | `InputFilter<N>`                        |             | The input's own judgement of each edit, after `onBeforeInput`; see below.      |
 | `validators`           | `readonly Validator<V>[]`               | `[]`        | See [Validation](/docs/forms-core/validation).                                 |
-| `details`              | `(current, previous) => D`              |             | The input's own details, added to every event.                                 |
+| `details`              | `(current, previous, cause) => D`       |             | The input's own details, added to every event; `cause` is the change's cause.  |
 | `changeDelay`          | `number`                                | `0`         | Milliseconds typing must pause before the text is read; needs `schedule`.      |
 | `schedule`             | `Schedule`                              |             | The timer `changeDelay` runs on (forms-dom passes the browser's).              |
 | `commitOnLeave`        | `boolean`                               | `true`      | False for a toggle, which commits as it flips.                                 |
@@ -66,6 +66,8 @@ field.getText(); // "Ada": the commit normalized the text
 | `onFocus` ... `onBlur` | handlers                                |             | The nine handlers below.                                                       |
 
 `filterInput(edit, before)` runs after the app's `onBeforeInput` lets an edit through, outside an input method's composition (which cannot be refused); once a composition ends, forms-dom asks it again through `filterComposition` for the composed text as one insert. `edit.text` is the text the edit would leave, the app's rewrite included, and `before` the text before it. It returns an `InputFilterDecision`: `allow` (the app's decision stands), `prevent`, `rewrite` with the data to insert instead, or `replace` with the whole `text` and the `caret`. A number input refuses letters this way and cleans a paste.
+
+`details(current, previous, cause)` receives the state now, the state the request started from and the `ChangeCause` the event is about: its `source`, native event and, for a text edit, the `input` with its selection, from which a date input names the segment the edit was in.
 
 Both formatters receive `context.purpose`: `"edit"` while the field has focus (`editing`, `leaving`, or `checking` before focus went), `"display"` otherwise. So `getText()` and each event's `text` are the text for their moment: `onFocus` and a commit by Enter carry the edit form, a commit by blur and `onBlur` the display form.
 
