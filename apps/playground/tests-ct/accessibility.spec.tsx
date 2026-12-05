@@ -10,6 +10,7 @@ import { expectNoAxeViolations, FORMS_SCOPE } from "./support/axe";
 import { expect, test } from "./support/coverage";
 import { mountGrid } from "./support/mountGrid";
 import ContextMenuGrid from "./support/ContextMenuGrid";
+import CalendarHarness from "./support/forms/CalendarHarness";
 import DateInputHarness from "./support/forms/DateInputHarness";
 import FieldGroupHarness from "./support/forms/FieldGroupHarness";
 import FieldHarness from "./support/forms/FieldHarness";
@@ -1243,6 +1244,96 @@ for (const palette of ["gridkit-light", "gridkit-dark"]) {
     );
     await expectNoAxeViolations(page, ["[role=group][aria-label=Date]"]);
   });
+}
+
+const CALENDAR_SCOPE = [
+  ".gridkit-forms-calendar",
+  ".gridkit-forms-range-calendar",
+];
+
+const calendarScans: readonly {
+  readonly name: string;
+  readonly calendar: () => React.JSX.Element;
+  /** What to do before the scan: open the month view, start a range. */
+  readonly prepare?: (root: MountResult, page: Page) => Promise<void>;
+}[] = [
+  {
+    name: "a calendar with a chosen day, week numbers and a disabled day",
+    calendar: () => (
+      <CalendarHarness
+        defaultValue="2026-03-14"
+        weekNumbers
+        disabledDays={[20]}
+        min="2026-03-03"
+      />
+    ),
+  },
+  {
+    name: "a calendar's month and year view",
+    calendar: () => <CalendarHarness defaultValue="2026-03-14" />,
+    prepare: async (root) => {
+      await root.locator(".gridkit-forms-calendar-title").click();
+      await expect(
+        root.locator(".gridkit-forms-calendar-months"),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "a right-to-left ar-EG calendar",
+    calendar: () => (
+      <CalendarHarness defaultValue="2026-03-14" locale="ar-EG" dir="rtl" />
+    ),
+  },
+  {
+    name: "a range calendar with a range in progress",
+    calendar: () => <CalendarHarness range defaultValue={null} />,
+    prepare: async (root, page) => {
+      await root.locator('[data-gridkit-forms-date="2026-03-10"]').click();
+      await root
+        .locator('[data-gridkit-forms-date="2026-03-16"]:not(.is-outside)')
+        .hover();
+      await expect(
+        root.locator(".gridkit-forms-calendar-day.is-preview").first(),
+      ).toBeVisible();
+      await page.mouse.move(0, 0);
+    },
+  },
+  {
+    name: "a range calendar holding a range",
+    calendar: () => (
+      <CalendarHarness
+        range
+        defaultValue={{ start: "2026-03-10", end: "2026-04-05" }}
+      />
+    ),
+  },
+];
+
+for (const palette of ["gridkit-light", "gridkit-dark"]) {
+  for (const { name, calendar, prepare } of calendarScans) {
+    test(`an axe scan of ${name} finds no violations under .${palette}`, async ({
+      mount,
+      page,
+    }) => {
+      await page.clock.install({ time: new Date("2026-03-25T10:00:00Z") });
+      const root = await mount(
+        <div
+          className={palette}
+          style={{
+            color: "var(--gridkit-fg)",
+            backgroundColor: "var(--gridkit-surface)",
+          }}
+        >
+          {calendar()}
+        </div>,
+      );
+      await expect(
+        root.getByRole("group", { name: /./ }).first(),
+      ).toBeVisible();
+      await prepare?.(root, page);
+      await expectNoAxeViolations(page, CALENDAR_SCOPE);
+    });
+  }
 }
 
 const structureScans: readonly {
