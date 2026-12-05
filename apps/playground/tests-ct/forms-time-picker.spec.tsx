@@ -115,6 +115,32 @@ test.describe("TimeInput: the time columns", () => {
     await expect(root.getByTestId("open-changes")).toHaveText("true:button");
   });
 
+  test("each column scrolls up and down only, with room kept for its scrollbar", async ({
+    mount,
+    page,
+  }) => {
+    // Headless browsers draw no scrollbar that takes room, so the bar a
+    // squeezed column would show cannot be measured here; its styles can.
+    const root = await mount(
+      <DateInputHarness input="time" hourCycle="h12" defaultValue="15:05" />,
+    );
+    await root.getByRole("button", { name: "Choose time" }).click();
+
+    const styles = await popup(page, "Choose time").evaluate((panel) =>
+      [...panel.querySelectorAll(".gridkit-forms-time-column")].map(
+        (element) => {
+          const style = getComputedStyle(element);
+          return `${style.overflowX} ${style.overflowY} ${style.scrollbarGutter}`;
+        },
+      ),
+    );
+
+    expect(styles.length).toBeGreaterThan(1);
+    for (const style of styles) {
+      expect(style).toBe("hidden auto stable");
+    }
+  });
+
   test("F4 in a segment focuses that segment's column", async ({
     mount,
     page,

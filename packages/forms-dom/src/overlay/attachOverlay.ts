@@ -235,11 +235,25 @@ export function attachOverlay(
     });
   }
 
-  // The overlay is placed in viewport coordinates, so any scroll that moves
+  // The overlay is placed in viewport coordinates, so a scroll that moves
   // its anchor leaves it behind — except a scroll inside the panel itself,
-  // or one the panel's own input caused, when it asks for that.
+  // or one the panel's own input caused, when it asks for that. Only the
+  // document or a scroller holding an element anchor moves it: a log
+  // elsewhere on the page following its newest line does not.
+  function movesAnchor(target: EventTarget | null): boolean {
+    return (
+      !(anchor instanceof Element) ||
+      !(target instanceof Node) ||
+      target.nodeType === Node.DOCUMENT_NODE ||
+      target.contains(anchor)
+    );
+  }
   function onScroll(event: Event): void {
-    if (!inside(event.target) && settlingFrame === null) {
+    if (
+      !inside(event.target) &&
+      settlingFrame === null &&
+      movesAnchor(event.target)
+    ) {
       onDismiss("scroll");
     }
   }

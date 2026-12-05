@@ -79,6 +79,35 @@ test.describe("Field labels", () => {
     expect(label?.width).toBeLessThanOrEqual(1);
   });
 
+  test("text for screen readers deep in a scroll container stays where it cannot stretch the page", async ({
+    mount,
+    page,
+  }) => {
+    await mount(
+      <div style={{ height: 200, overflow: "auto" }}>
+        <div style={{ height: 3000 }} />
+        <FieldHarness
+          labelPosition="hidden"
+          message={{ text: "Required", severity: "error" }}
+        />
+      </div>,
+    );
+
+    await expect(page.getByText("Required")).toBeVisible();
+    // Hidden text whose containing block is the page, left at its place
+    // 3000px down the scroller, can stretch the page that far.
+    const bottoms = await page.evaluate(() =>
+      [...document.querySelectorAll(".gridkit-forms-sr-only")].map(
+        (element) => element.getBoundingClientRect().bottom,
+      ),
+    );
+
+    expect(bottoms.length).toBeGreaterThan(0);
+    for (const bottom of bottoms) {
+      expect(bottom).toBeLessThanOrEqual(200);
+    }
+  });
+
   test("marks a required label with an asterisk the name leaves out, and an optional one in words", async ({
     mount,
   }) => {

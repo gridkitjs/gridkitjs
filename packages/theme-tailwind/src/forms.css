@@ -402,8 +402,16 @@
    * the "No value" beside a display-mode dash. Clipped to nothing rather
    * than hidden, which would take it out of the accessibility tree too.
    */
+  /*
+   * Pinned to the start corner of its containing block: left at its static
+   * place, a hidden text whose containing block is the page (no positioned
+   * ancestor) would stretch the page's scroll height to wherever its field
+   * sits inside an app's own scroll container.
+   */
   .gridkit-forms-sr-only {
     position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
     width: 1px;
     height: 1px;
     margin: -1px;
@@ -1440,7 +1448,9 @@
     max-block-size: calc(var(--gridkit-forms-calendar-cell-size, 2.25rem) * 4);
     margin-block-start: var(--gridkit-spacing);
     padding-block-start: var(--gridkit-spacing);
+    overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-gutter: stable;
     border-block-start: var(--gridkit-border-width) solid var(--gridkit-line);
   }
 
@@ -1473,7 +1483,9 @@
    * list seven options high that scrolls on its own, the chosen option in
    * the strong selected colour like a chosen day. A date-time picker sets
    * the columns beside its calendar, and below it where the page is too
-   * narrow for both.
+   * narrow for both. A list scrolls only up and down: `scrollbar-gutter`
+   * keeps room for its scrollbar beside the options, which would otherwise
+   * squeeze them into scrolling sideways too.
    */
   .gridkit-forms-time-columns {
     display: flex;
@@ -1484,7 +1496,9 @@
     display: flex;
     flex-direction: column;
     max-block-size: calc(var(--gridkit-forms-calendar-cell-size, 2.25rem) * 7);
+    overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-gutter: stable;
     overscroll-behavior: contain;
     scrollbar-width: thin;
   }
