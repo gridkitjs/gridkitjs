@@ -1,0 +1,56 @@
+---
+title: "Fit count"
+description: "attachFitCount: counts how many items as wide as an element's first child fit side by side in the element around it."
+---
+
+`attachFitCount(root, { max, onCount })` counts how many items as wide as `root`'s first child fit side by side in the element around `root`, with `root`'s column gap between them, from 1 to `max`, and calls `onCount` with the count now and whenever it changes. A [`RangeCalendar`](/docs/forms/range-calendar) uses it to show two months where two fit and one where they don't.
+
+<Callout type="note" title="First iteration">
+  This API is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+Only to write a forms renderer of your own. A `RangeCalendar` without `visibleMonths` attaches it for you.
+
+## Example
+
+```ts
+import { attachFitCount } from "@gridkitjs/forms-dom";
+
+const months = document.createElement("div");
+months.style.display = "flex";
+months.style.columnGap = "1rem";
+for (const name of ["March", "April"]) {
+  const month = document.createElement("section");
+  month.style.inlineSize = "16rem";
+  month.textContent = name;
+  months.append(month);
+}
+document.body.append(months);
+
+const fit = attachFitCount(months, {
+  max: 2,
+  onCount: (count) => {
+    months.lastElementChild?.toggleAttribute("hidden", count < 2);
+  },
+});
+
+// When the element leaves the page:
+fit.detach();
+```
+
+## Behaviour
+
+It recounts whenever the element around `root` or `root`'s first child changes width, through a `ResizeObserver`. An item with no width yet counts as `max`.
+
+## What it returns
+
+| Member     | Description                |
+| ---------- | -------------------------- |
+| `detach()` | Stops watching the widths. |
+
+## See also
+
+- [`RangeCalendar`](/docs/forms/range-calendar), which attaches it.
+- [Auto-grow](/docs/forms-dom/auto-grow), the other behaviour that follows an element's width.
