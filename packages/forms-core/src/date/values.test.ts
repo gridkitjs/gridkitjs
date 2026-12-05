@@ -255,7 +255,9 @@ describe("day arithmetic", () => {
     }
     expect(last - first + 1).toBe(3_652_059);
     expect(mismatches).toEqual([]);
-  });
+    // Over 3.6 million days: a few seconds alone, longer beside the other
+    // packages' tests in `pnpm test` or on a CI runner.
+  }, 60_000);
 });
 
 describe("bridges to Date", () => {
