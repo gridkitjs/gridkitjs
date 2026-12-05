@@ -6,6 +6,12 @@ import {
   formatTime,
 } from "./format";
 import {
+  comparePeriods,
+  formatPeriod,
+  type Period,
+  type PeriodGranularity,
+} from "./period";
+import {
   compareDates,
   compareDateTimes,
   compareInstants,
@@ -143,6 +149,29 @@ export function maxInstantRule(
   displayFormat?: Intl.DateTimeFormatOptions,
 ): Validator<Instant> {
   return limitRule(instants(timeZone, displayFormat), max, "max");
+}
+
+const periods = <G extends PeriodGranularity>(): LimitType<Period<G>> => ({
+  compare: comparePeriods,
+  write: (limit, { locale, messages }) => formatPeriod(limit, locale, messages),
+});
+
+/**
+ * A period before `min` is `messages.tooEarly`, "Enter Q2 2026 or later",
+ * the limit as display mode writes it, in the validator's locale.
+ * Inclusive; `null` passes.
+ */
+export function minPeriodRule<G extends PeriodGranularity>(
+  min: Period<G>,
+): Validator<Period<G>> {
+  return limitRule(periods<G>(), min, "min");
+}
+
+/** A period after `max` is `messages.tooLate`; as `minPeriodRule`. */
+export function maxPeriodRule<G extends PeriodGranularity>(
+  max: Period<G>,
+): Validator<Period<G>> {
+  return limitRule(periods<G>(), max, "max");
 }
 
 /**

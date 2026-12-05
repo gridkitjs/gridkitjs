@@ -7,6 +7,7 @@ import {
   type ParseContext,
   type ParseResult,
 } from "../parse";
+import type { Validator } from "../validation/validators";
 import { cleanDateText, foldWord } from "./text";
 
 /** The unit a duration's value is held in. */
@@ -353,6 +354,55 @@ export function durationFormatter(
       : formatDuration(value, { ...options, locale: options.locale ?? locale });
 }
 
+/** `value` held in `from`, held in `to` instead: 90 minutes is 1.5 hours. */
+export function convertDuration(
+  value: number,
+  from: DurationUnit,
+  to: DurationUnit,
+): number {
+  return (value * MS[from]) / MS[to];
+}
+
+/** A duration past `limit` on `side`, the limit written as the field writes durations, in the validator's locale. */
+function durationLimitRule(
+  limit: number,
+  side: "min" | "max",
+  options: DurationOptions,
+): Validator<number> {
+  return (value, { locale, messages }) => {
+    if (value === null || (side === "min" ? value >= limit : value <= limit)) {
+      return null;
+    }
+    const written = formatDuration(limit, {
+      ...options,
+      locale: options.locale ?? locale,
+    });
+    return side === "min"
+      ? { text: messages.rangeUnderflow(written), code: "rangeUnderflow" }
+      : { text: messages.rangeOverflow(written), code: "rangeOverflow" };
+  };
+}
+
+/**
+ * A duration under `min`, held in `options.valueUnit`, is
+ * `messages.rangeUnderflow`, "Enter 15m or more", the limit written as
+ * the field writes durations. Inclusive; `null` passes.
+ */
+export function minDurationRule(
+  min: number,
+  options: DurationOptions = {},
+): Validator<number> {
+  return durationLimitRule(min, "min", options);
+}
+
+/** A duration over `max` is `messages.rangeOverflow`, "Enter 8h or less"; otherwise as `minDurationRule`. */
+export function maxDurationRule(
+  max: number,
+  options: DurationOptions = {},
+): Validator<number> {
+  return durationLimitRule(max, "max", options);
+}
+
 /** What a duration input adds to every event. */
 export interface DurationDetails {
   /** The value as display mode writes it; `""` when empty. */
@@ -372,6 +422,6 @@ export function durationDetails(
     minutes:
       value === null
         ? null
-        : (value * MS[options.valueUnit ?? "minute"]) / MS.minute,
+        : convertDuration(value, options.valueUnit ?? "minute", "minute"),
   };
 }

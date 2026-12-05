@@ -37,9 +37,11 @@ parseDuration("1.5"); // { kind: "duration", value: 90 }: a bare number is hours
 | `fiscalQuarter` | `"FY2026-Q1"`  | Three fiscal months.                                    |
 | `fiscalMonth`   | `"FY2026-P04"` | One fiscal month, P01 to P12.                           |
 
-A `FiscalYear` is a start month and a naming: by the year it ends in (`namedBy: "end"`, the default here, so FY2026 runs April 2025 to March 2026) or the year it starts in. Fiscal periods are plain months; 4-4-5 and other retail calendars are not covered. `periodRange`, `periodOf`, `comparePeriods`, `addPeriods`, `toPeriod` and `isPeriod` work on them; `formatPeriod` writes display mode's text ("November 2026", "Q3 2026", "FY2026 P04").
+A `FiscalYear` is a start month and a naming: by the year it ends in (`namedBy: "end"`, the default here, so FY2026 runs April 2025 to March 2026) or the year it starts in. Fiscal periods are plain months; 4-4-5 and other retail calendars are not covered. `periodRange`, `periodOf`, `comparePeriods`, `addPeriods`, `periodParts` (the year and the place in it), `toPeriod` and `isPeriod` work on them; `formatPeriod` writes display mode's text ("November 2026", "Q3 2026", "FY2026 P04").
 
 A period field types in segments laid out by `periodLayout` (`11/2026`, `Q3 2026`, `FY2026 P04`) through the same segment reducer as dates. `periodParser` also reads pasted text (`Nov 2026`, `3Q2026`, `FY26 P4`, `Q1 FY26`) and the shortcuts `t`, `+1` and `-1` for this, next and previous period.
+
+`minPeriodRule(min)` and `maxPeriodRule(max)` are validators for a period field's limits: "Enter Q2 2026 or later", the limit as `formatPeriod` writes it.
 
 ## Durations
 
@@ -54,6 +56,8 @@ A period field types in segments laid out by `periodLayout` (`11/2026`, `Q3 2026
 
 `parseDuration(text, options)` reads unit words in the locale or in English, any digits and the locale's decimal separator, rounds half up to the `precision` (`"minute"` or `"second"`) and holds the value in `valueUnit` (minutes by default). `formatDuration(value, options)` writes it in a `notation`: `"units"` through `Intl.DurationFormat` ("1h 30m"), `"clock"` ("1:30", hours not wrapped) or `"decimal"` hours ("1.5").
 
+`convertDuration(value, from, to)` moves a value between units (90 minutes is 1.5 hours). `minDurationRule(min, options)` and `maxDurationRule(max, options)` are validators for a duration field's limits, in `valueUnit`: "Enter 15m or more", the limit written as the field writes durations.
+
 | Option          | Default    | Description                          |
 | --------------- | ---------- | ------------------------------------ |
 | `valueUnit`     | `"minute"` | The unit the value is held in.       |
@@ -65,7 +69,7 @@ A period field types in segments laid out by `periodLayout` (`11/2026`, `Q3 2026
 
 ## Messages
 
-From `FormsMessages`: `periodQuarterPrefix` ("Q"), `fiscalYearPrefix` ("FY"), `fiscalPeriodPrefix` ("P"), `periodUnreadable(example)`, `durationUnreadable(example)` ("Enter a duration such as 1h 30m") and `durationNegative`.
+From `FormsMessages`: `periodQuarterPrefix` ("Q"), `fiscalYearPrefix` ("FY"), `fiscalPeriodPrefix` ("P"), `periodUnreadable(example)`, `tooEarly(limit)` and `tooLate(limit)` for periods; `durationUnreadable(example)` ("Enter a duration such as 1h 30m"), `durationNegative`, `rangeUnderflow(min)` and `rangeOverflow(max)` for durations.
 
 ## See also
 
