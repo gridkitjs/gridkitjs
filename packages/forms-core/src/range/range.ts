@@ -74,6 +74,11 @@ export interface RangeKind<
   readonly toShownEnd?: ((stored: T, context: C) => T) | undefined;
   /** The ends a rule stands for, now. Required when `R` is not `never`. */
   readonly resolve?: ((rule: R, context: C) => Range<T, F>) | undefined;
+  /**
+   * Whether two rules are one. Without it, rules are compared as plain
+   * data: the same keys holding the same values, deeply.
+   */
+  readonly sameRule?: ((a: R, b: R) => boolean) | undefined;
 }
 
 /** How a range input reads two ends. */
@@ -265,9 +270,34 @@ export function resolveRange<T, F extends object, S, C, R>(
   return kind.resolve(either.rule, context);
 }
 
+/** Whether `a` and `b` are the same plain data: primitives by `Object.is`, arrays and objects key by key. */
+function samePlainData(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) {
+    return true;
+  }
+  if (
+    typeof a !== "object" ||
+    typeof b !== "object" ||
+    a === null ||
+    b === null ||
+    Array.isArray(a) !== Array.isArray(b)
+  ) {
+    return false;
+  }
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  const keys = Object.keys(left);
+  return (
+    keys.length === Object.keys(right).length &&
+    keys.every((key) => key in right && samePlainData(left[key], right[key]))
+  );
+}
+
 /**
  * Whether two ranges are one: the same ends by the kind's `compare`, and
- * the same flags. Two rules are one only when they are the same object.
+ * the same flags; or two rules the kind's `sameRule` calls one (equal plain
+ * data without it), so a rule written inline, a new object each render,
+ * is still the value held.
  */
 export function sameRange<T, F extends object, S, C, R>(
   kind: RangeKind<T, F, S, C, R>,
@@ -277,7 +307,11 @@ export function sameRange<T, F extends object, S, C, R>(
   const left = a as Range<T, F> | RelativeRange<R>;
   const right = b as Range<T, F> | RelativeRange<R>;
   if (isRelativeRange(left) || isRelativeRange(right)) {
-    return left === right;
+    return (
+      isRelativeRange(left) &&
+      isRelativeRange(right) &&
+      (kind.sameRule ?? samePlainData)(left.rule, right.rule)
+    );
   }
   const sameEnd = (x: T | null, y: T | null) =>
     x === null || y === null ? x === y : kind.compare(x, y) === 0;

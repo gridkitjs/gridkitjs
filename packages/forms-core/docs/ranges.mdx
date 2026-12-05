@@ -76,6 +76,7 @@ interface RangeKind<
   toStoredEnd?: (shown: T, context: C) => T;
   toShownEnd?: (stored: T, context: C) => T;
   resolve?: (rule: R, context: C) => Range<T, F>;
+  sameRule?: (a: R, b: R) => boolean;
 }
 ```
 
@@ -87,6 +88,7 @@ interface RangeKind<
 | `span`, `compareSpans`      | The length from start to stored end, of the kind's own span type `S` (a number, a duration), and how two spans compare.                          |
 | `toStoredEnd`, `toShownEnd` | The half-open conversion between the end shown and the end stored. Absent: they are one.                                                         |
 | `resolve`                   | The ends a rule stands for now. Required for a type with rules.                                                                                  |
+| `sameRule`                  | Whether two rules are one. Absent: compared as plain data, key by key.                                                                           |
 
 `C` is the context the kind's functions need, passed in by the input: a time zone for a date-time range, so a day across a daylight-saving change spans 23 or 25 hours; whether the `overnight` prop is on for a time range, so the same kind serves both. A kind needing none takes `undefined`.
 
@@ -136,7 +138,7 @@ With `overnight` on, 22:00 to 06:00 is `{ start: "22:00", end: "06:00", overnigh
 | `rangeIncludes(kind, range, value, bounds)`      | Whether a value lies in the range. An open end reaches as far as values go; a range whose end comes before its start (overnight) wraps.                          |
 | `resolveRange(kind, value, context)`             | The ends a `RangeValue` stands for: itself, or its rule resolved.                                                                                                |
 | `isRelativeRange(value)`                         | Whether a value is a rule.                                                                                                                                       |
-| `sameRange(kind, a, b)`                          | Whether two ranges are one: ends compared by the kind, and the same flags.                                                                                       |
+| `sameRange(kind, a, b)`                          | Whether two ranges are one: ends compared by the kind, and the same flags; two rules by the kind's `sameRule`, so a rule written inline is the value held.       |
 | `rangeFlags(range)`                              | A range's flags, without its ends.                                                                                                                               |
 
 `RangeOptions` holds `bounds` (`"[)"` by default), `reversed` (`"swap"` by default, or `"error"`), `allowEmpty`, `minSpan` and `maxSpan`.
