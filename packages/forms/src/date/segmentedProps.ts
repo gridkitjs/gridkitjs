@@ -45,3 +45,13 @@ export interface DayLimits {
   /** The zone "today" is in, for shortcuts and the two-digit year: the runtime's by default. */
   readonly timeZone?: string | undefined;
 }
+
+/** How a time is typed. */
+export interface TimeSettings {
+  /** The locale's by default. */
+  readonly hourCycle?: "h12" | "h23" | undefined;
+  /** `"second"` adds a seconds segment; `"minute"` by default. */
+  readonly precision?: "minute" | "second" | undefined;
+  /** What ArrowUp and ArrowDown add to the minutes, snapping to it; 1 by default. */
+  readonly minuteStep?: number | undefined;
+}

@@ -14,7 +14,19 @@ export type {
   FieldValidateEvent,
 } from "./events";
 export { DateInput, type DateInputProps } from "./date/DateInput";
-export type { DayLimits, SegmentedInputProps } from "./date/segmentedProps";
+export {
+  DateTimeInput,
+  type DateTimeInputProps,
+  type DateTimeValue,
+  type DateTimeValueType,
+  type DateTimeZoneProps,
+} from "./date/DateTimeInput";
+export type {
+  DayLimits,
+  SegmentedInputProps,
+  TimeSettings,
+} from "./date/segmentedProps";
+export { TimeInput, type TimeInputProps } from "./date/TimeInput";
 export { Field, type FieldProps } from "./field/Field";
 export type { FieldControlState } from "./field/fieldContext";
 export { FieldGroup, type FieldGroupProps } from "./field/FieldGroup";
@@ -87,6 +99,7 @@ export {
   type DateDetails,
   type DateReadingInfo,
   type DateSegmentType,
+  type DateTimeDetails,
   type DecimalString,
   type FieldDraft,
   type FieldMessage,
@@ -96,6 +109,7 @@ export {
   type FormatContext,
   type Formatter,
   type FormsMessages,
+  type Instant,
   type MaskDetails,
   type MaskOptions,
   type MaskPreset,
@@ -116,6 +130,8 @@ export {
   type Parser,
   type PercentScale,
   type PlainDate,
+  type PlainDateTime,
+  type PlainTime,
   type Range,
   type RangeBounds,
   type RangeDetails,
@@ -127,6 +143,8 @@ export {
   type TextInputDetails,
   type TextParseOptions,
   type TextReading,
+  type TimeDetails,
+  type TimeZoneDisambiguation,
   type ValidationResult,
   type Validator,
   type ValidatorContext,

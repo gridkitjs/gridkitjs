@@ -1,0 +1,80 @@
+---
+title: "DateTimeInput"
+description: "DateTimeInput: a date and a time typed as one field, as a wall clock or as an exact moment in a named time zone, correct across daylight-saving changes."
+---
+
+`DateTimeInput` takes a date and a time typed as one field, segment by segment in the locale's order: `03/14/2026, 3:05 PM` in en-US. The value is a wall clock, a `PlainDateTime` such as `"2026-03-14T15:05"`, or with `valueType="instant"` an exact moment, an `Instant` such as `"2026-03-14T14:05:00.000Z"`, typed and shown in the `timeZone` it requires.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+  The calendar popup comes later.
+</Callout>
+
+## When to use it
+
+A wall clock (the default) for an appointment "at 15:05 wherever you are". An instant for a moment the whole world shares: a meeting in Berlin, a deadline, a log time. The zone is the input's, never part of the value.
+
+## Example
+
+```tsx title="App.tsx"
+import { DateTimeInput, Field, Form } from "@gridkitjs/forms";
+
+export function App() {
+  return (
+    <Form>
+      <Field label="Appointment">
+        <DateTimeInput name="appointment" defaultTime="09:00" minuteStep={15} />
+      </Field>
+      <Field label="Meeting (Berlin time)">
+        <DateTimeInput
+          name="meeting"
+          valueType="instant"
+          timeZone="Europe/Berlin"
+          onChange={(event) => {
+            console.log(event.value, event.zone);
+          }}
+        />
+      </Field>
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+```
+
+## Props
+
+[`DateInput`](/docs/forms/date-input#props)'s (`isDateDisabled`, which checks the date part, `shortcuts`, `displayFormat`, `numberingSystem`) and [`TimeInput`](/docs/forms/time-input#props)'s (`hourCycle`, `precision`, `minuteStep`), and:
+
+| Prop             | Type                                               | Default        | Description                                                                                        |
+| ---------------- | -------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------- |
+| `valueType`      | `"local" \| "instant"`                             | `"local"`      | A wall clock, or an exact moment typed in `timeZone`. The events' value type follows it.           |
+| `timeZone`       | `string`                                           | the runtime's  | Required for an instant: the zone it is typed and shown in. For a wall clock, only where today is. |
+| `min`, `max`     | `PlainDateTime` or `Instant`                       |                | Of the input's own value type, inclusive.                                                          |
+| `defaultTime`    | `PlainTime`                                        | `"00:00"`      | The time a date gets when its time is left empty.                                                  |
+| `disambiguation` | `"compatible" \| "earlier" \| "later" \| "reject"` | `"compatible"` | Which moment a wall clock in a skipped or repeated hour means, as Temporal defines it.             |
+
+`<DateTimeInput valueType="instant" />` without a `timeZone` is a type error, as is an `Instant` given to a wall-clock input.
+
+## Behaviour
+
+- The date types as in `DateInput` and the time as in `TimeInput`, one Tab stop for both; the `, ` between them is a separator like any other.
+- A shortcut (`t`, `+3`) or a pasted date sets the date and keeps a time already typed; with no time typed, `defaultTime`.
+- An instant typed in an hour its zone skips is read as the hour after: 02:30 on 29 March 2026 in Berlin is 03:30, with the info message "Clocks go forward here: 02:30 is read as 03:30", and the segments show 03:30 once committed. An hour that happens twice takes the first, with a message naming the offset. `disambiguation="reject"` makes both unreadable. The message stays until the value changes.
+- Display mode writes the date and time styles together; add `timeZoneName: "short"` to `displayFormat` to show the zone.
+
+## Events
+
+Every event carries `DateTimeDetails`: [DateInput](/docs/forms/date-input#events)'s details, `date` being the exact `Date` for an instant and the wall clock as a local `Date` otherwise, and `zone` for an instant: `{ reading: "exact" | "skipped" | "repeated", offset: "+02:00" }`, `null` for a wall clock.
+
+## Class names
+
+`DateInput`'s, with the root `.gridkit-forms-date-time-input` and the date and time segments' states.
+
+## Messages and localization
+
+`DateInput`'s and `TimeInput`'s, and for an instant `timeSkipped(typed, read)`, `timeRepeated(time, offset)`, `timeNonexistent(typed)` and `timeAmbiguous(typed)`.
+
+## See also
+
+- [Dates](/docs/forms-core/dates) for the value types, zones and the daylight-saving rules.
+- [DateInput](/docs/forms/date-input) for the keyboard, accessibility and states, which are the same.

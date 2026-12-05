@@ -1,0 +1,68 @@
+---
+title: "TimeInput"
+description: "TimeInput: a time of day typed segment by segment in the locale's hour cycle, with arrows, a minute step and optional seconds."
+---
+
+`TimeInput` takes a time of day typed segment by segment in the locale's hour cycle: `3:05 PM` in en-US, `15:05` in de-DE, or the cycle `hourCycle` sets. It types and steps as [`DateInput`](/docs/forms/date-input) does, without shortcuts. The value is a `PlainTime`, an ISO string such as `"15:05"` (`"15:05:09"` with seconds), or `null` when empty.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+For a time of day with no date and no zone: opening hours, a shift start. For a moment, use [`DateTimeInput`](/docs/forms/date-time-input).
+
+## Example
+
+```tsx title="App.tsx"
+import { Field, Form, TimeInput } from "@gridkitjs/forms";
+
+export function App() {
+  return (
+    <Form>
+      <Field label="Opens at">
+        <TimeInput name="opens" minuteStep={15} min="06:00" max="12:00" />
+      </Field>
+      <Field label="Lap time">
+        <TimeInput name="lap" precision="second" hourCycle="h23" />
+      </Field>
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+```
+
+## Props
+
+Besides `DateInput`'s shared props (`displayFormat`, `numberingSystem`, `revertOnEscape`, `ref` and every input's):
+
+| Prop         | Type                   | Default      | Description                                                                                         |
+| ------------ | ---------------------- | ------------ | --------------------------------------------------------------------------------------------------- |
+| `min`, `max` | `PlainTime`            |              | The earliest and latest time allowed, inclusive. `min` after `max` warns: that window is a range.   |
+| `hourCycle`  | `"h12" \| "h23"`       | the locale's | A 12-hour clock with AM/PM, or a 24-hour one.                                                       |
+| `precision`  | `"minute" \| "second"` | `"minute"`   | `"second"` adds a seconds segment and keeps seconds in the value.                                   |
+| `minuteStep` | `number`               | `1`          | What <Kbd>↑</Kbd> and <Kbd>↓</Kbd> add to the minutes, snapping to it. Typed minutes stay as typed. |
+
+Display mode writes `timeStyle: "short"`, or `"medium"` with seconds, unless `displayFormat` says otherwise.
+
+## Typing
+
+Digits fill the hour, minutes and seconds and move on by themselves: `1505` is 15:05 in de-DE. In a 12-hour clock `a` and `p`, or the first letter of the locale's own day periods, set AM or PM, and <Kbd>↑</Kbd> or <Kbd>↓</Kbd> flip it; a tap on the focused day period flips it too. <Kbd>PageUp</Kbd> and <Kbd>PageDown</Kbd> step hours and minutes by 10. A pasted `15:05`, `3:05 PM`, `3 pm` or `1505` is read whole. A 12-hour time without AM or PM is "Complete the time".
+
+## Events
+
+Every event carries `TimeDetails`: `formatted`, `segment` and `reading`, as [DateInput](/docs/forms/date-input#events)'s.
+
+## Class names
+
+`DateInput`'s, with the root `.gridkit-forms-time-input` and the segments `is-hour`, `is-minute`, `is-second` and `is-day-period`.
+
+## Messages and localization
+
+From `FormsMessages`: `timeIncomplete`, `timeUnreadable(example)`, `tooEarly(limit)`, `tooLate(limit)`, `required`, and the segments' names. The hour cycle, separators and day periods come from the locale through `Intl`.
+
+## See also
+
+- [DateInput](/docs/forms/date-input) for the keyboard, accessibility and states, which are the same.
+- [Dates](/docs/forms-core/dates) for `PlainTime` and the readers.

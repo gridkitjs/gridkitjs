@@ -9,6 +9,8 @@
     "number-range-input",
     "masked-input",
     "date-input",
+    "time-input",
+    "date-time-input",
     "checkbox",
     "switch",
     "form",

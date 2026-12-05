@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Checkbox,
   DateInput,
+  DateTimeInput,
   Field,
   FieldGroup,
   Fieldset,
@@ -15,6 +16,7 @@ import {
   MessageSummary,
   NumberRangeInput,
   Switch,
+  TimeInput,
   useFieldInput,
   type FieldInputKind,
   type FieldInputProps,
@@ -403,6 +405,26 @@ describe("a segmented input on the server", () => {
       '<input type="hidden" name="due" value="2026-03-14"/>',
     );
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("renders a 12-hour time with its day period, and a wall clock in an instant's zone", () => {
+    const time = renderToString(
+      <TimeInput aria-label="Start" locale="en-US" defaultValue="15:05" />,
+    );
+    expect(time).toContain('data-gridkit-forms-segment="dayPeriod"');
+    expect(time).toContain('class="gridkit-forms-segment is-day-period"');
+
+    const instant = renderToString(
+      <DateTimeInput
+        aria-label="Meeting"
+        locale="de-DE"
+        valueType="instant"
+        timeZone="America/Los_Angeles"
+        defaultValue="2026-03-14T14:05:00.000Z"
+      />,
+    );
+    expect(instant).toContain('value="05"');
+    expect(instant).toContain("gridkit-forms-date-time-input");
   });
 
   it("treats a value that is not a date as empty", () => {
