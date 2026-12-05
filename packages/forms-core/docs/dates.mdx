@@ -91,6 +91,8 @@ Two-digit years take the century within 80 years back and 19 ahead (`pivotYear`)
 
 `segmentReducer(state, action, context)` holds every transition of segmented typing, pure: typing moves on once a segment is complete, a separator finishes a segment, Backspace in an empty one goes back, arrows step and wrap (a day within its month, never past the limits the context allows), leaving pads a segment and pivots a short year, and a letter or sign in a date segment opens the free-text box for a shortcut.
 
+`segmentAria(layout, index, texts, locale, messages)` gives a segment's `aria-valuenow`, `aria-valuemin`, `aria-valuemax` (a day's follows its month) and `aria-valuetext` (a month's name, a day period's text, "Empty" while empty). `segmentsTime(layout, text)` reads the time a date-time field's segments hold once every time segment is filled, so a shortcut that sets the date can keep it.
+
 ## Shortcuts
 
 `readDateShortcut(text, today)` reads the shortcut grammar, always counted from today, never from the value:
@@ -113,11 +115,11 @@ Two-digit years take the century within 80 years back and 19 ahead (`pivotYear`)
 
 ## Events
 
-`dateDetails`, `timeDetails`, `dateTimeDetails` and `instantDetails` build what a date input adds to its events: `date` (a JS `Date`), `formatted`, `segment` (the segment an edit was in, from the change's cause), `shortcut`, `reading` (how typed text read) and, for an instant, `zone` (`exact`, `skipped` or `repeated`, and the offset).
+`dateDetails`, `timeDetails`, `dateTimeDetails` and `instantDetails` build what a date input adds to its events: `date` (a JS `Date`), `formatted`, `segment` (the segment an edit was in, from the change's cause), `shortcut`, `reading` (how typed text read) and, for an instant, `zone` (`exact`, `skipped` or `repeated`, and the offset). `instantZoneMessage(text, options)` is the info message an instant field shows while the wall clock typed falls in a skipped or a repeated hour ("Clocks go forward here: 02:30 is read as 03:30").
 
 ## Messages
 
-From `FormsMessages`: `dateIncomplete`, `timeIncomplete`, `dateNonexistent`, `dateUnreadable(example)`, `timeUnreadable(example)`, `dateYearDigits`, `tooEarly(limit)`, `tooLate(limit)`, `dateUnavailable`, `timeSkipped(typed, read)`, `timeRepeated(time, offset)`, `timeNonexistent(typed)`, `timeAmbiguous(typed)`, and each segment's `dateSegmentName(type)` and `dateSegmentPlaceholder(type)`, English by default.
+From `FormsMessages`: `dateIncomplete`, `timeIncomplete`, `dateNonexistent`, `dateUnreadable(example)`, `timeUnreadable(example)`, `dateYearDigits`, `tooEarly(limit)`, `tooLate(limit)`, `dateUnavailable`, `timeSkipped(typed, read)`, `timeRepeated(time, offset)`, `timeNonexistent(typed)`, `timeAmbiguous(typed)`, and each segment's `dateSegmentName(type)` and `dateSegmentPlaceholder(type)`, with `segmentEmpty` for an empty segment's value text, English by default.
 
 ## See also
 

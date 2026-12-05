@@ -40,6 +40,7 @@ function rendered(
     timeAmbiguous: messages.timeAmbiguous("02:30"),
     dateSegmentName: messages.dateSegmentName("dayPeriod"),
     dateSegmentPlaceholder: messages.dateSegmentPlaceholder("year"),
+    segmentEmpty: messages.segmentEmpty,
     relativeRangeLabel: messages.relativeRangeLabel({
       kind: "last",
       unit: "day",
@@ -122,6 +123,7 @@ describe("defaultFormsMessages", () => {
       timeAmbiguous: "02:30 happens twice here: clocks go back",
       dateSegmentName: "AM/PM",
       dateSegmentPlaceholder: "yyyy",
+      segmentEmpty: "Empty",
       relativeRangeLabel: "Last 7 days",
       rangeNextDay: "+1",
       periodQuarterPrefix: "Q",

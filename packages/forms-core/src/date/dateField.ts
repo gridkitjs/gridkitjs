@@ -9,6 +9,7 @@ import {
   type ParseResult,
 } from "../parse";
 import {
+  dateTimeFormat,
   formatDate,
   formatDateTime,
   formatInstant,
@@ -36,6 +37,7 @@ import {
   dateFromPlainDate,
   dateFromPlainDateTime,
   dateParts,
+  epochOfInstant,
   epochOfWallClock,
   instantFromEpoch,
   plainDateTime,
@@ -706,4 +708,61 @@ export function instantDetails(
         ? null
         : { reading: zoned.kind, offset: offsetOf(value, timeZone) },
   };
+}
+
+/** The zone's offset at `instant` as `locale` names it: "GMT+02:00". */
+function offsetName(
+  instant: Instant,
+  timeZone: string,
+  locale: Intl.LocalesArgument,
+): string {
+  return (
+    dateTimeFormat(locale, { timeZone, timeZoneName: "longOffset" })
+      .formatToParts(epochOfInstant(instant))
+      .find((part) => part.type === "timeZoneName")?.value ??
+    offsetOf(instant, timeZone)
+  );
+}
+
+/**
+ * The info message an instant field shows while the wall clock in `text`
+ * falls in an hour its zone skips ("Clocks go forward here: 02:30 is read
+ * as 03:30") or repeats ("02:30 happens twice; read as GMT+02:00"), times
+ * as display mode writes them; `null` for any other text, a text with an
+ * offset of its own included.
+ */
+export function instantZoneMessage(
+  text: string,
+  options: InstantFieldOptions & {
+    readonly locale: Intl.LocalesArgument;
+    readonly messages: FormsMessages;
+  },
+): string | null {
+  const { messages, timeZone } = options;
+  const locale = options.locale;
+  const layout = layoutFor("dateTime", options, locale, messages);
+  const typed = readWallClock(text, layout, options, locale, {
+    min: null,
+    max: null,
+  });
+  if (typed.kind !== "read" || typed.offset !== null) {
+    return null;
+  }
+  const timeOf = (dateTime: PlainDateTime) =>
+    formatTime(splitDateTime(dateTime).time, locale);
+  const zoned = instantOf(typed.dateTime, timeZone, options.disambiguation);
+  switch (zoned.kind) {
+    case "skipped":
+      return messages.timeSkipped(
+        timeOf(typed.dateTime),
+        timeOf(zoned.wallClock),
+      );
+    case "repeated":
+      return messages.timeRepeated(
+        timeOf(typed.dateTime),
+        offsetName(zoned.instant, timeZone, locale),
+      );
+    default:
+      return null;
+  }
 }

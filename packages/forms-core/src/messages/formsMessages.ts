@@ -72,6 +72,8 @@ export interface FormsMessages {
   dateSegmentName: (type: SegmentType) => string;
   /** What an empty segment shows: "mm". */
   dateSegmentPlaceholder: (type: SegmentType) => string;
+  /** An empty segment's value, as a screen reader reads it. */
+  segmentEmpty: string;
   /** A relative rule's name, for a preset or a rule held as the value: "Last 7 days", "This month". */
   relativeRangeLabel: (rule: RelativeDateRule) => string;
   /** Written after a time range's end on the day after its start: "22:00 – 06:00 +1". */
@@ -314,6 +316,7 @@ export function createDefaultFormsMessages(
     timeAmbiguous: (typed) => `${typed} happens twice here: clocks go back`,
     dateSegmentName: (type) => SEGMENT_NAMES[type],
     dateSegmentPlaceholder: (type) => SEGMENT_PLACEHOLDERS[type],
+    segmentEmpty: "Empty",
     relativeRangeLabel: (rule) => relativeLabel(rule, n),
     rangeNextDay: "+1",
     periodQuarterPrefix: "Q",

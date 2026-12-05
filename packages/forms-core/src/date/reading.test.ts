@@ -18,6 +18,7 @@ import {
   readDateSegments,
   readDateText,
   readTimeText,
+  segmentsTime,
   type DateReadOptions,
 } from "./reading";
 import type { PlainDate } from "./values";
@@ -351,5 +352,41 @@ describe("instants in a zone", () => {
         "2026-10-25T02:30",
       ),
     ).toBe(refused(messages.timeAmbiguous(time)));
+  });
+});
+
+describe("segmentsTime", () => {
+  test("reads the time segments once all are filled, whatever the date holds", () => {
+    const layout = dateLayout(
+      { locale: "en-US", fields: "dateTime" },
+      messages,
+    );
+    const texts = splitSegments(
+      layout,
+      formatDateTimeSegments(layout, "2026-03-14T15:05"),
+    );
+    const timeOnly = (texts ?? []).map((text, index) =>
+      ["year", "month", "day"].includes(layout.segments[index]?.type ?? "")
+        ? ""
+        : text,
+    );
+    expect(segmentsTime(layout, joinSegments(layout, timeOnly))).toBe("15:05");
+    expect(
+      segmentsTime(layout, formatDateTimeSegments(layout, "2026-03-14T00:30")),
+    ).toBe("00:30");
+  });
+
+  test("is null for an incomplete time, free text, or a layout with no time", () => {
+    const layout = dateLayout(
+      { locale: "de-DE", fields: "dateTime" },
+      messages,
+    );
+    const texts = layout.segments.map((segment) =>
+      segment.type === "hour" ? "15" : "",
+    );
+    expect(segmentsTime(layout, joinSegments(layout, texts))).toBeNull();
+    expect(segmentsTime(layout, "+3")).toBeNull();
+    const date = dateLayout({ locale: "de-DE", fields: "date" }, messages);
+    expect(segmentsTime(date, "14.03.2026")).toBeNull();
   });
 });
