@@ -71,6 +71,11 @@ and a `ResizeObserver` on the textarea, the last width it measured, and
 the animation frame a width change sets the height in; its `detach`
 removes all three. `forms-text-input.spec.tsx` covers it.
 
+`attachFitCount` (`src/layout/attachFitCount.ts`) holds a
+`ResizeObserver` on the element around its root and on the root's first
+child, and the last count it reported; its `detach` disconnects the
+observer. `forms-range-calendar.spec.tsx` covers it.
+
 ## Commands
 
 ```bash

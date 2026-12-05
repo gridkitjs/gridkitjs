@@ -2,6 +2,7 @@ import { formatText, textParser } from "@gridkitjs/forms-core";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  Calendar,
   Checkbox,
   DateInput,
   DateTimeInput,
@@ -15,6 +16,7 @@ import {
   maskPresets,
   MessageSummary,
   NumberRangeInput,
+  RangeCalendar,
   Switch,
   TimeInput,
   useFieldInput,
@@ -438,5 +440,48 @@ describe("a segmented input on the server", () => {
     );
     expect(html).toContain('<input type="hidden" name="due" value=""/>');
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("a calendar on the server", () => {
+  it("renders the value's month as a grid, marks no day today, and submits the ISO value", () => {
+    const html = renderToString(
+      <Calendar
+        id="day"
+        aria-label="Day"
+        name="day"
+        locale="de-DE"
+        defaultValue="2026-03-14"
+      />,
+    );
+    expect(html).toContain('role="grid"');
+    expect(html).toContain('aria-labelledby="day-title-0"');
+    expect(html).toContain('data-gridkit-forms-date="2026-02-23"');
+    expect(html).not.toContain('aria-current="date"');
+    expect(html).toMatch(
+      /data-gridkit-forms-date="2026-03-14" tabindex="0" aria-selected="true"/,
+    );
+    expect(html).toContain(
+      '<input type="hidden" name="day" value="2026-03-14"/>',
+    );
+  });
+
+  it("renders a range's months and submits both ends", () => {
+    const html = renderToString(
+      <RangeCalendar
+        aria-label="Stay"
+        name="stay"
+        visibleMonths={2}
+        defaultValue={{ start: "2026-03-30", end: "2026-04-03" }}
+      />,
+    );
+    expect(html.match(/role="grid"/g)).toHaveLength(2);
+    expect(html).toContain('aria-multiselectable="true"');
+    expect(html).toContain(
+      '<input type="hidden" name="stay.start" value="2026-03-30"/>',
+    );
+    expect(html).toContain(
+      '<input type="hidden" name="stay.end" value="2026-04-03"/>',
+    );
   });
 });

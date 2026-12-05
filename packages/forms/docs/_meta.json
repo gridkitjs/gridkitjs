@@ -11,6 +11,8 @@
     "date-input",
     "time-input",
     "date-time-input",
+    "calendar",
+    "range-calendar",
     "checkbox",
     "switch",
     "form",

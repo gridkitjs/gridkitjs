@@ -54,15 +54,15 @@ instantOf("2026-03-29T02:30", "Europe/Berlin");
 
 They are Temporal's own strings, kept apart by template-literal types, so a date-time cannot be passed where a date is expected. They are JSON as they stand, compare as strings in canonical form, and are primitives, so a controlled value written inline never loops. `null` is empty. The types check the shape, not the calendar, so a string from outside is read first: `toPlainDate`, `toPlainTime`, `toPlainDateTime` and `toInstant` return the value in canonical form, or `null`.
 
-| Function                                                                | Does                                                              |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `plainDate(y, m, d)`, `plainTime(h, m, s?, ms?)`, `plainDateTime(d, t)` | Build a value; a `RangeError` for one that does not exist.        |
-| `isPlainDate(value)` and the other guards                               | Whether a value is one, in canonical form.                        |
-| `addDays`, `addMonths`, `addYears`, `daysBetween`                       | Day arithmetic; months and years clamp (31 January plus a month). |
-| `dayOfWeek`, `startOfMonth`, `endOfMonth`, `daysInMonth`                | Weekdays (1 Monday to 7 Sunday) and month edges.                  |
-| `compareDates`, `compareTimes`, `compareDateTimes`, `compareInstants`   | Order two values of one type.                                     |
-| `dateFromPlainDate`, `plainDateFromDate`                                | A day and a `Date` at local midnight, as the grid reads a day.    |
-| `dateFromInstant`, `instantFromDate`                                    | An instant and a `Date`, exactly.                                 |
+| Function                                                                | Does                                                                                |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `plainDate(y, m, d)`, `plainTime(h, m, s?, ms?)`, `plainDateTime(d, t)` | Build a value; a `RangeError` for one that does not exist.                          |
+| `isPlainDate(value)` and the other guards                               | Whether a value is one, in canonical form.                                          |
+| `addDays`, `addMonths`, `addYears`, `daysBetween`                       | Day arithmetic; months and years clamp (31 January plus a month).                   |
+| `dayOfWeek`, `startOfMonth`, `endOfMonth`, `daysInMonth`, `isLeapYear`  | Weekdays (1 Monday to 7 Sunday), month edges and leap years, by integer arithmetic. |
+| `compareDates`, `compareTimes`, `compareDateTimes`, `compareInstants`   | Order two values of one type.                                                       |
+| `dateFromPlainDate`, `plainDateFromDate`                                | A day and a `Date` at local midnight, as the grid reads a day.                      |
+| `dateFromInstant`, `instantFromDate`                                    | An instant and a `Date`, exactly.                                                   |
 
 Arithmetic runs on a `Date`'s UTC fields, so the process zone never shifts a day. The Gregorian calendar only, years 1 to 9999.
 
@@ -113,13 +113,21 @@ Two-digit years take the century within 80 years back and 19 ahead (`pivotYear`)
 
 `weekInfo(locale)` gives the first day of week and the weekend from `Intl.Locale#getWeekInfo`, the getter some engines shipped before it, or a table by region. `weekOf(date, numbering, firstDay)` numbers weeks the `"iso"` way (from Monday, week 1 holding the first Thursday) or the `"simple"` way (week 1 holding 1 January); `defaultWeekNumbering(firstDay)` is ISO where weeks start on Monday. `monthGrid(year, month, { firstDayOfWeek, weekNumbering })` lays a month out as six weeks with their numbers, for a calendar.
 
+## Calendars
+
+A calendar's month is a `CalendarMonth`, `yyyy-mm` ("2026-03"). It shows no month before February of the year 1 or after November of 9999, so a month's six weeks never leave the days a `PlainDate` holds; `clampCalendarMonth(month, limits, visibleMonths)` keeps the months shown within that reach and within `min` and `max`. `isCalendarDayDisabled(date, limits)` is true for a day before `min`, after `max`, outside that reach or marked by `isDateDisabled`; `isCalendarMonthDisabled` for a month with no day in reach.
+
+`moveCalendarDate(date, move, firstDayOfWeek, limits)` is where a key takes focus: a day or a week on, the week's first or last day, the same day of the month or year before or after (clamped to the month's length), never past the limits. `calendarReducer(state, action, context)` holds every transition of a calendar's state (`{ month, focused, view }`): keys, clicks on another month's day, the month buttons, the app's month, and the month view (`{ kind: "days" }` or `{ kind: "months", year, panel }`) opening, choosing a year and a month, and closing. Focus always stays on a day in a month shown, and the months move as little as it takes. `calendarStart(focus, month, context)` is where one starts.
+
+`rangePickReducer(state, action, selectable)` picks a range of days: `idle`, `anchored` (a first day chosen, `target` previewing the other end) and `dragging` (a mouse or pen pressed on a day). A second choice, or a release on another day, finishes the range and returns its `PickedDays` (`first` and `last`, ordered, both included); a disabled day is never an end; Escape (`cancel`) drops a range in progress. `formatCalendarMonth`, `formatMonthName`, `formatWeekday`, `formatDayOfMonth` and `formatCalendarYear` write a calendar's text with `Intl`, in the locale's digits.
+
 ## Events
 
 `dateDetails`, `timeDetails`, `dateTimeDetails` and `instantDetails` build what a date input adds to its events: `date` (a JS `Date`), `formatted`, `segment` (the segment an edit was in, from the change's cause), `shortcut`, `reading` (how typed text read) and, for an instant, `zone` (`exact`, `skipped` or `repeated`, and the offset). `instantZoneMessage(text, options)` is the info message an instant field shows while the wall clock typed falls in a skipped or a repeated hour ("Clocks go forward here: 02:30 is read as 03:30").
 
 ## Messages
 
-From `FormsMessages`: `dateIncomplete`, `timeIncomplete`, `dateNonexistent`, `dateUnreadable(example)`, `timeUnreadable(example)`, `dateYearDigits`, `tooEarly(limit)`, `tooLate(limit)`, `dateUnavailable`, `timeSkipped(typed, read)`, `timeRepeated(time, offset)`, `timeNonexistent(typed)`, `timeAmbiguous(typed)`, and each segment's `dateSegmentName(type)` and `dateSegmentPlaceholder(type)`, with `segmentEmpty` for an empty segment's value text, English by default.
+From `FormsMessages`: `dateIncomplete`, `timeIncomplete`, `dateNonexistent`, `dateUnreadable(example)`, `timeUnreadable(example)`, `dateYearDigits`, `tooEarly(limit)`, `tooLate(limit)`, `dateUnavailable`, `timeSkipped(typed, read)`, `timeRepeated(time, offset)`, `timeNonexistent(typed)`, `timeAmbiguous(typed)`, and each segment's `dateSegmentName(type)` and `dateSegmentPlaceholder(type)`, with `segmentEmpty` for an empty segment's value text; for calendars, `previousMonth`, `nextMonth`, `chooseMonthYear`, `calendarYears`, `weekColumn`, `weekLabel(week)`, `calendarRangeStart` and `calendarRangeEnd`. English by default.
 
 ## See also
 

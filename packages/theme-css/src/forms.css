@@ -181,6 +181,8 @@
     .gridkit-forms-date-input,
     .gridkit-forms-time-input,
     .gridkit-forms-date-time-input,
+    .gridkit-forms-calendar,
+    .gridkit-forms-range-calendar,
     .gridkit-forms-checkbox,
     .gridkit-forms-switch
   ),
@@ -199,6 +201,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-calendar,
+      .gridkit-forms-range-calendar,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -218,6 +222,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-calendar,
+      .gridkit-forms-range-calendar,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -237,6 +243,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-calendar,
+      .gridkit-forms-range-calendar,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -259,6 +267,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-calendar,
+      .gridkit-forms-range-calendar,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -283,6 +293,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-calendar,
+      .gridkit-forms-range-calendar,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -1038,6 +1050,264 @@
     white-space: nowrap;
   }
 
+  /*
+   * A calendar: each month's header (the previous and next buttons around
+   * its title, which opens the month view) above its grid of days, six
+   * weeks high whatever the month, every cell a square of
+   * `--gridkit-forms-calendar-cell-size`. A range calendar sets its months
+   * side by side and wraps them on a narrow page. The chosen day, and a
+   * range's ends, take the strong selected colour in bold (the accent
+   * would fall short of text contrast), the days between them
+   * `--gridkit-forms-calendar-range-bg` (the selected colour by default);
+   * a range still being picked is lighter. Today is ringed in the accent;
+   * days of the months either side, and days that cannot be chosen, are
+   * muted.
+   */
+  .gridkit-forms-calendar {
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--gridkit-spacing);
+    min-inline-size: calc(var(--gridkit-forms-calendar-cell-size, 2.25rem) * 7);
+    font-size: var(--gridkit-font-size);
+    color: var(--gridkit-fg);
+  }
+
+  .gridkit-forms-range-calendar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--gridkit-spacing) calc(var(--gridkit-spacing) * 6);
+    max-inline-size: 100%;
+    font-size: var(--gridkit-font-size);
+    color: var(--gridkit-fg);
+  }
+
+  .gridkit-forms-range-calendar > .gridkit-forms-field-messages {
+    flex-basis: 100%;
+  }
+
+  :is(.gridkit-forms-calendar, .gridkit-forms-range-calendar).is-display {
+    display: block;
+    min-inline-size: 0;
+  }
+
+  :is(.gridkit-forms-calendar, .gridkit-forms-range-calendar).is-disabled {
+    color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-calendar-header {
+    display: grid;
+    grid-template-columns:
+      var(--gridkit-forms-calendar-cell-size, 2.25rem) 1fr
+      var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    align-items: center;
+  }
+
+  .gridkit-forms-calendar-nav.is-previous {
+    grid-column: 1;
+  }
+
+  .gridkit-forms-calendar-title {
+    grid-column: 2;
+    justify-self: center;
+  }
+
+  .gridkit-forms-calendar-nav.is-next {
+    grid-column: 3;
+  }
+
+  .gridkit-forms-calendar-nav,
+  .gridkit-forms-calendar-title,
+  .gridkit-forms-calendar-month,
+  .gridkit-forms-calendar-year {
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: var(--gridkit-control-radius);
+  }
+
+  .gridkit-forms-calendar-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    block-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-calendar-nav svg {
+    inline-size: var(--gridkit-icon-size);
+    block-size: var(--gridkit-icon-size);
+  }
+
+  .gridkit-forms-calendar-nav:dir(rtl) svg {
+    transform: scaleX(-1);
+  }
+
+  .gridkit-forms-calendar-title {
+    block-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    padding-inline: calc(var(--gridkit-spacing) * 2);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  :is(
+      .gridkit-forms-calendar-nav,
+      .gridkit-forms-calendar-title,
+      .gridkit-forms-calendar-month,
+      .gridkit-forms-calendar-year
+    ):hover:not(:disabled, .is-selected),
+  .gridkit-forms-calendar-day:hover:not(.is-disabled, .is-selected) {
+    color: var(--gridkit-fg);
+    background-color: var(--gridkit-surface-muted);
+  }
+
+  :is(
+    .gridkit-forms-calendar-nav,
+    .gridkit-forms-calendar-title,
+    .gridkit-forms-calendar-month,
+    .gridkit-forms-calendar-year
+  ):disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+
+  :is(
+    .gridkit-forms-calendar-nav,
+    .gridkit-forms-calendar-title,
+    .gridkit-forms-calendar-month,
+    .gridkit-forms-calendar-year,
+    .gridkit-forms-calendar-day
+  ):focus-visible {
+    outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
+    outline-offset: calc(var(--gridkit-focus-ring-width) * -1);
+  }
+
+  .gridkit-forms-calendar-grid {
+    border-spacing: 0;
+    border-collapse: separate;
+    table-layout: fixed;
+  }
+
+  .gridkit-forms-calendar-weekday,
+  .gridkit-forms-calendar-week-number,
+  .gridkit-forms-calendar-day {
+    inline-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    block-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    padding: 0;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  .gridkit-forms-calendar-weekday,
+  .gridkit-forms-calendar-week-number {
+    font-size: var(--gridkit-hint-font-size);
+    font-weight: normal;
+    color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-calendar-day {
+    cursor: pointer;
+    user-select: none;
+    border-radius: var(--gridkit-control-radius);
+    outline: none;
+  }
+
+  .gridkit-forms-calendar-day.is-outside {
+    color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-calendar-day.is-today {
+    font-weight: 600;
+    box-shadow: inset 0 0 0 var(--gridkit-border-width) var(--gridkit-accent);
+  }
+
+  .gridkit-forms-calendar-day.is-disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+
+  :is(.is-read-only, .is-disabled) .gridkit-forms-calendar-day {
+    cursor: default;
+  }
+
+  .gridkit-forms-calendar-day.is-selected,
+  :is(.gridkit-forms-calendar-month, .gridkit-forms-calendar-year).is-selected {
+    font-weight: 600;
+    color: var(--gridkit-fg);
+    background-color: var(--gridkit-selected-strong);
+  }
+
+  .gridkit-forms-calendar-day.is-in-range {
+    font-weight: normal;
+    background-color: var(
+      --gridkit-forms-calendar-range-bg,
+      var(--gridkit-selected)
+    );
+  }
+
+  .gridkit-forms-calendar-day:is(.is-in-range, .is-range-start, .is-range-end) {
+    border-radius: 0;
+  }
+
+  .gridkit-forms-calendar-day.is-range-start {
+    border-start-start-radius: var(--gridkit-control-radius);
+    border-end-start-radius: var(--gridkit-control-radius);
+  }
+
+  .gridkit-forms-calendar-day.is-range-end {
+    border-start-end-radius: var(--gridkit-control-radius);
+    border-end-end-radius: var(--gridkit-control-radius);
+  }
+
+  /* A range still being picked: its ends lighter, its middle the muted surface. */
+  .gridkit-forms-calendar-day.is-preview:is(.is-range-start, .is-range-end) {
+    background-color: var(
+      --gridkit-forms-calendar-range-bg,
+      var(--gridkit-selected)
+    );
+  }
+
+  .gridkit-forms-calendar-day.is-preview.is-in-range {
+    background-color: var(--gridkit-surface-muted);
+  }
+
+  /* A month's own days carry the range; the other months' days beside them stay plain. */
+  .gridkit-forms-calendar-day.is-outside.is-selected {
+    font-weight: normal;
+    color: var(--gridkit-fg-muted);
+    background-color: transparent;
+  }
+
+  /* The month view: a year's months three to a row, then a scrolling list of years. */
+  .gridkit-forms-calendar-months {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--gridkit-spacing);
+  }
+
+  .gridkit-forms-calendar-month,
+  .gridkit-forms-calendar-year {
+    block-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    padding-inline: calc(var(--gridkit-spacing) * 2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gridkit-forms-calendar-years {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    max-block-size: calc(var(--gridkit-forms-calendar-cell-size, 2.25rem) * 4);
+    margin-block-start: var(--gridkit-spacing);
+    padding-block-start: var(--gridkit-spacing);
+    overflow-y: auto;
+    border-block-start: var(--gridkit-border-width) solid var(--gridkit-line);
+  }
+
   /* The currency sign, percent sign or unit beside the number. */
   .gridkit-forms-number-input-affix {
     flex: none;
@@ -1780,6 +2050,37 @@
     }
 
     /*
+     * A calendar marks its chosen days, and a range's middle, as a list
+     * marks its selection; today is outlined, and days that cannot be
+     * chosen are the disabled colour.
+     */
+    .gridkit-forms-calendar-day:is(.is-selected, .is-in-range),
+    :is(
+      .gridkit-forms-calendar-month,
+      .gridkit-forms-calendar-year
+    ).is-selected {
+      color: HighlightText;
+      background-color: Highlight;
+      forced-color-adjust: none;
+    }
+
+    .gridkit-forms-calendar-day.is-outside.is-selected {
+      color: GrayText;
+      background-color: Canvas;
+    }
+
+    .gridkit-forms-calendar-day.is-today {
+      outline: var(--gridkit-border-width) solid CanvasText;
+      outline-offset: calc(var(--gridkit-border-width) * -1);
+    }
+
+    .gridkit-forms-calendar-day.is-disabled,
+    .gridkit-forms-calendar-nav:disabled {
+      color: GrayText;
+      opacity: 1;
+    }
+
+    /*
      * The box, the track and the thumb draw in system colours themselves:
      * the outline, Highlight when on, and GrayText when disabled.
      */
@@ -1888,6 +2189,13 @@
     .gridkit-forms-checkbox,
     .gridkit-forms-switch {
       min-inline-size: var(--gridkit-forms-min-target-size, 24px);
+    }
+
+    /* A calendar's days and buttons, never smaller than the minimum target. */
+    .gridkit-forms-calendar-nav,
+    .gridkit-forms-calendar-day {
+      min-inline-size: var(--gridkit-forms-min-target-size, 24px);
+      min-block-size: var(--gridkit-forms-min-target-size, 24px);
     }
 
     /* Segments big enough to tap one at a time. */

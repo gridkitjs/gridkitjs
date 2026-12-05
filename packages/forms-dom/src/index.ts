@@ -12,6 +12,11 @@ export {
   findFirstInvalidControl,
   focusTargetIn,
 } from "./form/formControls";
+export {
+  attachFitCount,
+  type AttachedFitCount,
+  type FitCountOptions,
+} from "./layout/attachFitCount";
 export { scheduleTimeout } from "./scheduleTimeout";
 export {
   attachHoldRepeat,
