@@ -29,6 +29,8 @@ Guides and full API reference live at **[gridkitjs.com](https://gridkitjs.com)**
 - [Theme (Tailwind)](https://gridkitjs.com/en/docs/theme-tailwind/overview) — palette tokens, dark mode
 - [Theme (plain CSS)](https://gridkitjs.com/en/docs/theme-css/overview) — the same theme without Tailwind
 - [Excel export](https://gridkitjs.com/en/docs/export-xlsx/overview) — the optional xlsx writer
+- [Forms](https://gridkitjs.com/en/docs/forms/overview) — React form inputs and form structure, styled to match the grid
+- [Forms core](https://gridkitjs.com/en/docs/forms-core/overview) and [Forms DOM](https://gridkitjs.com/en/docs/forms-dom/overview) — the logic and browser behaviours under the forms, for writing a renderer
 
 The `.mdx` sources live in this repo under each package's `docs/` folder, but
 this repo has no docs build — they're only rendered by the separate
@@ -44,6 +46,9 @@ this repo has no docs build — they're only rendered by the separate
 | `@gridkitjs/theme-tailwind` | Tailwind theme layer — palette tokens, dark mode, grid styles.                           | [docs](https://gridkitjs.com/en/docs/theme-tailwind/overview) |
 | `@gridkitjs/export-xlsx`    | Excel export writer — typed cells, frozen header, column widths, groups and totals.      | [docs](https://gridkitjs.com/en/docs/export-xlsx/overview)    |
 | `@gridkitjs/theme-css`      | The same stylesheet as plain CSS, for consumers not using Tailwind.                      | [docs](https://gridkitjs.com/en/docs/theme-css/overview)      |
+| `@gridkitjs/forms`          | React form inputs and form structure, styled by the themes' `forms.css`. Needs no grid.  | [docs](https://gridkitjs.com/en/docs/forms/overview)          |
+| `@gridkitjs/forms-core`     | Framework-free form-input logic — values, events, parsing, validation, messages.         | [docs](https://gridkitjs.com/en/docs/forms-core/overview)     |
+| `@gridkitjs/forms-dom`      | Framework-free browser behaviours for form inputs — typing, toggles, popups, focus.      | [docs](https://gridkitjs.com/en/docs/forms-dom/overview)      |
 
 `apps/playground` is a Vite app used to develop against. Private, never published.
 
@@ -60,6 +65,9 @@ npm install @gridkitjs/theme-css
 
 # Excel export, optionally:
 npm install @gridkitjs/export-xlsx
+
+# Form inputs, optionally, with either theme:
+npm install @gridkitjs/forms
 ```
 
 ## Usage
