@@ -3,11 +3,10 @@ title: "DateTimeInput"
 description: "DateTimeInput: a date and a time typed as one field, as a wall clock or as an exact moment in a named time zone, correct across daylight-saving changes."
 ---
 
-`DateTimeInput` takes a date and a time typed as one field, segment by segment in the locale's order: `03/14/2026, 3:05 PM` in en-US. The value is a wall clock, a `PlainDateTime` such as `"2026-03-14T15:05"`, or with `valueType="instant"` an exact moment, an `Instant` such as `"2026-03-14T14:05:00.000Z"`, typed and shown in the `timeZone` it requires.
+`DateTimeInput` takes a date and a time typed as one field, segment by segment in the locale's order: `03/14/2026, 3:05 PM` in en-US. The value is a wall clock, a `PlainDateTime` such as `"2026-03-14T15:05"`, or with `valueType="instant"` an exact moment, an `Instant` such as `"2026-03-14T14:05:00.000Z"`, typed and shown in the `timeZone` it requires. The calendar button opens a calendar with time columns beside it, to choose both with the mouse alone.
 
 <Callout type="note" title="First iteration">
   This component is a first iteration and may change before the first release.
-  The calendar popup comes later.
 </Callout>
 
 ## When to use it
@@ -43,7 +42,7 @@ export function App() {
 
 ## Props
 
-[`DateInput`](/docs/forms/date-input#props)'s (`isDateDisabled`, which checks the date part, `shortcuts`, `displayFormat`, `numberingSystem`) and [`TimeInput`](/docs/forms/time-input#props)'s (`hourCycle`, `precision`, `minuteStep`), and:
+[`DateInput`](/docs/forms/date-input#props)'s (`isDateDisabled`, which checks the date part, `shortcuts`, `displayFormat`, `numberingSystem`, and for the popup `calendar`, `onOpenChange`, `firstDayOfWeek`, `weekNumbers` and `weekNumbering`) and [`TimeInput`](/docs/forms/time-input#props)'s (`hourCycle`, `precision`, `minuteStep`), and:
 
 | Prop             | Type                                               | Default        | Description                                                                                        |
 | ---------------- | -------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------- |
@@ -62,17 +61,28 @@ export function App() {
 - An instant typed in an hour its zone skips is read as the hour after: 02:30 on 29 March 2026 in Berlin is 03:30, with the info message "Clocks go forward here: 02:30 is read as 03:30", and the segments show 03:30 once committed. An hour that happens twice takes the first, with a message naming the offset. `disambiguation="reject"` makes both unreadable. The message stays until the value changes.
 - Display mode writes the date and time styles together. To show the zone, give `displayFormat` fields with `timeZoneName` (`Intl` takes it beside fields, not beside `dateStyle`): `{ year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }`.
 
+## Calendar and time columns
+
+The calendar button after the segments, <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> in a segment open a popup named "Choose date and time": a [`Calendar`](/docs/forms/calendar) with [`TimeInput`'s columns](/docs/forms/time-input#time-columns) beside it (below it where the page is too narrow), and "Now" and "Done" buttons. Focus starts on the chosen day, or in a time column when it opened from a time segment. An instant is chosen as the wall clock in its `timeZone`.
+
+- A day chosen by a click, a tap or <Kbd>Space</Kbd> sets the date and keeps the time (the one typed, else `defaultTime`, while the field is empty); the popup stays open for the time. <Kbd>Enter</Kbd> on a day chooses it and closes the popup.
+- A choice in a column sets that part of the time at once, on the chosen day (today while the field is empty); <Kbd>Enter</Kbd> in a column closes the popup.
+- On `min`'s day the times before it are disabled, on `max`'s the times after it, and a day chosen brings its time within them.
+- "Done" closes the popup; "Now" chooses the date and time it is now (minutes down to the step) and closes it. <Kbd>Escape</Kbd> and a press outside close it too, and <Kbd>Tab</Kbd> stays inside it.
+
+Every choice commits with `source` and `trigger` `"picker"`. `onOpenChange` reports as [DateInput's](/docs/forms/date-input#calendar-popup) does; `calendar={false}` drops the button and the popup.
+
 ## Events
 
 Every event carries `DateTimeDetails`: [DateInput](/docs/forms/date-input#events)'s details, `date` being the exact `Date` for an instant and the wall clock as a local `Date` otherwise, and `zone` for an instant: `{ reading: "exact" | "skipped" | "repeated", offset: "+02:00" }`, `null` for a wall clock.
 
 ## Class names
 
-`DateInput`'s, with the root `.gridkit-forms-date-time-input` and the date and time segments' states.
+`DateInput`'s, with the root `.gridkit-forms-date-time-input` and the date and time segments' states. The popup is `.gridkit-forms-picker-popup` with `.gridkit-forms-date-time-popup`, opened by `.gridkit-forms-picker-button` with `.gridkit-forms-calendar-button`. Inside it `.gridkit-forms-date-time-picker` holds the [calendar](/docs/forms/calendar#class-names) beside [`TimeInput`'s columns](/docs/forms/time-input#class-names), above a `.gridkit-forms-picker-footer` of `.gridkit-forms-picker-action` buttons ("Done" is also `is-done`).
 
 ## Messages and localization
 
-`DateInput`'s and `TimeInput`'s, and for an instant `timeSkipped(typed, read)`, `timeRepeated(time, offset)`, `timeNonexistent(typed)` and `timeAmbiguous(typed)`.
+`DateInput`'s and `TimeInput`'s, `chooseDateTime` for the calendar button and popup, `pickerNow` and `pickerDone`, and for an instant `timeSkipped(typed, read)`, `timeRepeated(time, offset)`, `timeNonexistent(typed)` and `timeAmbiguous(typed)`.
 
 ## See also
 

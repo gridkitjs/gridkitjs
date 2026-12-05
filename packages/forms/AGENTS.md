@@ -159,7 +159,9 @@ own, whose choice the input commits as a pick. `TimeInput`'s is
 `timeColumns` as one listbox per column, each holding only the option
 focus moved to without choosing, and every choice is a pick that leaves
 the popup open; its picker sets `tabOut`, so Tab past either end of the
-popup closes it. None holds a lifecycle of its own.
+popup closes it. `DateTimeInput`'s is `DateTimePicker`, `PopupCalendar`
+beside the same columns, working on the wall clock an instant shows in
+its zone. None holds a lifecycle of its own.
 `forms-date-picker.spec.tsx` and `forms-time-picker.spec.tsx` cover them.
 
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,

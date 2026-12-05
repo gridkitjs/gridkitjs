@@ -1491,6 +1491,17 @@ const datePickerScans: readonly {
       />
     ),
   },
+  {
+    name: "a date-time input's open calendar and time columns",
+    field: () => (
+      <DateInputHarness
+        input="dateTime"
+        defaultValue="2026-03-14T15:05"
+        min="2026-03-14T09:00"
+        precision="second"
+      />
+    ),
+  },
 ];
 
 for (const palette of ["gridkit-light", "gridkit-dark"]) {

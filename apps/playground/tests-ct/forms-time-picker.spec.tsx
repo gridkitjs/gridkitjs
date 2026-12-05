@@ -392,6 +392,169 @@ test.describe("TimeInput: the time columns", () => {
   });
 });
 
+test.describe("DateTimeInput: the calendar and time columns", () => {
+  test("the button opens a calendar and time columns, focused on the day", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <DateInputHarness input="dateTime" locale="de-DE" />,
+    );
+    await root.getByRole("button", { name: "Choose date and time" }).click();
+
+    const picker = popup(page, "Choose date and time");
+    await expect(picker).toBeVisible();
+    await expect(
+      picker.locator('[data-gridkit-forms-date="2026-11-25"]:not(.is-outside)'),
+    ).toBeFocused();
+    await expect(column(page, "hour")).toBeVisible();
+    await expect(root.getByTestId("open-changes")).toHaveText("true:button");
+  });
+
+  test("a day keeps the popup open for the time, which Done then closes", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <DateInputHarness input="dateTime" locale="de-DE" defaultTime="09:00" />,
+    );
+    await segment(root, "day").click();
+    await clearEvents(root);
+    await page.keyboard.press("F4");
+    const picker = popup(page, "Choose date and time");
+
+    await picker
+      .locator('[data-gridkit-forms-date="2026-11-27"]:not(.is-outside)')
+      .click();
+    await expect(picker).toBeVisible();
+    await option(page, "hour", 14).click();
+    await option(page, "minute", 45).click();
+    await picker.getByRole("button", { name: "Done" }).click();
+
+    await expect(picker).toHaveCount(0);
+    expect(await changes(root)).toEqual([
+      "2026-11-27T09:00",
+      "2026-11-27T14:00",
+      "2026-11-27T14:45",
+    ]);
+    await expect(segment(root, "day")).toBeFocused();
+    await expect(root.getByTestId("open-changes")).toHaveText(
+      "true:keyboard false:picker",
+    );
+    expect(await eventNames(root)).not.toContain("onBlur");
+  });
+
+  test("Enter on a day chooses it and closes the popup", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <DateInputHarness
+        input="dateTime"
+        locale="de-DE"
+        defaultValue="2026-11-20T15:05"
+      />,
+    );
+    await segment(root, "day").click();
+    await page.keyboard.press("F4");
+
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+
+    await expect(popup(page, "Choose date and time")).toHaveCount(0);
+    expect(await changes(root)).toEqual(["2026-11-21T15:05"]);
+  });
+
+  test("F4 in a time segment focuses its column", async ({ mount, page }) => {
+    const root = await mount(
+      <DateInputHarness
+        input="dateTime"
+        locale="de-DE"
+        defaultValue="2026-11-20T15:05"
+      />,
+    );
+    await segment(root, "hour").click();
+
+    await page.keyboard.press("F4");
+
+    await expect(option(page, "hour", 15)).toBeFocused();
+  });
+
+  test("times before min on min's day are disabled, and a day brings its time within them", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <DateInputHarness
+        input="dateTime"
+        locale="de-DE"
+        min="2026-11-25T09:00"
+        defaultValue="2026-11-26T08:00"
+      />,
+    );
+    await root.getByRole("button", { name: "Choose date and time" }).click();
+    await expect(option(page, "hour", 8)).not.toHaveAttribute("aria-disabled");
+
+    await popup(page, "Choose date and time")
+      .locator('[data-gridkit-forms-date="2026-11-25"]:not(.is-outside)')
+      .click();
+
+    expect(await changes(root)).toEqual(["2026-11-25T09:00"]);
+    await expect(option(page, "hour", 8)).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
+  test("an instant is picked as the wall clock in its zone", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <DateInputHarness
+        input="instant"
+        locale="de-DE"
+        timeZone="Europe/Berlin"
+        defaultValue="2026-11-20T14:05:00.000Z"
+      />,
+    );
+    await root.getByRole("button", { name: "Choose date and time" }).click();
+    await expect(option(page, "hour", 15)).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    await option(page, "hour", 10).click();
+
+    expect(await changes(root)).toEqual(["2026-11-20T09:05:00.000Z"]);
+  });
+
+  test("Escape closes it and commits nothing", async ({ mount, page }) => {
+    const root = await mount(
+      <DateInputHarness input="dateTime" locale="de-DE" />,
+    );
+    await segment(root, "day").click();
+    await clearEvents(root);
+    await page.keyboard.press("F4");
+
+    await page.keyboard.press("Escape");
+
+    await expect(popup(page, "Choose date and time")).toHaveCount(0);
+    await expect(segment(root, "day")).toBeFocused();
+    expect(await eventNames(root)).toEqual([]);
+  });
+
+  test("calendar={false} draws no button", async ({ mount }) => {
+    const root = await mount(
+      <DateInputHarness input="dateTime" calendar={false} />,
+    );
+    await expect(segment(root, "day")).toBeVisible();
+    await expect(
+      root.getByRole("button", { name: "Choose date and time" }),
+    ).toHaveCount(0);
+  });
+});
+
 test.describe("The time columns on touch @touch", () => {
   test("a tap on the button opens them and a tap on an option sets it", async ({
     mount,

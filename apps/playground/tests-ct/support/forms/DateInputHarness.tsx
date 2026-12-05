@@ -145,6 +145,8 @@ export default function DateInputHarness({
             minuteStep={minuteStep}
             defaultTime={defaultTime as never}
             timeZone={timeZone}
+            calendar={calendar}
+            onOpenChange={onOpenChange}
           />
         );
       case "instant":
@@ -159,6 +161,9 @@ export default function DateInputHarness({
             max={max as never}
             hourCycle={hourCycle}
             precision={precision}
+            minuteStep={minuteStep}
+            calendar={calendar}
+            onOpenChange={onOpenChange}
           />
         );
       default:
