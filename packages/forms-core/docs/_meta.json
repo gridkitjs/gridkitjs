@@ -5,6 +5,9 @@
     "validation",
     "numbers",
     "ranges",
-    "masks"
+    "masks",
+    "dates",
+    "date-ranges",
+    "periods-durations"
   ]
 }

@@ -1,0 +1,114 @@
+---
+title: "Date ranges"
+description: "Date, time and date-time range kinds on the range model, relative rules such as the last 7 days, resolving them, and presets."
+---
+
+forms-core gives the [range model](/docs/forms-core/ranges) four date kinds: `dateRangeKind` (days stored half-open, shown inclusive), `timeRangeKind` (times of day, with `overnight`), `dateTimeRangeKind` (wall clocks measured in one zone) and `instantRangeKind`. A date range can also be a relative rule (`{ kind: "last", unit: "day", count: 7, includeToday: true }`) kept as the value and resolved against today whenever it is read.
+
+<Callout type="note" title="First iteration">
+  This API is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+To read a date range input's value outside the input, such as a saved filter, or to turn a rule into fixed dates. The range inputs in @gridkitjs/forms are built on these kinds.
+
+## Example
+
+```ts
+import {
+  resolveDateRange,
+  todayIn,
+  type DateRuleContext,
+} from "@gridkitjs/forms-core";
+
+const context: DateRuleContext = {
+  today: () => todayIn("Europe/Berlin", Date.now()),
+  firstDayOfWeek: 1,
+  fiscalYearStart: 4,
+};
+
+// A saved filter that still means the last 7 days next month.
+const saved = {
+  kind: "relative",
+  rule: { kind: "last", unit: "day", count: 7, includeToday: true },
+} as const;
+
+resolveDateRange(saved, context); // { start: "2026-11-19", end: "2026-11-26" } on 25 November
+```
+
+## The kinds
+
+| Kind                | Ends            | Stored                                               | Span                      |
+| ------------------- | --------------- | ---------------------------------------------------- | ------------------------- |
+| `dateRangeKind`     | `PlainDate`     | Half-open: 1 to 31 March stores `end: "2026-04-01"`. | Days.                     |
+| `timeRangeKind`     | `PlainTime`     | The end shown, with `overnight`.                     | Wall-clock minutes.       |
+| `dateTimeRangeKind` | `PlainDateTime` | The end shown.                                       | Milliseconds in the zone. |
+| `instantRangeKind`  | `Instant`       | The end shown.                                       | Milliseconds.             |
+
+A date range shows its last day and stores the day after, so one day is not an empty range and `rangeIncludes(dateRangeKind, range, "2026-03-31", "[)")` holds the last day. An app that wants the end stored as shown sets `bounds="[]"`; rewriting the end by hand in `onBeforeChange` would show the day before.
+
+A time range whose end comes before its start is `overnight` when its context allows it (`{ start: "22:00", end: "06:00", overnight: true }`, 480 minutes), else reversed; a range ending at midnight needs it too.
+
+A date-time range is measured in its one zone, the input's `timeZone`: 29 March 2026 in Berlin, midnight to midnight, is 23 hours, and 25 October 25 hours. `daysToDateTimeRange(days, times)` and `daysToInstantRange` fill days picked in a calendar with the default times.
+
+## Relative rules
+
+| Rule                                          | Days                                                                               |
+| --------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `{ kind: "period", unit, offset, fiscal? }`   | The unit `offset` units from the one today is in: this month (0), last month (-1). |
+| `{ kind: "last", unit, count, includeToday }` | The `count` units up to tomorrow, or up to today without it.                       |
+| `{ kind: "next", unit, count, includeToday }` | The `count` units from tomorrow, or from today with it.                            |
+| `{ kind: "toDate", unit, fiscal? }`           | From the start of the unit today is in, through today.                             |
+
+Weeks start on `firstDayOfWeek`; with `fiscal`, quarters and years count from `fiscalYearStart`. `resolveDateRule(rule, context)` gives the half-open days; `sameRule` compares two rules by value, which the date kinds use, so a controlled rule written inline is the value held. `isRelativeDateRule(value)` checks a rule read back from JSON.
+
+## Fixing a rule
+
+A rule stays a rule until the user types into an end. An app that wants fixed dates resolves it in `onBeforeChange`, where the event carries `rule` and `resolved`:
+
+```ts
+import type {
+  FieldBeforeChangeEvent,
+  NoFlags,
+  PlainDate,
+  RangeDetails,
+  RangeValue,
+  RelativeDateRule,
+} from "@gridkitjs/forms-core";
+
+type DateRangeValue = RangeValue<PlainDate, NoFlags, RelativeDateRule>;
+type DateRangeDetails = RangeDetails<
+  PlainDate,
+  NoFlags,
+  number,
+  RelativeDateRule
+>;
+
+export function fixRules(
+  event: FieldBeforeChangeEvent<DateRangeValue, DateRangeDetails>,
+): void {
+  if (event.rule !== null && event.resolved !== null) {
+    event.setValue(event.resolved);
+  }
+}
+```
+
+Outside an event, `resolveDateRange(value, context)` gives the same days.
+
+## Presets
+
+A `DatePreset` is an `id`, an optional `label` and a `value`: a rule, kept as the rule (`relativePreset("lastQuarter", { kind: "period", unit: "quarter", offset: -1 })`), or fixed ends. `commonDatePresets` holds today, yesterday, this week, the last 7 days, this month, last month, this quarter and year to date. `datePresetLabel(preset, messages)` names a rule preset without a label from `messages.relativeRangeLabel`.
+
+## Display and spans
+
+`formatDateRange(range, { locale, messages })` writes a range inclusive through `formatRange` ("Mar 1 – 31, 2026"), one day once, and an open end as "from" or "up to". `formatTimeRange` writes "22:00 – 06:00 +1". For `minSpan` and `maxSpan`, `spanOf(duration, unit)` turns a `DurationLike` (`{ days: 31 }`, `{ hours: 1 }`) into a kind's span unit, and `formatDaySpan` and `formatTimeSpan` write spans for the span rules.
+
+## Messages
+
+From `FormsMessages`: `relativeRangeLabel(rule)` ("Last 7 days", "This month", "Year to date") and `rangeNextDay` ("+1"), with the range model's own.
+
+## See also
+
+- [Ranges](/docs/forms-core/ranges) for the range model.
+- [Dates](/docs/forms-core/dates) for the values and zones.
