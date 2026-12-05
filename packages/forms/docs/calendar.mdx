@@ -1,0 +1,117 @@
+---
+title: "Calendar"
+description: "Calendar: a month grid to choose one day from, with the APG keys, a month and year view, week numbers, limits and disabled days."
+---
+
+`Calendar` shows a month as a grid to choose one day from, following the APG date picker: the arrow keys move by day and week, <Kbd>PageUp</Kbd> and <Kbd>PageDown</Kbd> by month, and the title opens a view of months and years to jump further. Weeks start on the locale's first day (`firstDayOfWeek` overrides it) and can show their numbers (`weekNumbers`); days outside `min` and `max`, and those `isDateDisabled` marks, cannot be chosen. The value is a `PlainDate`, an ISO string such as `"2026-03-14"`, or `null`.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+  Opening it from a `DateInput` comes later.
+</Callout>
+
+## When to use it
+
+To choose a day where seeing the month helps: a booking, a delivery slot, a day among available ones. To type a day, use [`DateInput`](/docs/forms/date-input); for a range of days, [`RangeCalendar`](/docs/forms/range-calendar).
+
+## Example
+
+```tsx title="App.tsx"
+import { Calendar, Field, Form, type PlainDate } from "@gridkitjs/forms";
+
+const weekend = (date: PlainDate) =>
+  [0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay());
+
+export function App() {
+  return (
+    <Form>
+      <Field label="Delivery day">
+        <Calendar
+          name="delivery"
+          min="2026-03-02"
+          max="2026-04-30"
+          isDateDisabled={weekend}
+          weekNumbers
+        />
+      </Field>
+      <button type="submit">Book</button>
+    </Form>
+  );
+}
+```
+
+## Props
+
+Besides the props every input takes (`value`, `defaultValue`, `validate`, `required`, `name`, `form`, `message`, `invalid`, `mode`, `readOnly`, `disabled`, `locale`, `messages`, the handlers and `handleRef`). It has no `label` or `description`: inside a `Field` it takes the field's, outside one each month's title names it, or `aria-label`.
+
+| Prop             | Type                             | Default                         | Description                                                             |
+| ---------------- | -------------------------------- | ------------------------------- | ----------------------------------------------------------------------- |
+| `min`, `max`     | `PlainDate`                      |                                 | The first and last day that can be chosen, inclusive.                   |
+| `isDateDisabled` | `(date: PlainDate) => boolean`   |                                 | Days that show but cannot be chosen.                                    |
+| `timeZone`       | `string`                         | the runtime's                   | Where "today" is, for the day marked today and the month shown first.   |
+| `firstDayOfWeek` | `1` to `7`                       | the locale's                    | The day weeks start on, 1 for Monday to 7 for Sunday.                   |
+| `weekNumbers`    | `boolean`                        | `false`                         | Shows each week's number before its days.                               |
+| `weekNumbering`  | `"iso"` or `"simple"`            | ISO where weeks start on Monday | ISO 8601 weeks, or weeks numbered from the one holding 1 January.       |
+| `month`          | `CalendarMonth`                  |                                 | The month shown, `"2026-03"`; present means controlled.                 |
+| `defaultMonth`   | `CalendarMonth`                  | the value's, else today's       | The month shown first.                                                  |
+| `onMonthChange`  | `(month: CalendarMonth) => void` |                                 | The month shown changed: the month buttons, the keys or the month view. |
+
+## Behaviour
+
+- Six weeks always show, so the height never changes from month to month; the days of the months either side are muted, and a click on one shows its month.
+- Days outside `min` and `max` and those `isDateDisabled` marks take focus but cannot be chosen; the month buttons stop at the months of `min` and `max`.
+- The calendar reaches from February of the year 1 to November of 9999, so its weeks never leave the years a `PlainDate` holds.
+- The title opens the month view: the year's twelve months, then a list of years (from `min` to `max`, else a hundred either side). Choosing a month goes back to its days; <Kbd>Escape</Kbd> goes back unchanged.
+- **Display mode** shows the day as `DateInput` does. **Read-only**: days take focus, none can be chosen. **Disabled**: nothing takes focus.
+- Today is read in the browser: a page rendered on the server marks no day today until it hydrates.
+
+## Events
+
+Choosing a day is a pick: `onBeforeChange`, `onChange`, `onValidate`, `onBeforeCommit` and `onCommit` with `source` and `trigger` `"picker"`, carrying `DateDetails` (`date`, `formatted`, `segment: null`). Moving between days fires nothing but `onMonthChange` when the month changes. Focus entering the calendar fires `onFocus` once, and leaving it `onBlur`.
+
+## Keyboard and pointer
+
+| Key                                                     | Does                                                              |
+| ------------------------------------------------------- | ----------------------------------------------------------------- |
+| <Kbd>←</Kbd>, <Kbd>→</Kbd>                              | The day before or after, mirrored right to left.                  |
+| <Kbd>↑</Kbd>, <Kbd>↓</Kbd>                              | The same day of the week before or after.                         |
+| <Kbd>Home</Kbd>, <Kbd>End</Kbd>                         | The first or last day of the week, by the locale's first day.     |
+| <Kbd>PageUp</Kbd>, <Kbd>PageDown</Kbd>                  | The same day of the month before or after, clamped to its length. |
+| <Kbd>Shift</Kbd>+<Kbd>PageUp</Kbd>, <Kbd>PageDown</Kbd> | The same day of the year before or after.                         |
+| <Kbd>Enter</Kbd>, <Kbd>Space</Kbd>                      | Choose the focused day.                                           |
+| <Kbd>Tab</Kbd>                                          | Between the month buttons, the title and the grid.                |
+
+In the month view the arrows move between months and between years. On a touch screen, tap a day to choose it and the month buttons to change month; there is no swipe, which would fight scrolling.
+
+## Accessibility
+
+The root is a `role="group"` named by the `Field`'s label and the month's title. The grid is a `<table role="grid">` named by the title, which is read politely as the month changes; weekday headers carry the full name in `abbr`, week numbers are row headers ("Week 11"), and each day is a `role="gridcell"` named by its full date, with `aria-selected`, `aria-disabled` and `aria-current="date"` for today. The grid is one Tab stop: the focused day.
+
+## Class names
+
+| Class                                 | Element    | Description                                                                                                         |
+| ------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| `.gridkit-forms-calendar`             | `<div>`    | The root, `role="group"`. States: is-disabled, is-read-only, is-invalid, is-display; is-range in a `RangeCalendar`. |
+| `.gridkit-forms-calendar-header`      | `<div>`    | The month buttons around the title.                                                                                 |
+| `.gridkit-forms-calendar-nav`         | `<button>` | A month button. States: is-previous, is-next.                                                                       |
+| `.gridkit-forms-calendar-title`       | `<button>` | The month's title, which opens the month view.                                                                      |
+| `.gridkit-forms-calendar-grid`        | `<table>`  | The month's days, `role="grid"`.                                                                                    |
+| `.gridkit-forms-calendar-weekday`     | `<th>`     | A weekday's header.                                                                                                 |
+| `.gridkit-forms-calendar-week-number` | `<th>`     | A week's number, and its column's header.                                                                           |
+| `.gridkit-forms-calendar-day`         | `<td>`     | A day. States: is-today, is-selected, is-outside, is-disabled, is-weekend, and a range's below.                     |
+| `.gridkit-forms-calendar-months`      | `<div>`    | The month view's months.                                                                                            |
+| `.gridkit-forms-calendar-month`       | `<button>` | A month there. State: is-selected.                                                                                  |
+| `.gridkit-forms-calendar-years`       | `<div>`    | The month view's list of years.                                                                                     |
+| `.gridkit-forms-calendar-year`        | `<button>` | A year there. State: is-selected.                                                                                   |
+
+Each cell is a square of `--gridkit-forms-calendar-cell-size` (2.25rem by default); the chosen day takes the strong selected colour.
+
+## Messages and localization
+
+From `FormsMessages`: `previousMonth`, `nextMonth`, `chooseMonthYear`, `calendarYears`, `weekColumn`, `weekLabel(week)`, and for the limits `tooEarly(limit)`, `tooLate(limit)`, `dateUnavailable` and `required`. The month names, weekday names, digits and first day of week come from the locale through `Intl`.
+
+## See also
+
+- [Dates](/docs/forms-core/dates#calendars) for the calendar's logic: the reducer, the keys and the limits.
+- [RangeCalendar](/docs/forms/range-calendar) to pick a range of days.
+- [DateInput](/docs/forms/date-input) to type a day.

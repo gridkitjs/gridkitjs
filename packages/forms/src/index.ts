@@ -13,6 +13,16 @@ export type {
   FieldInputEvent,
   FieldValidateEvent,
 } from "./events";
+export { Calendar, type CalendarProps } from "./calendar/Calendar";
+export type {
+  CalendarLimitProps,
+  CalendarSettings,
+} from "./calendar/calendarProps";
+export {
+  RangeCalendar,
+  type RangeCalendarDetails,
+  type RangeCalendarProps,
+} from "./calendar/RangeCalendar";
 export { DateInput, type DateInputProps } from "./date/DateInput";
 export {
   DateTimeInput,
@@ -94,9 +104,11 @@ export {
   parsed,
   textParser,
   unreadable,
+  type CalendarMonth,
   type ChangeSource,
   type CommitTrigger,
   type DateDetails,
+  type DateRange,
   type DateReadingInfo,
   type DateSegmentType,
   type DateTimeDetails,
@@ -148,4 +160,6 @@ export {
   type ValidationResult,
   type Validator,
   type ValidatorContext,
+  type Weekday,
+  type WeekNumbering,
 } from "@gridkitjs/forms-core";

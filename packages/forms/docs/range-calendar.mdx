@@ -1,0 +1,91 @@
+---
+title: "RangeCalendar"
+description: "RangeCalendar: months side by side to pick a range of days from, by two clicks, the keys or a drag, stored half-open."
+---
+
+`RangeCalendar` shows months side by side to pick a range of days from: a first day chosen anchors the range, the pointer or focus previews it, and a second day finishes it. With a mouse or pen, a press dragged across days picks it in one gesture. The value is a `DateRange`, stored half-open: picking 1 to 14 March gives `{ start: "2026-03-01", end: "2026-03-15" }`, while the days shown are the 1st to the 14th.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+To pick a stay, a reporting period or a leave request on the calendar. To type both ends, `DateRangeInput` comes later.
+
+## Example
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { RangeCalendar, type DateRange } from "@gridkitjs/forms";
+
+export function App() {
+  const [stay, setStay] = useState<DateRange | null>(null);
+  return (
+    <>
+      <RangeCalendar
+        aria-label="Stay"
+        name="stay"
+        min="2026-03-01"
+        value={stay}
+        onChange={(event) => {
+          setStay(event.value);
+        }}
+      />
+      <p>
+        {stay === null ? "No stay" : `Check out on ${stay.end ?? "any day"}`}
+      </p>
+    </>
+  );
+}
+```
+
+## Props
+
+Besides the props every input takes, and `Calendar`'s `min`, `max`, `isDateDisabled`, `timeZone`, `firstDayOfWeek`, `weekNumbers` and `weekNumbering`:
+
+| Prop            | Type             | Default                 | Description                                                                                 |
+| --------------- | ---------------- | ----------------------- | ------------------------------------------------------------------------------------------- |
+| `visibleMonths` | `1`, `2` or `3`  | 2 where two fit, else 1 | Months side by side.                                                                        |
+| `bounds`        | `"[)"` or `"[]"` | `"[)"`                  | Half-open (the value's `end` is the day after the last day) or closed (it is the last day). |
+
+A `name` submits the two ends as `name.start` and `name.end`, ISO days.
+
+## Behaviour
+
+- A click, a tap, <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> on a day sets the start; moving the pointer or focus previews the range; a second choice sets the end. An end before the start swaps them, and one day chosen twice is a one-day range.
+- With a mouse or pen, pressing on a day and dragging to another picks the range in one gesture; letting go where the press began anchors that day, as a click would. On a touch screen, tap the start then the end.
+- <Kbd>Escape</Kbd> drops a range in progress.
+- A day that cannot be chosen is never an end, but a range may cross it; refuse such a range in `onBeforeChange`.
+- Without `visibleMonths`, it shows two months where the element around it has room for both, and one where it does not.
+- The month buttons, the keys and the month view are [`Calendar`](/docs/forms/calendar)'s; the months move together.
+
+## Events
+
+The range commits once, when its end is chosen: `onBeforeChange`, `onChange`, `onValidate`, `onBeforeCommit` and `onCommit` with `source` and `trigger` `"picker"`. Each carries `RangeCalendarDetails`: `changedEnd` (`"both"`), `resolved` (the range), `span` (in days, of the stored range), `bounds`, `startText` and `endText` (the first and last days as display mode writes them) and `rule` (`null`).
+
+## Keyboard
+
+`Calendar`'s, plus <Kbd>Escape</Kbd> to drop a range in progress.
+
+## Accessibility
+
+Each grid is `aria-multiselectable`; every day in the range is `aria-selected`, and the first and last days' names add "start of range" and "end of range". A polite live region reads the range once it is complete ("March 1 – 14, 2026").
+
+## Class names
+
+| Class                           | Element | Description                                                                                                                                                |
+| ------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.gridkit-forms-range-calendar` | `<div>` | The root, `role="group"`, holding one `.gridkit-forms-calendar.is-range` per month. States: is-picking, is-disabled, is-read-only, is-invalid, is-display. |
+
+A day adds `is-range-start`, `is-range-end`, `is-in-range` (between the ends) and `is-preview` (while the range is still being picked) to [`Calendar`](/docs/forms/calendar#class-names)'s states. The days between the ends take `--gridkit-forms-calendar-range-bg` (the selected colour by default).
+
+## Messages and localization
+
+From `FormsMessages`: `Calendar`'s, plus `calendarRangeStart`, `calendarRangeEnd`, and `rangeFrom` and `rangeUpTo` for a range with an open end in display mode.
+
+## See also
+
+- [Date ranges](/docs/forms-core/date-ranges) for the half-open storage.
+- [Dates](/docs/forms-core/dates#calendars) for `rangePickReducer`, the picking state.
+- [Fit count](/docs/forms-dom/fit-count), which decides how many months fit.

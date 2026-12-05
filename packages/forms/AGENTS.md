@@ -35,8 +35,10 @@ at the top level.
 
 ## State and teardown
 
-| Machine | File | States | Tests |
-| ------- | ---- | ------ | ----- |
+| Machine                       | File                                    | States                                                 | Tests                           |
+| ----------------------------- | --------------------------------------- | ------------------------------------------------------ | ------------------------------- |
+| `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture) | `forms-range-calendar.spec.tsx` |
+| `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                       | `forms-calendar.spec.tsx`       |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section.
@@ -110,6 +112,23 @@ the change that read it and shown while the value stays. They hold no
 lifecycle of their own. `forms-date-input.spec.tsx`,
 `forms-time-input.spec.tsx` and `forms-date-time-input.spec.tsx` cover
 them.
+
+`Calendar` and `RangeCalendar` (`src/calendar/`) hold a value that is
+only ever chosen whole. `usePickerField` (`src/calendar/usePickerField.tsx`)
+binds one to a field controller as `useFieldInput` binds a text control,
+with no text to read and no commit on leaving (every pick commits), and
+attaches forms-dom's focus group to the root, so focus entering and
+leaving the whole calendar fires `onFocus` and `onBlur` once; a focused
+day that leaves the page as the months change does not count as leaving.
+`useCalendarNavigation` holds forms-core's `calendarReducer` state (the
+months shown, the focused day, the month view) and follows a controlled
+`month`; `CalendarBody` draws the months and the month view and wires the
+keys and buttons to it. `RangeCalendar` holds forms-core's `RangePick`
+(`idle`, `anchored`, `dragging`) in state and a mouse or pen press's
+pointer capture, which the browser releases on every exit and whose loss
+drops the drag, and attaches forms-dom's `attachFitCount` to choose how
+many months show, in a layout effect that detaches it.
+`forms-calendar.spec.tsx` and `forms-range-calendar.spec.tsx` cover them.
 
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,
 which calls `useFieldInput` with the `toggle` option: the hook then
