@@ -14,7 +14,7 @@ const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 const COLUMNS = 3;
 
 /** Moves focus among `buttons` from `index` by the key, or returns `null` for a key that moves nothing. */
-function nextIndex(
+export function nextIndex(
   event: KeyboardEvent,
   index: number,
   count: number,

@@ -1502,6 +1502,26 @@ const datePickerScans: readonly {
       />
     ),
   },
+  {
+    name: "a period input's open month picker, with months out of range",
+    field: () => <PeriodInputHarness defaultValue="2026-03" min="2026-02" />,
+  },
+  {
+    name: "a period input's open fiscal month picker",
+    field: () => (
+      <PeriodInputHarness
+        granularity="fiscalMonth"
+        fiscalYearStart={4}
+        defaultValue="FY2026-P04"
+      />
+    ),
+  },
+  {
+    name: "a right-to-left ar-EG period input's open quarter picker",
+    field: () => (
+      <PeriodInputHarness granularity="quarter" locale="ar-EG" dir="rtl" />
+    ),
+  },
 ];
 
 for (const palette of ["gridkit-light", "gridkit-dark"]) {

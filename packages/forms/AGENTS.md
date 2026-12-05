@@ -35,11 +35,11 @@ at the top level.
 
 ## State and teardown
 
-| Machine                       | File                                    | States                                                 | Tests                                                      |
-| ----------------------------- | --------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------- |
-| `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture) | `forms-range-calendar.spec.tsx`                            |
-| `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                       | `forms-calendar.spec.tsx`                                  |
-| `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                   | `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx` |
+| Machine                       | File                                    | States                                                 | Tests                                                                                      |
+| ----------------------------- | --------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture) | `forms-range-calendar.spec.tsx`                                                            |
+| `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                       | `forms-calendar.spec.tsx`                                                                  |
+| `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                   | `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx`, `forms-period-picker.spec.tsx` |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section.
@@ -161,8 +161,11 @@ focus moved to without choosing, and every choice is a pick that leaves
 the popup open; its picker sets `tabOut`, so Tab past either end of the
 popup closes it. `DateTimeInput`'s is `DateTimePicker`, `PopupCalendar`
 beside the same columns, working on the wall clock an instant shows in
-its zone. None holds a lifecycle of its own.
-`forms-date-picker.spec.tsx` and `forms-time-picker.spec.tsx` cover them.
+its zone. `PeriodInput`'s is `PeriodPicker` (`src/period/`), a page of
+forms-core's `periodPage` as a grid of buttons, holding the page's year
+and the focused place. None holds a lifecycle of its own.
+`forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx` and
+`forms-period-picker.spec.tsx` cover them.
 
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,
 which calls `useFieldInput` with the `toggle` option: the hook then
