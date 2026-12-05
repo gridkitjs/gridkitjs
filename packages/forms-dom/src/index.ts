@@ -17,6 +17,27 @@ export {
   type AttachedFitCount,
   type FitCountOptions,
 } from "./layout/attachFitCount";
+export {
+  attachOverlay,
+  type OverlayAnchor,
+  type OverlayDismissReason,
+  type OverlayInitialFocus,
+  type OverlayOptions,
+} from "./overlay/attachOverlay";
+export {
+  placeOverlay,
+  type OverlayAlign,
+  type OverlayPlacement,
+  type OverlayPlacementOptions,
+  type OverlayPosition,
+  type OverlayRect,
+  type OverlaySide,
+  type OverlaySize,
+} from "./overlay/placeOverlay";
+export {
+  writingDirection,
+  type WritingDirection,
+} from "./overlay/writingDirection";
 export { scheduleTimeout } from "./scheduleTimeout";
 export {
   attachHoldRepeat,
