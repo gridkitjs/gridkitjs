@@ -415,7 +415,7 @@ describe("segmentReducer: moving, the day period and the free text", () => {
     ).toBe("paste");
   });
 
-  test("a one-letter text that reads is applied at once", () => {
+  test("a one-letter text that reads is applied at once, naming what was applied", () => {
     const date = field("en-US");
     date.focus(0);
     expect(date.act({ type: "key", text: "t" })).toMatchObject({
@@ -425,7 +425,9 @@ describe("segmentReducer: moving, the day period and the free text", () => {
       },
       focus: 2,
       source: "typing",
+      applied: "t",
     });
+    expect(date.act({ type: "key", text: "1" })).not.toHaveProperty("applied");
   });
 
   test("emptying the free text goes back to the segments", () => {

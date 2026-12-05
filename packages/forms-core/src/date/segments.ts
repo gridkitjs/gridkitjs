@@ -113,6 +113,12 @@ export interface SegmentStep {
   readonly focus: number | "text" | null;
   /** What the change was, for the event; `null` when the text did not change. */
   readonly source: ChangeSource | null;
+  /**
+   * A one-letter free text applied at once (`t`): forms-dom reports it as
+   * typed before the segments it gave, so the events name the shortcut.
+   * Absent otherwise.
+   */
+  readonly applied?: string;
 }
 
 const IDLE: SegmentEntry = { kind: "idle" };
@@ -177,6 +183,8 @@ interface Draft {
   texts: string[];
   /** The free text, while the entry is `text`. */
   free: string;
+  /** A one-letter free text applied at once, if any. */
+  applied: string | null;
 }
 
 function draftOf(state: SegmentState, layout: DateLayout): Draft {
@@ -188,6 +196,7 @@ function draftOf(state: SegmentState, layout: DateLayout): Draft {
     entry: state.entry,
     texts: [...(texts ?? layout.segments.map(() => ""))],
     free: state.entry.kind === "text" ? state.text : "",
+    applied: null,
   };
 }
 
@@ -211,6 +220,7 @@ function stepOf(
         : { entry: draft.entry, text },
     focus: focusOf(draft.entry),
     source: text === before.text ? null : source,
+    ...(draft.applied === null ? {} : { applied: draft.applied }),
   };
 }
 
@@ -341,6 +351,7 @@ function applyOneLetter(draft: Draft, context: SegmentContext): void {
   if (texts === null) {
     return;
   }
+  draft.applied = draft.free;
   draft.texts = [...texts];
   draft.entry = {
     kind: "active",
