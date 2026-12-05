@@ -37,8 +37,9 @@ export interface OverlayHarnessProps {
  * this component answers, which a callback passed from a spec cannot do, so
  * it lives here and writes the reason where a spec can read it.
  *
- * "Elsewhere" is a control outside the overlay to click or focus, and the
- * scroller is a scrolling element outside it. "Open child" in the panel opens
+ * "Elsewhere" is a control outside the overlay to click or focus. The
+ * anchor scroller is a scrolling element holding the anchor (which stays
+ * where `anchorStyle` fixes it), and the scroller one elsewhere on the page. "Open child" in the panel opens
  * a second overlay above the first, the way a submenu opens from a menu, and
  * "Close panel" in the child closes the panel, as a submenu item closes the
  * menu it came from. The child's open state lives here rather than in the
@@ -127,19 +128,25 @@ export default function OverlayHarness({
   return (
     // Clear of every place the panel opens, so nothing here sits under it.
     <div style={{ paddingLeft: 400 }}>
-      {!anchorDropped && (
-        <button
-          ref={anchorRef}
-          type="button"
-          tabIndex={0}
-          style={{ position: "fixed", top: 20, left: 20, ...anchorStyle }}
-          onClick={() => {
-            setOpen((current) => !current);
-          }}
-        >
-          Anchor
-        </button>
-      )}
+      <div
+        data-testid="anchor-scroller"
+        style={{ height: 40, overflow: "auto" }}
+      >
+        <div style={{ height: 400 }} />
+        {!anchorDropped && (
+          <button
+            ref={anchorRef}
+            type="button"
+            tabIndex={0}
+            style={{ position: "fixed", top: 20, left: 20, ...anchorStyle }}
+            onClick={() => {
+              setOpen((current) => !current);
+            }}
+          >
+            Anchor
+          </button>
+        )}
+      </div>
       <button type="button" tabIndex={0}>
         Elsewhere
       </button>
