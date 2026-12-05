@@ -402,8 +402,16 @@
    * the "No value" beside a display-mode dash. Clipped to nothing rather
    * than hidden, which would take it out of the accessibility tree too.
    */
+  /*
+   * Pinned to the start corner of its containing block: left at its static
+   * place, a hidden text whose containing block is the page (no positioned
+   * ancestor) would stretch the page's scroll height to wherever its field
+   * sits inside an app's own scroll container.
+   */
   .gridkit-forms-sr-only {
     position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
     width: 1px;
     height: 1px;
     margin: -1px;
