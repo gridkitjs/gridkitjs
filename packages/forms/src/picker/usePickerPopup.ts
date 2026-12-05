@@ -88,12 +88,11 @@ function colorSchemeOf(element: Element): PickerScope["scheme"] {
  * panel is drawn, forms-dom's `attachOverlay` on it, below the field's box,
  * with focus moved in and kept there by Tab.
  *
- * Escape and a press outside close it at once, before the browser moves
- * focus for the press, so focus goes back to the field first and then
- * wherever the press puts it: the field then blurs as it would without a
- * popup. Focus leaving for somewhere else (`"blur"`) closes it without
- * taking focus back. A field that stops being `enabled` closes it with
- * `"disabled"`.
+ * Closing detaches the overlay at once, so after a press outside focus
+ * goes back to the field before the browser moves it for the press, and
+ * the field then blurs as it would without a popup. Focus leaving the
+ * popup for somewhere else (`"blur"`) closes it without taking focus
+ * back. A field that stops being `enabled` closes it with `"disabled"`.
  */
 export function usePickerPopup(options: PickerPopupOptions): PickerPopup {
   const [state, setState] = useState<PopupState>(POPUP_CLOSED);
@@ -195,8 +194,14 @@ export function usePickerPopup(options: PickerPopupOptions): PickerPopup {
       trapFocus: true,
       initialFocus: latestOptions.current.initialFocus?.(panel) ?? "first",
       returnFocusTo: null,
+      // Focus moving out of the panel has gone somewhere, and stays there;
+      // the window losing focus leaves it in the panel, to come back to the
+      // field.
       returnFocusFallback: () =>
-        closing.current === "blur" ? null : returnTarget.current,
+        closing.current === "blur" &&
+        !panel.contains(panel.ownerDocument.activeElement)
+          ? null
+          : returnTarget.current,
       onDismiss,
     });
     detachOverlay.current = detach;

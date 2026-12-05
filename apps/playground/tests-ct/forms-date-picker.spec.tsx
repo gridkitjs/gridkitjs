@@ -300,6 +300,47 @@ test.describe("DateInput: closing the calendar", () => {
     );
   });
 
+  test("focus moved out by a script closes it, stays there and blurs the field", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<DateInputHarness />);
+    await segment(root, "month").click();
+    await clearEvents(root);
+    await page.keyboard.press("F4");
+    await expect(day(page, "2026-11-25")).toBeFocused();
+
+    const before = root.getByRole("textbox", { name: "Before" });
+    await before.focus();
+
+    await expect(popup(page)).toHaveCount(0);
+    await expect(before).toBeFocused();
+    await expect(root.getByTestId("open-changes")).toHaveText(
+      "true:keyboard false:blur",
+    );
+    expect(await eventNames(root)).toContain("onBlur");
+  });
+
+  test("the window losing focus closes it and returns focus to the segment", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<DateInputHarness />);
+    await segment(root, "day").click();
+    await clearEvents(root);
+    await page.keyboard.press("F4");
+    await expect(day(page, "2026-11-25")).toBeFocused();
+
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+
+    await expect(popup(page)).toHaveCount(0);
+    await expect(segment(root, "day")).toBeFocused();
+    await expect(root.getByTestId("open-changes")).toHaveText(
+      "true:keyboard false:blur",
+    );
+    expect(await eventNames(root)).toEqual([]);
+  });
+
   test("the button closes it again", async ({ mount, page }) => {
     const root = await mount(<DateInputHarness />);
     await calendarButton(root).click();
