@@ -9,6 +9,7 @@ import {
   type FieldMode,
   type LabelPosition,
   type PlainDate,
+  type PopupOpenChange,
   type TimeZoneDisambiguation,
 } from "@gridkitjs/forms";
 import { EventList, useEventRecorder, type AnyFieldEvent } from "./EventLog";
@@ -44,6 +45,8 @@ export interface DateInputHarnessProps {
   readonly disabled?: boolean;
   readonly density?: Density;
   readonly dir?: "ltr" | "rtl";
+  /** The date input's calendar button and popup; on unless `false`. */
+  readonly calendar?: boolean;
 }
 
 /** Keeps focus where it is, as a toolbar button would. */
@@ -56,7 +59,9 @@ function keepFocus(event: MouseEvent): void {
  * bare), inside a `<form>`, with a "Next" field after it. Every handler
  * call is logged in order in the "Events" list, `onClear` included; "Clear
  * events" empties it without taking focus, and a submit writes the form's
- * `FormData` to "submitted".
+ * `FormData` to "submitted". Each `onOpenChange` call is written to "open
+ * changes" as `open:reason`; "Outside" is text, and "Before" a field above
+ * the input, to press outside it and its popup.
  */
 export default function DateInputHarness({
   input = "date",
@@ -78,10 +83,18 @@ export default function DateInputHarness({
   defaultTime,
   disambiguation,
   timeZone,
+  calendar,
   ...props
 }: DateInputHarnessProps) {
   const { events, record, clear } = useEventRecorder();
   const [submitted, setSubmitted] = useState("none");
+  const [openChanges, setOpenChanges] = useState<readonly string[]>([]);
+  const onOpenChange = (change: PopupOpenChange) => {
+    setOpenChanges((list) => [
+      ...list,
+      `${String(change.open)}:${change.reason}`,
+    ]);
+  };
   const shared = {
     ...props,
     ...(bare ? { label, mode, readOnly, disabled, density } : {}),
@@ -155,6 +168,8 @@ export default function DateInputHarness({
             max={max as never}
             isDateDisabled={isDateDisabled}
             timeZone={timeZone}
+            calendar={calendar}
+            onOpenChange={onOpenChange}
           />
         );
     }
@@ -162,6 +177,9 @@ export default function DateInputHarness({
 
   return (
     <div dir={dir}>
+      <label>
+        Before <input />
+      </label>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -188,6 +206,8 @@ export default function DateInputHarness({
         <button type="submit">Submit</button>
       </form>
       <p data-testid="submitted">{submitted}</p>
+      <p data-testid="open-changes">{openChanges.join(" ")}</p>
+      <p>Outside</p>
       <button type="button" onMouseDown={keepFocus} onClick={clear}>
         Clear events
       </button>

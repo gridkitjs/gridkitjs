@@ -1,0 +1,227 @@
+import {
+  POPUP_CLOSED,
+  popupReducer,
+  type PopupAction,
+  type PopupCloseReason,
+  type PopupOpenChange,
+  type PopupOpenReason,
+  type PopupState,
+} from "@gridkitjs/forms-core";
+import {
+  attachOverlay,
+  writingDirection,
+  type OverlayDismissReason,
+  type WritingDirection,
+} from "@gridkitjs/forms-dom";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefCallback,
+} from "react";
+
+/**
+ * What a popup portalled out of its field copies from it, read as it
+ * opens: the field's colour scheme where a palette pins one (the theme
+ * pins the popup to it with `is-light` or `is-dark`), else `null` to
+ * follow the page, and the writing direction, which lays out its content
+ * and places it.
+ */
+export interface PickerScope {
+  readonly scheme: "light" | "dark" | null;
+  readonly direction: WritingDirection;
+}
+
+/** What `usePickerPopup` reads, on every render. */
+export interface PickerPopupOptions {
+  /** Whether the field can show its popup now: drawn, enabled and not read-only. */
+  readonly enabled: boolean;
+  /** The popup opened or closed, with why. */
+  readonly onOpenChange?: ((change: PopupOpenChange) => void) | undefined;
+  /**
+   * The element in the field focus goes back to as the popup closes when
+   * focus was not on a control in `anchor` as it opened: the first segment.
+   */
+  readonly returnFocusTo: (anchor: HTMLElement) => HTMLElement | null;
+  /** Where focus goes in the popup as it opens: its chosen day; its first control by default. */
+  readonly initialFocus?:
+    ((panel: HTMLElement) => HTMLElement | null) | undefined;
+}
+
+/** What `usePickerPopup` gives the field that calls it. */
+export interface PickerPopup {
+  readonly state: PopupState;
+  /** Read as the popup opened; `null` while it is closed. */
+  readonly scope: PickerScope | null;
+  readonly open: (reason: PopupOpenReason) => void;
+  /** Closes it, handing focus back to the field unless it left for somewhere else. */
+  readonly close: (reason: PopupCloseReason) => void;
+  /** Its button: opens it, or closes it. */
+  readonly toggle: () => void;
+  /** Whether `node` is in the popup, which the field's focus group counts as inside the field. */
+  readonly isInside: (node: Node) => boolean;
+  /**
+   * What Escape in the popup does before it closes it: a handler that
+   * returns `true` has dealt with the key (a calendar's month view going
+   * back to the days), and the popup stays open. `null` removes it.
+   */
+  readonly setEscapeHandler: (handler: (() => boolean) | null) => void;
+  /** The element the popup opens beside: the field's box. */
+  readonly setAnchor: RefCallback<HTMLElement>;
+  /** The popup's panel, drawn while it is open. */
+  readonly setPanel: RefCallback<HTMLElement>;
+}
+
+/** The space between the field's box and the popup, for its shadow. */
+const ANCHOR_GAP = 4;
+
+/** The colour scheme `element` is drawn in, when it is exactly one. */
+function colorSchemeOf(element: Element): PickerScope["scheme"] {
+  const { colorScheme } = getComputedStyle(element);
+  return colorScheme === "light" || colorScheme === "dark" ? colorScheme : null;
+}
+
+/**
+ * A field's picker popup: whether it is open (forms-core's
+ * `popupReducer`, telling `onOpenChange` each change once), and, while its
+ * panel is drawn, forms-dom's `attachOverlay` on it, below the field's box,
+ * with focus moved in and kept there by Tab.
+ *
+ * Escape and a press outside close it at once, before the browser moves
+ * focus for the press, so focus goes back to the field first and then
+ * wherever the press puts it: the field then blurs as it would without a
+ * popup. Focus leaving for somewhere else (`"blur"`) closes it without
+ * taking focus back. A field that stops being `enabled` closes it with
+ * `"disabled"`.
+ */
+export function usePickerPopup(options: PickerPopupOptions): PickerPopup {
+  const [state, setState] = useState<PopupState>(POPUP_CLOSED);
+  const [scope, setScope] = useState<PickerScope | null>(null);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+  const latestState = useRef(state);
+  const latestOptions = useRef(options);
+  const panelRef = useRef<HTMLElement | null>(null);
+  const escapeHandler = useRef<(() => boolean) | null>(null);
+  const returnTarget = useRef<HTMLElement | null>(null);
+  const closing = useRef<PopupCloseReason | null>(null);
+  const detachOverlay = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    latestOptions.current = options;
+    panelRef.current = panel;
+  });
+
+  const dispatch = useCallback((action: PopupAction): void => {
+    const step = popupReducer(latestState.current, action);
+    if (step.change === null) {
+      return;
+    }
+    latestState.current = step.state;
+    setState(step.state);
+    if (!step.change.open) {
+      closing.current = step.change.reason;
+      // Detached now rather than once the panel leaves the page, so focus
+      // is back in the field before the press that closed it moves it on.
+      detachOverlay.current?.();
+      detachOverlay.current = null;
+      setScope(null);
+    }
+    latestOptions.current.onOpenChange?.(step.change);
+  }, []);
+
+  const open = useCallback(
+    (reason: PopupOpenReason): void => {
+      if (
+        anchor === null ||
+        !latestOptions.current.enabled ||
+        latestState.current.kind === "open"
+      ) {
+        return;
+      }
+      const active = anchor.ownerDocument.activeElement;
+      returnTarget.current =
+        active instanceof HTMLElement &&
+        anchor.contains(active) &&
+        active.matches("input")
+          ? active
+          : latestOptions.current.returnFocusTo(anchor);
+      closing.current = null;
+      setScope({
+        scheme: colorSchemeOf(anchor),
+        direction: writingDirection(anchor),
+      });
+      dispatch({ type: "open", reason });
+    },
+    [anchor, dispatch],
+  );
+
+  const close = useCallback(
+    (reason: PopupCloseReason): void => {
+      dispatch({ type: "close", reason });
+    },
+    [dispatch],
+  );
+
+  const toggle = useCallback((): void => {
+    if (latestState.current.kind === "open") {
+      close("button");
+    } else {
+      open("button");
+    }
+  }, [open, close]);
+
+  const isOpen = state.kind === "open";
+  const { enabled } = options;
+  useLayoutEffect(() => {
+    if (!enabled && isOpen) {
+      close("disabled");
+    }
+  }, [enabled, isOpen, close]);
+
+  useLayoutEffect(() => {
+    if (anchor === null || panel === null) {
+      return undefined;
+    }
+    const onDismiss = (reason: OverlayDismissReason): void => {
+      if (reason === "escape" && escapeHandler.current?.() === true) {
+        return;
+      }
+      close(reason);
+    };
+    const detach = attachOverlay(anchor, panel, {
+      placement: "bottom-start",
+      gap: ANCHOR_GAP,
+      trapFocus: true,
+      initialFocus: latestOptions.current.initialFocus?.(panel) ?? "first",
+      returnFocusTo: null,
+      returnFocusFallback: () =>
+        closing.current === "blur" ? null : returnTarget.current,
+      onDismiss,
+    });
+    detachOverlay.current = detach;
+    return () => {
+      detach();
+      if (detachOverlay.current === detach) {
+        detachOverlay.current = null;
+      }
+    };
+  }, [anchor, panel, close]);
+
+  return {
+    state,
+    scope,
+    open,
+    close,
+    toggle,
+    isInside: useCallback(
+      (node: Node) => panelRef.current?.contains(node) === true,
+      [],
+    ),
+    setEscapeHandler: useCallback((handler: (() => boolean) | null) => {
+      escapeHandler.current = handler;
+    }, []),
+    setAnchor,
+    setPanel,
+  };
+}

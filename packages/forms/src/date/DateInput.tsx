@@ -16,10 +16,13 @@ import {
   type DateDetails,
   type DateFieldOptions,
   type PlainDate,
+  type PopupOpenChange,
 } from "@gridkitjs/forms-core";
 import { useMemo, useState } from "react";
 import { useFieldContext } from "../field/fieldContext";
-import { InputFrame } from "../text/parts";
+import type { CalendarSettings } from "../calendar/calendarProps";
+import { PopupCalendar } from "../calendar/PopupCalendar";
+import { CalendarIcon, InputFrame } from "../text/parts";
 import { useInputSettings, validatorsOf } from "../useFieldInput";
 import { SegmentedControl } from "./SegmentedControl";
 import type { DayLimits, SegmentedInputProps } from "./segmentedProps";
@@ -30,7 +33,20 @@ import {
 } from "./useSegmentedInput";
 
 export interface DateInputProps
-  extends SegmentedInputProps<PlainDate, DateDetails>, DayLimits {}
+  extends
+    SegmentedInputProps<PlainDate, DateDetails>,
+    DayLimits,
+    CalendarSettings {
+  /** The calendar button and its popup; on by default. */
+  readonly calendar?: boolean | undefined;
+  /** The calendar popup opened or closed, with why. */
+  readonly onOpenChange?: ((change: PopupOpenChange) => void) | undefined;
+}
+
+/** The day cell that takes focus as a calendar popup opens: the chosen day, else today. */
+function focusedDay(panel: HTMLElement): HTMLElement | null {
+  return panel.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]');
+}
 
 /** Today in `timeZone`, or the runtime's zone, read when it is asked for. */
 export function todayFor(timeZone: string | undefined): () => PlainDate {
@@ -43,6 +59,11 @@ function DateInputControl({
   isDateDisabled,
   shortcuts = true,
   timeZone,
+  calendar = true,
+  onOpenChange,
+  firstDayOfWeek,
+  weekNumbers,
+  weekNumbering,
   required,
   validate,
   ...props
@@ -99,6 +120,38 @@ function DateInputControl({
       kind={kind}
       rootClassName="gridkit-forms-date-input"
       segments={segments}
+      picker={
+        calendar
+          ? {
+              label: messages.chooseDate,
+              icon: <CalendarIcon />,
+              buttonClassName: "gridkit-forms-calendar-button",
+              popupClassName: "gridkit-forms-calendar-popup",
+              onOpenChange,
+              initialFocus: focusedDay,
+              content: ({ value, id, pick, close, setEscapeHandler }) => (
+                <PopupCalendar
+                  id={id}
+                  selected={value}
+                  min={min}
+                  max={max}
+                  isDateDisabled={isDateDisabled}
+                  timeZone={timeZone}
+                  firstDayOfWeek={firstDayOfWeek}
+                  weekNumbers={weekNumbers}
+                  weekNumbering={weekNumbering}
+                  locale={locale}
+                  strings={messages}
+                  onChoose={(date, nativeEvent) => {
+                    pick(date, nativeEvent);
+                    close("picker");
+                  }}
+                  setEscapeHandler={setEscapeHandler}
+                />
+              ),
+            }
+          : undefined
+      }
     />
   );
 }

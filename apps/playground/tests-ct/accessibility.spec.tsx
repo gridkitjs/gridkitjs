@@ -1436,3 +1436,62 @@ for (const palette of ["gridkit-light", "gridkit-dark"]) {
     });
   }
 }
+
+/** A date input's field, and the calendar popup it portals into `document.body`. */
+const DATE_PICKER_SCOPE = [...FORMS_SCOPE, ".gridkit-forms-picker-popup"];
+
+const datePickerScans: readonly {
+  readonly name: string;
+  readonly field: () => React.JSX.Element;
+  /** What to do once the popup is open: open its month view. */
+  readonly prepare?: (page: Page) => Promise<void>;
+}[] = [
+  {
+    name: "a date input's open calendar popup",
+    field: () => (
+      <DateInputHarness defaultValue="2026-03-14" disabledDays={[20]} />
+    ),
+  },
+  {
+    name: "a date input's calendar popup in its month and year view",
+    field: () => <DateInputHarness defaultValue="2026-03-14" />,
+    prepare: async (page) => {
+      await page.locator(".gridkit-forms-calendar-title").click();
+      await expect(
+        page.locator(".gridkit-forms-calendar-months"),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "a right-to-left ar-EG date input's open calendar popup",
+    field: () => (
+      <DateInputHarness defaultValue="2026-03-14" locale="ar-EG" dir="rtl" />
+    ),
+  },
+];
+
+for (const palette of ["gridkit-light", "gridkit-dark"]) {
+  for (const { name, field, prepare } of datePickerScans) {
+    test(`an axe scan of ${name} finds no violations under .${palette}`, async ({
+      mount,
+      page,
+    }) => {
+      await page.clock.install({ time: new Date("2026-03-25T10:00:00Z") });
+      const root = await mount(
+        <div
+          className={palette}
+          style={{
+            color: "var(--gridkit-fg)",
+            backgroundColor: "var(--gridkit-surface)",
+          }}
+        >
+          {field()}
+        </div>,
+      );
+      await root.locator(".gridkit-forms-calendar-button").click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await prepare?.(page);
+      await expectNoAxeViolations(page, DATE_PICKER_SCOPE);
+    });
+  }
+}

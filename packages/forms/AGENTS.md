@@ -39,6 +39,7 @@ at the top level.
 | ----------------------------- | --------------------------------------- | ------------------------------------------------------ | ------------------------------- |
 | `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture) | `forms-range-calendar.spec.tsx` |
 | `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                       | `forms-calendar.spec.tsx`       |
+| `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                   | `forms-date-picker.spec.tsx`    |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section.
@@ -141,6 +142,20 @@ pointer capture, which the browser releases on every exit and whose loss
 drops the drag, and attaches forms-dom's `attachFitCount` to choose how
 many months show, in a layout effect that detaches it.
 `forms-calendar.spec.tsx` and `forms-range-calendar.spec.tsx` cover them.
+
+A segmented input's picker popup (`src/picker/`) is a `SegmentedPicker`
+handed to `SegmentedControl`: the button in the box (`PickerButton`), the
+popup portalled into the body (`PickerPopup`) and its content, drawn
+while it is open. `usePickerPopup` holds forms-core's `PopupState` and
+tells `onOpenChange` each change once; while the popup's panel is in the
+page it attaches forms-dom's `attachOverlay` in a layout effect that
+detaches it, and a close detaches it at once, so focus is back in the
+field before the press that closed it moves on. The segments' focus
+group counts the popup as inside (`isInside`), so opening it neither
+commits nor blurs the field. `DateInput`'s content is `PopupCalendar`
+(`src/calendar/PopupCalendar.tsx`), `CalendarBody` without a field of its
+own, whose choice the input commits as a pick. `forms-date-picker.spec.tsx`
+covers them.
 
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,
 which calls `useFieldInput` with the `toggle` option: the hook then
