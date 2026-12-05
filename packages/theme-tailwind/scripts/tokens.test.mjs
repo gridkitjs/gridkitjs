@@ -348,11 +348,14 @@ describe("forms.css", () => {
     assert.deepEqual(copied.map(({ name }) => name).sort(), [...needed].sort());
   });
 
-  test("pins a picker popup as .gridkit-light and .gridkit-dark pin", () => {
+  test("pins a picker popup and a help panel as .gridkit-light and .gridkit-dark pin", () => {
     for (const scheme of ["light", "dark"]) {
       assert.deepEqual(
         customProperties(
-          childBlock(forms, `.gridkit-forms-picker-popup.is-${scheme}`),
+          childBlock(
+            forms,
+            `:is(.gridkit-forms-picker-popup, .gridkit-forms-field-help).is-${scheme}`,
+          ),
         ),
         customProperties(childBlock(forms, `.gridkit-${scheme}`)),
       );
