@@ -208,6 +208,8 @@
     .gridkit-forms-date-input,
     .gridkit-forms-time-input,
     .gridkit-forms-date-time-input,
+    .gridkit-forms-period-input,
+    .gridkit-forms-duration-input,
     .gridkit-forms-calendar,
     .gridkit-forms-range-calendar,
     .gridkit-forms-checkbox,
@@ -228,6 +230,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-period-input,
+      .gridkit-forms-duration-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-checkbox,
@@ -249,6 +253,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-period-input,
+      .gridkit-forms-duration-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-checkbox,
@@ -270,6 +276,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-period-input,
+      .gridkit-forms-duration-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-checkbox,
@@ -294,6 +302,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-period-input,
+      .gridkit-forms-duration-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-checkbox,
@@ -320,6 +330,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-period-input,
+      .gridkit-forms-duration-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-checkbox,
@@ -653,7 +665,9 @@
   .gridkit-forms-masked-input,
   .gridkit-forms-date-input,
   .gridkit-forms-time-input,
-  .gridkit-forms-date-time-input {
+  .gridkit-forms-date-time-input,
+  .gridkit-forms-period-input,
+  .gridkit-forms-duration-input {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;
@@ -711,7 +725,8 @@
         .gridkit-forms-text-input-control,
         .gridkit-forms-search-input-control,
         .gridkit-forms-number-input-control,
-        .gridkit-forms-masked-input-control
+        .gridkit-forms-masked-input-control,
+        .gridkit-forms-duration-input-control
       ):focus
   ),
   .gridkit-forms-control:has(
@@ -761,7 +776,8 @@
   .gridkit-forms-text-input-control,
   .gridkit-forms-search-input-control,
   .gridkit-forms-number-input-control,
-  .gridkit-forms-masked-input-control {
+  .gridkit-forms-masked-input-control,
+  .gridkit-forms-duration-input-control {
     flex: 1 1 auto;
     align-self: stretch;
     min-inline-size: 0;
@@ -779,7 +795,8 @@
   .gridkit-forms-text-input-control::placeholder,
   .gridkit-forms-search-input-control::placeholder,
   .gridkit-forms-number-input-control::placeholder,
-  .gridkit-forms-masked-input-control::placeholder {
+  .gridkit-forms-masked-input-control::placeholder,
+  .gridkit-forms-duration-input-control::placeholder {
     color: var(--gridkit-fg-muted);
     opacity: 1;
   }
@@ -952,6 +969,11 @@
       Consolas,
       monospace
     );
+  }
+
+  /* A duration's digits line up down a column of fields, such as a timesheet's. */
+  .gridkit-forms-duration-input-control {
+    font-variant-numeric: tabular-nums;
   }
 
   /*
@@ -1913,6 +1935,7 @@
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
       .gridkit-forms-masked-input,
+      .gridkit-forms-duration-input,
       .gridkit-forms-message-summary
     )
     :is(
@@ -1923,6 +1946,7 @@
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
       .gridkit-forms-masked-input,
+      .gridkit-forms-duration-input,
       .gridkit-forms-message-summary
     ) {
     font-size: inherit;

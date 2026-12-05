@@ -12,6 +12,7 @@ import { mountGrid } from "./support/mountGrid";
 import ContextMenuGrid from "./support/ContextMenuGrid";
 import CalendarHarness from "./support/forms/CalendarHarness";
 import DateInputHarness from "./support/forms/DateInputHarness";
+import DurationInputHarness from "./support/forms/DurationInputHarness";
 import FieldGroupHarness from "./support/forms/FieldGroupHarness";
 import FieldHarness from "./support/forms/FieldHarness";
 import FormHarness from "./support/forms/FormHarness";
@@ -19,6 +20,7 @@ import LayoutHarness from "./support/forms/LayoutHarness";
 import MaskedInputHarness from "./support/forms/MaskedInputHarness";
 import NumberInputHarness from "./support/forms/NumberInputHarness";
 import NumberRangeInputHarness from "./support/forms/NumberRangeInputHarness";
+import PeriodInputHarness from "./support/forms/PeriodInputHarness";
 import SearchInputHarness from "./support/forms/SearchInputHarness";
 import SegmentsHarness from "./support/forms/SegmentsHarness";
 import SummaryHarness from "./support/forms/SummaryHarness";
@@ -869,6 +871,46 @@ const fieldScans: readonly {
         defaultValue="2026-03-14T14:05:00.000Z"
       />
     ),
+  },
+  {
+    name: "an empty quarter input, its prefix a literal",
+    field: () => <PeriodInputHarness granularity="quarter" />,
+  },
+  {
+    name: "a fiscal month input showing an error",
+    field: () => (
+      <PeriodInputHarness
+        granularity="fiscalMonth"
+        fiscalYearStart={4}
+        defaultValue="FY2026-P04"
+        message="That period is closed"
+      />
+    ),
+  },
+  {
+    name: "a right-to-left ar-EG month input",
+    field: () => (
+      <PeriodInputHarness locale="ar-EG" dir="rtl" defaultValue="2026-11" />
+    ),
+  },
+  {
+    name: "an empty duration input, a spinbutton with no value",
+    field: () => <DurationInputHarness />,
+  },
+  {
+    name: "a duration input showing an error, with a clear button",
+    field: () => (
+      <DurationInputHarness
+        clearable
+        defaultValue={90}
+        max={600}
+        message="Over the day's hours"
+      />
+    ),
+  },
+  {
+    name: "a duration input in display mode",
+    field: () => <DurationInputHarness mode="display" defaultValue={90} />,
   },
   {
     name: "an empty number input, a spinbutton with no value",

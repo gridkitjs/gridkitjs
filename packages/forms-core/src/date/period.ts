@@ -77,7 +77,7 @@ export interface FiscalYear {
 export const CALENDAR_FISCAL_YEAR: FiscalYear = { start: 1, namedBy: "end" };
 
 /** A period's numbers: its year (the fiscal year's name for a fiscal period) and its place in it, from 1. */
-interface PeriodParts {
+export interface PeriodParts {
   readonly granularity: PeriodGranularity;
   readonly year: number;
   readonly index: number;
@@ -118,7 +118,12 @@ function partsOf(text: string): PeriodParts | null {
   return null;
 }
 
-function periodPartsOf(period: Period): PeriodParts {
+/**
+ * A period's granularity, year and place in that year, from 1: `2026-Q3`
+ * is 2026 and 3, `FY2026-P04` fiscal year 2026 and 4. Throws a
+ * `RangeError` for text that is not a period.
+ */
+export function periodParts(period: Period): PeriodParts {
   const parts = partsOf(period);
   if (parts === null) {
     throw new RangeError(`${period} is not a period`);
@@ -173,7 +178,7 @@ export function isPeriod(
 
 /** A period's granularity. Throws a `RangeError` for text that is not a period. */
 export function periodGranularity(period: Period): PeriodGranularity {
-  return periodPartsOf(period).granularity;
+  return periodParts(period).granularity;
 }
 
 /**
@@ -182,8 +187,8 @@ export function periodGranularity(period: Period): PeriodGranularity {
  * are ordered by their text.
  */
 export function comparePeriods(a: Period, b: Period): number {
-  const left = periodPartsOf(a);
-  const right = periodPartsOf(b);
+  const left = periodParts(a);
+  const right = periodParts(b);
   if (left.granularity !== right.granularity) {
     return a < b ? -1 : 1;
   }
@@ -195,7 +200,7 @@ export function addPeriods<G extends PeriodGranularity>(
   period: Period<G>,
   count: number,
 ): Period<G> {
-  const { granularity, year, index } = periodPartsOf(period);
+  const { granularity, year, index } = periodParts(period);
   const size = PER_YEAR[granularity];
   const place = year * size + index - 1 + count;
   return periodFrom(
@@ -221,7 +226,7 @@ export function periodRange(
   period: Period,
   fiscal: FiscalYear = CALENDAR_FISCAL_YEAR,
 ): Range<PlainDate> {
-  const { granularity, year, index } = periodPartsOf(period);
+  const { granularity, year, index } = periodParts(period);
   const months = (start: PlainDate, count: number) => ({
     start,
     end: addMonths(start, count),
@@ -362,7 +367,7 @@ export function formatPeriodSegments(
   layout: DateLayout,
   period: Period,
 ): string {
-  const { granularity, year, index } = periodPartsOf(period);
+  const { granularity, year, index } = periodParts(period);
   const place = PLACE_SEGMENT[granularity];
   return formatSegments(
     layout,
@@ -380,7 +385,7 @@ export function formatPeriod(
   locale: Intl.LocalesArgument,
   messages: FormsMessages,
 ): string {
-  const { granularity, year, index } = periodPartsOf(period);
+  const { granularity, year, index } = periodParts(period);
   const at = epochOfWallClock(
     plainDateTime(
       plainDate(year, granularity === "month" ? index : 1, 1),

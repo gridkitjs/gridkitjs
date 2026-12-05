@@ -4,10 +4,13 @@ import { createFieldState } from "../field/state";
 import { defaultFormsMessages as messages } from "../messages/formsMessages";
 import type { ParseContext } from "../parse";
 import {
+  convertDuration,
   durationDetails,
   durationFormatter,
   durationParser,
   formatDuration,
+  maxDurationRule,
+  minDurationRule,
   parseDuration,
   type DurationOptions,
 } from "./duration";
@@ -169,6 +172,29 @@ describe("the duration field", () => {
     expect(format(90, { ...context, purpose: "edit" })).toBe("1:30");
     expect(format(90, { ...context, purpose: "display" })).toBe("1:30");
     expect(format(null, { ...context, purpose: "display" })).toBe("");
+  });
+
+  test("converts between value units", () => {
+    expect(convertDuration(90, "minute", "hour")).toBe(1.5);
+    expect(convertDuration(1.5, "hour", "second")).toBe(5400);
+    expect(convertDuration(15, "minute", "millisecond")).toBe(900_000);
+  });
+
+  test("min and max say the limit as the field writes durations", () => {
+    const context = { text: "", locale: "en-US", messages };
+    const min = minDurationRule(15);
+    const max = maxDurationRule(8, { valueUnit: "hour", notation: "clock" });
+    expect(min(10, context)).toEqual({
+      text: messages.rangeUnderflow(narrow("en-US", { hours: 0, minutes: 15 })),
+      code: "rangeUnderflow",
+    });
+    expect(min(15, context)).toBe(null);
+    expect(min(null, context)).toBe(null);
+    expect(max(8.25, context)).toEqual({
+      text: messages.rangeOverflow("8:00"),
+      code: "rangeOverflow",
+    });
+    expect(max(8, context)).toBe(null);
   });
 
   test("its details give display mode's text and the value in minutes", () => {

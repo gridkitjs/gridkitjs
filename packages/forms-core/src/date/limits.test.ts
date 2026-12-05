@@ -18,7 +18,10 @@ import {
   minDateTimeRule,
   minInstantRule,
   minTimeRule,
+  maxPeriodRule,
+  minPeriodRule,
 } from "./limits";
+import { formatPeriod } from "./period";
 
 const context: ValidatorContext = {
   text: "",
@@ -104,6 +107,33 @@ describe("limits", () => {
     expect(rule("2026-02-01", { ...context, locale: "de-DE" })).toMatchObject({
       text: defaultFormsMessages.tooEarly(
         intl(Date.UTC(2026, 2, 1), { dateStyle: "long" }, "de-DE"),
+      ),
+    });
+  });
+
+  test("a period outside min or max says the limit as display mode writes it", () => {
+    const min = minPeriodRule<"quarter">("2026-Q2");
+    const max = maxPeriodRule<"fiscalMonth">("FY2026-P06");
+    expect(min("2026-Q1", context)).toEqual({
+      text: defaultFormsMessages.tooEarly(
+        formatPeriod("2026-Q2", "en-US", defaultFormsMessages),
+      ),
+      code: "tooEarly",
+    });
+    expect(min("2026-Q2", context)).toBe(null);
+    expect(max("FY2026-P07", context)).toEqual({
+      text: defaultFormsMessages.tooLate("FY2026 P06"),
+      code: "tooLate",
+    });
+    expect(max(null, context)).toBe(null);
+    expect(
+      minPeriodRule<"month">("2026-03")("2026-02", {
+        ...context,
+        locale: "de-DE",
+      }),
+    ).toMatchObject({
+      text: defaultFormsMessages.tooEarly(
+        intl(Date.UTC(2026, 2, 1), { month: "long", year: "numeric" }, "de-DE"),
       ),
     });
   });

@@ -14,6 +14,7 @@ import {
   periodLayout,
   periodOf,
   periodParser,
+  periodParts,
   periodRange,
   toPeriod,
   type FiscalYear,
@@ -70,6 +71,14 @@ describe("period values", () => {
     expect(addPeriods("2026-Q1", -1)).toBe("2025-Q4");
     expect(addPeriods("FY2026-P12", 1)).toBe("FY2027-P01");
     expect(addPeriods("2026", -1)).toBe("2025");
+    expect(periodParts("2026-Q3")).toEqual({
+      granularity: "quarter",
+      year: 2026,
+      index: 3,
+    });
+    expect(periodParts("FY2026-P04")).toMatchObject({ year: 2026, index: 4 });
+    expect(periodParts("2026")).toMatchObject({ year: 2026, index: 1 });
+    expect(() => periodParts("2026-Q5")).toThrow(RangeError);
   });
 });
 

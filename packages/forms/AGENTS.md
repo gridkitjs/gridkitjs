@@ -113,6 +113,18 @@ lifecycle of their own. `forms-date-input.spec.tsx`,
 `forms-time-input.spec.tsx` and `forms-date-time-input.spec.tsx` cover
 them.
 
+`PeriodInput` (`src/period/`) is a segmented input too: it draws
+`SegmentedControl` with a period kind (forms-core's period layout, parser,
+formatter and details, the fiscal year from its props) whose `reference`
+makes an empty segment step from today's period, fiscal year included.
+It holds no lifecycle of its own. `forms-period-input.spec.tsx` covers it.
+
+`DurationInput` (`src/duration/`) calls `useFieldInput` with a duration
+`kind` (forms-core's duration parser, formatter and details) and attaches
+forms-dom's step keys through `useStepKeys` from `src/number/numberKind.ts`,
+stepping with forms-core's `stepNumberValue` as `NumberInput` does. It
+holds no lifecycle of its own. `forms-duration-input.spec.tsx` covers it.
+
 `Calendar` and `RangeCalendar` (`src/calendar/`) hold a value that is
 only ever chosen whole. `usePickerField` (`src/calendar/usePickerField.tsx`)
 binds one to a field controller as `useFieldInput` binds a text control,
