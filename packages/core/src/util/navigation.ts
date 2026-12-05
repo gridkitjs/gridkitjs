@@ -1,4 +1,4 @@
-import { inlineStep, type WritingDirection } from "./direction";
+import { inlineStep, type WritingDirection } from "@gridkitjs/forms-core";
 
 /**
  * The cell the grid's single tab stop sits on: a header cell, or a cell of

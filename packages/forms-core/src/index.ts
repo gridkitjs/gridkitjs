@@ -296,6 +296,7 @@ export {
   type TimeZoneDisambiguation,
   type ZonedReading,
 } from "./date/zone";
+export { inlineStep, type WritingDirection } from "./direction";
 export {
   createCompositeController,
   type AssembleContext,
@@ -537,6 +538,7 @@ export {
   textParser,
   type TextParseOptions,
 } from "./text";
+export { typeaheadIndex } from "./typeahead";
 export {
   checkedRule,
   maxLengthRule,
@@ -547,3 +549,8 @@ export {
   type Validator,
   type ValidatorContext,
 } from "./validation/validators";
+export {
+  visibleRange,
+  type RowHeights,
+  type VisibleRange,
+} from "./virtualization";
