@@ -31,6 +31,12 @@ function ActionButton({
       aria-label={label}
       title={label}
       disabled={disabled}
+      // Safari focuses no button a press lands on, which would blur the
+      // whole list between two moves; every browser focuses it here.
+      onMouseDown={(event) => {
+        event.preventDefault();
+        event.currentTarget.focus();
+      }}
       onClick={(event) => {
         onPress(event.nativeEvent);
       }}
