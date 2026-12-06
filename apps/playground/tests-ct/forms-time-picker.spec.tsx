@@ -500,7 +500,7 @@ test.describe("DateTimeInput: the calendar and time columns", () => {
     expect(await eventNames(root)).not.toContain("onBlur");
   });
 
-  test("Enter on a day chooses it and closes the popup", async ({
+  test("Enter on a day chooses it and moves on to the hours, keeping the popup open", async ({
     mount,
     page,
   }) => {
@@ -517,8 +517,43 @@ test.describe("DateTimeInput: the calendar and time columns", () => {
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Enter");
 
-    await expect(popup(page, "Choose date and time")).toHaveCount(0);
+    await expect(popup(page, "Choose date and time")).toBeVisible();
+    await expect(option(page, "hour", 15)).toBeFocused();
     expect(await changes(root)).toEqual(["2026-11-21T15:05"]);
+
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+
+    await expect(popup(page, "Choose date and time")).toHaveCount(0);
+    await expect(segment(root, "day")).toBeFocused();
+    expect(await changes(root)).toEqual([
+      "2026-11-21T15:05",
+      "2026-11-21T16:05",
+    ]);
+  });
+
+  test("Enter on the day already chosen moves on to the hours too", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <DateInputHarness
+        input="dateTime"
+        locale="de-DE"
+        defaultValue="2026-11-20T15:05"
+      />,
+    );
+    await root.getByRole("button", { name: "Choose date and time" }).click();
+    await expect(
+      popup(page, "Choose date and time").locator(
+        '[data-gridkit-forms-date="2026-11-20"]:not(.is-outside)',
+      ),
+    ).toBeFocused();
+
+    await page.keyboard.press("Enter");
+
+    await expect(option(page, "hour", 15)).toBeFocused();
+    expect(await changes(root)).toEqual([]);
   });
 
   test("F4 in a time segment focuses its column", async ({ mount, page }) => {

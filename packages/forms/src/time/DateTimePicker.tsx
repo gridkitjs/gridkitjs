@@ -15,9 +15,10 @@ import {
   type PlainTime,
   type PopupCloseReason,
 } from "@gridkitjs/forms-core";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { CalendarSettings } from "../calendar/calendarProps";
 import { PopupCalendar } from "../calendar/PopupCalendar";
-import { TimeColumns } from "./TimeColumns";
+import { focusTimeColumns, TimeColumns } from "./TimeColumns";
 
 /** What a date-time input's popup reads, in wall-clock terms whatever the input holds. */
 export interface DateTimePickerProps extends CalendarSettings {
@@ -46,12 +47,13 @@ export interface DateTimePickerProps extends CalendarSettings {
 /**
  * What a date-time input's popup shows: the calendar, with forms-core's
  * time columns beside it, and "Now" and "Done" buttons. A day chosen by a
- * click or Space keeps the time (the one typed, else `defaultTime`, while
- * the field is empty) and leaves the popup open for the time; a choice in
- * a column sets that part of the time at once. Enter, on a day or in a
- * column, closes it after its choice, as "Done" does; "Now" picks the
- * time it is now and closes it. Times outside `min` and `max` on the day
- * shown are disabled, and a day chosen brings its time within them.
+ * click, Space or Enter keeps the time (the one typed, else `defaultTime`,
+ * while the field is empty) and leaves the popup open for the time, Enter
+ * moving focus on to the first column; a choice in a column sets that part
+ * of the time at once. Enter in a column closes it after its choice, as
+ * "Done" does; "Now" picks the time it is now and closes it. Times outside
+ * `min` and `max` on the day shown are disabled, and a day chosen brings
+ * its time within them.
  */
 export function DateTimePicker({
   id,
@@ -88,10 +90,18 @@ export function DateTimePicker({
     ...dayTimeLimits(on, min, max),
   });
   const nowDay = splitDateTime(now()).date;
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Counts the days Enter chose, so each moves focus once the columns show its time.
+  const [enteredDays, setEnteredDays] = useState(0);
+  useLayoutEffect(() => {
+    if (enteredDays > 0 && rootRef.current !== null) {
+      focusTimeColumns(rootRef.current);
+    }
+  }, [enteredDays]);
 
   return (
     <>
-      <div className="gridkit-forms-date-time-picker">
+      <div ref={rootRef} className="gridkit-forms-date-time-picker">
         <PopupCalendar
           id={id}
           selected={chosen?.date ?? null}
@@ -114,7 +124,7 @@ export function DateTimePicker({
               nativeEvent instanceof KeyboardEvent &&
               nativeEvent.key === "Enter"
             ) {
-              close("picker");
+              setEnteredDays((count) => count + 1);
             }
           }}
           setEscapeHandler={setEscapeHandler}

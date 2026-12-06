@@ -51,6 +51,11 @@ export function firstTimeOption(panel: HTMLElement): HTMLElement | null {
   );
 }
 
+/** Moves focus to the first column in `root`, on its active option. */
+export function focusTimeColumns(root: HTMLElement): void {
+  focusOption(firstTimeOption(root));
+}
+
 /** The option that takes focus when the column has none chosen: the first enabled one. */
 function fallbackOf(options: readonly TimeColumnOption[]): number {
   return (options.find((option) => !option.disabled) ?? options[0])?.value ?? 0;
