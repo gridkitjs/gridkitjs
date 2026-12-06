@@ -169,6 +169,29 @@ test.describe("forms playground page", () => {
     });
   });
 
+  test("the message timing control reaches every field", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<FormsPlayground />);
+    const contact = root.getByRole("textbox", { name: "Contact" });
+    const email = root.getByRole("textbox", { name: "Email" });
+    await expect(contact).toHaveAccessibleDescription("");
+
+    await root.getByLabel("Messages show").selectOption("always");
+    await expect(contact).toHaveAccessibleDescription("Error: Enter a value");
+    await expect(email).toHaveAccessibleDescription("Error: Enter a value");
+    expect(new URL(page.url()).searchParams.get("messages")).toBe("always");
+
+    await root.getByLabel("Messages show").selectOption("input");
+    await expect(contact).toHaveAccessibleDescription("");
+    await contact.click();
+    await contact.press("a");
+    await contact.press("Backspace");
+    await expect(contact).toHaveAccessibleDescription("Error: Enter a value");
+    await expect(email).toHaveAccessibleDescription("");
+  });
+
   test("the field section reports its inputs and follows the page controls", async ({
     mount,
   }) => {
