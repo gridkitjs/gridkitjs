@@ -31,6 +31,7 @@ import SummaryHarness from "./support/forms/SummaryHarness";
 import TagInputHarness from "./support/forms/TagInputHarness";
 import TextInputHarness from "./support/forms/TextInputHarness";
 import ToggleHarness from "./support/forms/ToggleHarness";
+import TransferListHarness from "./support/forms/TransferListHarness";
 import HeaderTextGrid from "./support/HeaderTextGrid";
 import RightToLeft from "./support/RightToLeft";
 import ToolbarGrid from "./support/ToolbarGrid";
@@ -1809,6 +1810,24 @@ const groupScans: readonly {
         iconOnly
         defaultValue={["apple"]}
       />
+    ),
+  },
+  {
+    name: "a searchable, orderable transfer list with an error",
+    field: () => (
+      <TransferListHarness
+        searchable
+        orderable
+        maxCount={3}
+        defaultValue={["banana", "date"]}
+        message={{ severity: "error", text: "Choose one more" }}
+      />
+    ),
+  },
+  {
+    name: "a stacked, read-only transfer list",
+    field: () => (
+      <TransferListHarness width="20rem" readOnly defaultValue={["apple"]} />
     ),
   },
 ];

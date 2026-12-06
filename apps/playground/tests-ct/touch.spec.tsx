@@ -14,6 +14,7 @@ import NumberInputHarness from "./support/forms/NumberInputHarness";
 import SelectHarness from "./support/forms/SelectHarness";
 import TextInputHarness from "./support/forms/TextInputHarness";
 import ToggleHarness from "./support/forms/ToggleHarness";
+import TransferListHarness from "./support/forms/TransferListHarness";
 import ToolbarGrid from "./support/ToolbarGrid";
 import { mountGrid } from "./support/mountGrid";
 import {
@@ -612,6 +613,35 @@ test.describe("touch", { tag: "@touch" }, () => {
 
       await expect(banana).toHaveAttribute("aria-checked", "true");
       await expect(root.getByTestId("value")).toHaveText('"banana"');
+    });
+
+    test("a tap ticks a transfer list's option and a tap on a button moves it", async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(
+        <TransferListHarness orderable density="compact" />,
+      );
+      const date = root
+        .getByRole("listbox", { name: "Available" })
+        .getByRole("option", { name: "Date" });
+      const move = root.getByRole("button", {
+        name: "Move selected to Chosen",
+      });
+      await expectTappable(date);
+      await expectTappable(move);
+
+      await tap(page, date);
+      await expect(date).toHaveAttribute("aria-checked", "true");
+      await tap(page, move);
+
+      await expect(
+        root
+          .getByRole("listbox", { name: "Chosen" })
+          .getByRole("option", { name: "Date" }),
+      ).toBeVisible();
+      await expect(root.getByTestId("value")).toHaveText('["date"]');
+      await expectTappable(root.getByRole("button", { name: "Move up" }));
     });
   });
 });
