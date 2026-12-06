@@ -89,6 +89,15 @@ export function CheckIcon() {
   );
 }
 
+/** A tick box's mixed state: some, not all, ticked. */
+export function MixedIcon() {
+  return (
+    <Icon>
+      <path d="M5 12h14" />
+    </Icon>
+  );
+}
+
 export function CalendarIcon() {
   return (
     <Icon>

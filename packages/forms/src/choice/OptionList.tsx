@@ -3,6 +3,7 @@ import {
   keyText,
   type ChoiceOption,
   type DisabledOptions,
+  type OptionAction,
   type OptionMatch,
   type OptionRow,
   type TextRange,
@@ -28,7 +29,7 @@ import {
   type RefObject,
 } from "react";
 import { classNames } from "../field/parts";
-import { CheckIcon } from "../text/parts";
+import { CheckIcon, MixedIcon } from "../text/parts";
 
 /** A column of a multi-column option list. */
 export interface OptionColumn {
@@ -54,6 +55,16 @@ export interface OptionState {
   readonly query: string;
 }
 
+/** How an action row ("Select all", "Create", "Try again") is drawn. */
+export interface ActionState {
+  readonly label: string;
+  /** A "Select all" row's tick: every option, some or none; `null` for no tick. */
+  readonly checked: boolean | "mixed" | null;
+  /** Waiting on the app: drawn with a spinner. */
+  readonly busy: boolean;
+  readonly disabled: boolean;
+}
+
 /** What `OptionList` reads, on every render. */
 export interface OptionListProps<O extends ChoiceOption> {
   /** The listbox's `id`; each row's is `${id}-row-${index}`. */
@@ -63,6 +74,26 @@ export interface OptionListProps<O extends ChoiceOption> {
   readonly matches: ReadonlyMap<O, OptionMatch>;
   readonly query: string;
   readonly isSelected: (option: O) => boolean;
+  /**
+   * Whether an option can be chosen: a disabled one, or an unchosen one
+   * once the most allowed are chosen. Memoized, as the rows are.
+   */
+  readonly isDisabled: (option: O) => boolean;
+  /** How each action row is drawn. Memoized, as the rows are. */
+  readonly describeAction: (action: OptionAction) => ActionState;
+  /** Several values: options carry `aria-checked`, Space and clicks toggle. */
+  readonly multiple: boolean;
+  /** The options shown are an earlier query's, while a newer one loads. */
+  readonly stale: boolean;
+  /** A source is loading the options. */
+  readonly busy: boolean;
+  /**
+   * How many options there are in all, when not all are in the list (a
+   * source's pages): `-1` when unknown. `null` for the options shown.
+   */
+  readonly setSize: number | null;
+  /** One of the last rows mounted or became active: a source's next page. */
+  readonly onNearEnd: (() => void) | undefined;
   /** The active row, as `attachListbox` last reported it. */
   readonly active: number | null;
   readonly columns: readonly OptionColumn[] | undefined;
@@ -88,6 +119,13 @@ export interface OptionListProps<O extends ChoiceOption> {
     nativeEvent: Event,
   ) => void;
 }
+
+/** The state class of each kind of action row. */
+const ACTION_CLASSES: Readonly<Record<OptionAction["kind"], string>> = {
+  selectAll: "select-all",
+  create: "create",
+  retry: "retry",
+};
 
 /** The height a row is taken to have until one is measured. */
 const ESTIMATED_ROW_HEIGHT = 32;
@@ -209,10 +247,10 @@ function listboxOptions<O extends ChoiceOption>(
   latest: RefObject<OptionListProps<O>>,
   virtualizer: RefObject<RowVirtualizer | null>,
 ): ListboxOptions {
-  const { typeahead, locale, disabledOptions } = latest.current;
+  const { typeahead, locale, disabledOptions, multiple } = latest.current;
   return {
     focus: "active-descendant",
-    multiple: false,
+    multiple,
     typeahead,
     locale,
     disabledOptions,
@@ -221,6 +259,9 @@ function listboxOptions<O extends ChoiceOption>(
     },
     onChoose: (index, choice, nativeEvent) => {
       latest.current.onChoose(index, choice, nativeEvent);
+    },
+    onNearEnd: () => {
+      latest.current.onNearEnd?.();
     },
     scrollToIndex: (index, align) => {
       const windowed = virtualizer.current;
@@ -235,8 +276,10 @@ function listboxOptions<O extends ChoiceOption>(
 
 /**
  * The `role="listbox"` of a choice popup: its rows (groups under their
- * headers, multi-column options under a header row), only those in view
- * with `virtualize`, and forms-dom's `attachListbox` on it in
+ * headers, multi-column options under a header row, the rows that act
+ * such as "Select all" and "Create"), only those in view with
+ * `virtualize`, ticked with `aria-checked` when `multiple`, and
+ * forms-dom's `attachListbox` on it in
  * `"active-descendant"` mode, handed to the input through `onListbox`. It
  * holds the listbox and the virtualizer while it is drawn, releasing both
  * as it goes.
@@ -253,6 +296,9 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
     renderOption,
     virtualize,
     locale,
+    isDisabled,
+    describeAction,
+    multiple,
   } = props;
   const [list, setList] = useState<HTMLDivElement | null>(null);
   // The window to draw, with the virtualizer that measures its rows.
@@ -312,6 +358,7 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
   // as the popup opens is there. Heights measured for other rows say
   // nothing about these.
   const announced = useRef<AttachedListbox | null>(null);
+  const measuredRows = useRef<readonly OptionRow<O>[] | null>(null);
   useLayoutEffect(() => {
     const attached = listbox.current;
     if (attached === null) {
@@ -334,32 +381,38 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
       return {
         kind: row.kind,
         key: rowKey(row),
-        disabled: row.kind === "option" && row.option.disabled === true,
+        disabled:
+          row.kind === "option"
+            ? isDisabled(row.option)
+            : row.kind === "action" && describeAction(row.action).disabled,
         typeahead,
       };
     });
     const windowed = virtualizer.current;
-    if (announced.current === attached) {
+    if (announced.current === attached && measuredRows.current !== rows) {
       windowed?.resetHeights();
     }
+    measuredRows.current = rows;
     windowed?.setRowCount(described.length);
     attached.setRows(described);
     if (announced.current !== attached) {
       announced.current = attached;
       latest.current.onListbox(attached);
     }
-  }, [rows, locale, list, virtualize]);
+  }, [rows, locale, list, virtualize, isDisabled, describeAction]);
 
   const { typeahead, disabledOptions } = props;
   useLayoutEffect(() => {
     if (list !== null) {
       listbox.current?.setOptions(listboxOptions(list, latest, virtualizer));
     }
-  }, [typeahead, disabledOptions, locale, list]);
+  }, [typeahead, disabledOptions, locale, multiple, list]);
 
   const measuring = virtualize ? (view?.rows ?? null) : null;
   const shown = virtualize ? (view?.range ?? null) : ALL_ROWS(rows.length);
   const optionCount = rows.filter((row) => row.kind === "option").length;
+  const positioned = virtualize || props.setSize !== null;
+  const setSize = props.setSize ?? optionCount;
   const tracks: CSSProperties | undefined =
     columns === undefined
       ? undefined
@@ -383,14 +436,45 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
       );
     }
     if (row.kind === "action") {
-      return null;
+      const action = describeAction(row.action);
+      return (
+        <div
+          key={rowKey(row)}
+          ref={measure}
+          id={rowId}
+          role="option"
+          className={classNames(
+            "gridkit-forms-option",
+            "is-action",
+            `is-${ACTION_CLASSES[row.action.kind]}`,
+            index === active && "is-active",
+            action.disabled && "is-disabled",
+          )}
+          data-gridkit-forms-row={index}
+          aria-selected={multiple ? undefined : index === active}
+          aria-checked={action.checked ?? undefined}
+          aria-disabled={action.disabled || undefined}
+          aria-busy={action.busy || undefined}
+        >
+          <span className="gridkit-forms-option-check" aria-hidden="true">
+            {action.busy ? (
+              <span className="gridkit-forms-spinner" />
+            ) : action.checked === true ? (
+              <CheckIcon />
+            ) : action.checked === "mixed" ? (
+              <MixedIcon />
+            ) : null}
+          </span>
+          <span className="gridkit-forms-option-label">{action.label}</span>
+        </div>
+      );
     }
     const { option } = row;
     const match = matches.get(option) ?? null;
     const state: OptionState = {
       active: index === active,
       selected: isSelected(option),
-      disabled: option.disabled === true,
+      disabled: isDisabled(option),
       match: query === "" ? null : match,
       query,
     };
@@ -448,10 +532,11 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
         )}
         style={tracks}
         data-gridkit-forms-row={index}
-        aria-selected={state.active}
+        aria-selected={multiple ? undefined : state.active}
+        aria-checked={multiple ? state.selected : undefined}
         aria-disabled={state.disabled || undefined}
-        aria-setsize={virtualize ? optionCount : undefined}
-        aria-posinset={virtualize ? row.position + 1 : undefined}
+        aria-setsize={positioned ? setSize : undefined}
+        aria-posinset={positioned ? row.position + 1 : undefined}
       >
         <span className="gridkit-forms-option-check" aria-hidden="true">
           {state.selected && <CheckIcon />}
@@ -510,8 +595,12 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
         "gridkit-forms-option-list",
         columns !== undefined && "is-columns",
         virtualize && "is-virtual",
+        multiple && "is-multiple",
+        props.stale && "is-stale",
       )}
       role="listbox"
+      aria-multiselectable={multiple || undefined}
+      aria-busy={props.busy || undefined}
       aria-label={props["aria-label"]}
       aria-labelledby={props["aria-labelledby"]}
     >

@@ -41,6 +41,7 @@ at the top level.
 | `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture)                                                       | `forms-range-calendar.spec.tsx`                                                                                     |
 | `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                                                                             | `forms-calendar.spec.tsx`                                                                                           |
 | `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                                                                         | `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx`, `forms-period-picker.spec.tsx`, `forms-select.spec.tsx` |
+| `SourceState` (forms-core's)  | `src/choice/useOptionSource.ts`         | `idle`, `waiting`, `loading` (hold the debounce timer and the request's abort), `loaded`, `failed`           | `forms-select-source.spec.tsx`                                                                                      |
 | `HelpState`                   | `src/field/FieldHelp.tsx`               | `closed`, `opening` (holds the overlay and the frame that fills the live region), `open` (holds the overlay) | `forms-field.spec.tsx`                                                                                              |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
@@ -187,8 +188,20 @@ it. `OptionList` (`src/choice/OptionList.tsx`) draws the rows, groups and
 columns, attaches `attachListbox` in `"active-descendant"` mode and, for a
 long list, `createRowVirtualizer`, in a layout effect that detaches and
 destroys both, and hands the listbox to `Select` once its rows are set.
-Closing the popup drops the query. They hold no lifecycle of their own
-beyond the popup's. `forms-select.spec.tsx` covers them.
+Closing the popup drops the query. With `multiple` the search box holds
+only the query, read from its own `input` listener (a layout effect that
+removes it), the combobox drives the field (`drivesField`), and
+`ChipList` (`src/choice/ChipList.tsx`) draws the chips, attaching
+forms-dom's `attachOverflowCount` and `attachRovingFocus` in layout
+effects that detach them. A `source` goes through `useOptionSource`
+(`src/choice/useOptionSource.ts`), which makes forms-core's option source
+controller once, hands it the latest props during render, subscribes to
+it with `useSyncExternalStore` and destroys it on unmount, so its timer
+and request in flight never outlive the input. A creation or a "select
+all" waiting on the app is cancelled as the list closes and on unmount.
+They hold no lifecycle of their own beyond the popup's and the source's.
+`forms-select.spec.tsx`, `forms-select-multiple.spec.tsx` and
+`forms-select-source.spec.tsx` cover them.
 
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,
 which calls `useFieldInput` with the `toggle` option: the hook then

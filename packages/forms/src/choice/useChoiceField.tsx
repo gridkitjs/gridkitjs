@@ -1,6 +1,7 @@
 import {
   createFieldController,
   hasError,
+  sortFieldMessages,
   type ChangeCause,
   type CommitTrigger,
   type FieldController,
@@ -20,6 +21,7 @@ import {
 import {
   useCallback,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -69,6 +71,15 @@ export type ChoiceFieldProps<V, D extends object> = Omit<
 > & {
   /** The validators, the input's own `required` check among them. */
   readonly validators: FieldOptions<V, D, Event>["validators"];
+  /**
+   * Messages the input finds itself beside the validators': a chosen key
+   * whose option no longer exists. They describe the value as it came,
+   * so they show at once, not only once the validators' are revealed.
+   * Memoized: it is asked again only when it or the state changes.
+   */
+  readonly notices?:
+    | ((value: V | null, messages: FormsMessages) => readonly FieldMessage[])
+    | undefined;
 };
 
 /** What `useChoiceField` gives the input that calls it, to draw. */
@@ -105,10 +116,14 @@ export interface ChoiceField<V, D extends object> {
   readonly pick: (
     value: V | null,
     trigger: CommitTrigger,
-    nativeEvent: Event,
+    nativeEvent: Event | null,
   ) => void;
-  /** Fires `onClear`, then empties the field and commits it (`source` and `trigger` `"clear"`). */
-  readonly clear: (nativeEvent: Event | null) => void;
+  /**
+   * Fires `onClear`, then empties the field and commits it (`source` and
+   * `trigger` `"clear"`), down to `kept` when given: the chosen options
+   * the user may not remove.
+   */
+  readonly clear: (nativeEvent: Event | null, kept?: V | null) => void;
   /** The hidden inputs carrying `name`; `null` without one. */
   readonly hiddenInputs: ReactElement[] | null;
 }
@@ -126,17 +141,19 @@ export function queryOf<V>(state: FieldState<V>): string {
  * props on every render, a controlled `value`, and the `Field` and form
  * around it.
  *
- * With `editable`, the control is a search box: forms-dom's text pipeline
- * drives it, so its typing is the field's draft (the query), read with
- * `kind.defaultParse` when it commits, and it is written again whenever
- * the labels change without the field changing. Without, the control is
- * a select-only button: the combobox calls the controller's focus, blur
- * and commits, and its errors are held on the hidden carrier input.
+ * With `searchText`, the control is a search box whose text is the
+ * field's: forms-dom's text pipeline drives it, so its typing is the
+ * field's draft (the query), read with `kind.defaultParse` when it
+ * commits, and it is written again whenever the labels change without the
+ * field changing. Without, the control is a select-only button, or a
+ * search box holding only a query (several values, shown as chips): the
+ * combobox calls the controller's focus, blur and commits, and its errors
+ * are held on the hidden carrier input.
  */
 export function useChoiceField<V, D extends object>(
   props: ChoiceFieldProps<V, D>,
   kind: ChoiceKind<V, D>,
-  editable: boolean,
+  searchText: boolean,
   ref: Ref<HTMLElement> | undefined,
 ): ChoiceField<V, D> {
   const { field, form, ownId, readOnly, disabled, mode, locale, messages } =
@@ -198,7 +215,7 @@ export function useChoiceField<V, D extends object>(
 
   const pipeline = useRef<AttachedTextInput | null>(null);
   useLayoutEffect(() => {
-    if (!editable || !(control instanceof HTMLInputElement)) {
+    if (!searchText || !(control instanceof HTMLInputElement)) {
       return undefined;
     }
     const attached = attachTextInput(control, controller, {
@@ -209,7 +226,7 @@ export function useChoiceField<V, D extends object>(
       attached.detach();
       pipeline.current = null;
     };
-  }, [editable, control, controller]);
+  }, [searchText, control, controller]);
   // The labels can change with the options while the field does not, so
   // nothing else would write the search box again.
   useLayoutEffect(() => {
@@ -217,16 +234,25 @@ export function useChoiceField<V, D extends object>(
   });
 
   useLayoutEffect(() => {
-    if (editable || control === null || carrier === null) {
+    if (searchText || control === null || carrier === null) {
       return undefined;
     }
     return attachValidityCarrier(carrier, control, controller).detach;
-  }, [editable, control, carrier, controller]);
+  }, [searchText, control, carrier, controller]);
 
   const text = controller.getText();
   // A disabled field is not validated, so it shows none of its own messages.
-  const own =
-    state.revealed && !disabled ? controller.getMessages() : NO_MESSAGES;
+  const { notices } = props;
+  const own = useMemo(() => {
+    if (disabled) {
+      return NO_MESSAGES;
+    }
+    const validated = state.revealed ? controller.getMessages() : NO_MESSAGES;
+    const noticed = notices?.(state.value, messages) ?? NO_MESSAGES;
+    return noticed.length === 0
+      ? validated
+      : sortFieldMessages([...validated, ...noticed]);
+  }, [state, disabled, notices, messages, controller]);
   const { shown, severity } = useShownMessages(
     own,
     props.message,
@@ -267,9 +293,13 @@ export function useChoiceField<V, D extends object>(
     pick: (value, trigger, nativeEvent) => {
       controller.pick(value, "picker", trigger, nativeEvent);
     },
-    clear: (nativeEvent) => {
+    clear: (nativeEvent, kept = null) => {
       fireClear(nativeEvent);
-      controller.clear(nativeEvent);
+      if (kept === null) {
+        controller.clear(nativeEvent);
+      } else {
+        controller.pick(kept, "clear", "clear", nativeEvent);
+      }
     },
     hiddenInputs:
       props.name === undefined

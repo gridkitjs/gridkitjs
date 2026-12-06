@@ -27,10 +27,12 @@ export type { OptionColumn, OptionState } from "./choice/OptionList";
 export {
   Select,
   type ChoiceHandle,
+  type MultipleSelectProps,
   type SelectCommonProps,
   type SelectProps,
   type SingleSelectProps,
 } from "./choice/Select";
+export type { OptionSource } from "./choice/useOptionSource";
 export { DateInput, type DateInputProps } from "./date/DateInput";
 export {
   DateTimeInput,
@@ -112,6 +114,7 @@ export {
   type InputHandle,
 } from "./useFieldInput";
 export {
+  createOptionCache,
   formatText,
   keyText,
   maskPresets,
@@ -123,6 +126,7 @@ export {
   type ChoiceDetails,
   type ChoiceOption,
   type CommitTrigger,
+  type CreateEvent,
   type DateDetails,
   type DateRange,
   type DateReadingInfo,
@@ -144,6 +148,8 @@ export {
   type FormsMessages,
   type HighlightChangeEvent,
   type Instant,
+  type LoadErrorEvent,
+  type LoadedOptions,
   type MatchContext,
   type MatchMode,
   type MaskDetails,
@@ -161,9 +167,13 @@ export {
   type NumberValueType,
   type NoDetails,
   type NoFlags,
+  type OptionCache,
   type OptionKey,
   type OptionMatch,
   type OptionMatcher,
+  type OptionPage,
+  type OptionQuery,
+  type OptionSearch,
   type ParseContext,
   type ParseResult,
   type Parser,
