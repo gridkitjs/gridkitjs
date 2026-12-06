@@ -10,15 +10,9 @@ import type {
   QueryChangeEvent,
   Validator,
 } from "@gridkitjs/forms-core";
-import {
-  useCallback,
-  useLayoutEffect,
-  useMemo,
-  type Ref,
-  type RefCallback,
-} from "react";
+import { useLayoutEffect, useMemo, type Ref } from "react";
 import { useFieldContext } from "../field/fieldContext";
-import { setRef } from "../refs";
+import { useInputRef } from "../refs";
 import { useFormSettings } from "../settings";
 import {
   autocompleteKind,
@@ -127,16 +121,7 @@ export function useAutocompleteField<K extends OptionKey, T, F>({
     () => autocompleteValidators(needsValue, validate),
     [needsValue, validate],
   );
-  const adoptControl = useCallback<RefCallback<HTMLElement>>(
-    (element) => {
-      const release =
-        element instanceof HTMLInputElement ? setRef(ref, element) : null;
-      return () => {
-        release?.();
-      };
-    },
-    [ref],
-  );
+  const inputRef = useInputRef(ref);
   const choice = useChoiceField(
     {
       ...field,
@@ -156,7 +141,7 @@ export function useAutocompleteField<K extends OptionKey, T, F>({
     },
     kind,
     true,
-    adoptControl,
+    inputRef,
   );
   const { controller, state } = choice;
   const current = (): string => queryOf(controller.getState());

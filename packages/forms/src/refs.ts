@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import { useCallback, type Ref, type RefCallback } from "react";
 
 /** Points `ref` at `element`, and returns what lets go of it again. */
 export function setRef<T>(
@@ -20,4 +20,23 @@ export function setRef<T>(
   return () => {
     ref.current = null;
   };
+}
+
+/**
+ * An app's `ref` to an `<input>`, as the ref of a control typed as any
+ * element: pointed at the element when it is an input.
+ */
+export function useInputRef(
+  ref: Ref<HTMLInputElement> | undefined,
+): RefCallback<HTMLElement> {
+  return useCallback(
+    (element: HTMLElement) => {
+      const release =
+        element instanceof HTMLInputElement ? setRef(ref, element) : null;
+      return () => {
+        release?.();
+      };
+    },
+    [ref],
+  );
 }
