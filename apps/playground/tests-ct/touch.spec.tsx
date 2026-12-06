@@ -7,6 +7,7 @@ import type { ColumnDefinition } from "@gridkitjs/core";
 import { DataGrid, type DataGridProps } from "@gridkitjs/react";
 import { expect, test } from "./support/coverage";
 import RightToLeft from "./support/RightToLeft";
+import GroupHarness from "./support/forms/GroupHarness";
 import MaskedInputHarness from "./support/forms/MaskedInputHarness";
 import MultiSelectHarness from "./support/forms/MultiSelectHarness";
 import NumberInputHarness from "./support/forms/NumberInputHarness";
@@ -567,6 +568,50 @@ test.describe("touch", { tag: "@touch" }, () => {
       await tap(page, remove);
       await expect(values).toHaveCount(1);
       await expect(select).toHaveText("Japan");
+    });
+
+    test("a tap on a card chooses its radio, the whole card big enough to tap", async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(
+        <GroupHarness
+          component="choice-group"
+          options="described"
+          appearance="card"
+        />,
+      );
+      const card = root
+        .locator(".gridkit-forms-choice-group-option")
+        .filter({ hasText: "Banana" });
+      await expectTappable(card);
+
+      await tap(page, card.locator(".gridkit-forms-choice-group-description"));
+
+      await expect(root.getByRole("radio", { name: "Banana" })).toBeChecked();
+      await expect(root.getByTestId("value")).toHaveText('"banana"');
+    });
+
+    test("a tap on a segment presses it, every segment big enough to tap", async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(
+        <GroupHarness
+          component="toggle-group"
+          appearance="segmented"
+          required
+          density="compact"
+          defaultValue="apple"
+        />,
+      );
+      const banana = root.getByRole("radio", { name: "Banana" });
+      await expectTappable(banana);
+
+      await tap(page, banana);
+
+      await expect(banana).toHaveAttribute("aria-checked", "true");
+      await expect(root.getByTestId("value")).toHaveText('"banana"');
     });
   });
 });

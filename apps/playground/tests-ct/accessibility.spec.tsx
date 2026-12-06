@@ -17,6 +17,7 @@ import DurationInputHarness from "./support/forms/DurationInputHarness";
 import FieldGroupHarness from "./support/forms/FieldGroupHarness";
 import FieldHarness from "./support/forms/FieldHarness";
 import FormHarness from "./support/forms/FormHarness";
+import GroupHarness from "./support/forms/GroupHarness";
 import LayoutHarness from "./support/forms/LayoutHarness";
 import MaskedInputHarness from "./support/forms/MaskedInputHarness";
 import NumberInputHarness from "./support/forms/NumberInputHarness";
@@ -1734,6 +1735,103 @@ for (const palette of ["gridkit-light", "gridkit-dark"]) {
         await expect(page.getByRole("listbox", { name: label })).toBeVisible();
       }
       await expectNoAxeViolations(page, DATE_PICKER_SCOPE);
+    });
+  }
+}
+
+const groupScans: readonly {
+  readonly name: string;
+  readonly field: () => React.JSX.Element;
+}[] = [
+  {
+    name: "a plain choice group with an error",
+    field: () => (
+      <GroupHarness
+        component="choice-group"
+        defaultValue="banana"
+        message={{ severity: "error", text: "Not in season" }}
+      />
+    ),
+  },
+  {
+    name: "a choice group of cards",
+    field: () => (
+      <GroupHarness
+        component="choice-group"
+        options="described"
+        appearance="card"
+        defaultValue="apple"
+      />
+    ),
+  },
+  {
+    name: "a choice group of checkbox buttons",
+    field: () => (
+      <GroupHarness
+        component="choice-group"
+        multiple
+        appearance="button"
+        orientation="horizontal"
+        defaultValue={["apple"]}
+      />
+    ),
+  },
+  {
+    name: "a list box",
+    field: () => <GroupHarness component="list-box" defaultValue="banana" />,
+  },
+  {
+    name: "a searchable list box with several values",
+    field: () => (
+      <GroupHarness
+        component="list-box"
+        multiple
+        searchable
+        selectAll
+        options="many"
+        defaultValue={["o2"]}
+      />
+    ),
+  },
+  {
+    name: "a required toggle group",
+    field: () => (
+      <GroupHarness component="toggle-group" required defaultValue="apple" />
+    ),
+  },
+  {
+    name: "a segmented toggle group with an icon-only button",
+    field: () => (
+      <GroupHarness
+        component="toggle-group"
+        multiple
+        appearance="segmented"
+        iconOnly
+        defaultValue={["apple"]}
+      />
+    ),
+  },
+];
+
+for (const palette of ["gridkit-light", "gridkit-dark"]) {
+  for (const { name, field } of groupScans) {
+    test(`an axe scan of ${name} finds no violations under .${palette}`, async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(
+        <div
+          className={palette}
+          style={{
+            color: "var(--gridkit-fg)",
+            backgroundColor: "var(--gridkit-surface)",
+          }}
+        >
+          {field()}
+        </div>,
+      );
+      await expect(root.locator(".gridkit-forms-field")).toBeVisible();
+      await expectNoAxeViolations(page, FORMS_SCOPE);
     });
   }
 }
