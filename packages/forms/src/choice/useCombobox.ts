@@ -23,6 +23,8 @@ export interface ChoiceComboboxProps<V, D extends object> {
   /** The input's root: chips inside it count as inside the combobox. */
   readonly root: HTMLElement | null;
   readonly editable: boolean;
+  /** A list can open; without one the control is a plain text box. Default `true`. */
+  readonly popup?: boolean | undefined;
   readonly multiple: boolean;
   readonly drivesField: boolean;
   readonly tabChooses: boolean;
@@ -43,6 +45,7 @@ function optionsOf<V, D extends object>({
     listbox,
     panel: listbox?.element.parentElement ?? null,
     editable: props.editable,
+    popup: props.popup ?? true,
     multiple,
     drivesField: props.drivesField,
     isInside: (element) =>

@@ -225,6 +225,18 @@ completion is written in a layout effect once the list has settled on
 what was typed. It holds no lifecycle beyond the popup's and the
 source's. `forms-autocomplete.spec.tsx` covers it.
 
+`TagInput` (`src/choice/TagInput.tsx`) holds a list of texts.
+`useTagInputField` binds the field with its errors on the validity
+carrier, keeps the box's text apart from it through `useChoiceQuery`, and
+adds and removes tags as changes (`tagInputModel.ts` holds the kind and
+validators); the combobox drives the field, with a popup only when
+suggestions are given. `useTagTyping` attaches the `beforeinput` listener
+that ends a tag at a separator and the `blur` listener that keeps the
+text as a tag, in a layout effect that removes them, before the
+combobox's, so its commit on leaving holds that tag. It holds no
+lifecycle beyond the popup's and the source's. `forms-tag-input.spec.tsx`
+covers it.
+
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,
 which calls `useFieldInput` with the `toggle` option: the hook then
 attaches forms-dom's `attachToggle` in place of the text pipeline, turns

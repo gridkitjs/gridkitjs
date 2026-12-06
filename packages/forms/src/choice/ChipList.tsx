@@ -24,6 +24,8 @@ export interface Chip {
   readonly lookup: KeyLookup<unknown>["kind"];
   /** The user may remove it: not a chosen disabled option. */
   readonly removable: boolean;
+  /** A tag kept though `validateTag` refuses it, marked and read as not valid. */
+  readonly invalid?: boolean | undefined;
 }
 
 /** What the input asks of its chips. */
@@ -183,11 +185,15 @@ export function ChipList({
             !chip.removable && "is-disabled",
             chip.lookup === "missing" && "is-missing",
             chip.lookup === "resolving" && "is-resolving",
+            chip.invalid === true && "is-invalid",
             index >= shown && "is-overflow",
           )}
           role="listitem"
         >
           <span className="gridkit-forms-chip-label">{chip.label}</span>
+          {chip.invalid === true && (
+            <span className="gridkit-forms-sr-only">{` (${strings.notValid})`}</span>
+          )}
           {chip.removable && !readOnly && (
             <button
               type="button"

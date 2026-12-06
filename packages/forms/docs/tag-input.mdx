@@ -1,0 +1,141 @@
+---
+title: "TagInput"
+description: "TagInput: type texts that become tags shown as chips, such as e-mail recipients, with separators, paste, per-tag checks and suggestions."
+---
+
+`TagInput` turns what is typed into tags, shown as chips before the text box. Its value is the list of tags, `null` while there is none. <Kbd>Enter</Kbd> or a separator (`separators`, a comma by default) ends a tag, a paste holding separators or line breaks becomes several, and leaving the box keeps its text as a tag (`addOnBlur`). `validateTag` checks each tag as it is added, and `invalidTags` says whether a refused one is kept and marked or left as text; `options` or a `source` suggest tags as they are typed. It fires the same [events](/docs/forms/events) as every input, whose details carry the tags added and removed.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+For several short free texts: e-mail recipients, labels, keywords, phone numbers. When every tag must be one of a known set, a `multiple` [`Select`](/docs/forms/select) holds their keys instead; for one text with suggestions, an [`Autocomplete`](/docs/forms/autocomplete).
+
+## Example
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { Field, TagInput } from "@gridkitjs/forms";
+import { emailRule } from "@gridkitjs/forms-core";
+
+const email = [emailRule()];
+
+export function App() {
+  const [recipients, setRecipients] = useState<readonly string[] | null>(null);
+  return (
+    <>
+      <Field label="To" required>
+        <TagInput
+          name="to"
+          value={recipients}
+          validateTag={email}
+          inputMode="email"
+          placeholder="name@example.com"
+          onChange={(event) => {
+            setRecipients(event.value);
+          }}
+        />
+      </Field>
+      <p>{recipients?.join("; ") ?? "No recipients"}</p>
+    </>
+  );
+}
+```
+
+## Props
+
+Every prop of [`TextInput`](/docs/forms/text-input#props) that is not about reading or writing the text (`value`, `defaultValue`, `name`, the events, `required`, `validate`, `mode`, `readOnly`, `disabled`, `loading`, `density`, `locale`), with a list of strings for a value, every suggestion prop of [`Autocomplete`](/docs/forms/autocomplete#props) (`options`, `source`, `filters`, `cache`, `match`, `matchFields`, `renderOption`, `virtualize`, `disabledOptions`, `onLoadError`, `onQueryChange`, `onHighlightChange`), and these:
+
+| Prop               | Type                                       | Default        | Description                                                                                                                        |
+| ------------------ | ------------------------------------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `separators`       | `readonly string[]`                        | `[","]`        | Texts that end a tag as they are typed, beside <Kbd>Enter</Kbd>. Pasted text splits on them and on line breaks.                    |
+| `parseTag`         | `(text: string) => string \| null`         | trimmed        | Reads a piece of text as a tag; `null` refuses it. By default the text trimmed, and empty text refused.                            |
+| `validateTag`      | `Validator<string> \| Validator<string>[]` |                | Checks each tag as it is added, as a validator checks a text: [`emailRule()`](/docs/forms-core/validation) for addresses.          |
+| `invalidTags`      | `"mark" \| "refuse"`                       | `"mark"`       | A tag `validateTag` refuses: kept and marked, the field holding an error naming it, or left as text in the box with the message.   |
+| `allowDuplicates`  | `boolean`                                  | `false`        | The same tag may be added twice. By default a repeat is refused, announced, and its text stays.                                    |
+| `maxCount`         | `number`                                   |                | The most tags; one past it is refused, and a longer value from the app is an error.                                                |
+| `addOnBlur`        | `boolean`                                  | `true`         | Leaving the box turns its text into a tag, so it is not lost.                                                                      |
+| `maxChips`         | `number`                                   | as many as fit | At most this many chips while the field is not focused.                                                                            |
+| `placeholder`      | `string`                                   |                | Shown while there is no tag and no text. Never a label.                                                                            |
+| `clearable`        | `boolean`                                  | `false`        | A button in the box that removes every tag, shown while there is one.                                                              |
+| `prefix`, `suffix` | `ReactNode`                                |                | Inside the box, at either end, read with the control.                                                                              |
+| `inputMode`        | `string`                                   |                | The on-screen keyboard to show: `"email"` for addresses.                                                                           |
+| `onOpenChange`     | `(change: { open, reason }) => void`       |                | The popup of suggestions opened or closed, with why.                                                                               |
+| `ref`              | `Ref<HTMLInputElement>`                    |                | The `<input>`.                                                                                                                     |
+| `handleRef`        | `Ref<ChoiceHandle<readonly string[]>>`     |                | Every input's handle, plus `open()`, `close()` and `reload()` for the suggestions, as [`Select`](/docs/forms/select#the-handle)'s. |
+
+`T` is the type of the suggestions' `data`, and `F` the type of `filters`.
+
+## Behaviour
+
+### Adding tags
+
+<Kbd>Enter</Kbd> adds the text in the box as a tag, and a separator typed ends
+the tag before it, so typing `a@x.com,b` adds `a@x.com` and leaves `b`. A paste
+holding a separator or a line break makes a tag of each piece, in one change:
+`a@x.com, b@y.com` is two tags; other pasted text is pasted as text. A separator
+typed through an input method is text. Each piece goes through `parseTag`
+(trimmed by default), so empty pieces add nothing.
+
+### Refused tags
+
+A tag is refused, its text left in the box and the reason shown and announced, when it is a repeat of one held (unless `allowDuplicates`), when `maxCount` is reached, or, with `invalidTags="refuse"`, when `validateTag` returns an error for it. Typing in the box again clears the reason.
+
+With `invalidTags="mark"`, the default, a tag `validateTag` refuses is kept: its chip is marked, reads "(not valid)" after its label, and the field holds one error naming every such tag, "1 entry is not valid: x@", which blocks a submit like any other. A warning `validateTag` returns refuses nothing.
+
+### Committing
+
+Adding and removing a tag change the value; it commits on <Kbd>Enter</Kbd> on empty text, or on leaving the field, as a `TextInput`'s text does. <Kbd>Escape</Kbd> with no list open puts back the last committed tags.
+
+### Suggestions
+
+With `options` or a `source`, the text box is a combobox: typing opens the suggestions that match, with none active, so <Kbd>Enter</Kbd> still adds the text as typed. <Kbd>↓</Kbd> and <Kbd>↑</Kbd> move through them, and <Kbd>Enter</Kbd> or a press adds the active one's label, leaving the list open; a suggestion already added shows ticked, and choosing it removes it. Without suggestions the box is a plain text box.
+
+## Events
+
+Every event carries `TagDetails`: `added` and `removed` (the tags the change added and removed, a repeat counted again), `invalid` (the tags held that `validateTag` refuses, with `invalidTags="mark"`) and `pending` (the text left in the box).
+
+| Action                          | `onChange` `source` | Commits                                                      |
+| ------------------------------- | ------------------- | ------------------------------------------------------------ |
+| <Kbd>Enter</Kbd> or a separator | `"typing"`          | On <Kbd>Enter</Kbd> on empty text, <Kbd>Tab</Kbd> or leaving |
+| A paste                         | `"paste"`           | The same                                                     |
+| A suggestion                    | `"picker"`          | The same                                                     |
+| A chip removed                  | `"remove"`          | The same                                                     |
+| <Kbd>Enter</Kbd> on empty text  |                     | `trigger` `"enter"`                                          |
+
+`onQueryChange` reports the text in the box as it changes, with `source` `"typing"`, `"paste"` or `"clear"`.
+
+## Keyboard
+
+| Key                                               | Does                                                                                      |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| <Kbd>Enter</Kbd>                                  | Adds the text as a tag; on empty text, commits. With a suggestion active, adds it.        |
+| A separator                                       | Ends the tag before it                                                                    |
+| <Kbd>Backspace</Kbd> on empty text                | Removes the last tag                                                                      |
+| <Kbd>←</Kbd> at the start of the text             | Moves to the last chip; <Kbd>←</Kbd> and <Kbd>→</Kbd> move between chips                  |
+| <Kbd>Backspace</Kbd>, <Kbd>Delete</Kbd> on a chip | Removes it                                                                                |
+| <Kbd>Escape</Kbd>                                 | Closes the suggestions; with none open, puts back the last committed tags                 |
+| <Kbd>Tab</Kbd>                                    | Adds the text as a tag (with `addOnBlur`), commits and moves on; it chooses no suggestion |
+
+A key an input method is using, such as the <Kbd>Enter</Kbd> that ends a composition, adds nothing.
+
+## Accessibility
+
+The text box is named by the label: a plain text box, or with suggestions a `role="combobox"` with `aria-autocomplete="list"`, `aria-expanded` and, while open, `aria-controls` and `aria-activedescendant`. The chips are a `role="list"` named "Entries", each chip's remove button named "Remove" with the tag; an invalid chip reads "(not valid)". A tag removed and the reason a tag is refused are announced through a live region, and so are the suggestions' match count and an empty list.
+
+## Class names
+
+The tag input's own classes are `.gridkit-forms-tag-input`, with `is-open` and `is-empty`, `.gridkit-forms-tag-input-control` and `.gridkit-forms-tag-input-popup`; the chips are [Select](/docs/forms/select#class-names)'s, an invalid one with `is-invalid`, and the box is [TextInput](/docs/forms/text-input#class-names)'s. A chip reads `--gridkit-forms-chip-bg`, `--gridkit-forms-chip-radius` and `--gridkit-forms-chip-gap` (see [Tokens](/docs/theme-tailwind/tokens)).
+
+## Messages and localization
+
+From `FormsMessages`: `tagEntries` names the chips' list, `removeChoice(label)` a chip's remove button and `notValid` an invalid chip; `duplicateTag(tag)` and `maxChoicesReached(max)` are the reasons a tag is refused, `invalidTags(count, tags)` the error naming invalid tags, `choiceRemoved(label)` is announced as a tag is removed, `requiredChoice` is the message of a required tag input left empty and `tooManyChoices(max)` of one holding too many. `emailRule()`'s message is `invalidEmail`. The tags in display mode and in `invalidTags` are joined per locale.
+
+## See also
+
+- [Autocomplete](/docs/forms/autocomplete), for one text with suggestions.
+- [Select](/docs/forms/select), for several values from a known list.
+- [Options](/docs/forms-core/options#text-values) for `TagDetails` and the tag helpers.
+- [Validation](/docs/forms-core/validation) for `emailRule` and `tagsRule`.

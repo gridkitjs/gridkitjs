@@ -17,6 +17,7 @@
     "duration-input",
     "select",
     "autocomplete",
+    "tag-input",
     "checkbox",
     "switch",
     "form",

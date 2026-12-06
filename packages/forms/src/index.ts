@@ -34,6 +34,11 @@ export {
   type SelectProps,
   type SingleSelectProps,
 } from "./choice/Select";
+export {
+  TagInput,
+  type InvalidTags,
+  type TagInputProps,
+} from "./choice/TagInput";
 export type { OptionSource } from "./choice/useOptionSource";
 export { DateInput, type DateInputProps } from "./date/DateInput";
 export {
@@ -200,6 +205,7 @@ export {
   type SingleChoiceDetails,
   type StepDirection,
   type StepSize,
+  type TagDetails,
   type TextInputDetails,
   type TextParseOptions,
   type TextRange,
