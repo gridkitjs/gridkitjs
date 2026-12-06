@@ -152,4 +152,13 @@
   --gridkit-forms-section-title-font-size: 1.125em;
   --gridkit-forms-section-title-font-weight: 600;
   --gridkit-forms-min-target-size: 24px;
+  --gridkit-forms-popup-max-height: 18rem;
+  --gridkit-forms-popup-max-width: 32rem;
+  --gridkit-forms-option-padding-x: calc(var(--gridkit-spacing) * 2);
+  --gridkit-forms-option-padding-y: calc(var(--gridkit-spacing) * 1.5);
+  --gridkit-forms-option-active-bg-light: var(--gridkit-selected-light);
+  --gridkit-forms-option-active-bg-dark: var(--gridkit-selected-dark);
+  --gridkit-forms-match-font-weight: 700;
+  --gridkit-forms-match-bg-light: transparent;
+  --gridkit-forms-match-bg-dark: transparent;
 }
