@@ -159,6 +159,10 @@
   --gridkit-forms-option-active-bg-light: var(--gridkit-selected-light);
   --gridkit-forms-option-active-bg-dark: var(--gridkit-selected-dark);
   --gridkit-forms-match-font-weight: 700;
+  --gridkit-forms-chip-radius: var(--gridkit-control-radius);
+  --gridkit-forms-chip-gap: var(--gridkit-spacing);
   --gridkit-forms-match-bg-light: transparent;
   --gridkit-forms-match-bg-dark: transparent;
+  --gridkit-forms-chip-bg-light: var(--gridkit-surface-muted-light);
+  --gridkit-forms-chip-bg-dark: var(--gridkit-surface-muted-dark);
 }

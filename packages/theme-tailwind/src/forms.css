@@ -64,6 +64,8 @@
   --gridkit-forms-option-padding-x: calc(var(--gridkit-spacing) * 2);
   --gridkit-forms-option-padding-y: calc(var(--gridkit-spacing) * 1.5);
   --gridkit-forms-match-font-weight: 700;
+  --gridkit-forms-chip-radius: var(--gridkit-control-radius);
+  --gridkit-forms-chip-gap: var(--gridkit-spacing);
 
   --gridkit-surface-light: oklch(1 0 0);
   --gridkit-surface-dark: oklch(0.21 0.01 250);
@@ -119,6 +121,8 @@
   --gridkit-forms-option-active-bg-dark: var(--gridkit-selected-dark);
   --gridkit-forms-match-bg-light: transparent;
   --gridkit-forms-match-bg-dark: transparent;
+  --gridkit-forms-chip-bg-light: var(--gridkit-surface-muted-light);
+  --gridkit-forms-chip-bg-dark: var(--gridkit-surface-muted-dark);
 
   color-scheme: light;
   --gridkit-surface: var(--gridkit-surface-light);
@@ -155,6 +159,7 @@
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-light);
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-light);
   --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-light);
+  --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-light);
 
   @variant dark {
     color-scheme: dark;
@@ -194,6 +199,7 @@
       --gridkit-forms-option-active-bg-dark
     );
     --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-dark);
+    --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-dark);
   }
 }
 
@@ -248,6 +254,7 @@
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-light);
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-light);
   --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-light);
+  --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-light);
 }
 
 .gridkit-dark {
@@ -286,6 +293,7 @@
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-dark);
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-dark);
   --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-dark);
+  --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-dark);
 }
 
 /*
@@ -328,6 +336,7 @@
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-light);
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-light);
   --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-light);
+  --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-light);
 }
 
 :is(.gridkit-forms-picker-popup, .gridkit-forms-field-help).is-dark {
@@ -366,6 +375,7 @@
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-dark);
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-dark);
   --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-dark);
+  --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-dark);
 }
 
 /*
@@ -408,6 +418,7 @@
   --color-gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg);
   --color-gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg);
   --color-gridkit-forms-match-bg: var(--gridkit-forms-match-bg);
+  --color-gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg);
 }
 
 /*
@@ -1331,6 +1342,133 @@
   }
 
   /*
+   * A chosen option whose label is still loading is muted; one its source
+   * no longer has is muted and struck through, beside its warning.
+   */
+  .gridkit-forms-select-value:is(.is-resolving, .is-missing) {
+    color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-select-value.is-missing,
+  .gridkit-forms-chip.is-missing .gridkit-forms-chip-label {
+    text-decoration: line-through;
+  }
+
+  /*
+   * A select with several values shows its chosen options as chips before
+   * its control. While the field is not focused (`is-collapsed`) they keep
+   * to one line, as wide as the box allows: the chips that fit, then a
+   * "+3" count; the chips past it stay laid out, out of the line and
+   * unseen, so they can be measured. Focused, they all show and wrap, and
+   * a search box takes the rest of the last line.
+   */
+  .gridkit-forms-chips {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    gap: var(--gridkit-forms-chip-gap);
+    align-items: center;
+    min-inline-size: 0;
+    padding-block: var(--gridkit-spacing);
+    cursor: default;
+  }
+
+  .gridkit-forms-chips.is-collapsed {
+    position: relative;
+    flex: 1 1 0%;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .gridkit-forms-chips + input.gridkit-forms-select-control {
+    flex: 1 1 4em;
+    min-inline-size: 2em;
+  }
+
+  .gridkit-forms-chips.is-collapsed + input.gridkit-forms-select-control {
+    flex: 0 1 4em;
+  }
+
+  .gridkit-forms-chips + button.gridkit-forms-select-control {
+    flex: 1 0 calc(var(--gridkit-spacing) * 6);
+  }
+
+  .gridkit-forms-chips.is-collapsed + button.gridkit-forms-select-control {
+    flex: 0 0 calc(var(--gridkit-spacing) * 6);
+  }
+
+  .gridkit-forms-chip {
+    display: inline-flex;
+    flex: none;
+    gap: calc(var(--gridkit-spacing) * 0.5);
+    align-items: center;
+    max-inline-size: 100%;
+    padding-block: calc(var(--gridkit-spacing) * 0.25);
+    padding-inline: calc(var(--gridkit-spacing) * 1.5) var(--gridkit-spacing);
+    font-size: 0.875em;
+    line-height: 1.25;
+    background-color: var(--gridkit-forms-chip-bg);
+    border: var(--gridkit-border-width) solid var(--gridkit-line);
+    border-radius: var(--gridkit-forms-chip-radius);
+  }
+
+  .gridkit-forms-chip:not(:has(.gridkit-forms-chip-remove)) {
+    padding-inline-end: calc(var(--gridkit-spacing) * 1.5);
+  }
+
+  .gridkit-forms-chip:is(.is-disabled, .is-resolving, .is-missing) {
+    color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-chip.is-overflow {
+    position: absolute;
+    visibility: hidden;
+  }
+
+  .gridkit-forms-chip-label {
+    max-inline-size: 12em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gridkit-forms-chip-remove {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    color: var(--gridkit-fg-muted);
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: var(--gridkit-forms-chip-radius);
+    outline-color: var(--gridkit-focus-ring);
+  }
+
+  .gridkit-forms-chip-remove:hover {
+    color: var(--gridkit-fg);
+  }
+
+  .gridkit-forms-chip-remove:focus-visible {
+    color: var(--gridkit-fg);
+    outline: var(--gridkit-focus-ring-width) solid;
+  }
+
+  .gridkit-forms-chip-remove svg {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+  }
+
+  .gridkit-forms-chips-more {
+    flex: none;
+    font-size: 0.875em;
+    color: var(--gridkit-fg-muted);
+    white-space: nowrap;
+  }
+
+  /*
    * A segmented date, time or date-time: its segments in a row inside the
    * box, each as wide as its text (`field-sizing`, else the `size` the
    * input sets), in tabular figures, the literals between them kept as
@@ -1986,11 +2124,37 @@
     text-align: end;
   }
 
-  /* What the list says when it has nothing to show. */
+  /* What the list says under its rows: nothing to show, loading, an error, a hint. */
   .gridkit-forms-choice-status {
     padding: var(--gridkit-forms-option-padding-y)
       var(--gridkit-forms-option-padding-x);
     color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-choice-status.is-error {
+    color: var(--gridkit-fg);
+  }
+
+  .gridkit-forms-choice-status.is-hint {
+    font-size: var(--gridkit-hint-font-size);
+  }
+
+  /*
+   * The rows that act rather than choose: "Select all" at the top, in bold,
+   * its tick mixed while some are chosen, and "Create" and "Try again"
+   * at the end. A spinner takes the tick's place while one waits.
+   */
+  .gridkit-forms-option.is-select-all {
+    font-weight: var(--gridkit-group-font-weight);
+  }
+
+  .gridkit-forms-option.is-action .gridkit-forms-spinner {
+    color: inherit;
+  }
+
+  /* Older options shown while newer ones load are faded. */
+  .gridkit-forms-option-list.is-stale .gridkit-forms-option:not(.is-action) {
+    opacity: 0.6;
   }
 
   .gridkit-forms-picker-action.is-done {
@@ -2846,6 +3010,10 @@
       opacity: 1;
     }
 
+    .gridkit-forms-chip.is-disabled {
+      color: GrayText;
+    }
+
     /* A popup keeps its edge where its shadow is gone. */
     .gridkit-forms-picker-popup,
     .gridkit-forms-field-help {
@@ -2939,6 +3107,13 @@
     .gridkit-forms-stepper-button {
       min-inline-size: var(--gridkit-forms-min-target-size);
       min-block-size: var(--gridkit-forms-min-target-size);
+    }
+
+    /* A chip's remove button as big as the minimum target. */
+    .gridkit-forms-chip-remove {
+      min-inline-size: var(--gridkit-forms-min-target-size);
+      min-block-size: var(--gridkit-forms-min-target-size);
+      margin-block: calc(var(--gridkit-spacing) * -0.25);
     }
 
     /* A choice list's options never shorter than the minimum target. */
