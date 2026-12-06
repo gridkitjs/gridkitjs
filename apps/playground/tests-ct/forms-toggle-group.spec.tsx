@@ -259,4 +259,29 @@ test.describe("ToggleGroup", () => {
       0,
     );
   });
+
+  test("a form's reset puts back the default value", async ({ mount }) => {
+    const root = await mount(
+      <GroupHarness
+        component="toggle-group"
+        name="fruit"
+        defaultValue="apple"
+      />,
+    );
+    await root.getByRole("button", { name: "Banana" }).click();
+    await expect(root.getByRole("button", { name: "Banana" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await root.getByRole("button", { name: "Reset" }).click();
+    await expect(root.getByRole("button", { name: "Banana" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await expect(root.getByRole("button", { name: "Apple" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
 });

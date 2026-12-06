@@ -244,6 +244,20 @@ export interface FormsMessages {
   invalidTags: (count: number, tags: string) => string;
   /** Read after an entry its check refuses. */
   notValid: string;
+  /** A transfer list's list of the options not chosen: its title and name. */
+  available: string;
+  /** A transfer list's list of the chosen options: its title and name. */
+  chosen: string;
+  /** The button moving the ticked options into the list titled `to`. */
+  moveSelected: (to: string) => string;
+  /** The button moving every option shown into the list titled `to`. */
+  moveAll: (to: string) => string;
+  /** The button moving the ticked chosen options one place up. */
+  moveUp: string;
+  /** The button moving the ticked chosen options one place down. */
+  moveDown: string;
+  /** Announced as options move into the list titled `to`. */
+  itemsMoved: (count: number, to: string) => string;
   /** Read before a message, naming its severity. */
   severityLabel: (severity: Severity) => string;
   /** How many messages of one severity a summary holds. */
@@ -496,6 +510,14 @@ export function createDefaultFormsMessages(
         ? `1 entry is not valid: ${tags}`
         : `${n(count)} entries are not valid: ${tags}`,
     notValid: "not valid",
+    available: "Available",
+    chosen: "Chosen",
+    moveSelected: (to) => `Move selected to ${to}`,
+    moveAll: (to) => `Move all to ${to}`,
+    moveUp: "Move up",
+    moveDown: "Move down",
+    itemsMoved: (count, to) =>
+      `${counted(n, count, ["item", "items"])} moved to ${to}`,
     severityLabel: (severity) => SEVERITY_LABELS[severity],
     severityCount: (severity, count) =>
       counted(n, count, SEVERITY_NOUNS[severity]),

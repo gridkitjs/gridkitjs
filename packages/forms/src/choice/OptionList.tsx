@@ -102,6 +102,8 @@ export interface OptionListProps<O extends ChoiceOption> {
   readonly columns: readonly OptionColumn[] | undefined;
   readonly renderOption:
     ((option: O, state: OptionState) => ReactNode) | undefined;
+  /** State classes an option's row takes beside the list's own: a row being dragged. */
+  readonly optionClass?: ((index: number) => string | false) | undefined;
   /** Only the rows in view are drawn. */
   readonly virtualize: boolean;
   readonly locale: Intl.LocalesArgument;
@@ -181,7 +183,7 @@ function rowLabel<O extends ChoiceOption>(row: OptionRow<O>): string {
 }
 
 /** `text` with the parts in `ranges` drawn as matches. */
-function Highlighted({
+export function Highlighted({
   text,
   ranges,
 }: {
@@ -234,7 +236,7 @@ function cellText(option: ChoiceOption, column: OptionColumn): string {
  * Brings row `index` of a list drawn whole into view, scrolling the list
  * alone: `scrollIntoView` would scroll the page too, which closes a popup.
  */
-function scrollRowIntoView(
+export function scrollRowIntoView(
   list: HTMLElement,
   index: number,
   align: ListboxAlign,
@@ -585,6 +587,7 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
           state.active && "is-active",
           state.selected && "is-selected",
           state.disabled && "is-disabled",
+          props.optionClass?.(index),
         )}
         style={tracks}
         data-gridkit-forms-row={index}

@@ -45,6 +45,8 @@ const TOKEN_FIELDS = new Set([
   "description",
 ]);
 const SIDES = /** @type {const} */ (["light", "dark"]);
+/** Properties a component sets on its own element at run time: not tokens. */
+const SET_INLINE = new Set(["--gridkit-forms-tree-level"]);
 
 const manifest = readManifest();
 const { tokens } = manifest;
@@ -341,7 +343,7 @@ describe("forms.css", () => {
     const unlisted = readingDeclarations(forms).flatMap(({ value }) =>
       [...value.matchAll(/var\(\s*(--gridkit-forms-[\w-]+)/g)]
         .map(([, name = ""]) => name)
-        .filter((name) => tokenOf(name) === undefined),
+        .filter((name) => tokenOf(name) === undefined && !SET_INLINE.has(name)),
     );
     assert.deepEqual([...new Set(unlisted)], []);
   });

@@ -15,6 +15,7 @@ import {
   type Severity,
 } from "@gridkitjs/forms-core";
 import {
+  attachFormReset,
   attachTextInput,
   attachValidityCarrier,
   type AttachedTextInput,
@@ -159,8 +160,8 @@ export function queryOf<V>(state: FieldState<V>): string {
  * commits, and it is written again whenever the labels change without the
  * field changing. Without, the control is a select-only button, or a
  * search box holding only a query (several values, shown as chips): the
- * combobox calls the controller's focus, blur and commits, and its errors
- * are held on the hidden carrier input.
+ * combobox calls the controller's focus, blur and commits, and the hidden
+ * carrier input holds its errors and hears the form's reset.
  */
 export function useChoiceField<V, D extends object>(
   props: ChoiceFieldProps<V, D>,
@@ -262,6 +263,13 @@ export function useChoiceField<V, D extends object>(
     }
     return attachValidityCarrier(carrier, control, controller).detach;
   }, [searchText, control, carrier, controller]);
+  // No native control holds the value, so the carrier hears the form's reset.
+  useLayoutEffect(() => {
+    if (searchText || carrier === null) {
+      return undefined;
+    }
+    return attachFormReset(carrier, controller).detach;
+  }, [searchText, carrier, controller]);
 
   const text = controller.getText();
   // A disabled field is not validated, so it shows none of its own messages.

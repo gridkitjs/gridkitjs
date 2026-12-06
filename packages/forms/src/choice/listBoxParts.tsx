@@ -77,6 +77,7 @@ export function ListBoxSearch({
   density,
   onClear,
   onKeyDown,
+  onText,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
@@ -92,6 +93,8 @@ export function ListBoxSearch({
   readonly density: Density;
   readonly onClear: (event: ReactMouseEvent) => void;
   readonly onKeyDown: (event: ReactKeyboardEvent) => void;
+  /** The search text changed, for a list that holds its query itself. */
+  readonly onText?: ((text: string) => void) | undefined;
   readonly "aria-label": string | undefined;
   readonly "aria-labelledby": string | undefined;
   readonly "aria-describedby": string | undefined;
@@ -128,6 +131,13 @@ export function ListBoxSearch({
         aria-labelledby={ariaLabelledBy}
         aria-describedby={ariaDescribedBy}
         onKeyDown={onKeyDown}
+        onChange={
+          onText === undefined
+            ? undefined
+            : (event) => {
+                onText(event.currentTarget.value);
+              }
+        }
       />
     </ControlBox>
   );

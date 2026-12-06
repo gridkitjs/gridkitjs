@@ -286,4 +286,30 @@ test.describe("ListBox", () => {
       0,
     );
   });
+
+  test("a form's reset puts back the default value", async ({ mount }) => {
+    const root = await mount(
+      <GroupHarness
+        component="list-box"
+        multiple
+        name="fruit"
+        defaultValue={["apple"]}
+      />,
+    );
+    await root.getByRole("option", { name: "Banana" }).click();
+    await expect(root.getByRole("option", { name: "Banana" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+
+    await root.getByRole("button", { name: "Reset" }).click();
+    await expect(root.getByRole("option", { name: "Banana" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    await expect(root.getByRole("option", { name: "Apple" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
 });

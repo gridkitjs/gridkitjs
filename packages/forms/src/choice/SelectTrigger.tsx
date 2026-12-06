@@ -39,6 +39,8 @@ interface SelectControlElementProps {
   readonly controlRef: RefCallback<HTMLElement>;
   readonly readOnly: boolean;
   readonly onKeyDown: (event: ReactKeyboardEvent) => void;
+  /** What the popup is: a list of options, or a tree. */
+  readonly popupRole: "listbox" | "tree";
 }
 
 /** The control of a searchable select: a text box whose typing searches. */
@@ -47,6 +49,7 @@ function SelectSearchBox({
   controlRef,
   readOnly,
   onKeyDown,
+  popupRole,
   placeholder,
   defaultValue,
 }: SelectControlElementProps & {
@@ -65,6 +68,8 @@ function SelectSearchBox({
       aria-expanded={false}
       type="text"
       aria-autocomplete="list"
+      // A text box combobox implies a listbox popup; a tree says so.
+      aria-haspopup={popupRole === "tree" ? "tree" : undefined}
       autoComplete="off"
       readOnly={readOnly}
       placeholder={placeholder}
@@ -90,6 +95,7 @@ function SelectButton({
   controlRef,
   readOnly,
   onKeyDown,
+  popupRole,
   children,
 }: SelectControlElementProps & { readonly children: ReactNode }) {
   return (
@@ -101,7 +107,7 @@ function SelectButton({
       // As the search box's: the combobox keeps it current.
       aria-expanded={false}
       type="button"
-      aria-haspopup="listbox"
+      aria-haspopup={popupRole}
       aria-readonly={readOnly || undefined}
       onKeyDown={onKeyDown}
       onMouseDown={focusOnPress}
@@ -215,6 +221,8 @@ export interface SelectTriggerProps<
   /** The id of the messages the select shows itself. */
   readonly ownMessagesId: string | undefined;
   readonly listId: string;
+  /** What the popup is. Default `"listbox"`. */
+  readonly popupRole?: "listbox" | "tree" | undefined;
 }
 
 /**
@@ -255,6 +263,7 @@ export function SelectTrigger<K extends OptionKey, T, V, D extends object>({
   "aria-describedby": ariaDescribedBy,
   ownMessagesId,
   listId,
+  popupRole = "listbox",
 }: SelectTriggerProps<K, T, V, D>) {
   const {
     strings,
@@ -313,6 +322,7 @@ export function SelectTrigger<K extends OptionKey, T, V, D extends object>({
     controlRef: setControl,
     readOnly: readOnly,
     onKeyDown,
+    popupRole,
   };
 
   return (

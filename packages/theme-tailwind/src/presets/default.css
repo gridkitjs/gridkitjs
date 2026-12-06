@@ -172,6 +172,9 @@
   --gridkit-forms-chip-bg-light: var(--gridkit-surface-muted-light);
   --gridkit-forms-chip-bg-dark: var(--gridkit-surface-muted-dark);
   --gridkit-forms-list-box-height: 12rem;
+  --gridkit-forms-tree-indent: calc(
+    var(--gridkit-icon-size) + var(--gridkit-spacing)
+  );
   --gridkit-forms-card-padding: calc(var(--gridkit-spacing) * 3);
   --gridkit-forms-card-selected-bg-light: var(--gridkit-selected-light);
   --gridkit-forms-card-selected-bg-dark: var(--gridkit-selected-dark);

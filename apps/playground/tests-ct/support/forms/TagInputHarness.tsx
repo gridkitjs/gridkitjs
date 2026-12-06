@@ -44,7 +44,8 @@ const EMAIL = [emailRule()];
  * between a "Before" and an "After" field. Every handler call is logged
  * in order in the "Events" list with the tags `added`, `removed` and
  * `invalid` and the `pending` text; a submit writes the form's `FormData`
- * to "submitted". "Clear events" sits above the form and takes no focus.
+ * to "submitted", and "Reset" resets the form. "Clear events" sits above
+ * the form and takes no focus.
  */
 export default function TagInputHarness({
   emails = false,
@@ -114,6 +115,9 @@ export default function TagInputHarness({
         <TextInput label="After" />
         <button type="submit" onMouseDown={keepFocus}>
           Submit
+        </button>
+        <button type="reset" onMouseDown={keepFocus}>
+          Reset
         </button>
       </form>
       <EventList events={events} />

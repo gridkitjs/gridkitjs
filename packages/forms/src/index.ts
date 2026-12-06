@@ -55,6 +55,15 @@ export {
   type InvalidTags,
   type TagInputProps,
 } from "./choice/TagInput";
+export { TransferList, type TransferListProps } from "./choice/TransferList";
+export {
+  TreeSelect,
+  type MultipleTreeSelectProps,
+  type SingleTreeSelectProps,
+  type TreeSelectCommonProps,
+  type TreeSelectProps,
+  type TreeSource,
+} from "./choice/TreeSelect";
 export {
   ToggleGroup,
   type MultipleToggleGroupProps,
@@ -238,6 +247,10 @@ export {
   type TextReading,
   type TimeDetails,
   type TimeZoneDisambiguation,
+  type TransferDetails,
+  type TransferMove,
+  type TreeOption,
+  type TreeValueMode,
   type ValidationResult,
   type Validator,
   type ValidatorContext,

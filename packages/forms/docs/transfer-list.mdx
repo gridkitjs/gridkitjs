@@ -1,0 +1,128 @@
+---
+title: "TransferList"
+description: "TransferList: two lists side by side, the options not chosen and the chosen ones, moving options across with buttons, keys and a double click."
+---
+
+`TransferList` puts two lists side by side, the options not chosen and the chosen ones, with buttons between them that move the ticked options across. Its value is the chosen keys in the chosen list's order, `null` while none is chosen. Each list is a list box with several values: <Kbd>Space</Kbd> ticks, <Kbd>Shift</Kbd> ticks a range, and <Kbd>Enter</Kbd> or a double click moves the ticked options, or the focused one. `searchable` puts a search box above each list, and `orderable` lets the user set the chosen list's order with buttons, <Kbd>Alt</Kbd> and the arrows, or a drag. Every move fires the same [events](/docs/forms/events) as every input and commits at once.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+For choosing a set out of many options while seeing both what is chosen and what is left: the permissions of a role, the members of a team, the columns of a report and their order. It takes the room of two lists, so it suits a form or a dialog built around the choice. When the order does not matter and the chosen ones need not stay in view, a [`ListBox`](/docs/forms/list-box) with `multiple` takes half the room.
+
+## Example
+
+```tsx title="App.tsx"
+import { Field, TransferList, type ChoiceOption } from "@gridkitjs/forms";
+
+const permissions: ChoiceOption<string>[] = [
+  { value: "orders.read", label: "View orders", group: "Orders" },
+  { value: "orders.write", label: "Edit orders", group: "Orders" },
+  { value: "orders.refund", label: "Refund orders", group: "Orders" },
+  { value: "users.read", label: "View users", group: "Users" },
+  { value: "users.invite", label: "Invite users", group: "Users" },
+  { value: "billing.manage", label: "Manage billing", group: "Billing" },
+];
+
+export function App() {
+  return (
+    <Field label="Permissions">
+      <TransferList
+        name="permissions"
+        options={permissions}
+        defaultValue={["orders.read"]}
+        searchable
+        orderable
+        availableLabel="Available permissions"
+        chosenLabel="Granted permissions"
+      />
+    </Field>
+  );
+}
+```
+
+## Props
+
+Every prop [`TextInput`](/docs/forms/text-input#props) takes that means something for a choice: `value`, `defaultValue`, the events, `validate`, `required`, `message`, `invalid`, `mode`, `readOnly`, `disabled`, `density`, `id`, `name`, `form`, `description`, the `aria-*` props, `locale`, `messages`, `className`, `style` and `handleRef`. The options take these props of a [`Select`'s](/docs/forms/select#props): `options`, `valueOptions`, `match`, `matchFields`, `renderOption`, `virtualize` and `disabledOptions`. These differ:
+
+| Prop             | Type                   | Default     | Description                                                                                            |
+| ---------------- | ---------------------- | ----------- | ------------------------------------------------------------------------------------------------------ |
+| `value`          | `readonly K[] \| null` |             | The chosen keys, in the chosen list's order, controlled.                                               |
+| `defaultValue`   | `readonly K[] \| null` | `null`      | The chosen keys to start with.                                                                         |
+| `searchable`     | `boolean`              | `false`     | A search box above each list that filters it.                                                          |
+| `placeholder`    | `string`               | "Search"    | The search boxes' placeholder. Never a label.                                                          |
+| `orderable`      | `boolean`              | `false`     | The user sets the chosen list's order: "Move up" and "Move down", <Kbd>Alt</Kbd> and an arrow, a drag. |
+| `availableLabel` | `string`               | "Available" | The title of the list of options not chosen, which names it.                                           |
+| `chosenLabel`    | `string`               | "Chosen"    | The title of the chosen list, which names it.                                                          |
+| `height`         | `string`               | `12rem`     | Each list's height, a CSS length; sets `--gridkit-forms-list-box-height`.                              |
+| `maxCount`       | `number`               |             | The most options chosen; nothing more moves across while it is reached.                                |
+| `minCount`       | `number`               |             | The fewest options chosen, checked as an error.                                                        |
+| `ref`            | `Ref<HTMLDivElement>`  |             | The root, the `role="group"` holding both lists.                                                       |
+
+## Behaviour
+
+- **Ticking and moving.** A tick only marks an option to move; it is not the value. The buttons between the lists move the ticked options across, or every option a list shows ("Move all", which respects its search). The moved options stay ticked in the list they reach, so a move can be undone with one press.
+- **The order.** Options reach the end of the chosen list. The available list keeps the options' own order and groups; the chosen list keeps the value's order, without groups.
+- **Ordering.** With `orderable`, "Move up" and "Move down" move the ticked options in the chosen list one place as a block, as <Kbd>Alt</Kbd>+<Kbd>↑</Kbd> and <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> do, or the focused option when none is ticked. A mouse or pen drag drops the dragged option, or every ticked option when it is one of them, where the line shows; <Kbd>Escape</Kbd> or releasing outside the list cancels it. A reorder is a change of the value.
+- **Searching.** Each list's search box narrows that list as a searchable `Select` does, matching `matchFields`; <Kbd>↓</Kbd> moves into the list. The search text is never the value.
+- **Disabled options.** A disabled option stays where it is: it can be seen in either list, and no move takes it.
+- **The limit.** While `maxCount` options are chosen, nothing moves into the chosen list and the limit is announced.
+- **Focus after a move.** Focus stays in the list it was in, on the next option, or moves to the other list when the first is left empty. A button that a move disables hands focus to its list.
+- **Narrow containers.** Below a width of 30rem the lists stack, with the buttons in a row between them.
+- **Submitting.** With `name`, a hidden input submits each chosen key, in order. A form's reset puts back `defaultValue`.
+- **Required.** The error is held on a hidden input, so a plain `<form>` refuses to submit an empty required list and focus goes to the available list.
+- **Read-only.** The keys move through the lists, and nothing is ticked or moved.
+- **Disabled.** Both lists and every button are out of the tab order and greyed out.
+- **Display mode.** The chosen labels as text, joined, or a dash read as "No value".
+
+## Events
+
+A move or a reorder fires `onBeforeChange`, `onChange`, `onValidate`, `onBeforeCommit` and `onCommit`, each with `source` (and `trigger`) `"picker"`. `nativeEvent` is the `click` for a button, the `dblclick` for a double click, the `keydown` for a key or the `pointerup` for a drop. The details carry the chosen options, `added` and `removed`, and `moved`: `"toChosen"`, `"toAvailable"` or `"reorder"`, or `null` for a change that does more than one, such as an app's. `onFocus` fires as focus enters the lists, their search boxes or the buttons, and `onBlur` as it leaves; leaving commits nothing more.
+
+## Keyboard and pointer
+
+| Key                                                          | Does                                                                         |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| <Kbd>Tab</Kbd>                                               | Each search box, list and enabled button in turn; each list is one tab stop. |
+| <Kbd>↓</Kbd>, <Kbd>↑</Kbd>                                   | The next or previous option.                                                 |
+| <Kbd>Home</Kbd>, <Kbd>End</Kbd>                              | The first or the last option.                                                |
+| <Kbd>Space</Kbd>                                             | Ticks or unticks the focused option.                                         |
+| <Kbd>Shift</Kbd>+<Kbd>↓</Kbd>, <Kbd>Shift</Kbd>+<Kbd>↑</Kbd> | Ticks the range from the last ticked option.                                 |
+| <Kbd>Ctrl</Kbd>+<Kbd>A</Kbd>                                 | Ticks every option shown, or unticks them when all are.                      |
+| <Kbd>Enter</Kbd>                                             | Moves the ticked options, or the focused one, to the other list.             |
+| <Kbd>Alt</Kbd>+<Kbd>↑</Kbd>, <Kbd>Alt</Kbd>+<Kbd>↓</Kbd>     | With `orderable`, in the chosen list, moves them up or down one place.       |
+| <Kbd>↓</Kbd> in a search box                                 | Moves into its list.                                                         |
+
+A press on an option ticks it; <Kbd>Shift</Kbd> and a press tick a range and <Kbd>Ctrl</Kbd> and a press tick or untick one. A double click moves the option across. Under a coarse pointer each option is at least 24px tall and each button at least the minimum target size; a drag needs a mouse or a pen, so a touch screen orders with the buttons.
+
+## Accessibility
+
+The root is a `role="group"` named by the field's label. Each list is a `role="listbox"` with `aria-multiselectable`, named by its title, and each option has `aria-checked`; the chosen list has `aria-required` and `aria-invalid` as they apply. The counts beside the titles are hidden from assistive technology, which reads the same from the list. The buttons hold only an icon, so each has an `aria-label` and a `title`; their arrows point the other way in a right-to-left page and down and up when the lists stack. Every move is announced through a live region, "2 items moved to Chosen", and so are the match count, an empty list and the limit reached.
+
+## Class names
+
+| Class                                  | Element    | Description                                                                                                 |
+| -------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------- |
+| `.gridkit-forms-transfer-list`         | `<div>`    | The root. States: is-orderable, is-searchable, is-disabled, is-readonly, is-display, a density, a severity. |
+| `.gridkit-forms-transfer-list-body`    | `<div>`    | The lists and the buttons between them, the container that stacks them.                                     |
+| `.gridkit-forms-transfer-list-pane`    | `<div>`    | One list with its title. States: is-available, is-chosen.                                                   |
+| `.gridkit-forms-transfer-list-title`   | `<div>`    | The list's title and its count.                                                                             |
+| `.gridkit-forms-transfer-list-count`   | `<span>`   | The count: the options shown, or the ticked ones out of them.                                               |
+| `.gridkit-forms-transfer-list-actions` | `<div>`    | The buttons between the lists. State: is-order, for "Move up" and "Move down".                              |
+| `.gridkit-forms-transfer-list-action`  | `<button>` | A button. States: is-to-chosen, is-all-to-chosen, is-to-available, is-all-to-available, is-up, is-down.     |
+
+Each list is drawn as a [`ListBox`](/docs/forms/list-box#class-names) is, `.gridkit-forms-list-box` and its search box, and its options are an option list's, `.gridkit-forms-option-list` and the rest, as the [class names](/docs/theme-tailwind/forms-class-names#option-lists) list them. While a drag is on, the dragged options take is-dragging and the option the line shows beside takes is-drop-before or is-drop-after.
+
+## Messages and localization
+
+From `FormsMessages`: `available` ("Available"), `chosen` ("Chosen"), `moveSelected` ("Move selected to Chosen"), `moveAll` ("Move all to Chosen"), `moveUp` ("Move up"), `moveDown` ("Move down"), `itemsMoved` ("2 items moved to Chosen"), `requiredChoice` ("Choose an option"), `searchPlaceholder` ("Search"), `maxChoicesReached` ("Up to 5 choices"), `noOptions` ("No options") and `emptyValue` ("No value"). `availableLabel` and `chosenLabel` go into the buttons' names and the announcements in place of "Available" and "Chosen".
+
+## See also
+
+- [Transfer lists](/docs/forms-core/options#transfer-lists) for the details and the reorder helpers under it.
+- [ListBox](/docs/forms/list-box), one list of options always in view.
+- [Events](/docs/forms/events) for what it fires, and in what order.
+- [Listbox](/docs/forms-dom/listbox) for the browser behaviour under each list, and its drag to reorder.

@@ -18,6 +18,11 @@ export {
   type RovingFocusOptions,
 } from "./form/attachRovingFocus";
 export {
+  attachFormReset,
+  type AttachedFormReset,
+  type ResetController,
+} from "./form/attachFormReset";
+export {
   attachValidityCarrier,
   type AttachedValidityCarrier,
   type ValidityController,
@@ -50,11 +55,19 @@ export {
   type ComboboxOptions,
 } from "./listbox/attachCombobox";
 export {
+  attachDragReorder,
+  type AttachedDragReorder,
+  type DragReorderOptions,
+  type DragReorderPlace,
+  type DragReorderState,
+} from "./listbox/attachDragReorder";
+export {
   attachListbox,
   type AttachedListbox,
   type ListboxActivation,
   type ListboxAlign,
   type ListboxChoice,
+  type ListboxExpand,
   type ListboxFocus,
   type ListboxOptions,
   type ListboxRow,

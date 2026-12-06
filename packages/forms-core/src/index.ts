@@ -37,10 +37,13 @@ export {
 export {
   isLandingRow,
   moveActive,
+  moveInTree,
   typeaheadRow,
   type ActiveMove,
   type DisabledOptions,
   type NavigableRow,
+  type TreeMove,
+  type TreeNavigableRow,
   type TypeaheadRow,
 } from "./choice/moveActive";
 export {
@@ -119,6 +122,14 @@ export {
   type TagDetails,
 } from "./choice/tags";
 export {
+  placeKeys,
+  reorderKeys,
+  transferDetails,
+  transferMove,
+  type TransferDetails,
+  type TransferMove,
+} from "./choice/transfer";
+export {
   CHILDREN_UNLOADED,
   childrenLoadReducer,
   createTreeIndex,
@@ -134,6 +145,7 @@ export {
   type TreeIndex,
   type TreeRow,
   type TreeSearch,
+  type TreeTickOptions,
   type TreeValueMode,
 } from "./choice/tree";
 export {
