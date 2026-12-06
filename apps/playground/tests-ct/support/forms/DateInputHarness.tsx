@@ -46,8 +46,8 @@ export interface DateInputHarnessProps {
   readonly disabled?: boolean;
   readonly density?: Density;
   readonly dir?: "ltr" | "rtl";
-  /** The input's picker button and popup (`calendar`, or `picker` on a time input); on unless `false`. */
-  readonly calendar?: boolean;
+  /** The input's picker button and popup; on unless `false`. */
+  readonly picker?: boolean;
   readonly showMessages?: ShowMessages;
 }
 
@@ -85,7 +85,7 @@ export default function DateInputHarness({
   defaultTime,
   disambiguation,
   timeZone,
-  calendar,
+  picker,
   ...props
 }: DateInputHarnessProps) {
   const { events, record, clear } = useEventRecorder();
@@ -130,7 +130,7 @@ export default function DateInputHarness({
             hourCycle={hourCycle}
             precision={precision}
             minuteStep={minuteStep}
-            picker={calendar}
+            picker={picker}
             onOpenChange={onOpenChange}
           />
         );
@@ -147,7 +147,7 @@ export default function DateInputHarness({
             minuteStep={minuteStep}
             defaultTime={defaultTime as never}
             timeZone={timeZone}
-            calendar={calendar}
+            picker={picker}
             onOpenChange={onOpenChange}
           />
         );
@@ -164,7 +164,7 @@ export default function DateInputHarness({
             hourCycle={hourCycle}
             precision={precision}
             minuteStep={minuteStep}
-            calendar={calendar}
+            picker={picker}
             onOpenChange={onOpenChange}
           />
         );
@@ -177,7 +177,7 @@ export default function DateInputHarness({
             max={max as never}
             isDateDisabled={isDateDisabled}
             timeZone={timeZone}
-            calendar={calendar}
+            picker={picker}
             onOpenChange={onOpenChange}
           />
         );

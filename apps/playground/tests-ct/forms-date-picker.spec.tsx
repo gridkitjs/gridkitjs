@@ -116,11 +116,11 @@ test.describe("DateInput: opening the calendar", () => {
     expect(await eventNames(root)).toEqual([]);
   });
 
-  test("no button and no key open it with calendar={false}", async ({
+  test("no button and no key open it with picker={false}", async ({
     mount,
     page,
   }) => {
-    const root = await mount(<DateInputHarness calendar={false} />);
+    const root = await mount(<DateInputHarness picker={false} />);
     await expect(calendarButton(root)).toHaveCount(0);
     await segment(root, "month").click();
 

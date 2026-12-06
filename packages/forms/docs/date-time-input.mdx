@@ -42,7 +42,7 @@ export function App() {
 
 ## Props
 
-[`DateInput`](/docs/forms/date-input#props)'s (`isDateDisabled`, which checks the date part, `shortcuts`, `displayFormat`, `numberingSystem`, and for the popup `calendar`, `onOpenChange`, `firstDayOfWeek`, `weekNumbers` and `weekNumbering`) and [`TimeInput`](/docs/forms/time-input#props)'s (`hourCycle`, `precision`, `minuteStep`), and:
+[`DateInput`](/docs/forms/date-input#props)'s (`isDateDisabled`, which checks the date part, `shortcuts`, `displayFormat`, `numberingSystem`, and for the popup `picker`, `onOpenChange`, `firstDayOfWeek`, `weekNumbers` and `weekNumbering`) and [`TimeInput`](/docs/forms/time-input#props)'s (`hourCycle`, `precision`, `minuteStep`), and:
 
 | Prop             | Type                                               | Default        | Description                                                                                        |
 | ---------------- | -------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------- |
@@ -70,7 +70,7 @@ The calendar button after the segments, <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓
 - On `min`'s day the times before it are disabled, on `max`'s the times after it, and a day chosen brings its time within them.
 - "Done" closes the popup; "Now" chooses the date and time it is now (minutes down to the step) and closes it. <Kbd>Escape</Kbd> and a press outside close it too, and <Kbd>Tab</Kbd> stays inside it.
 
-Every choice commits with `source` and `trigger` `"picker"`. `onOpenChange` reports as [DateInput's](/docs/forms/date-input#calendar-popup) does; `calendar={false}` drops the button and the popup.
+Every choice commits with `source` and `trigger` `"picker"`. `onOpenChange` reports as [DateInput's](/docs/forms/date-input#calendar-popup) does; `picker={false}` drops the button and the popup.
 
 ## Events
 

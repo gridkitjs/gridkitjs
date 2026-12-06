@@ -406,9 +406,7 @@ test.describe("TimeInput: the time columns", () => {
     mount,
     page,
   }) => {
-    const root = await mount(
-      <DateInputHarness input="time" calendar={false} />,
-    );
+    const root = await mount(<DateInputHarness input="time" picker={false} />);
     await expect(root.getByRole("button", { name: "Choose time" })).toHaveCount(
       0,
     );
@@ -570,9 +568,9 @@ test.describe("DateTimeInput: the calendar and time columns", () => {
     expect(await eventNames(root)).toEqual([]);
   });
 
-  test("calendar={false} draws no button", async ({ mount }) => {
+  test("picker={false} draws no button", async ({ mount }) => {
     const root = await mount(
-      <DateInputHarness input="dateTime" calendar={false} />,
+      <DateInputHarness input="dateTime" picker={false} />,
     );
     await expect(segment(root, "day")).toBeVisible();
     await expect(

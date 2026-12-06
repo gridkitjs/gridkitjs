@@ -187,10 +187,10 @@ export function DateInputDemo() {
               defaultValue="2026-03-14"
             />
           </DemoField>
-          <DemoField label="No calendar" description="calendar={false}">
+          <DemoField label="No calendar" description="picker={false}">
             <LoggedDateInput
               component="DateInput: No calendar"
-              calendar={false}
+              picker={false}
             />
           </DemoField>
         </DemoGroup>
@@ -374,10 +374,10 @@ export function DateTimeInputDemo() {
               precision="second"
             />
           </DemoField>
-          <DemoField label="No calendar" description="calendar={false}">
+          <DemoField label="No calendar" description="picker={false}">
             <LoggedDateTimeInput
               component="DateTimeInput: No calendar"
-              calendar={false}
+              picker={false}
             />
           </DemoField>
         </DemoGroup>

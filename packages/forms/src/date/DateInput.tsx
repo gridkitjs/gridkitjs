@@ -40,7 +40,7 @@ export interface DateInputProps
     DayLimits,
     CalendarSettings {
   /** The calendar button and its popup; on by default. */
-  readonly calendar?: boolean | undefined;
+  readonly picker?: boolean | undefined;
   /** The calendar popup opened or closed, with why. */
   readonly onOpenChange?: ((change: PopupOpenChange) => void) | undefined;
 }
@@ -66,7 +66,7 @@ function DateInputControl({
   isDateDisabled,
   shortcuts = true,
   timeZone,
-  calendar = true,
+  picker = true,
   onOpenChange,
   firstDayOfWeek,
   weekNumbers,
@@ -128,7 +128,7 @@ function DateInputControl({
       rootClassName="gridkit-forms-date-input"
       segments={segments}
       picker={
-        calendar
+        picker
           ? {
               label: messages.chooseDate,
               icon: <CalendarIcon />,
