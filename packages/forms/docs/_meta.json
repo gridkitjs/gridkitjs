@@ -18,6 +18,7 @@
     "select",
     "autocomplete",
     "tag-input",
+    "choice-group",
     "checkbox",
     "switch",
     "form",

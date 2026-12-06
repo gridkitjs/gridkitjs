@@ -24,6 +24,15 @@ export {
   type RangeCalendarProps,
 } from "./calendar/RangeCalendar";
 export { Autocomplete, type AutocompleteProps } from "./choice/Autocomplete";
+export {
+  ChoiceGroup,
+  type ChoiceGroupAppearance,
+  type ChoiceGroupCommonProps,
+  type ChoiceGroupProps,
+  type MultipleChoiceGroupProps,
+  type SingleChoiceGroupProps,
+} from "./choice/ChoiceGroup";
+export type { GroupBaseProps, GroupOptionState } from "./choice/groupField";
 export type { OptionColumn, OptionState } from "./choice/OptionList";
 export {
   Select,

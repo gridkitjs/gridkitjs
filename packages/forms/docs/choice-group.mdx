@@ -1,0 +1,129 @@
+---
+title: "ChoiceGroup"
+description: "ChoiceGroup: a short list of options always in view, native radios for one value or checkboxes for several, drawn plain, as cards or as buttons."
+---
+
+`ChoiceGroup` shows a short list of options, all in view: native radios when it holds one value, native checkboxes with `multiple`. Its value is the chosen option's key, `null` while none is chosen; with `multiple`, the ticked keys in the order ticked. `appearance` draws the options with a mark beside each label, as cards with room for a `description`, or as buttons, and `orientation` lays them out one under another or in a row that wraps. Only the look changes: a radio stays a radio for the browser and for assistive technology. Every change fires the same [events](/docs/forms/events) as every input and commits at once.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+For two to seven options the user should see side by side before choosing: a shipping method, a plan, the notifications to receive. Cards suit options that each need a sentence; buttons suit short labels such as sizes. For a longer list, use a [`ListBox`](/docs/forms/list-box), always in view, or a [`Select`](/docs/forms/select), in a popup. For a toolbar of pressed buttons, such as text alignment, use a [`ToggleGroup`](/docs/forms/toggle-group).
+
+## Example
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { ChoiceGroup, Field, type ChoiceOption } from "@gridkitjs/forms";
+
+const shipping: ChoiceOption<string>[] = [
+  { value: "standard", label: "Standard", description: "3 to 5 working days" },
+  { value: "express", label: "Express", description: "Next working day" },
+  {
+    value: "pickup",
+    label: "Pick up in store",
+    description: "Ready in 2 hours",
+  },
+];
+
+const topics: ChoiceOption<string>[] = [
+  { value: "mentions", label: "Mentions" },
+  { value: "replies", label: "Replies to my comments" },
+  { value: "digest", label: "Weekly digest" },
+];
+
+export function App() {
+  const [method, setMethod] = useState<string | null>("standard");
+  return (
+    <>
+      <Field label="Shipping method">
+        <ChoiceGroup
+          name="shipping"
+          options={shipping}
+          appearance="card"
+          value={method}
+          onChange={(event) => {
+            setMethod(event.value);
+          }}
+        />
+      </Field>
+      <Field label="Email me about">
+        <ChoiceGroup
+          multiple
+          name="topics"
+          options={topics}
+          defaultValue={["mentions"]}
+        />
+      </Field>
+    </>
+  );
+}
+```
+
+## Props
+
+Every prop [`TextInput`](/docs/forms/text-input#props) takes that means something for a choice: `value`, `defaultValue`, the events, `validate`, `required`, `message`, `invalid`, `mode`, `readOnly`, `disabled`, `density`, `id`, `name`, `form`, `description`, the `aria-*` props, `locale`, `messages`, `className`, `style` and `handleRef`. These differ:
+
+| Prop           | Type                                                                 | Default      | Description                                                                                                           |
+| -------------- | -------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `options`      | `readonly ChoiceOption<K, T>[]`                                      |              | The options, in the order they are drawn. A `description` shows under its label; `disabled` greys one out.            |
+| `multiple`     | `boolean`                                                            | `false`      | Checkboxes holding several keys, in place of radios holding one.                                                      |
+| `value`        | `K \| null`, or `readonly K[] \| null` with `multiple`               |              | The chosen key, or keys, controlled.                                                                                  |
+| `defaultValue` | `K \| null`, or `readonly K[] \| null` with `multiple`               | `null`       | The chosen key, or keys, to start with.                                                                               |
+| `appearance`   | `"plain" \| "card" \| "button"`                                      | `"plain"`    | A mark beside each label, cards, or buttons.                                                                          |
+| `orientation`  | `"vertical" \| "horizontal"`                                         | `"vertical"` | One under another, or side by side, wrapping.                                                                         |
+| `renderOption` | `(option: ChoiceOption<K, T>, state: GroupOptionState) => ReactNode` |              | Draws an option's label your way; `state` holds `selected` and `disabled`. Its mark and description stay the group's. |
+| `required`     | `boolean`                                                            | `false`      | Something must be chosen: "Choose an option" until it is.                                                             |
+| `ref`          | `Ref<HTMLDivElement>`                                                |              | The group's root.                                                                                                     |
+
+## Behaviour
+
+- **Native controls.** Each option is a native radio or checkbox lying transparent over the whole option, so a press on its label or description chooses it and the platform gives focus, the checked state and the name. A card's description describes its control.
+- **Arrow keys.** In a radio group the arrows move to the previous or next option and choose it, following the writing direction, skipping disabled options and wrapping at the ends. The group handles them itself, so right to left behaves the same in every browser.
+- **Submitting.** With `name`, a hidden input submits each chosen key. The radios keep a name of their own, generated from the group's id, so the browser groups them; a form's data holds that name too. A form's reset puts back `defaultValue`.
+- **Required.** The error is held on the first control, so a plain `<form>` refuses to submit an empty required group and the browser points at it.
+- **Read-only.** `readOnly` refuses every press and arrow; the controls stay focusable.
+- **Display mode.** The chosen labels as text, joined for several, or a dash read as "No value".
+- **In a `Field`.** The field's label names the group (`aria-labelledby`), its description and messages describe it. Outside one, `label` and `description` draw a `Field` around it.
+
+## Events
+
+A change fires `onBeforeChange`, `onChange`, `onValidate`, `onBeforeCommit` and `onCommit`, each with `source` (and `trigger`) `"toggle"`. `nativeEvent` is the `click` for a press, or the `keydown` for <Kbd>Space</Kbd> or an arrow. The details carry the chosen options. Pressing the chosen radio again fires nothing. `onFocus` fires as focus enters the group and `onBlur` as it leaves; leaving commits nothing more.
+
+## Keyboard and pointer
+
+| Key                        | Radios                                                     | Checkboxes                      |
+| -------------------------- | ---------------------------------------------------------- | ------------------------------- |
+| <Kbd>Tab</Kbd>             | Enters at the chosen radio, or the first; leaves the group | Moves from checkbox to checkbox |
+| <Kbd>↓</Kbd>, <Kbd>→</Kbd> | The next option, chosen (<Kbd>←</Kbd> right to left)       |                                 |
+| <Kbd>↑</Kbd>, <Kbd>←</Kbd> | The previous option, chosen (<Kbd>→</Kbd> right to left)   |                                 |
+| <Kbd>Space</Kbd>           | Chooses the focused radio                                  | Ticks or unticks it             |
+
+A press anywhere on an option chooses it. Under a coarse pointer each option is at least 24px tall.
+
+## Class names
+
+| Class                                     | Element   | Description                                                                                                                                 |
+| ----------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.gridkit-forms-choice-group`             | `<div>`   | The group. States: is-plain, is-card or is-button, is-multiple, is-horizontal, is-disabled, is-readonly, is-display, a density, a severity. |
+| `.gridkit-forms-choice-group-option`      | `<label>` | An option. States: is-checked, is-disabled.                                                                                                 |
+| `.gridkit-forms-choice-group-control`     | `<input>` | The native radio or checkbox, transparent over the option.                                                                                  |
+| `.gridkit-forms-choice-group-mark`        | `<span>`  | The drawn radio or box, hidden from screen readers.                                                                                         |
+| `.gridkit-forms-choice-group-label`       | `<span>`  | The label.                                                                                                                                  |
+| `.gridkit-forms-choice-group-description` | `<span>`  | The description.                                                                                                                            |
+
+The theme's tokens `--gridkit-forms-card-padding`, `--gridkit-forms-card-selected-bg` and `--gridkit-forms-card-selected-border` style the cards; buttons take a toggle group's pressed colours.
+
+## Messages and localization
+
+From `FormsMessages`: `requiredChoice` ("Choose an option") and `emptyValue` ("No value").
+
+## See also
+
+- [ToggleGroup](/docs/forms/toggle-group), for pressed buttons.
+- [ListBox](/docs/forms/list-box) and [Select](/docs/forms/select), for longer lists.
+- [Events](/docs/forms/events) for what it fires, and in what order.
+- [Toggles](/docs/forms-dom/toggles) for the browser behaviour under it.
