@@ -261,7 +261,8 @@ const CUSTOMER_COLUMNS: readonly OptionColumn[] = [
   { id: "city", header: "City", width: "5rem" },
 ];
 
-function wait(ms: number, signal: AbortSignal): Promise<void> {
+/** Resolves after `ms`, or rejects with an `AbortError` once `signal` aborts. */
+export function wait(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     const timer = window.setTimeout(resolve, ms);
     signal.addEventListener(
