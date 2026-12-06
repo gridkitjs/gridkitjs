@@ -2345,7 +2345,13 @@
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
       .gridkit-forms-masked-input,
+      .gridkit-forms-date-input,
+      .gridkit-forms-time-input,
+      .gridkit-forms-date-time-input,
+      .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
+      .gridkit-forms-calendar,
+      .gridkit-forms-range-calendar,
       .gridkit-forms-message-summary
     )
     :is(
@@ -2357,7 +2363,13 @@
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
       .gridkit-forms-masked-input,
+      .gridkit-forms-date-input,
+      .gridkit-forms-time-input,
+      .gridkit-forms-date-time-input,
+      .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
+      .gridkit-forms-calendar,
+      .gridkit-forms-range-calendar,
       .gridkit-forms-message-summary
     ) {
     font-size: inherit;
