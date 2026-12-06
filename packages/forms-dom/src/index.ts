@@ -29,6 +29,16 @@ export {
   type ChecklistOptions,
 } from "./listbox/attachChecklist";
 export {
+  attachListbox,
+  type AttachedListbox,
+  type ListboxActivation,
+  type ListboxAlign,
+  type ListboxChoice,
+  type ListboxFocus,
+  type ListboxOptions,
+  type ListboxRow,
+} from "./listbox/attachListbox";
+export {
   attachOverlay,
   type OverlayAnchor,
   type OverlayDismissReason,
