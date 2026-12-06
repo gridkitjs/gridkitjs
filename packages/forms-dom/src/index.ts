@@ -18,6 +18,11 @@ export {
   type RovingFocusOptions,
 } from "./form/attachRovingFocus";
 export {
+  attachFormReset,
+  type AttachedFormReset,
+  type ResetController,
+} from "./form/attachFormReset";
+export {
   attachValidityCarrier,
   type AttachedValidityCarrier,
   type ValidityController,
