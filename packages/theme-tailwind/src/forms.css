@@ -1266,8 +1266,9 @@
   /*
    * A select's control fills the box as a text control does: a search box,
    * or a button showing the chosen option's label on one line, cut with an
-   * ellipsis, then a chevron at its end that takes the accent while the
-   * list is open. The chevron is not mirrored right to left.
+   * ellipsis. The box ends with a chevron, after the clear button, that
+   * takes the accent while the list is open and is not mirrored right to
+   * left.
    */
   .gridkit-forms-select-control {
     flex: 1 1 auto;
@@ -1318,6 +1319,11 @@
     display: inline-flex;
     flex: none;
     color: var(--gridkit-fg-muted);
+    cursor: pointer;
+  }
+
+  .gridkit-forms-control.is-disabled .gridkit-forms-select-chevron {
+    cursor: default;
   }
 
   .gridkit-forms-select.is-open .gridkit-forms-select-chevron {
