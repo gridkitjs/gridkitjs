@@ -332,7 +332,8 @@ test.describe("A floating label above the input", () => {
       const raised = await settled(root);
       expect(raised.labelBottom).toBeLessThanOrEqual(raised.controlTop);
       expect(Math.abs(raised.textStart - raised.controlStart)).toBeLessThan(1);
-      expect(await labelScale(root)).toBe(1);
+      // The same size as a label raised onto the border.
+      expect(await labelScale(root)).toBe(0.75);
       expect(raised.fieldHeight).toBe(resting.fieldHeight);
     });
   }
