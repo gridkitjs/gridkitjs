@@ -12,11 +12,9 @@ import {
   type FormsMessages,
   type Severity,
 } from "@gridkitjs/forms-core";
-import { attachFocusGroup } from "@gridkitjs/forms-dom";
 import {
   useEffect,
   useImperativeHandle,
-  useLayoutEffect,
   useState,
   useSyncExternalStore,
   type ReactElement,
@@ -34,6 +32,7 @@ import {
   validatorsOf,
   type FieldInputProps,
 } from "../useFieldInput";
+import { useRootFocus } from "../useRootFocus";
 
 /** How an input whose value is only ever chosen whole (a calendar) writes, shows and checks it. */
 export interface PickerKind<V, D extends object> {
@@ -167,33 +166,7 @@ export function usePickerField<V, D extends object>(
   useControllerLifecycle(controller, value, form);
 
   const [root, setRoot] = useState<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    if (root === null) {
-      return undefined;
-    }
-    const onFocusIn = (event: FocusEvent) => {
-      if (!isFocused(controller.getState().phase)) {
-        controller.focus(event);
-      }
-    };
-    root.addEventListener("focusin", onFocusIn);
-    // A focused day can leave the page as the months change, which moves
-    // focus nowhere until the calendar focuses the new day; focus is only
-    // gone once it has not come back by then.
-    const group = attachFocusGroup(root, {
-      onLeave: (_by, nativeEvent) => {
-        queueMicrotask(() => {
-          if (!root.contains(root.ownerDocument.activeElement)) {
-            controller.blur(nativeEvent);
-          }
-        });
-      },
-    });
-    return () => {
-      root.removeEventListener("focusin", onFocusIn);
-      group.detach();
-    };
-  }, [root, controller]);
+  useRootFocus(root, controller);
 
   useImperativeHandle(
     props.handleRef,

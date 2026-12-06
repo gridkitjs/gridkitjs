@@ -135,9 +135,10 @@ holds no lifecycle of its own. `forms-duration-input.spec.tsx` covers it.
 only ever chosen whole. `usePickerField` (`src/calendar/usePickerField.tsx`)
 binds one to a field controller as `useFieldInput` binds a text control,
 with no text to read and no commit on leaving (every pick commits), and
-attaches forms-dom's focus group to the root, so focus entering and
-leaving the whole calendar fires `onFocus` and `onBlur` once; a focused
-day that leaves the page as the months change does not count as leaving.
+attaches forms-dom's focus group to the root through `useRootFocus`, so
+focus entering and leaving the whole calendar fires `onFocus` and
+`onBlur` once; a focused day that leaves the page as the months change
+does not count as leaving.
 `useCalendarNavigation` holds forms-core's `calendarReducer` state (the
 months shown, the focused day, the month view) and follows a controlled
 `month`; `CalendarBody` draws the months and the month view and wires the
