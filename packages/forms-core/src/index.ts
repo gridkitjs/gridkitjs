@@ -24,6 +24,25 @@ export {
   type TextRange,
 } from "./choice/match";
 export {
+  addKeys,
+  canAddKey,
+  canSelectAll,
+  clearKeys,
+  hasKey,
+  keyChanges,
+  rangeKeys,
+  removeKeys,
+  sameKeys,
+  scopeState,
+  selectAll,
+  toggleKey,
+  toKeyList,
+  valueKeys,
+  type KeyChanges,
+  type KeyList,
+  type ScopeState,
+} from "./choice/multi";
+export {
   findDuplicateKeys,
   flattenOptions,
   keyText,
@@ -37,6 +56,24 @@ export {
   type OptionRowActions,
   type TreeOption,
 } from "./choice/options";
+export {
+  CHILDREN_UNLOADED,
+  childrenLoadReducer,
+  createTreeIndex,
+  flattenTree,
+  searchTree,
+  tickedFromValue,
+  tickNode,
+  tickState,
+  treeValue,
+  type ChildrenLoad,
+  type ChildrenLoadAction,
+  type TickState,
+  type TreeIndex,
+  type TreeRow,
+  type TreeSearch,
+  type TreeValueMode,
+} from "./choice/tree";
 export {
   calendarMonth,
   calendarMonthParts,

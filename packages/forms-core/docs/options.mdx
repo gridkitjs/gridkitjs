@@ -136,6 +136,63 @@ const index = createOptionIndex(streets, DEFAULT_MATCH_FIELDS, "de");
 index.search("strasse", "contains", sharpS); // both streets
 ```
 
+## Several values
+
+A choice input with several values holds a `KeyList<K>`: the keys in the order they were chosen, or `null` when none is, never `[]`. Two values are the same when they hold the same keys in the same order (`sameKeys`), so a reorder is a change. Each function returns a new value, or the value itself when nothing changed, and keeps keys whose option no longer exists.
+
+| Function                               | Returns                                                                                                                                                                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `valueKeys(value)`, `toKeyList(keys)`  | The keys of a value (`[]` for `null`), and keys as a value (`null` for none).                                                                                                                                                               |
+| `hasKey(value, key)`                   | Whether the value holds the key, by `Object.is`.                                                                                                                                                                                            |
+| `addKeys(value, keys, maxCount?)`      | The keys appended in their order, skipping keys held, stopping at `maxCount`. A value already at or over the limit gains nothing.                                                                                                           |
+| `removeKeys(value, keys)`              | The value without the keys, the rest in order.                                                                                                                                                                                              |
+| `toggleKey(value, key, maxCount?)`     | The key removed if held, else appended unless the value is at `maxCount`. `canAddKey(value, maxCount)` says whether it would be.                                                                                                            |
+| `rangeKeys(rows, from, to)`            | The keys of the options between two rows of `flattenOptions`, both included, in list order whichever way the range runs, skipping headers, actions and disabled options: what <Kbd>Shift</Kbd> chooses, for `addKeys`.                      |
+| `selectAll(value, scope, maxCount?)`   | A "Select all" row chosen: with every enabled option of the scope chosen, removes them (the scope's only); otherwise appends the unchosen ones in scope order, the chosen keeping their place. Disabled options are never added or removed. |
+| `scopeState(value, scope)`             | `"all"`, `"none"` or `"some"`: the row's tri-state over the scope's enabled options.                                                                                                                                                        |
+| `canSelectAll(value, scope, maxCount)` | False when select all would go past `maxCount`; `selectAll` then changes nothing.                                                                                                                                                           |
+| `clearKeys(value, locked)`             | The clear button: every key removed but the `locked` ones (a chosen disabled option stays).                                                                                                                                                 |
+| `keyChanges(previous, next)`           | `{ added, removed }`: keys in `next` and not `previous` in `next`'s order, and the reverse in `previous`'s order.                                                                                                                           |
+
+The scope of select all is the options matching the query (all the loaded ones when it is empty), or, past the loaded pages, stand-ins (`standInOption`) for every key the source's `allKeys` returned.
+
+## Trees
+
+A tree is a list of `TreeOption`s, each an option with `children`, or `hasChildren: true` for children that load on demand. `createTreeIndex(nodes)` reads its shape once: `roots`, every key in order (`keys`), `parentOf`, `childrenOf` (`null` for a leaf or children not loaded) and `isDisabled`. A node listed again under its own descendant is left out and named in `cycles`, for a development warning.
+
+With several values, a tree holds a ticked set, and `treeValue(tree, ticked, mode, previous)` turns it into the value in one of three `TreeValueMode`s. On this tree, ticking France, then Berlin, then Munich:
+
+```text
+Europe
+├─ France
+│  ├─ Paris
+│  └─ Lyon
+└─ Germany
+   ├─ Berlin
+   └─ Munich
+```
+
+| Mode                                               | After France            | After Berlin                    | After Munich                                             |
+| -------------------------------------------------- | ----------------------- | ------------------------------- | -------------------------------------------------------- |
+| `"all"`: every ticked node                         | `[france, paris, lyon]` | `[france, paris, lyon, berlin]` | `[france, paris, lyon, berlin, munich, germany, europe]` |
+| `"leaves"`                                         | `[paris, lyon]`         | `[paris, lyon, berlin]`         | `[paris, lyon, berlin, munich]`                          |
+| `"parent"`: a whole parent stands for its children | `[france]`              | `[france, berlin]`              | `[europe]`                                               |
+
+The value keeps the order of `previous` and appends the rest in the order they were ticked. `"parent"` suits a tree whose children load on demand, since ticking a parent needs no loading.
+
+| Function                                     | Returns                                                                                                                                                                                                                                                                 |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tickNode(tree, ticked, key, tick, cascade)` | The ticked set after ticking or unticking a node. With `cascade`, the tick carries down to every enabled descendant (a disabled node and its subtree keep their state) and up: a parent is ticked exactly when every enabled child is. A disabled node changes nothing. |
+| `tickState(tree, ticked, key)`               | `"ticked"`, `"unticked"` or `"mixed"` (some enabled children ticked: `aria-checked="mixed"`), for a cascading tree.                                                                                                                                                     |
+| `treeValue(tree, ticked, mode, previous)`    | The value the set means, `null` when nothing is ticked.                                                                                                                                                                                                                 |
+| `tickedFromValue(tree, value, cascade?)`     | The ticked set a value from the app means, in any mode: each key ticks its node and, cascading, its subtree, and the parents follow.                                                                                                                                    |
+| `flattenTree(nodes, open)`                   | The `TreeRow`s a tree shows: top-level nodes and the children of open ones, each with `level` (from 1), `expanded` (`null` for a leaf), its `parent` row, and `size` and `position` among its siblings.                                                                 |
+| `searchTree(nodes, query, context)`          | What a search keeps: every match with its whole subtree and the ancestors of every match, the ancestors in `open` so the hit shows with its path. `matches` holds where each matched.                                                                                   |
+
+Keys the tree does not hold stay in the ticked set and the value, as missing keys do in a list. Children that load later arrive ticked if their parent is: tick the parent again with `tickNode` once they are in the index.
+
+`ChildrenLoad` is one node's children loading on demand (`unloaded`, `loading` with its request number, `loaded`, `failed` with its error), and `childrenLoadReducer` its transitions: an answer to a load that is no longer the current one is ignored.
+
 ## See also
 
 - [Forms core overview](/docs/forms-core/overview) for every export.
