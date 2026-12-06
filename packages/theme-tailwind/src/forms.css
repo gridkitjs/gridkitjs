@@ -40,6 +40,25 @@
   --gridkit-transition-duration: 0.1s;
   --gridkit-overlay-shadow: 0 4px 12px;
 
+  --gridkit-forms-control-height: calc(var(--gridkit-spacing) * 8);
+  --gridkit-forms-control-height-compact: calc(var(--gridkit-spacing) * 6);
+  --gridkit-forms-control-height-comfortable: calc(var(--gridkit-spacing) * 10);
+  --gridkit-forms-control-padding-x: calc(var(--gridkit-spacing) * 2);
+  --gridkit-forms-stepper-width: calc(var(--gridkit-spacing) * 5);
+  --gridkit-forms-range-gap: var(--gridkit-spacing);
+  --gridkit-forms-mask-font-family:
+    ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --gridkit-forms-calendar-cell-size: 2.25rem;
+  --gridkit-forms-check-size: var(--gridkit-icon-size);
+  --gridkit-forms-switch-height: calc(var(--gridkit-icon-size) * 1.25);
+  --gridkit-forms-label-width: 10rem;
+  --gridkit-forms-label-transition-duration: 0.18s;
+  --gridkit-forms-row-gap: calc(var(--gridkit-spacing) * 4);
+  --gridkit-forms-column-gap: calc(var(--gridkit-spacing) * 6);
+  --gridkit-forms-section-title-font-size: 1.125em;
+  --gridkit-forms-section-title-font-weight: 600;
+  --gridkit-forms-min-target-size: 24px;
+
   --gridkit-surface-light: oklch(1 0 0);
   --gridkit-surface-dark: oklch(0.21 0.01 250);
   --gridkit-surface-muted-light: oklch(0.97 0.003 250);
@@ -72,6 +91,24 @@
   --gridkit-accent-fg-dark: var(--gridkit-surface-dark);
   --gridkit-overlay-shadow-color-light: oklch(0 0 0 / 0.15);
   --gridkit-overlay-shadow-color-dark: oklch(0 0 0 / 0.15);
+  --gridkit-forms-control-bg-light: var(--gridkit-surface-light);
+  --gridkit-forms-control-bg-dark: var(--gridkit-surface-dark);
+  --gridkit-forms-control-border-light: var(--gridkit-fg-muted-light);
+  --gridkit-forms-control-border-dark: var(--gridkit-fg-muted-dark);
+  --gridkit-forms-affix-color-light: var(--gridkit-fg-muted-light);
+  --gridkit-forms-affix-color-dark: var(--gridkit-fg-muted-dark);
+  --gridkit-forms-segment-active-bg-light: var(--gridkit-accent-light);
+  --gridkit-forms-segment-active-bg-dark: var(--gridkit-accent-dark);
+  --gridkit-forms-segment-active-fg-light: var(--gridkit-accent-fg-light);
+  --gridkit-forms-segment-active-fg-dark: var(--gridkit-accent-fg-dark);
+  --gridkit-forms-segment-placeholder-color-light: var(
+    --gridkit-fg-muted-light
+  );
+  --gridkit-forms-segment-placeholder-color-dark: var(--gridkit-fg-muted-dark);
+  --gridkit-forms-calendar-range-bg-light: var(--gridkit-selected-light);
+  --gridkit-forms-calendar-range-bg-dark: var(--gridkit-selected-dark);
+  --gridkit-forms-switch-track-bg-light: var(--gridkit-fg-muted-light);
+  --gridkit-forms-switch-track-bg-dark: var(--gridkit-fg-muted-dark);
 
   color-scheme: light;
   --gridkit-surface: var(--gridkit-surface-light);
@@ -90,6 +127,22 @@
   --gridkit-info: var(--gridkit-info-light);
   --gridkit-focus-ring: var(--gridkit-focus-ring-light);
   --gridkit-overlay-shadow-color: var(--gridkit-overlay-shadow-color-light);
+  --gridkit-forms-control-bg: var(--gridkit-forms-control-bg-light);
+  --gridkit-forms-control-border: var(--gridkit-forms-control-border-light);
+  --gridkit-forms-affix-color: var(--gridkit-forms-affix-color-light);
+  --gridkit-forms-segment-active-bg: var(
+    --gridkit-forms-segment-active-bg-light
+  );
+  --gridkit-forms-segment-active-fg: var(
+    --gridkit-forms-segment-active-fg-light
+  );
+  --gridkit-forms-segment-placeholder-color: var(
+    --gridkit-forms-segment-placeholder-color-light
+  );
+  --gridkit-forms-calendar-range-bg: var(
+    --gridkit-forms-calendar-range-bg-light
+  );
+  --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-light);
 
   @variant dark {
     color-scheme: dark;
@@ -109,6 +162,22 @@
     --gridkit-info: var(--gridkit-info-dark);
     --gridkit-focus-ring: var(--gridkit-focus-ring-dark);
     --gridkit-overlay-shadow-color: var(--gridkit-overlay-shadow-color-dark);
+    --gridkit-forms-control-bg: var(--gridkit-forms-control-bg-dark);
+    --gridkit-forms-control-border: var(--gridkit-forms-control-border-dark);
+    --gridkit-forms-affix-color: var(--gridkit-forms-affix-color-dark);
+    --gridkit-forms-segment-active-bg: var(
+      --gridkit-forms-segment-active-bg-dark
+    );
+    --gridkit-forms-segment-active-fg: var(
+      --gridkit-forms-segment-active-fg-dark
+    );
+    --gridkit-forms-segment-placeholder-color: var(
+      --gridkit-forms-segment-placeholder-color-dark
+    );
+    --gridkit-forms-calendar-range-bg: var(
+      --gridkit-forms-calendar-range-bg-dark
+    );
+    --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-dark);
   }
 }
 
@@ -145,6 +214,22 @@
   --gridkit-info: var(--gridkit-info-light);
   --gridkit-focus-ring: var(--gridkit-focus-ring-light);
   --gridkit-overlay-shadow-color: var(--gridkit-overlay-shadow-color-light);
+  --gridkit-forms-control-bg: var(--gridkit-forms-control-bg-light);
+  --gridkit-forms-control-border: var(--gridkit-forms-control-border-light);
+  --gridkit-forms-affix-color: var(--gridkit-forms-affix-color-light);
+  --gridkit-forms-segment-active-bg: var(
+    --gridkit-forms-segment-active-bg-light
+  );
+  --gridkit-forms-segment-active-fg: var(
+    --gridkit-forms-segment-active-fg-light
+  );
+  --gridkit-forms-segment-placeholder-color: var(
+    --gridkit-forms-segment-placeholder-color-light
+  );
+  --gridkit-forms-calendar-range-bg: var(
+    --gridkit-forms-calendar-range-bg-light
+  );
+  --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-light);
 }
 
 .gridkit-dark {
@@ -165,6 +250,22 @@
   --gridkit-info: var(--gridkit-info-dark);
   --gridkit-focus-ring: var(--gridkit-focus-ring-dark);
   --gridkit-overlay-shadow-color: var(--gridkit-overlay-shadow-color-dark);
+  --gridkit-forms-control-bg: var(--gridkit-forms-control-bg-dark);
+  --gridkit-forms-control-border: var(--gridkit-forms-control-border-dark);
+  --gridkit-forms-affix-color: var(--gridkit-forms-affix-color-dark);
+  --gridkit-forms-segment-active-bg: var(
+    --gridkit-forms-segment-active-bg-dark
+  );
+  --gridkit-forms-segment-active-fg: var(
+    --gridkit-forms-segment-active-fg-dark
+  );
+  --gridkit-forms-segment-placeholder-color: var(
+    --gridkit-forms-segment-placeholder-color-dark
+  );
+  --gridkit-forms-calendar-range-bg: var(
+    --gridkit-forms-calendar-range-bg-dark
+  );
+  --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-dark);
 }
 
 /*
@@ -189,6 +290,22 @@
   --gridkit-info: var(--gridkit-info-light);
   --gridkit-focus-ring: var(--gridkit-focus-ring-light);
   --gridkit-overlay-shadow-color: var(--gridkit-overlay-shadow-color-light);
+  --gridkit-forms-control-bg: var(--gridkit-forms-control-bg-light);
+  --gridkit-forms-control-border: var(--gridkit-forms-control-border-light);
+  --gridkit-forms-affix-color: var(--gridkit-forms-affix-color-light);
+  --gridkit-forms-segment-active-bg: var(
+    --gridkit-forms-segment-active-bg-light
+  );
+  --gridkit-forms-segment-active-fg: var(
+    --gridkit-forms-segment-active-fg-light
+  );
+  --gridkit-forms-segment-placeholder-color: var(
+    --gridkit-forms-segment-placeholder-color-light
+  );
+  --gridkit-forms-calendar-range-bg: var(
+    --gridkit-forms-calendar-range-bg-light
+  );
+  --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-light);
 }
 
 :is(.gridkit-forms-picker-popup, .gridkit-forms-field-help).is-dark {
@@ -209,6 +326,22 @@
   --gridkit-info: var(--gridkit-info-dark);
   --gridkit-focus-ring: var(--gridkit-focus-ring-dark);
   --gridkit-overlay-shadow-color: var(--gridkit-overlay-shadow-color-dark);
+  --gridkit-forms-control-bg: var(--gridkit-forms-control-bg-dark);
+  --gridkit-forms-control-border: var(--gridkit-forms-control-border-dark);
+  --gridkit-forms-affix-color: var(--gridkit-forms-affix-color-dark);
+  --gridkit-forms-segment-active-bg: var(
+    --gridkit-forms-segment-active-bg-dark
+  );
+  --gridkit-forms-segment-active-fg: var(
+    --gridkit-forms-segment-active-fg-dark
+  );
+  --gridkit-forms-segment-placeholder-color: var(
+    --gridkit-forms-segment-placeholder-color-dark
+  );
+  --gridkit-forms-calendar-range-bg: var(
+    --gridkit-forms-calendar-range-bg-dark
+  );
+  --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-dark);
 }
 
 /*
@@ -233,6 +366,22 @@
   --color-gridkit-info: var(--gridkit-info);
   --color-gridkit-focus-ring: var(--gridkit-focus-ring);
   --color-gridkit-overlay-shadow-color: var(--gridkit-overlay-shadow-color);
+  --color-gridkit-forms-control-bg: var(--gridkit-forms-control-bg);
+  --color-gridkit-forms-control-border: var(--gridkit-forms-control-border);
+  --color-gridkit-forms-affix-color: var(--gridkit-forms-affix-color);
+  --color-gridkit-forms-segment-active-bg: var(
+    --gridkit-forms-segment-active-bg
+  );
+  --color-gridkit-forms-segment-active-fg: var(
+    --gridkit-forms-segment-active-fg
+  );
+  --color-gridkit-forms-segment-placeholder-color: var(
+    --gridkit-forms-segment-placeholder-color
+  );
+  --color-gridkit-forms-calendar-range-bg: var(
+    --gridkit-forms-calendar-range-bg
+  );
+  --color-gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg);
 }
 
 /*
@@ -593,10 +742,7 @@
    * messages under the control.
    */
   .gridkit-forms-field.is-label-start {
-    grid-template-columns: var(--gridkit-forms-label-width, 10rem) minmax(
-        0,
-        1fr
-      );
+    grid-template-columns: var(--gridkit-forms-label-width) minmax(0, 1fr);
     align-items: baseline;
     column-gap: calc(var(--gridkit-spacing) * 3);
   }
@@ -647,41 +793,24 @@
     white-space: nowrap;
     background-color: transparent;
     pointer-events: none;
-    transform: translateY(
-      calc(
-        var(--gridkit-forms-control-height, calc(var(--gridkit-spacing) * 8)) /
-          2 - 50%
-      )
-    );
+    transform: translateY(calc(var(--gridkit-forms-control-height) / 2 - 50%));
     transform-origin: 0 50%;
     transition-property: transform, color, background-color;
-    transition-duration: var(--gridkit-forms-label-transition-duration, 0.18s);
+    transition-duration: var(--gridkit-forms-label-transition-duration);
     transition-timing-function: ease-out;
   }
 
   .gridkit-forms-field.is-label-floating.is-compact:not(.is-display)
     .gridkit-forms-field-label {
     transform: translateY(
-      calc(
-        var(
-            --gridkit-forms-control-height-compact,
-            calc(var(--gridkit-spacing) * 6)
-          ) /
-          2 - 50%
-      )
+      calc(var(--gridkit-forms-control-height-compact) / 2 - 50%)
     );
   }
 
   .gridkit-forms-field.is-label-floating.is-comfortable:not(.is-display)
     .gridkit-forms-field-label {
     transform: translateY(
-      calc(
-        var(
-            --gridkit-forms-control-height-comfortable,
-            calc(var(--gridkit-spacing) * 10)
-          ) /
-          2 - 50%
-      )
+      calc(var(--gridkit-forms-control-height-comfortable) / 2 - 50%)
     );
   }
 
@@ -775,8 +904,7 @@
     ::placeholder,
   .gridkit-forms-field.is-label-floating:not(.is-display)
     .gridkit-forms-segment-literal {
-    transition: opacity var(--gridkit-forms-label-transition-duration, 0.18s)
-      ease-out;
+    transition: opacity var(--gridkit-forms-label-transition-duration) ease-out;
   }
 
   .gridkit-forms-field.is-label-floating:not(.is-display, .is-label-raised)
@@ -820,17 +948,11 @@
     display: flex;
     align-items: center;
     gap: calc(var(--gridkit-spacing) * 1.5);
-    min-block-size: var(
-      --gridkit-forms-control-height,
-      calc(var(--gridkit-spacing) * 8)
-    );
-    padding-inline: var(
-      --gridkit-forms-control-padding-x,
-      calc(var(--gridkit-spacing) * 2)
-    );
-    background-color: var(--gridkit-forms-control-bg, var(--gridkit-surface));
+    min-block-size: var(--gridkit-forms-control-height);
+    padding-inline: var(--gridkit-forms-control-padding-x);
+    background-color: var(--gridkit-forms-control-bg);
     border: var(--gridkit-border-width) solid
-      var(--gridkit-forms-control-border, var(--gridkit-fg-muted));
+      var(--gridkit-forms-control-border);
     border-radius: var(--gridkit-control-radius);
     outline-color: var(--gridkit-focus-ring);
     outline-offset: 1px;
@@ -838,17 +960,11 @@
   }
 
   .gridkit-forms-control.is-compact {
-    min-block-size: var(
-      --gridkit-forms-control-height-compact,
-      calc(var(--gridkit-spacing) * 6)
-    );
+    min-block-size: var(--gridkit-forms-control-height-compact);
   }
 
   .gridkit-forms-control.is-comfortable {
-    min-block-size: var(
-      --gridkit-forms-control-height-comfortable,
-      calc(var(--gridkit-spacing) * 10)
-    );
+    min-block-size: var(--gridkit-forms-control-height-comfortable);
   }
 
   .gridkit-forms-control:has(
@@ -1099,14 +1215,7 @@
   }
 
   .gridkit-forms-masked-input.is-monospace .gridkit-forms-masked-input-control {
-    font-family: var(
-      --gridkit-forms-mask-font-family,
-      ui-monospace,
-      SFMono-Regular,
-      Menlo,
-      Consolas,
-      monospace
-    );
+    font-family: var(--gridkit-forms-mask-font-family);
   }
 
   /* A duration's digits line up down a column of fields, such as a timesheet's. */
@@ -1164,19 +1273,13 @@
   }
 
   .gridkit-forms-segment::placeholder {
-    color: var(
-      --gridkit-forms-segment-placeholder-color,
-      var(--gridkit-fg-muted)
-    );
+    color: var(--gridkit-forms-segment-placeholder-color);
     opacity: 1;
   }
 
   .gridkit-forms-segment:focus {
-    color: var(--gridkit-forms-segment-active-fg, var(--gridkit-accent-fg));
-    background-color: var(
-      --gridkit-forms-segment-active-bg,
-      var(--gridkit-accent)
-    );
+    color: var(--gridkit-forms-segment-active-fg);
+    background-color: var(--gridkit-forms-segment-active-bg);
   }
 
   .gridkit-forms-segment:focus::placeholder {
@@ -1216,7 +1319,7 @@
    * each, so the box stays one line when zoomed in.
    */
   .gridkit-forms-range-control {
-    gap: var(--gridkit-forms-range-gap, var(--gridkit-spacing));
+    gap: var(--gridkit-forms-range-gap);
   }
 
   .gridkit-forms-range-control > .gridkit-forms-number-input-control {
@@ -1254,7 +1357,7 @@
     display: inline-flex;
     flex-direction: column;
     gap: var(--gridkit-spacing);
-    min-inline-size: calc(var(--gridkit-forms-calendar-cell-size, 2.25rem) * 7);
+    min-inline-size: calc(var(--gridkit-forms-calendar-cell-size) * 7);
     font-size: var(--gridkit-font-size);
     color: var(--gridkit-fg);
   }
@@ -1285,8 +1388,8 @@
   .gridkit-forms-calendar-header {
     display: grid;
     grid-template-columns:
-      var(--gridkit-forms-calendar-cell-size, 2.25rem) 1fr
-      var(--gridkit-forms-calendar-cell-size, 2.25rem);
+      var(--gridkit-forms-calendar-cell-size) 1fr
+      var(--gridkit-forms-calendar-cell-size);
     align-items: center;
   }
 
@@ -1323,8 +1426,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    inline-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
-    block-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    inline-size: var(--gridkit-forms-calendar-cell-size);
+    block-size: var(--gridkit-forms-calendar-cell-size);
     color: var(--gridkit-fg-muted);
   }
 
@@ -1339,7 +1442,7 @@
   }
 
   .gridkit-forms-calendar-title {
-    block-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    block-size: var(--gridkit-forms-calendar-cell-size);
     padding-inline: calc(var(--gridkit-spacing) * 2);
     font-weight: 600;
     white-space: nowrap;
@@ -1401,8 +1504,8 @@
   .gridkit-forms-calendar-weekday,
   .gridkit-forms-calendar-week-number,
   .gridkit-forms-calendar-day {
-    inline-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
-    block-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    inline-size: var(--gridkit-forms-calendar-cell-size);
+    block-size: var(--gridkit-forms-calendar-cell-size);
     padding: 0;
     font-variant-numeric: tabular-nums;
     text-align: center;
@@ -1455,10 +1558,7 @@
 
   .gridkit-forms-calendar-day.is-in-range {
     font-weight: normal;
-    background-color: var(
-      --gridkit-forms-calendar-range-bg,
-      var(--gridkit-selected)
-    );
+    background-color: var(--gridkit-forms-calendar-range-bg);
   }
 
   .gridkit-forms-calendar-day:is(.is-in-range, .is-range-start, .is-range-end) {
@@ -1477,10 +1577,7 @@
 
   /* A range still being picked: its ends lighter, its middle the muted surface. */
   .gridkit-forms-calendar-day.is-preview:is(.is-range-start, .is-range-end) {
-    background-color: var(
-      --gridkit-forms-calendar-range-bg,
-      var(--gridkit-selected)
-    );
+    background-color: var(--gridkit-forms-calendar-range-bg);
   }
 
   .gridkit-forms-calendar-day.is-preview.is-in-range {
@@ -1503,7 +1600,7 @@
 
   .gridkit-forms-calendar-month,
   .gridkit-forms-calendar-year {
-    block-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    block-size: var(--gridkit-forms-calendar-cell-size);
     padding-inline: calc(var(--gridkit-spacing) * 2);
     font-variant-numeric: tabular-nums;
   }
@@ -1512,7 +1609,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    max-block-size: calc(var(--gridkit-forms-calendar-cell-size, 2.25rem) * 4);
+    max-block-size: calc(var(--gridkit-forms-calendar-cell-size) * 4);
     margin-block-start: var(--gridkit-spacing);
     padding-block-start: var(--gridkit-spacing);
     overflow-x: hidden;
@@ -1580,7 +1677,7 @@
   .gridkit-forms-time-column {
     display: flex;
     flex-direction: column;
-    max-block-size: calc(var(--gridkit-forms-calendar-cell-size, 2.25rem) * 7);
+    max-block-size: calc(var(--gridkit-forms-calendar-cell-size) * 7);
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-gutter: stable;
@@ -1593,10 +1690,8 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    min-inline-size: calc(
-      var(--gridkit-forms-calendar-cell-size, 2.25rem) * 1.25
-    );
-    block-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    min-inline-size: calc(var(--gridkit-forms-calendar-cell-size) * 1.25);
+    block-size: var(--gridkit-forms-calendar-cell-size);
     padding-inline: calc(var(--gridkit-spacing) * 2);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -1614,7 +1709,7 @@
   }
 
   .gridkit-forms-date-time-picker .gridkit-forms-time-column {
-    max-block-size: calc(var(--gridkit-forms-calendar-cell-size, 2.25rem) * 8);
+    max-block-size: calc(var(--gridkit-forms-calendar-cell-size) * 8);
   }
 
   /* A picker's buttons ("Now", "Done") at its end, below a line. */
@@ -1628,9 +1723,7 @@
   }
 
   .gridkit-forms-picker-action {
-    min-block-size: calc(
-      var(--gridkit-forms-calendar-cell-size, 2.25rem) - 0.25rem
-    );
+    min-block-size: calc(var(--gridkit-forms-calendar-cell-size) - 0.25rem);
     padding-inline: calc(var(--gridkit-spacing) * 3);
     font: inherit;
     color: inherit;
@@ -1659,14 +1752,14 @@
     display: flex;
     flex-direction: column;
     gap: var(--gridkit-spacing);
-    min-inline-size: calc(var(--gridkit-forms-calendar-cell-size, 2.25rem) * 7);
+    min-inline-size: calc(var(--gridkit-forms-calendar-cell-size) * 7);
   }
 
   .gridkit-forms-period-picker-header {
     display: grid;
     grid-template-columns:
-      var(--gridkit-forms-calendar-cell-size, 2.25rem) 1fr
-      var(--gridkit-forms-calendar-cell-size, 2.25rem);
+      var(--gridkit-forms-calendar-cell-size) 1fr
+      var(--gridkit-forms-calendar-cell-size);
     align-items: center;
   }
 
@@ -1696,7 +1789,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-block-size: var(--gridkit-forms-calendar-cell-size, 2.25rem);
+    min-block-size: var(--gridkit-forms-calendar-cell-size);
     padding: calc(var(--gridkit-spacing) / 2) calc(var(--gridkit-spacing) * 2);
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
@@ -1721,7 +1814,7 @@
   /* The currency sign, percent sign or unit beside the number. */
   .gridkit-forms-number-input-affix {
     flex: none;
-    color: var(--gridkit-forms-affix-color, var(--gridkit-fg-muted));
+    color: var(--gridkit-forms-affix-color);
     white-space: nowrap;
   }
 
@@ -1736,14 +1829,8 @@
     flex: none;
     flex-direction: column;
     align-self: stretch;
-    inline-size: var(
-      --gridkit-forms-stepper-width,
-      calc(var(--gridkit-spacing) * 5)
-    );
-    margin-inline-end: calc(
-      var(--gridkit-forms-control-padding-x, calc(var(--gridkit-spacing) * 2)) *
-        -1
-    );
+    inline-size: var(--gridkit-forms-stepper-width);
+    margin-inline-end: calc(var(--gridkit-forms-control-padding-x) * -1);
     border-inline-start: var(--gridkit-border-width) solid var(--gridkit-line);
   }
 
@@ -1776,27 +1863,18 @@
   .gridkit-forms-control > .gridkit-forms-stepper-button {
     flex: none;
     align-self: stretch;
-    inline-size: var(
-      --gridkit-forms-stepper-width,
-      calc(var(--gridkit-spacing) * 5)
-    );
+    inline-size: var(--gridkit-forms-stepper-width);
   }
 
   .gridkit-forms-control > .gridkit-forms-stepper-button.is-decrement {
-    margin-inline-start: calc(
-      var(--gridkit-forms-control-padding-x, calc(var(--gridkit-spacing) * 2)) *
-        -1
-    );
+    margin-inline-start: calc(var(--gridkit-forms-control-padding-x) * -1);
     border-inline-end: var(--gridkit-border-width) solid var(--gridkit-line);
     border-start-start-radius: var(--gridkit-control-radius);
     border-end-start-radius: var(--gridkit-control-radius);
   }
 
   .gridkit-forms-control > .gridkit-forms-stepper-button.is-increment {
-    margin-inline-end: calc(
-      var(--gridkit-forms-control-padding-x, calc(var(--gridkit-spacing) * 2)) *
-        -1
-    );
+    margin-inline-end: calc(var(--gridkit-forms-control-padding-x) * -1);
     border-inline-start: var(--gridkit-border-width) solid var(--gridkit-line);
     border-start-end-radius: var(--gridkit-control-radius);
     border-end-end-radius: var(--gridkit-control-radius);
@@ -1863,10 +1941,7 @@
     display: inline-flex;
     align-items: center;
     gap: calc(var(--gridkit-spacing) * 2);
-    min-block-size: var(
-      --gridkit-forms-control-height,
-      calc(var(--gridkit-spacing) * 8)
-    );
+    min-block-size: var(--gridkit-forms-control-height);
     vertical-align: middle;
     cursor: pointer;
     user-select: none;
@@ -1874,18 +1949,12 @@
 
   .gridkit-forms-checkbox.is-compact,
   .gridkit-forms-switch.is-compact {
-    min-block-size: var(
-      --gridkit-forms-control-height-compact,
-      calc(var(--gridkit-spacing) * 6)
-    );
+    min-block-size: var(--gridkit-forms-control-height-compact);
   }
 
   .gridkit-forms-checkbox.is-comfortable,
   .gridkit-forms-switch.is-comfortable {
-    min-block-size: var(
-      --gridkit-forms-control-height-comfortable,
-      calc(var(--gridkit-spacing) * 10)
-    );
+    min-block-size: var(--gridkit-forms-control-height-comfortable);
   }
 
   .gridkit-forms-checkbox:is(.is-display, .is-readonly, .is-disabled),
@@ -1930,12 +1999,12 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    inline-size: var(--gridkit-forms-check-size, var(--gridkit-icon-size));
-    block-size: var(--gridkit-forms-check-size, var(--gridkit-icon-size));
+    inline-size: var(--gridkit-forms-check-size);
+    block-size: var(--gridkit-forms-check-size);
     color: var(--gridkit-accent-fg);
-    background-color: var(--gridkit-forms-control-bg, var(--gridkit-surface));
+    background-color: var(--gridkit-forms-control-bg);
     border: var(--gridkit-border-width) solid
-      var(--gridkit-forms-control-border, var(--gridkit-fg-muted));
+      var(--gridkit-forms-control-border);
     border-radius: calc(var(--gridkit-control-radius) * 0.75);
     outline-color: var(--gridkit-focus-ring);
     outline-offset: 1px;
@@ -2016,22 +2085,10 @@
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
-    inline-size: calc(
-      var(
-          --gridkit-forms-switch-height,
-          calc(var(--gridkit-icon-size) * 1.25)
-        ) *
-        1.75
-    );
-    block-size: var(
-      --gridkit-forms-switch-height,
-      calc(var(--gridkit-icon-size) * 1.25)
-    );
+    inline-size: calc(var(--gridkit-forms-switch-height) * 1.75);
+    block-size: var(--gridkit-forms-switch-height);
     padding: var(--gridkit-border-width);
-    background-color: var(
-      --gridkit-forms-switch-track-bg,
-      var(--gridkit-fg-muted)
-    );
+    background-color: var(--gridkit-forms-switch-track-bg);
     border: var(--gridkit-border-width) solid transparent;
     border-radius: 9999px;
     outline-color: var(--gridkit-focus-ring);
@@ -2056,13 +2113,7 @@
   }
 
   .gridkit-forms-switch.is-checked .gridkit-forms-switch-thumb {
-    margin-inline-start: calc(
-      var(
-          --gridkit-forms-switch-height,
-          calc(var(--gridkit-icon-size) * 1.25)
-        ) *
-        0.75
-    );
+    margin-inline-start: calc(var(--gridkit-forms-switch-height) * 0.75);
     background-color: var(--gridkit-accent-fg);
   }
 
@@ -2094,7 +2145,7 @@
   .gridkit-forms-fieldset {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--gridkit-forms-row-gap, calc(var(--gridkit-spacing) * 4));
+    row-gap: var(--gridkit-forms-row-gap);
     align-content: start;
     justify-items: start;
   }
@@ -2125,7 +2176,7 @@
   .gridkit-forms-fieldset-legend {
     margin-block-end: calc(var(--gridkit-spacing) * 3);
     padding: 0;
-    font-weight: var(--gridkit-forms-section-title-font-weight, 600);
+    font-weight: var(--gridkit-forms-section-title-font-weight);
   }
 
   .gridkit-forms-fieldset-description,
@@ -2144,6 +2195,7 @@
     display: grid;
     row-gap: calc(var(--gridkit-spacing) * 4);
     min-inline-size: 0;
+    font-size: var(--gridkit-font-size);
   }
 
   .gridkit-forms-section-header {
@@ -2155,11 +2207,8 @@
 
   .gridkit-forms-section-title {
     margin: 0;
-    font-size: var(
-      --gridkit-forms-section-title-font-size,
-      calc(var(--gridkit-font-size) * 1.125)
-    );
-    font-weight: var(--gridkit-forms-section-title-font-weight, 600);
+    font-size: var(--gridkit-forms-section-title-font-size);
+    font-weight: var(--gridkit-forms-section-title-font-weight);
     line-height: 1.3;
   }
 
@@ -2217,8 +2266,7 @@
   .gridkit-forms-layout-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--gridkit-forms-row-gap, calc(var(--gridkit-spacing) * 4))
-      var(--gridkit-forms-column-gap, calc(var(--gridkit-spacing) * 6));
+    gap: var(--gridkit-forms-row-gap) var(--gridkit-forms-column-gap);
     align-items: start;
   }
 
@@ -2277,8 +2325,8 @@
   /* The summary already takes `--gridkit-font-size`, so its title scales from it. */
   .gridkit-forms-message-summary-title {
     margin: 0;
-    font-size: var(--gridkit-forms-section-title-font-size, 1.125em);
-    font-weight: var(--gridkit-forms-section-title-font-weight, 600);
+    font-size: var(--gridkit-forms-section-title-font-size);
+    font-weight: var(--gridkit-forms-section-title-font-weight);
     line-height: 1.3;
   }
 
@@ -2286,10 +2334,11 @@
    * `--gridkit-font-size` may be relative to the parent (a preset sets
    * `0.875em`), so only the outermost forms element takes it: one inside
    * another keeps the size it inherits rather than shrinking it again, and
-   * a section title inside a form scales from the form's size.
+   * a section title, in `em`, scales from its section's size.
    */
   :where(
       .gridkit-forms-form,
+      .gridkit-forms-section,
       .gridkit-forms-field,
       .gridkit-forms-text-input,
       .gridkit-forms-search-input,
@@ -2301,6 +2350,7 @@
     )
     :is(
       .gridkit-forms-form,
+      .gridkit-forms-section,
       .gridkit-forms-field,
       .gridkit-forms-text-input,
       .gridkit-forms-search-input,
@@ -2311,10 +2361,6 @@
       .gridkit-forms-message-summary
     ) {
     font-size: inherit;
-  }
-
-  .gridkit-forms-form .gridkit-forms-section-title {
-    font-size: var(--gridkit-forms-section-title-font-size, 1.125em);
   }
 
   .gridkit-forms-message-summary-counts {
@@ -2596,8 +2642,8 @@
     .gridkit-forms-picker-button,
     .gridkit-forms-text-input-reveal,
     .gridkit-forms-stepper-button {
-      min-inline-size: var(--gridkit-forms-min-target-size, 24px);
-      min-block-size: var(--gridkit-forms-min-target-size, 24px);
+      min-inline-size: var(--gridkit-forms-min-target-size);
+      min-block-size: var(--gridkit-forms-min-target-size);
     }
 
     /* A picker's options and buttons as tall as a fingertip. */
@@ -2637,30 +2683,27 @@
     /* A toggle's row, the whole of which takes the press, at least as big. */
     .gridkit-forms-checkbox,
     .gridkit-forms-switch {
-      min-inline-size: var(--gridkit-forms-min-target-size, 24px);
+      min-inline-size: var(--gridkit-forms-min-target-size);
     }
 
     /* A calendar's days and buttons, never smaller than the minimum target. */
     .gridkit-forms-calendar-nav,
     .gridkit-forms-calendar-day {
-      min-inline-size: var(--gridkit-forms-min-target-size, 24px);
-      min-block-size: var(--gridkit-forms-min-target-size, 24px);
+      min-inline-size: var(--gridkit-forms-min-target-size);
+      min-block-size: var(--gridkit-forms-min-target-size);
     }
 
     /* Segments big enough to tap one at a time. */
     .gridkit-forms-segment {
-      min-inline-size: calc(var(--gridkit-forms-min-target-size, 24px) / 2);
-      min-block-size: var(--gridkit-forms-min-target-size, 24px);
+      min-inline-size: calc(var(--gridkit-forms-min-target-size) / 2);
+      min-block-size: var(--gridkit-forms-min-target-size);
     }
 
     .gridkit-forms-checkbox.is-compact,
     .gridkit-forms-switch.is-compact {
       min-block-size: max(
-        var(
-          --gridkit-forms-control-height-compact,
-          calc(var(--gridkit-spacing) * 6)
-        ),
-        var(--gridkit-forms-min-target-size, 24px)
+        var(--gridkit-forms-control-height-compact),
+        var(--gridkit-forms-min-target-size)
       );
     }
   }

@@ -46,13 +46,14 @@ const SEVERITY_COLORS = ["error", "warning", "info", "success"];
 const NON_TEXT = 3;
 
 /**
- * A form control's own border against the backgrounds its box takes: the
- * surface, and the muted surface of a read-only box. The border defaults
- * to `fg-muted` until the forms tokens join the manifest.
+ * The edges of a form control against the backgrounds they sit on: a box's
+ * border against its own background and the muted surface of a read-only
+ * box, and a switch's track, when off, against the surface.
  */
-const CONTROL_BORDER_PAIRS = [
-  ["fg-muted", "surface"],
-  ["fg-muted", "surface-muted"],
+const CONTROL_EDGE_PAIRS = [
+  ["forms-control-border", "forms-control-bg"],
+  ["forms-control-border", "surface-muted"],
+  ["forms-switch-track-bg", "surface"],
 ];
 
 const { tokens } = readManifest();
@@ -247,13 +248,13 @@ describe("presets", () => {
       });
 
       const iconMinimum = AAA_PRESETS.has(entry.id) ? AA : NON_TEXT;
-      test(`keeps form control borders at ${iconMinimum}:1 contrast in light and dark`, () => {
+      test(`keeps form control edges at ${iconMinimum}:1 contrast in light and dark`, () => {
         const values = new Map([
           ...defaults,
           ...customProperties(presetRoot(entry)),
         ]);
         const problems = SIDES.flatMap((side) =>
-          CONTROL_BORDER_PAIRS.flatMap(([border, background]) => {
+          CONTROL_EDGE_PAIRS.flatMap(([border, background]) => {
             const ratio = contrast(
               resolve(values, `--gridkit-${border}-${side}`),
               resolve(values, `--gridkit-${background}-${side}`),

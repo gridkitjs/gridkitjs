@@ -281,6 +281,16 @@ describe("tokens.json", () => {
     );
   });
 
+  test("puts every --gridkit-forms-* token, and no other, in the forms group", () => {
+    const misplaced = tokens.filter(
+      ({ name, group }) => FORMS_TOKEN.test(name) !== (group === "forms"),
+    );
+    assert.deepEqual(
+      misplaced.map(({ name }) => name),
+      [],
+    );
+  });
+
   /*
    * A custom property holding `var()` resolves on the element that declares
    * it, so a default on `:root` that read a live colour would keep its light
@@ -326,6 +336,15 @@ describe("forms.css", () => {
   const copied = sharedTokens.filter(({ name }) => declared.has(name));
 
   testPalette(forms, ":where(:root)", [...copied, ...formsTokens]);
+
+  test("reads no --gridkit-forms-* property that is not a token", () => {
+    const unlisted = readingDeclarations(forms).flatMap(({ value }) =>
+      [...value.matchAll(/var\(\s*(--gridkit-forms-[\w-]+)/g)]
+        .map(([, name = ""]) => name)
+        .filter((name) => tokenOf(name) === undefined),
+    );
+    assert.deepEqual([...new Set(unlisted)], []);
+  });
 
   /*
    * The palette travels with every stylesheet, for the colour utilities;

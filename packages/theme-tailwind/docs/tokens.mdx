@@ -167,6 +167,47 @@ The line widths thin, thicken or remove the lines the grid's [`borders`](/docs/r
 
 `--gridkit-transition-duration` times the triangle on a group row as it turns. When the user's system asks for reduced motion (`prefers-reduced-motion: reduce`), the triangle turns at once whatever the token says: the stylesheet turns the transition off on the triangle's own rule, which a token cannot undo.
 
+## Forms
+
+The forms stylesheet, `forms.css`, reads the tokens above too, so a form beside a grid follows the same palette, spacing and type, and it declares the `--gridkit-forms-*` tokens below, which only the [forms](/docs/forms) read. They are set on `:root` like any other, and with `forms.css` alone, in an app without the grid, every token on this page still works: the stylesheet declares the shared ones it reads at the same defaults. Its declarations sit on `:where(:root)`, so a token set on `:root` wins whichever file loads first.
+
+{/* tokens:forms */}
+
+| Token                                       | Tier     | Light                            | Dark                            | Description                                                                                                  |
+| ------------------------------------------- | -------- | -------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `--gridkit-forms-control-bg`                | advanced | `var(--gridkit-surface-light)`   | `var(--gridkit-surface-dark)`   | The background of a text control's box and of a checkbox's box.                                              |
+| `--gridkit-forms-control-border`            | advanced | `var(--gridkit-fg-muted-light)`  | `var(--gridkit-fg-muted-dark)`  | The border of a text control's box and of a checkbox's box, which needs 3:1 contrast against its background. |
+| `--gridkit-forms-affix-color`               | advanced | `var(--gridkit-fg-muted-light)`  | `var(--gridkit-fg-muted-dark)`  | The currency sign, percent sign or unit beside a number.                                                     |
+| `--gridkit-forms-segment-active-bg`         | advanced | `var(--gridkit-accent-light)`    | `var(--gridkit-accent-dark)`    | The background of the focused part of a date, time or period field.                                          |
+| `--gridkit-forms-segment-active-fg`         | advanced | `var(--gridkit-accent-fg-light)` | `var(--gridkit-accent-fg-dark)` | The text of the focused part of a date, time or period field.                                                |
+| `--gridkit-forms-segment-placeholder-color` | advanced | `var(--gridkit-fg-muted-light)`  | `var(--gridkit-fg-muted-dark)`  | The placeholder of an empty part of a date, time or period field.                                            |
+| `--gridkit-forms-calendar-range-bg`         | advanced | `var(--gridkit-selected-light)`  | `var(--gridkit-selected-dark)`  | The background of the days between a range's two ends in a calendar.                                         |
+| `--gridkit-forms-switch-track-bg`           | advanced | `var(--gridkit-fg-muted-light)`  | `var(--gridkit-fg-muted-dark)`  | The track of a switch that is off, which takes the accent when on.                                           |
+
+| Token                                        | Tier     | Type          | Default                                                    | Description                                                                                                                                                    |
+| -------------------------------------------- | -------- | ------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--gridkit-forms-control-height`             | basic    | `length`      | `calc(var(--gridkit-spacing) * 8)`                         | The height of a text control, and of a checkbox's or switch's row, at standard density.                                                                        |
+| `--gridkit-forms-control-height-compact`     | advanced | `length`      | `calc(var(--gridkit-spacing) * 6)`                         | The height of a text control, and of a checkbox's or switch's row, at compact density.                                                                         |
+| `--gridkit-forms-control-height-comfortable` | advanced | `length`      | `calc(var(--gridkit-spacing) * 10)`                        | The height of a text control, and of a checkbox's or switch's row, at comfortable density.                                                                     |
+| `--gridkit-forms-control-padding-x`          | advanced | `length`      | `calc(var(--gridkit-spacing) * 2)`                         | The inline padding inside a text control's box.                                                                                                                |
+| `--gridkit-forms-stepper-width`              | advanced | `length`      | `calc(var(--gridkit-spacing) * 5)`                         | The width of a number field's stepper buttons.                                                                                                                 |
+| `--gridkit-forms-range-gap`                  | advanced | `length`      | `var(--gridkit-spacing)`                                   | The space either side of the separator between a range's two ends.                                                                                             |
+| `--gridkit-forms-mask-font-family`           | advanced | `font-family` | `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` | The font of a masked field drawn monospaced.                                                                                                                   |
+| `--gridkit-forms-calendar-cell-size`         | advanced | `length`      | `2.25rem`                                                  | The width and height of a day in a calendar, which sets the size of the calendar and of its month, year and time lists.                                        |
+| `--gridkit-forms-check-size`                 | advanced | `length`      | `var(--gridkit-icon-size)`                                 | The width and height of a checkbox's box.                                                                                                                      |
+| `--gridkit-forms-switch-height`              | advanced | `length`      | `calc(var(--gridkit-icon-size) * 1.25)`                    | The height of a switch's track, which is 1.75 times as wide.                                                                                                   |
+| `--gridkit-forms-label-width`                | advanced | `length`      | `10rem`                                                    | The width of the label column beside the controls, for fields whose label sits at the start, which labelWidth sets for the fields of one form, group or field. |
+| `--gridkit-forms-label-transition-duration`  | advanced | `duration`    | `0.18s`                                                    | How long a floating label takes to rise out of its control or settle back, which it does at once for a user who prefers reduced motion.                        |
+| `--gridkit-forms-row-gap`                    | advanced | `length`      | `calc(var(--gridkit-spacing) * 4)`                         | The space between fields one above another, in a form, a section, a fieldset or a layout.                                                                      |
+| `--gridkit-forms-column-gap`                 | advanced | `length`      | `calc(var(--gridkit-spacing) * 6)`                         | The space between a form layout's columns.                                                                                                                     |
+| `--gridkit-forms-section-title-font-size`    | advanced | `length`      | `1.125em`                                                  | The size of a section's title and of the message summary's title, relative to the form's text.                                                                 |
+| `--gridkit-forms-section-title-font-weight`  | advanced | `font-weight` | `600`                                                      | The weight of a section's title, a fieldset's legend and the message summary's title.                                                                          |
+| `--gridkit-forms-min-target-size`            | advanced | `length`      | `24px`                                                     | The smallest a checkbox, switch, icon button, calendar day or date part gets on a touch screen.                                                                |
+
+{/* /tokens:forms */}
+
+The control heights follow the form's density: `Form`, `FormsProvider` or a field's `density` picks the compact, standard or comfortable one. `labelWidth` on a `Form`, a `FieldGroup` or a `Field` sets `--gridkit-forms-label-width` on its element, for the fields inside it.
+
 ## The token manifest
 
 `@gridkitjs/theme-tailwind/tokens.json` lists every token on this page, group by group in the same order, for building theme tools or docs on top of the theme:
@@ -179,17 +220,17 @@ export const basicTokens = manifest.tokens.filter(
 );
 ```
 
-| Field           | Type      | Description                                                                                         |
-| --------------- | --------- | --------------------------------------------------------------------------------------------------- |
-| `schemaVersion` | `1`       | The manifest's format. It goes up when a field changes meaning or goes away.                        |
-| `tokens`        | `Token[]` | Every token, grouped in the order `colors`, `typography`, `density`, `borders`, `shape`, `details`. |
+| Field           | Type      | Description                                                                                                  |
+| --------------- | --------- | ------------------------------------------------------------------------------------------------------------ |
+| `schemaVersion` | `1`       | The manifest's format. It goes up when a field changes meaning or goes away.                                 |
+| `tokens`        | `Token[]` | Every token, grouped in the order `colors`, `typography`, `density`, `borders`, `shape`, `details`, `forms`. |
 
 Each entry in `tokens`:
 
 | Field         | Type                                        | Description                                                                                                                                                                                                                                                   |
 | ------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`        | `string`                                    | The custom property. For a colour, the live name the rules read: a theme sets `<name>-light` and `<name>-dark` instead.                                                                                                                                       |
-| `group`       | `string`                                    | `colors`, `typography`, `density`, `borders`, `shape` or `details`.                                                                                                                                                                                           |
+| `group`       | `string`                                    | `colors`, `typography`, `density`, `borders`, `shape`, `details` or `forms`, which holds every `--gridkit-forms-*` token.                                                                                                                                     |
 | `tier`        | `string`                                    | `basic` for the palette and the base knobs, `advanced` for a token that tunes one part.                                                                                                                                                                       |
 | `type`        | `string`                                    | The kind of value: `color`, `length`, `number`, `font-family`, `font-weight`, `text-transform`, `shadow`, `duration`, or `enum` for one of a fixed list.                                                                                                      |
 | `options`     | `string[]`                                  | An `enum`'s values. Only an `enum` has them.                                                                                                                                                                                                                  |

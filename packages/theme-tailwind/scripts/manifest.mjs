@@ -1,9 +1,11 @@
 /**
  * The token manifest, `src/tokens.json`: every theme token `styles.css`
- * declares on `:root`, with what a theme builder or a docs page needs to
- * know about it. It ships as `@gridkitjs/theme-tailwind/tokens.json`, so the
- * typedefs below are its contract with whoever reads it; bump
- * `schemaVersion` when a field changes meaning or goes away.
+ * declares on `:root`, and every `--gridkit-forms-*` token `forms.css`
+ * declares on `:where(:root)`, in the group `forms`, with what a theme
+ * builder or a docs page needs to know about it. It ships as
+ * `@gridkitjs/theme-tailwind/tokens.json`, so the typedefs below are its
+ * contract with whoever reads it; bump `schemaVersion` when a field changes
+ * meaning or goes away.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -23,6 +25,7 @@ export const GROUPS = /** @type {const} */ ([
   "borders",
   "shape",
   "details",
+  "forms",
 ]);
 
 export const TIERS = /** @type {const} */ (["basic", "advanced"]);

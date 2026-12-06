@@ -154,6 +154,8 @@ pnpm --filter @gridkitjs/theme-tailwind test
 manifest and `styles.css`'s `:root` disagree on which shared tokens exist or on a default, when
 `forms.css`'s `:where(:root)` lacks a forms token, the palette or a shared token
 its rules read, or declares any other, or a default other than the manifest's, when a
+`--gridkit-forms-*` token is outside the `forms` group or another token is in it, when
+`forms.css` reads a `--gridkit-forms-*` property that is no token, when a
 default reads a value the palette swaps, when a colour is missing from a palette block or
 `@theme inline`, when no rule in either stylesheet reads a token, or when the token tables on
 `docs/tokens.mdx` differ from what `tokens.json` generates.
@@ -164,7 +166,9 @@ the manifest's defaults, when a preset is anything but one commented `:root`
 block of tokens or sets a colour by its live name, or when a preset's
 `fg` on `surface`, or `fg-muted` on `surface`, `surface-muted` or
 `selected`, falls under WCAG AA's 4.5:1 in either mode (7:1 for High
-contrast).
+contrast), or when a severity colour on `surface`, a form control's border
+on its background or the muted surface, or a switch's track on `surface`
+falls under 3:1 (4.5:1 for High contrast).
 
 `scripts/selectors.test.mjs` fails when a selector in `styles.css` or
 `forms.css`, other than `:root` and `:where(:root)`, names no `gridkit-`

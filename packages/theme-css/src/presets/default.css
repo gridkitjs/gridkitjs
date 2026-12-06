@@ -114,4 +114,42 @@
   --gridkit-column-chooser-max-height: 17.5rem;
   --gridkit-filter-checklist-height: 12rem;
   --gridkit-transition-duration: 0.1s;
+
+  /* Forms, read by forms.css only */
+  --gridkit-forms-control-height: calc(var(--gridkit-spacing) * 8);
+  --gridkit-forms-control-height-compact: calc(var(--gridkit-spacing) * 6);
+  --gridkit-forms-control-height-comfortable: calc(var(--gridkit-spacing) * 10);
+  --gridkit-forms-control-padding-x: calc(var(--gridkit-spacing) * 2);
+  --gridkit-forms-control-bg-light: var(--gridkit-surface-light);
+  --gridkit-forms-control-bg-dark: var(--gridkit-surface-dark);
+  --gridkit-forms-control-border-light: var(--gridkit-fg-muted-light);
+  --gridkit-forms-control-border-dark: var(--gridkit-fg-muted-dark);
+  --gridkit-forms-affix-color-light: var(--gridkit-fg-muted-light);
+  --gridkit-forms-affix-color-dark: var(--gridkit-fg-muted-dark);
+  --gridkit-forms-stepper-width: calc(var(--gridkit-spacing) * 5);
+  --gridkit-forms-range-gap: var(--gridkit-spacing);
+  --gridkit-forms-segment-active-bg-light: var(--gridkit-accent-light);
+  --gridkit-forms-segment-active-bg-dark: var(--gridkit-accent-dark);
+  --gridkit-forms-segment-active-fg-light: var(--gridkit-accent-fg-light);
+  --gridkit-forms-segment-active-fg-dark: var(--gridkit-accent-fg-dark);
+  --gridkit-forms-segment-placeholder-color-light: var(
+    --gridkit-fg-muted-light
+  );
+  --gridkit-forms-segment-placeholder-color-dark: var(--gridkit-fg-muted-dark);
+  --gridkit-forms-mask-font-family:
+    ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --gridkit-forms-calendar-cell-size: 2.25rem;
+  --gridkit-forms-calendar-range-bg-light: var(--gridkit-selected-light);
+  --gridkit-forms-calendar-range-bg-dark: var(--gridkit-selected-dark);
+  --gridkit-forms-check-size: var(--gridkit-icon-size);
+  --gridkit-forms-switch-height: calc(var(--gridkit-icon-size) * 1.25);
+  --gridkit-forms-switch-track-bg-light: var(--gridkit-fg-muted-light);
+  --gridkit-forms-switch-track-bg-dark: var(--gridkit-fg-muted-dark);
+  --gridkit-forms-label-width: 10rem;
+  --gridkit-forms-label-transition-duration: 0.18s;
+  --gridkit-forms-row-gap: calc(var(--gridkit-spacing) * 4);
+  --gridkit-forms-column-gap: calc(var(--gridkit-spacing) * 6);
+  --gridkit-forms-section-title-font-size: 1.125em;
+  --gridkit-forms-section-title-font-weight: 600;
+  --gridkit-forms-min-target-size: 24px;
 }
