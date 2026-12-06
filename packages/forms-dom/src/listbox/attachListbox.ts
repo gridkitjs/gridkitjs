@@ -1,11 +1,14 @@
 import {
   isLandingRow,
   moveActive,
+  moveInTree,
   typeaheadRow,
   type ActiveMove,
   type DisabledOptions,
+  type TreeMove,
   type TypeaheadRow,
 } from "@gridkitjs/forms-core";
+import { writingDirection } from "../writingDirection";
 
 /**
  * How the active row is shown to assistive technology:
@@ -27,7 +30,16 @@ export interface ListboxRow extends TypeaheadRow {
    * row that is mounted is the tab stop, so Tab enters the list there.
    */
   readonly selected?: boolean | undefined;
+  /** A tree's row: its depth from 1. */
+  readonly level?: number | undefined;
+  /** A tree's row: open, closed, or `null` for a leaf. */
+  readonly expanded?: boolean | null | undefined;
+  /** A tree's row: its parent's row, `null` at the top. */
+  readonly parent?: number | null | undefined;
 }
+
+/** What a tree asks of a row: to open it, to close it, or to open every sibling (`*`). */
+export type ListboxExpand = boolean | "siblings";
 
 /** What a choice asks for. */
 export type ListboxChoice =
@@ -84,6 +96,22 @@ export interface ListboxOptions {
    * next page. Called once for each length of the list.
    */
   readonly onNearEnd?: (() => void) | undefined;
+  /**
+   * The rows are a tree's, with `level`, `expanded` and `parent`: → opens
+   * a closed row or goes to an open one's first child, ← closes an open
+   * row or goes to the parent, mirrored right to left, and `*` opens
+   * every sibling of the active row.
+   */
+  readonly tree?: boolean | undefined;
+  /** A tree asks to open or close row `index`, or to open its siblings. */
+  readonly onExpand?:
+    | ((index: number, expand: ListboxExpand, nativeEvent: Event) => void)
+    | undefined;
+  /**
+   * A tree row's expander, as a selector: a click on it opens or closes
+   * the row instead of choosing it, a disabled row's too.
+   */
+  readonly expander?: string | undefined;
 }
 
 export interface AttachedListbox {
@@ -407,6 +435,51 @@ export function attachListbox(
     return true;
   }
 
+  function moveAlong(from: number, step: TreeMove): void {
+    const tree = rows.map((row) => ({
+      kind: row.kind,
+      disabled: row.disabled,
+      level: row.level ?? 1,
+      parent: row.parent ?? null,
+    }));
+    const to = moveInTree(tree, from, step, disabledOptions());
+    if (to !== from) {
+      setActive(to, "keyboard", "nearest");
+    }
+  }
+
+  /**
+   * → and ← on a tree's active row (mirrored right to left) open it or go
+   * to its first child, and close it or go to its parent; `*` opens its
+   * siblings. With no active row they are left alone, for a text box's
+   * caret.
+   */
+  function treeKey(event: KeyboardEvent): boolean {
+    const active = activeIndex();
+    const row = active === null ? undefined : rows[active];
+    if (active === null || row === undefined) {
+      return false;
+    }
+    if (event.key === "*") {
+      options.onExpand?.(active, "siblings", event);
+      return true;
+    }
+    const inward =
+      writingDirection(list) === "rtl" ? "ArrowLeft" : "ArrowRight";
+    if (event.key === inward) {
+      if (row.expanded === false) {
+        options.onExpand?.(active, true, event);
+      } else if (row.expanded === true) {
+        moveAlong(active, "firstChild");
+      }
+    } else if (row.expanded === true) {
+      options.onExpand?.(active, false, event);
+    } else {
+      moveAlong(active, "parent");
+    }
+    return true;
+  }
+
   function typeahead(event: KeyboardEvent): boolean {
     if (!options.typeahead || !isPrintable(event)) {
       return false;
@@ -461,6 +534,15 @@ export function attachListbox(
       return false;
     }
     const modified = event.ctrlKey || event.metaKey;
+    if (
+      options.tree === true &&
+      !modified &&
+      (event.key === "ArrowRight" ||
+        event.key === "ArrowLeft" ||
+        event.key === "*")
+    ) {
+      return treeKey(event);
+    }
     if (typeahead(event)) {
       return true;
     }
@@ -554,9 +636,43 @@ export function attachListbox(
     }
   }
 
+  /** A click on a tree row's expander opens or closes the row; false when it was not one. */
+  function onExpanderClick(
+    event: MouseEvent,
+    row: HTMLElement,
+    index: number,
+  ): boolean {
+    const { expander } = options;
+    const described = rows[index];
+    if (
+      options.tree !== true ||
+      expander === undefined ||
+      typeof described?.expanded !== "boolean" ||
+      !(event.target instanceof Element)
+    ) {
+      return false;
+    }
+    const pressed = event.target.closest(expander);
+    if (pressed === null || !row.contains(pressed)) {
+      return false;
+    }
+    if (isLandingRow(described, disabledOptions())) {
+      setActive(index, "pointer", null);
+    }
+    options.onExpand?.(index, !described.expanded, event);
+    return true;
+  }
+
   function onClick(event: MouseEvent): void {
     const row = rowOf(event.target);
     const index = row === null ? -1 : rowIndex(row);
+    if (
+      row !== null &&
+      state.kind !== "detached" &&
+      onExpanderClick(event, row, index)
+    ) {
+      return;
+    }
     const described = rows[index];
     if (
       row === null ||

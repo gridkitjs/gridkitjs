@@ -89,10 +89,13 @@ rows.destroy();
 | `onChoose`              | `(index: number, choice: ListboxChoice, nativeEvent: Event) => void` |          | A row is chosen: `{ kind: "one" }`, `{ kind: "toggle" }`, `{ kind: "range", anchor }` (every row from `anchor` to `index`) or `{ kind: "all" }`. Never a header or a disabled row. |
 | `scrollToIndex`         | `(index: number, align: "nearest" \| "center") => void`              |          | Brings a row into view, mounting it: a virtualized renderer forwards it to `scrollToIndex` with `block: align`. Opening a popup centres the active row; a move is `"nearest"`.     |
 | `onNearEnd`             | `() => void`                                                         |          | One of the last five rows mounted or became active: load the next page. Called once per length of the list.                                                                        |
+| `tree`                  | `boolean`                                                            | `false`  | The rows are a tree's, each with `level`, `expanded` and `parent`: the tree keys below apply.                                                                                      |
+| `onExpand`              | `(index: number, expand: ListboxExpand, nativeEvent: Event) => void` |          | A tree asks to open (`true`) or close (`false`) row `index`, or to open every sibling of it (`"siblings"`). The renderer redraws the rows and calls `setRows`.                     |
+| `expander`              | `string`                                                             |          | A selector for a tree row's expander: a click on it opens or closes the row instead of choosing it, a disabled row's too.                                                          |
 
 ## Rows
 
-`setRows(rows)` describes every row, mounted or not, in order: `{ kind, key, disabled, typeahead, selected }`. `kind` is `"option"`, `"action"` or `"header"`; `key` identifies the row across changes of the list (an option's key as text); `typeahead` is its label folded with forms-core's [`foldText`](/docs/forms-core/options#matching). Call it after each change of the list: the active row is kept by `key`, else it moves to the nearest row it can land on.
+`setRows(rows)` describes every row, mounted or not, in order: `{ kind, key, disabled, typeahead, selected }`. `kind` is `"option"`, `"action"` or `"header"`; `key` identifies the row across changes of the list (an option's key as text); `typeahead` is its label folded with forms-core's [`foldText`](/docs/forms-core/options#matching). Call it after each change of the list: the active row is kept by `key`, else it moves to the nearest row it can land on. A tree's rows, drawn flat with their levels so a long tree virtualizes, also carry `level` (from 1), `expanded` (`true`, `false`, or `null` for a leaf) and `parent` (the parent's row, `null` at the top), as forms-core's [`flattenTree`](/docs/forms-core/options#trees) gives them.
 
 Mounted rows carry `data-gridkit-forms-row="<index>"` and, in a popup, an `id` for `aria-activedescendant`. Headers are never active. In roving mode the list's tab stop, while no row is active, is the first row marked `selected`, else the first row the keys can land on, and focus given to the list itself goes on to it. The list is the element that scrolls, and it gets `tabindex="-1"`: a browser may make an element that scrolls a tab stop of its own, as Firefox does.
 
@@ -113,20 +116,23 @@ Mounted rows carry `data-gridkit-forms-row="<index>"` and, in a popup, an `id` f
 
 ## Keyboard and pointer
 
-| Key                                                               | In a popup                                               | Standing alone                               |
-| ----------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------- |
-| <Kbd>↓</Kbd>, <Kbd>↑</Kbd>                                        | Next or previous option; stops at the ends               | Same                                         |
-| <Kbd>Home</Kbd>, <Kbd>End</Kbd>                                   | First or last option                                     | Same                                         |
-| <Kbd>PageDown</Kbd>, <Kbd>PageUp</Kbd>                            | By as many rows as the list shows whole                  | Same                                         |
-| Printable keys                                                    | Type-ahead, when on; a pause of 500 ms starts a new word | Same                                         |
-| <Kbd>Enter</Kbd>                                                  | Chooses the active option (toggles with several values)  | Not taken: a form around the list hears it   |
-| <Kbd>Space</Kbd>                                                  | As <Kbd>Enter</Kbd>                                      | Chooses with one value, toggles with several |
-| <Kbd>Shift</Kbd>+<Kbd>↓</Kbd>, <Kbd>Shift</Kbd>+<Kbd>↑</Kbd>      | Several values: moves and ranges from the anchor         | Same                                         |
-| <Kbd>Shift</Kbd>+<Kbd>Space</Kbd>                                 |                                                          | Several values: ranges from the anchor       |
-| <Kbd>Shift</Kbd>+<Kbd>Home</Kbd>, <Kbd>Shift</Kbd>+<Kbd>End</Kbd> | Several values: ranges to the first or last option       | Same, with or without <Kbd>Ctrl</Kbd>        |
-| <Kbd>Ctrl</Kbd>+<Kbd>A</Kbd>                                      | Several values: chooses all                              | Same                                         |
+| Key                                                               | In a popup                                                                    | Standing alone                               |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------- |
+| <Kbd>↓</Kbd>, <Kbd>↑</Kbd>                                        | Next or previous option; stops at the ends                                    | Same                                         |
+| <Kbd>Home</Kbd>, <Kbd>End</Kbd>                                   | First or last option                                                          | Same                                         |
+| <Kbd>PageDown</Kbd>, <Kbd>PageUp</Kbd>                            | By as many rows as the list shows whole                                       | Same                                         |
+| Printable keys                                                    | Type-ahead, when on; a pause of 500 ms starts a new word                      | Same                                         |
+| <Kbd>Enter</Kbd>                                                  | Chooses the active option (toggles with several values)                       | Not taken: a form around the list hears it   |
+| <Kbd>Space</Kbd>                                                  | As <Kbd>Enter</Kbd>                                                           | Chooses with one value, toggles with several |
+| <Kbd>Shift</Kbd>+<Kbd>↓</Kbd>, <Kbd>Shift</Kbd>+<Kbd>↑</Kbd>      | Several values: moves and ranges from the anchor                              | Same                                         |
+| <Kbd>Shift</Kbd>+<Kbd>Space</Kbd>                                 |                                                                               | Several values: ranges from the anchor       |
+| <Kbd>Shift</Kbd>+<Kbd>Home</Kbd>, <Kbd>Shift</Kbd>+<Kbd>End</Kbd> | Several values: ranges to the first or last option                            | Same, with or without <Kbd>Ctrl</Kbd>        |
+| <Kbd>Ctrl</Kbd>+<Kbd>A</Kbd>                                      | Several values: chooses all                                                   | Same                                         |
+| <Kbd>→</Kbd> (tree)                                               | A closed row opens; an open one moves to its first child; a leaf does nothing | Same                                         |
+| <Kbd>←</Kbd> (tree)                                               | An open row closes; another moves to its parent                               | Same                                         |
+| <Kbd>\*</Kbd> (tree)                                              | Opens every sibling of the active row                                         | Same                                         |
 
-The anchor is the last option chosen alone. Disabled options are passed over unless `disabledOptions` is `"focus"`, and headers always are; type-ahead skips them too, and a repeated letter steps through the options it starts.
+In a tree, <Kbd>→</Kbd> and <Kbd>←</Kbd> swap right to left, following the list's writing direction, and act only while a row is active, so in a search box with none active they move the caret. The anchor is the last option chosen alone. Disabled options are passed over unless `disabledOptions` is `"focus"`, and headers always are; type-ahead skips them too, and a repeated letter steps through the options it starts.
 
 In a popup, the mouse moving over an option makes it active (a touch does not, so nothing lights up before the tap) and a click chooses. While the active option is scrolled out of the window, `activeId()` is `null`, and the next arrow key scrolls back to it before moving. Standing alone, a click chooses and focuses, <Kbd>Ctrl</Kbd> or <Kbd>Cmd</Kbd> with a click toggles and <Kbd>Shift</Kbd> with a click ranges.
 

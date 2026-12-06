@@ -67,6 +67,7 @@ export {
   type ListboxActivation,
   type ListboxAlign,
   type ListboxChoice,
+  type ListboxExpand,
   type ListboxFocus,
   type ListboxOptions,
   type ListboxRow,
