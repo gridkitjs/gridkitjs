@@ -200,6 +200,50 @@ test.describe("TreeSelect", () => {
     expect(await commits(root)).toEqual([]);
   });
 
+  test("letters type ahead to the next node shown starting with them", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<TreeSelectHarness defaultExpanded={["ops"]} />);
+    await openTree(root, page);
+    await page.keyboard.type("i");
+    expect(await activeName(root, page)).toBe("IT");
+  });
+
+  test("PageDown and PageUp move the active node a page", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <TreeSelectHarness many={1} defaultExpanded="all" />,
+    );
+    await openTree(root, page);
+    await page.keyboard.press("PageDown");
+    await expect.poll(() => activeName(root, page)).toMatch(/^Leaf 0\.0\.\d+$/);
+    await page.keyboard.press("PageUp");
+    await expect.poll(() => activeName(root, page)).toBe("Region 0");
+  });
+
+  test("Escape closes choosing nothing; Tab chooses the active node and moves on", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<TreeSelectHarness />);
+    await openTree(root, page);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Escape");
+    await expect(tree(page)).toHaveCount(0);
+    expect(await submitted(root)).toEqual([""]);
+    await expect(control(root)).toBeFocused();
+
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Tab");
+    await expect(tree(page)).toHaveCount(0);
+    expect(await submitted(root)).toEqual(["finance"]);
+    await expect(root.getByRole("textbox", { name: "After" })).toBeFocused();
+  });
+
   test("Enter chooses the active node, closes and commits it", async ({
     mount,
     page,
