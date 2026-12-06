@@ -85,7 +85,7 @@ Every prop of [`Select`](/docs/forms/select#props) that means something for a tr
 ## Behaviour
 
 - **Opening.** The tree opens with its top-level nodes, and the nodes in `defaultExpanded` open. With one value, the chosen node's ancestors open so it shows, and it is the active node.
-- **Choosing.** With one value, a press or <Kbd>Enter</Kbd> on a node chooses it, commits and closes the popup, as `Select` does. With `multiple`, a press, <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> ticks or unticks the node and leaves the popup open; the value changes at once and commits as the popup closes, and on leaving the field.
+- **Choosing.** With one value, a press or <Kbd>Enter</Kbd> on a node chooses it, commits and closes the popup, as `Select` does. With `multiple`, a press or <Kbd>Enter</Kbd>, or <Kbd>Space</Kbd> without a search box, ticks or unticks the node and leaves the popup open; the value changes at once and commits as the popup closes, and on leaving the field.
 - **Cascading.** With `multiple` and `cascade`, ticking a node ticks its enabled descendants, and a parent is ticked exactly when every enabled child is; one with only some ticked shows a mixed tick. A disabled node never changes by itself, and keeps its subtree as it is when an ancestor is ticked, unless `tickThroughDisabled` carries the tick on to the enabled nodes below it.
 - **Searching.** With `searchable`, the tree keeps every node whose label matches, with its whole subtree and the path to it, open so each match shows. Typing leaves no node active, so <Kbd>←</Kbd> and <Kbd>→</Kbd> move the caret until <Kbd>↓</Kbd> moves into the tree. Closing drops the search text.
 - **Chips.** With `multiple`, each key of the value is a chip with a remove button. Removing a parent's chip unticks its subtree, as unticking it in the tree does. The chips sit on one line with "+N" while the field is not focused, and wrap while it is.
@@ -120,17 +120,17 @@ A choice, a tick, a chip's removal or a clear fires `onBeforeChange`, `onChange`
 
 Opening, closing, <Kbd>Escape</Kbd>, <Kbd>Tab</Kbd> and the clear key are a [`Select`'s](/docs/forms/select#keyboard). In the tree:
 
-| Key                                    | Does                                                                      |
-| -------------------------------------- | ------------------------------------------------------------------------- |
-| <Kbd>↓</Kbd>, <Kbd>↑</Kbd>             | The next or previous node shown.                                          |
-| <Kbd>→</Kbd>                           | Opens a closed node; on an open one, moves to its first child.            |
-| <Kbd>←</Kbd>                           | Closes an open node; on a closed one or a leaf, moves to its parent.      |
-| <Kbd>Home</Kbd>, <Kbd>End</Kbd>        | The first or the last node shown; in a search box they move the caret.    |
-| <Kbd>PageDown</Kbd>, <Kbd>PageUp</Kbd> | A page down or up.                                                        |
-| <Kbd>\*</Kbd>                          | Opens every sibling of the active node.                                   |
-| <Kbd>Enter</Kbd>                       | Chooses the active node and closes; with `multiple`, ticks or unticks it. |
-| <Kbd>Space</Kbd>                       | With `multiple`, ticks or unticks the active node.                        |
-| Letters                                | In a select-only `TreeSelect`, the next node shown starting with them.    |
+| Key                                    | Does                                                                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| <Kbd>↓</Kbd>, <Kbd>↑</Kbd>             | The next or previous node shown.                                                                                   |
+| <Kbd>→</Kbd>                           | Opens a closed node; on an open one, moves to its first child.                                                     |
+| <Kbd>←</Kbd>                           | Closes an open node; on a closed one or a leaf, moves to its parent.                                               |
+| <Kbd>Home</Kbd>, <Kbd>End</Kbd>        | The first or the last node shown; in a search box they move the caret.                                             |
+| <Kbd>PageDown</Kbd>, <Kbd>PageUp</Kbd> | A page down or up.                                                                                                 |
+| <Kbd>\*</Kbd>                          | Opens every sibling of the active node.                                                                            |
+| <Kbd>Enter</Kbd>                       | Chooses the active node and closes; with `multiple`, ticks or unticks it.                                          |
+| <Kbd>Space</Kbd>                       | With `multiple` in a select-only `TreeSelect`, ticks or unticks the active node; in a search box it types a space. |
+| Letters                                | In a select-only `TreeSelect`, the next node shown starting with them.                                             |
 
 In a right-to-left page <Kbd>←</Kbd> and <Kbd>→</Kbd> swap, and the expander points the other way. A press on a node's expander opens or closes it, and a press on the node chooses or ticks it. On a phone each node is at least the minimum target size.
 
