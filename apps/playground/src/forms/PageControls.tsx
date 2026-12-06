@@ -6,6 +6,7 @@ import {
   FIELD_MODES,
   FLOATING_LABELS,
   LOCALES,
+  MESSAGE_TIMINGS,
   NECESSITY_INDICATORS,
   usePlaygroundSettings,
   type Option,
@@ -141,6 +142,14 @@ export function PageControls() {
         options={NECESSITY_INDICATORS}
         onChange={(necessityIndicator) => {
           change({ necessityIndicator });
+        }}
+      />
+      <SelectControl
+        label="Messages show"
+        value={settings.showMessages}
+        options={MESSAGE_TIMINGS}
+        onChange={(showMessages) => {
+          change({ showMessages });
         }}
       />
       <SelectControl

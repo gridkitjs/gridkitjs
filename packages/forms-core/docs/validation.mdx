@@ -63,7 +63,18 @@ Lengths count code points, closer to "characters" than UTF-16 units and how data
 
 ## When messages show
 
-Validators run when the field is created, after every value change, after a controlled value changes it, and on `reveal()`. Their messages are stored at once and shown once the field is revealed: after its first commit attempt, or when a form reveals every field on submit. From then on they update as the user types, so an error goes the moment it is fixed.
+Validators run when the field is created, after every value change, after a controlled value changes it, and on `reveal()`. Their messages are stored at once and shown once the field is revealed. From then on they update as the user types, so an error goes the moment it is fixed.
+
+The controller's `showMessages` option, a `ShowMessages`, decides what reveals them:
+
+| Value       | Revealed by                                                                                                            |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `"touched"` | The default. The first commit attempt (Enter, leaving the field, a pick), or `reveal()`, as a form calls it on submit. |
+| `"input"`   | The user's first change too: typing, a step, a pick. A change the app makes (`setValue`, `reset`) does not count.      |
+| `"submit"`  | `reveal()` alone.                                                                                                      |
+| `"always"`  | Nothing: they show from the start.                                                                                     |
+
+`revealed` in the state records the reveal; `messagesShown(state, showMessages)` says whether the messages show, which under `"always"` is from the start, and `shownMessages(state, showMessages)` returns them. `revealsMessages(showMessages, moment)` is the rule itself, for a `RevealMoment` (`"input"`, `"commit"` or `"submit"`). `ShowMessages` may gain a member in a minor release.
 
 ## A form's messages
 

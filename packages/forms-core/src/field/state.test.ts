@@ -6,6 +6,8 @@ import {
   fieldMessages,
   fieldText,
   formatPurpose,
+  messagesShown,
+  revealsMessages,
   shownMessages,
   type FieldState,
 } from "./state";
@@ -99,5 +101,39 @@ describe("shownMessages", () => {
     const state = createFieldState(12, [tooLong]);
     expect(shownMessages(state)).toEqual([]);
     expect(shownMessages({ ...state, revealed: true })).toEqual([tooLong]);
+  });
+
+  test("shows everything from the start under always", () => {
+    const state = createFieldState(12, [tooLong]);
+    expect(messagesShown(state, "always")).toBe(true);
+    expect(shownMessages(state, "always")).toEqual([tooLong]);
+  });
+
+  test.each(["touched", "input", "submit"] as const)(
+    "waits for the reveal under %s",
+    (show) => {
+      const state = createFieldState(12, [tooLong]);
+      expect(messagesShown(state, show)).toBe(false);
+      expect(messagesShown({ ...state, revealed: true }, show)).toBe(true);
+    },
+  );
+});
+
+describe("revealsMessages", () => {
+  const expected = {
+    touched: { input: false, commit: true, submit: true },
+    input: { input: true, commit: true, submit: true },
+    submit: { input: false, commit: false, submit: true },
+    always: { input: true, commit: true, submit: true },
+  } as const;
+  const cases = (Object.keys(expected) as (keyof typeof expected)[]).flatMap(
+    (show) =>
+      (["input", "commit", "submit"] as const).map(
+        (moment) => [show, moment, expected[show][moment]] as const,
+      ),
+  );
+
+  test.each(cases)("under %s, a %s moment reveals: %s", (show, moment, out) => {
+    expect(revealsMessages(show, moment)).toBe(out);
   });
 });

@@ -31,6 +31,7 @@ import {
   isFocused,
   useControllerLifecycle,
   useFieldReport,
+  ownMessages,
   useInputSettings,
   useShownMessages,
   validatorsOf,
@@ -85,8 +86,6 @@ export interface CompositeInput<
   readonly setRoot: RefCallback<HTMLElement>;
 }
 
-const NO_MESSAGES: readonly FieldMessage[] = [];
-
 /**
  * Binds an input made of parts to one field, as `useFieldInput` binds one
  * control: forms-core's composite controller, made once and handed the
@@ -105,13 +104,23 @@ export function useCompositeInput<
   spec: CompositeInputSpec<V, P, D>,
   focusTarget: HTMLInputElement | null,
 ): CompositeInput<V, P, D> {
-  const { field, form, ownId, readOnly, disabled, mode, locale, messages } =
-    useInputSettings(props);
+  const {
+    field,
+    form,
+    ownId,
+    readOnly,
+    disabled,
+    mode,
+    showMessages,
+    locale,
+    messages,
+  } = useInputSettings(props);
   const options: CompositeFieldOptions<V, P, D, Event> = {
     ...spec,
     value: props.value,
     defaultValue: props.defaultValue,
     validators: validatorsOf(props.validate),
+    showMessages,
     locale,
     messages,
     onFocus: props.onFocus,
@@ -172,9 +181,12 @@ export function useCompositeInput<
   );
 
   const text = controller.getText();
-  // A disabled field is not validated, so it shows none of its own messages.
-  const own =
-    state.field.revealed && !disabled ? controller.getMessages() : NO_MESSAGES;
+  const own = ownMessages(
+    state.field,
+    controller.getMessages,
+    disabled,
+    showMessages,
+  );
   const { shown, severity } = useShownMessages(
     own,
     props.message,

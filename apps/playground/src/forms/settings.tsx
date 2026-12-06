@@ -6,7 +6,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { Density, FieldMode, NecessityIndicator } from "@gridkitjs/forms";
+import type {
+  Density,
+  FieldMode,
+  NecessityIndicator,
+  ShowMessages,
+} from "@gridkitjs/forms";
 import {
   DEFAULT_PRESET,
   PRESET_PARAM,
@@ -23,9 +28,9 @@ export type FloatingLabel = "border" | "above";
  * marked: required ones with a star, the others in words, or none. The
  * page applies `preset`, `colorScheme`, `direction`, `locale` and
  * `floatingLabel` (as the theme's `gridkit-forms-floating-above`) to the
- * document, and gives every forms component `locale` and `density`
- * through a `FormsProvider`; each section hands the rest to the
- * components it shows.
+ * document, and gives every forms component `locale`, `density` and
+ * `showMessages` through a `FormsProvider`; each section hands the rest
+ * to the components it shows.
  */
 export interface PlaygroundSettings {
   readonly preset: string;
@@ -34,6 +39,8 @@ export interface PlaygroundSettings {
   readonly density: Density;
   readonly mode: FieldMode;
   readonly necessityIndicator: NecessityIndicator;
+  /** When every field's own messages show. */
+  readonly showMessages: ShowMessages;
   /** Where a raised floating label sits: on the control's border, or above it. */
   readonly floatingLabel: FloatingLabel;
   readonly disabled: boolean;
@@ -70,6 +77,13 @@ export const NECESSITY_INDICATORS: readonly Option<NecessityIndicator>[] = [
   { value: "none", label: "None" },
 ];
 
+export const MESSAGE_TIMINGS: readonly Option<ShowMessages>[] = [
+  { value: "touched", label: "Once touched" },
+  { value: "input", label: "While typing" },
+  { value: "submit", label: "On submit" },
+  { value: "always", label: "Always" },
+];
+
 export const FLOATING_LABELS: readonly Option<FloatingLabel>[] = [
   { value: "border", label: "On the border" },
   { value: "above", label: "Above" },
@@ -96,6 +110,7 @@ const DEFAULTS: PlaygroundSettings = {
   density: "standard",
   mode: "edit",
   necessityIndicator: "required",
+  showMessages: "touched",
   floatingLabel: "border",
   disabled: false,
   readOnly: false,
@@ -109,6 +124,7 @@ const PARAMS: Readonly<Record<keyof PlaygroundSettings, string>> = {
   density: "density",
   mode: "mode",
   necessityIndicator: "necessity",
+  showMessages: "messages",
   floatingLabel: "floating",
   disabled: "disabled",
   readOnly: "readonly",
@@ -122,6 +138,7 @@ const TEXT_SETTINGS = [
   "density",
   "mode",
   "necessityIndicator",
+  "showMessages",
   "floatingLabel",
   "locale",
 ] as const;
@@ -152,6 +169,11 @@ function settingsFromUrl(): PlaygroundSettings {
       NECESSITY_INDICATORS,
       params.get(PARAMS.necessityIndicator),
       DEFAULTS.necessityIndicator,
+    ),
+    showMessages: optionOr(
+      MESSAGE_TIMINGS,
+      params.get(PARAMS.showMessages),
+      DEFAULTS.showMessages,
     ),
     floatingLabel: optionOr(
       FLOATING_LABELS,

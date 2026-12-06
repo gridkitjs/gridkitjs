@@ -38,7 +38,7 @@ export interface AutocompleteFieldProps<K extends OptionKey, T, F> {
   /** The props the field reads, but for its validators. */
   readonly field: Omit<
     ChoiceFieldProps<string, AutocompleteDetails<ChoiceOption<K, T>>>,
-    "validators" | "notices"
+    "validators" | "notices" | "replies"
   >;
   readonly ref: Ref<HTMLInputElement> | undefined;
   readonly options: readonly ChoiceOption<K, T>[];

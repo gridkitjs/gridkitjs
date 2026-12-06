@@ -2,6 +2,7 @@ import {
   defaultFormsMessages,
   resolveFormsMessages,
   type FormsMessages,
+  type ShowMessages,
 } from "@gridkitjs/forms-core";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
@@ -30,6 +31,8 @@ export interface FormSettings {
   readonly density: Density;
   readonly labelPosition: LabelPosition;
   readonly necessityIndicator: NecessityIndicator;
+  /** When a field's own messages show. */
+  readonly showMessages: ShowMessages;
   readonly readOnly: boolean;
   readonly disabled: boolean;
   readonly locale: Intl.LocalesArgument;
@@ -45,6 +48,7 @@ export interface FormSettingsOverrides {
   readonly density?: Density | undefined;
   readonly labelPosition?: LabelPosition | undefined;
   readonly necessityIndicator?: NecessityIndicator | undefined;
+  readonly showMessages?: ShowMessages | undefined;
   readonly readOnly?: boolean | undefined;
   readonly disabled?: boolean | undefined;
   readonly locale?: Intl.LocalesArgument;
@@ -56,6 +60,7 @@ const DEFAULT_SETTINGS: FormSettings = {
   density: "standard",
   labelPosition: "top",
   necessityIndicator: "required",
+  showMessages: "touched",
   readOnly: false,
   disabled: false,
   locale: undefined,
@@ -89,6 +94,7 @@ export function resolveFormSettings(
     labelPosition: overrides.labelPosition ?? parent.labelPosition,
     necessityIndicator:
       overrides.necessityIndicator ?? parent.necessityIndicator,
+    showMessages: overrides.showMessages ?? parent.showMessages,
     readOnly: parent.readOnly || overrides.readOnly === true,
     disabled: parent.disabled || overrides.disabled === true,
     locale,
@@ -114,6 +120,7 @@ export function useResolvedSettings(
     density,
     labelPosition,
     necessityIndicator,
+    showMessages,
     readOnly,
     disabled,
     locale,
@@ -126,6 +133,7 @@ export function useResolvedSettings(
         density,
         labelPosition,
         necessityIndicator,
+        showMessages,
         readOnly,
         disabled,
         locale,
@@ -137,6 +145,7 @@ export function useResolvedSettings(
       density,
       labelPosition,
       necessityIndicator,
+      showMessages,
       readOnly,
       disabled,
       locale,

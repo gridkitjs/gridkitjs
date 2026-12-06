@@ -202,6 +202,7 @@ export {
   type RangeEnd,
   type RoundingMode,
   type Severity,
+  type ShowMessages,
   type SingleChoiceDetails,
   type StepDirection,
   type StepSize,

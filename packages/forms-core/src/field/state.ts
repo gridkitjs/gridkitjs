@@ -66,7 +66,11 @@ export interface FieldState<V> {
   readonly validation: readonly FieldMessage[];
   /** Why the last commit was refused, until the text or value changes again. */
   readonly refusal: FieldMessage | null;
-  /** Whether messages are shown yet: false until the first commit attempt or `reveal`. */
+  /**
+   * Whether something has revealed the messages yet, under the field's
+   * `ShowMessages`: by default false until the first commit attempt or
+   * `reveal`. `messagesShown` says whether they show.
+   */
   readonly revealed: boolean;
   readonly phase: FieldPhase<V>;
 }
@@ -145,7 +149,52 @@ export function fieldMessages<V>(state: FieldState<V>): FieldMessage[] {
   return sortFieldMessages([...refusal, ...state.validation]);
 }
 
-/** The messages the field shows now: all of them once `revealed`, else none. */
-export function shownMessages<V>(state: FieldState<V>): FieldMessage[] {
-  return state.revealed ? fieldMessages(state) : [];
+/**
+ * When a field's own messages show (an app's own always do). A minor
+ * release may add a member, so a `switch` over it needs a `default`.
+ *
+ * - `touched`: from the first commit attempt (Enter, leaving the field, a
+ *   pick) or a form's submit. The default.
+ * - `input`: from the user's first change, as well as those.
+ * - `submit`: only once a form's submit, or the app, reveals them.
+ * - `always`: from the start.
+ */
+export type ShowMessages = "touched" | "input" | "submit" | "always";
+
+/**
+ * What can reveal a field's messages: the user's first change (`input`),
+ * a commit attempt (`commit`), a form's submit or the app (`submit`).
+ */
+export type RevealMoment = "input" | "commit" | "submit";
+
+/** Whether `moment` reveals a field's messages under `showMessages`. */
+export function revealsMessages(
+  showMessages: ShowMessages,
+  moment: RevealMoment,
+): boolean {
+  switch (showMessages) {
+    case "touched":
+      return moment !== "input";
+    case "submit":
+      return moment === "submit";
+    case "input":
+    case "always":
+      return true;
+  }
+}
+
+/** Whether the field shows its own messages now under `showMessages`. */
+export function messagesShown<V>(
+  state: FieldState<V>,
+  showMessages: ShowMessages = "touched",
+): boolean {
+  return showMessages === "always" || state.revealed;
+}
+
+/** The messages the field shows now under `showMessages`: all of them, or none. */
+export function shownMessages<V>(
+  state: FieldState<V>,
+  showMessages: ShowMessages = "touched",
+): FieldMessage[] {
+  return messagesShown(state, showMessages) ? fieldMessages(state) : [];
 }

@@ -1670,7 +1670,11 @@ const selectScans: readonly {
     name: "a select holding a value its source no longer has",
     noList: true,
     field: () => (
-      <SelectHarness defaultValue="zz" source={{ resolve: true, delay: 50 }} />
+      <SelectHarness
+        defaultValue="zz"
+        source={{ resolve: true, delay: 50 }}
+        showMessages="always"
+      />
     ),
     open: async (page) => {
       await expect(page.getByText("“zz” is no longer available")).toBeVisible();

@@ -244,6 +244,20 @@ test.describe("TagInput", () => {
     await expect(announcement(root)).toHaveText("“dup” is already added");
   });
 
+  test('a refused tag says why at once, even with showMessages="submit"', async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <TagInputHarness defaultValue={["dup"]} showMessages="submit" />,
+    );
+    await typeInto(box(root), "dup");
+    await page.keyboard.press("Enter");
+
+    await expect(box(root)).toHaveValue("dup");
+    await expect(messageText(root)).toHaveText("“dup” is already added");
+  });
+
   test("a comma typed through an input method is text, not a separator", async ({
     mount,
     page,

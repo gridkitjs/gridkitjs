@@ -1,6 +1,7 @@
 import {
   createFieldController,
   hasError,
+  messagesShown,
   mostSevere,
   resolveFormsMessages,
   sortFieldMessages,
@@ -21,6 +22,7 @@ import {
   type ParseResult,
   type Parser,
   type Severity,
+  type ShowMessages,
   type Validator,
 } from "@gridkitjs/forms-core";
 import {
@@ -70,7 +72,7 @@ export interface InputHandle<V> {
   setValue(value: V | null): void;
   /** Back to `defaultValue`, or `null`, as `setValue` changes it. */
   reset(): void;
-  /** Shows the field's messages from now on, as a commit attempt would. */
+  /** Shows the field's messages from now on, whatever `showMessages` says. */
   revealMessages(): void;
 }
 
@@ -126,6 +128,8 @@ export interface FieldInputProps<
   /** The app's messages, always shown with the field's own; a string is an error. */
   readonly message?:
     FieldMessageInput | readonly FieldMessageInput[] | undefined;
+  /** When the field's own messages show; the `Field` or form around it sets it otherwise. */
+  readonly showMessages?: ShowMessages | undefined;
   /** Shows the error state with no message, for a form library that shows its errors elsewhere. */
   readonly invalid?: boolean | undefined;
   /** Called first when the field is cleared, before its change and commit. */
@@ -197,9 +201,10 @@ export interface FieldInput<V, E extends TextControl = HTMLInputElement> {
   /** The text on screen. */
   readonly text: string;
   /**
-   * The messages to show: the app's `message`, and the field's own from
-   * the first commit attempt or `revealMessages` on, except while
-   * disabled. A `Field` around the input lists them itself.
+   * The messages to show: the app's `message`, and the field's own once
+   * `showMessages` reveals them (by default from the first commit attempt)
+   * or `revealMessages` is called, except while disabled. A `Field` around
+   * the input lists them itself.
    */
   readonly messages: readonly FieldMessage[];
   /**
@@ -282,7 +287,7 @@ export function validatorsOf<V>(
 export function useInputSettings(
   props: Pick<
     FieldInputProps<unknown>,
-    "readOnly" | "disabled" | "mode" | "locale" | "messages"
+    "readOnly" | "disabled" | "mode" | "locale" | "messages" | "showMessages"
   >,
 ) {
   const field = useFieldContext();
@@ -309,9 +314,25 @@ export function useInputSettings(
     readOnly: props.readOnly === true || settings.readOnly,
     disabled: props.disabled === true || settings.disabled,
     mode: props.mode ?? settings.mode,
+    showMessages: props.showMessages ?? settings.showMessages,
     locale,
     messages,
   };
+}
+
+/**
+ * The field's own messages to show: none while disabled, since a disabled
+ * field is not validated, nor before `showMessages` reveals them.
+ */
+export function ownMessages(
+  state: FieldState<unknown>,
+  getMessages: () => readonly FieldMessage[],
+  disabled: boolean,
+  showMessages: ShowMessages,
+): readonly FieldMessage[] {
+  return !disabled && messagesShown(state, showMessages)
+    ? getMessages()
+    : NO_MESSAGES;
 }
 
 /**
@@ -446,8 +467,17 @@ export function useFieldInput<
   kind: FieldInputKind<V, D>,
   options: FieldInputOptions = {},
 ): FieldInput<V, E> {
-  const { field, form, ownId, readOnly, disabled, mode, locale, messages } =
-    useInputSettings(props);
+  const {
+    field,
+    form,
+    ownId,
+    readOnly,
+    disabled,
+    mode,
+    showMessages,
+    locale,
+    messages,
+  } = useInputSettings(props);
   const toggle = options.toggle !== undefined;
   const fieldOptions: FieldOptions<V, D, Event> = {
     value: props.value,
@@ -463,6 +493,7 @@ export function useFieldInput<
     schedule: scheduleTimeout,
     changeDelay: options.changeDelay,
     commitOnLeave: !toggle,
+    showMessages,
     locale,
     messages,
     onFocus: props.onFocus,
@@ -560,9 +591,12 @@ export function useFieldInput<
   );
 
   const text = controller.getText();
-  // A disabled field is not validated, so it shows none of its own messages.
-  const own =
-    state.revealed && !disabled ? controller.getMessages() : NO_MESSAGES;
+  const own = ownMessages(
+    state,
+    controller.getMessages,
+    disabled,
+    showMessages,
+  );
   const { shown, severity } = useShownMessages(
     own,
     props.message,

@@ -44,8 +44,11 @@ export interface SelectFieldProps<
   V,
   D extends object,
 > {
-  /** The props the field reads, but for its validators and notices. */
-  readonly field: Omit<ChoiceFieldProps<V, D>, "validators" | "notices">;
+  /** The props the field reads, but for its validators, notices and replies. */
+  readonly field: Omit<
+    ChoiceFieldProps<V, D>,
+    "validators" | "notices" | "replies"
+  >;
   readonly ref: Ref<HTMLElement> | undefined;
   readonly shape: SelectShape<K, T, V, D>;
   readonly options: readonly ChoiceOption<K, T>[];

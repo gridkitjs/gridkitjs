@@ -23,11 +23,15 @@ import { EventLogProvider } from "./eventLog";
 import { PageControls } from "./PageControls";
 import { PlaygroundSettingsProvider, usePlaygroundSettings } from "./settings";
 
-/** Gives every forms component on the page its locale and density. */
+/** Gives every forms component on the page its locale, density and message timing. */
 function PageFormsProvider({ children }: { readonly children: ReactNode }) {
   const { settings } = usePlaygroundSettings();
   return (
-    <FormsProvider locale={settings.locale} density={settings.density}>
+    <FormsProvider
+      locale={settings.locale}
+      density={settings.density}
+      showMessages={settings.showMessages}
+    >
       {children}
     </FormsProvider>
   );

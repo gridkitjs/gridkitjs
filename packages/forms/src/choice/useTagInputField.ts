@@ -41,10 +41,10 @@ type Tags = readonly string[];
 
 /** What `useTagInputField` reads, on every render. */
 export interface TagInputFieldProps<T, F> {
-  /** The props the field reads, but for its validators and notices. */
+  /** The props the field reads, but for its validators, notices and replies. */
   readonly field: Omit<
     ChoiceFieldProps<Tags, TagDetails>,
-    "validators" | "notices"
+    "validators" | "notices" | "replies"
   >;
   readonly ref: Ref<HTMLInputElement> | undefined;
   readonly options: readonly ChoiceOption<string, T>[];
@@ -162,7 +162,7 @@ export function useTagInputField<T, F>({
     [needsValue, maxCount, tagChecks, invalidTags, validate],
   );
   const [refusal, setRefusal] = useState<string | null>(null);
-  const notices = useCallback(
+  const replies = useMemo(
     (): readonly FieldMessage[] =>
       refusal === null
         ? []
@@ -178,7 +178,7 @@ export function useTagInputField<T, F>({
   );
   const inputRef = useInputRef(ref);
   const choice = useChoiceField(
-    { ...field, validators, notices },
+    { ...field, validators, replies },
     kind,
     false,
     inputRef,

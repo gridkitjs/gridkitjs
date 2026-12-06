@@ -69,23 +69,24 @@ export function App() {
 
 ## Props
 
-| Prop                   | Type                                         | Default      | Description                                                                                     |
-| ---------------------- | -------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------- | --- | ------- | --- | ----------------------------------------------------------------- |
-| `label`                | `ReactNode`                                  |              | Names the input. Leave it out only when the input has an `aria-label`.                          |
-| `description`          | `ReactNode`                                  |              | Help text under the control, read as part of its description.                                   |
-| `help`                 | `ReactNode`                                  |              | Longer help behind a button after the label, shown beside it on a press ([below](#help)).       |
-| `message`              | `FieldMessageInput \| FieldMessageInput[]`   |              | Your messages, always shown; a string is an error. A form library's error goes here.            |
-| `required`             | `boolean`                                    | `false`      | Marks the label, sets `aria-required` on the control, and tells the input to check for a value. |
-| `labelPosition`        | `"top" \| "floating" \| "start" \| "hidden"` | `"top"`      | Where the label sits, below.                                                                    |
-| `labelWidth`           | `string`                                     | `"10rem"`    | The label column's width for `"start"`, as a CSS length.                                        |
-| `necessityIndicator`   | `"required" \| "optional" \| "none"`         | `"required"` | Stars required fields, marks the others "(optional)", or marks none: `"none"` removes the star. |
-| `mode`                 | `"edit" \| "display"`                        | `"edit"`     | `"display"` shows the value as text, with no control.                                           |
-| `readOnly`, `disabled` | `boolean`                                    | `false`      | For the input. A disabled field is not validated and shows only your messages.                  |
-| `density`              | `"compact" \| "standard" \| "comfortable"`   | `"standard"` | For the input.                                                                                  |
-| `span`                 | `1                                           | 2            | 3                                                                                               | 4   | "full"` | `1` | Columns taken in a [`FormLayout`](/docs/forms/layout#formlayout). |
-| `id`                   | `string`                                     | generated    | The control's `id`.                                                                             |
-| `className`, `style`   |                                              |              | On the field's root.                                                                            |
-| `children`             | `ReactNode`                                  |              | One input.                                                                                      |
+| Prop                   | Type                                           | Default      | Description                                                                                     |
+| ---------------------- | ---------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------- |
+| `label`                | `ReactNode`                                    |              | Names the input. Leave it out only when the input has an `aria-label`.                          |
+| `description`          | `ReactNode`                                    |              | Help text under the control, read as part of its description.                                   |
+| `help`                 | `ReactNode`                                    |              | Longer help behind a button after the label, shown beside it on a press ([below](#help)).       |
+| `message`              | `FieldMessageInput \| FieldMessageInput[]`     |              | Your messages, always shown; a string is an error. A form library's error goes here.            |
+| `required`             | `boolean`                                      | `false`      | Marks the label, sets `aria-required` on the control, and tells the input to check for a value. |
+| `labelPosition`        | `"top" \| "floating" \| "start" \| "hidden"`   | `"top"`      | Where the label sits, below.                                                                    |
+| `labelWidth`           | `string`                                       | `"10rem"`    | The label column's width for `"start"`, as a CSS length.                                        |
+| `necessityIndicator`   | `"required" \| "optional" \| "none"`           | `"required"` | Stars required fields, marks the others "(optional)", or marks none: `"none"` removes the star. |
+| `showMessages`         | `"touched" \| "input" \| "submit" \| "always"` | `"touched"`  | When the input's own messages show ([below](#when-messages-show)); your `message` always does.  |
+| `mode`                 | `"edit" \| "display"`                          | `"edit"`     | `"display"` shows the value as text, with no control.                                           |
+| `readOnly`, `disabled` | `boolean`                                      | `false`      | For the input. A disabled field is not validated and shows only your messages.                  |
+| `density`              | `"compact" \| "standard" \| "comfortable"`     | `"standard"` | For the input.                                                                                  |
+| `span`                 | `1 \| 2 \| 3 \| 4 \| "full"`                   | `1`          | Columns taken in a [`FormLayout`](/docs/forms/layout#formlayout).                               |
+| `id`                   | `string`                                       | generated    | The control's `id`.                                                                             |
+| `className`, `style`   |                                                |              | On the field's root.                                                                            |
+| `children`             | `ReactNode`                                    |              | One input.                                                                                      |
 
 ## Label positions
 
@@ -151,19 +152,50 @@ export function App() {
 
 ## Messages
 
-The field shows your `message` and the input's own messages together, most serious first: an error, then a warning, information and success. Each is read after its severity's name ("Error: Enter a value"), with an icon of its own shape and colour beside it; the text keeps the body colour. Only an error makes the control `aria-invalid`. The message area is a polite live region, always in the page, so a message that appears when the user leaves the field is read without moving focus. The input's own messages show once the user has tried to commit it, and then follow every edit.
+The field shows your `message` and the input's own messages together, most serious first: an error, then a warning, information and success. Each is read after its severity's name ("Error: Enter a value"), with an icon of its own shape and colour beside it; the text keeps the body colour. Only an error makes the control `aria-invalid`. The message area is a polite live region, always in the page, so a message that appears when the user leaves the field is read without moving focus. The input's own messages show once the user has tried to commit it (by default, see below), and then follow every edit.
+
+### When messages show
+
+`showMessages` decides when the input's own messages show: its validators, `required`, text it cannot read, a refused commit and an input's own warnings, such as a [`Select`](/docs/forms/select#behaviour) value whose option is gone. Set it on a `Field`, on a `Form`, `FormSection` or `Fieldset` for every field in it, on a [`FormsProvider`](/docs/forms/form#formsprovider) for the whole app, or on an input itself; the nearest wins. Your `message` always shows, whatever it says.
+
+| Value       | The input's own messages show                                                                                   |
+| ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `"touched"` | The default. From the first commit attempt (<Kbd>Enter</Kbd>, leaving the field, a pick), or a `Form`'s submit. |
+| `"input"`   | From the user's first change as well: typing, a step, a pick. A value your code sets does not count.            |
+| `"submit"`  | Only once a `Form`'s submit, or the input's `handleRef` `revealMessages()`, reveals them.                       |
+| `"always"`  | From the start, before the user has done anything.                                                              |
+
+Once shown, they follow every edit, so an error goes the moment it is fixed. A message answering what the user just did, about text that never became the value (a [`TagInput`](/docs/forms/tag-input) tag refused as it is added), shows at once under every value. A minor release may add a value.
+
+```tsx title="App.tsx"
+import { Field, Form, TextInput } from "@gridkitjs/forms";
+
+export function App() {
+  return (
+    <Form showMessages="submit">
+      <Field label="Name" required>
+        <TextInput />
+      </Field>
+      <Field label="Code" showMessages="input">
+        <TextInput minLength={6} />
+      </Field>
+      <button type="submit">Send</button>
+    </Form>
+  );
+}
+```
 
 ## Your own input
 
-`useField()` gives an input inside a `Field` what it needs; outside one it gives the form's settings and an `id` of its own. Inside a `Form`, `useField({ onReveal })` is called when a submit reveals every field's messages: show your input's messages then, as you would when the user leaves it. The form looks for an invalid control right after, so a native constraint or `setCustomValidity` set by then refuses the submit.
+`useField()` gives an input inside a `Field` what it needs; outside one it gives the form's settings and an `id` of its own. Inside a `Form`, `useField({ onReveal })` is called when a submit reveals every field's messages: show your input's messages then, as you would when the user leaves it. Its `showMessages` says when the forms inputs around it show theirs, for yours to follow. The form looks for an invalid control right after, so a native constraint or `setCustomValidity` set by then refuses the submit.
 
-| Member               | Description                                                                                                                                                                                                                                        |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `controlProps`       | `id`, `aria-describedby`, `aria-invalid`, `aria-required`, `disabled` and `readOnly`, to spread on the control.                                                                                                                                    |
-| `mode`, `density`    | The field's, or the form's.                                                                                                                                                                                                                        |
-| `required`           | Whether the field is required: check for a value yourself.                                                                                                                                                                                         |
-| `reportMessages`     | Lists your input's messages under the field. Call it from an effect, with `null` once there are none.                                                                                                                                              |
-| `reportControlState` | Tells the field whether the control is focused and empty (has a start adornment, or carries its own label beside it with `labelBeside`), which a floating label follows, and whether the input is required, which stars the label. From an effect. |
+| Member                            | Description                                                                                                                                                                                                                                        |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `controlProps`                    | `id`, `aria-describedby`, `aria-invalid`, `aria-required`, `disabled` and `readOnly`, to spread on the control.                                                                                                                                    |
+| `mode`, `density`, `showMessages` | The field's, or the form's.                                                                                                                                                                                                                        |
+| `required`                        | Whether the field is required: check for a value yourself.                                                                                                                                                                                         |
+| `reportMessages`                  | Lists your input's messages under the field. Call it from an effect, with `null` once there are none.                                                                                                                                              |
+| `reportControlState`              | Tells the field whether the control is focused and empty (has a start adornment, or carries its own label beside it with `labelBeside`), which a floating label follows, and whether the input is required, which stars the label. From an effect. |
 
 Inputs built on [`useFieldInput`](/docs/forms/use-field-input) do all of this themselves.
 

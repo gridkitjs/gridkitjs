@@ -7,6 +7,7 @@ import {
   type FieldDraft,
   type FieldPhase,
   type FieldState,
+  type ShowMessages,
 } from "./state";
 
 const PHASES = {
@@ -403,10 +404,12 @@ describe("sync", () => {
 });
 
 describe("reveal", () => {
+  const submit = { type: "reveal", moment: "submit" } as const;
+
   test.each(Object.keys(PHASES) as PhaseKind[])(
     "shows messages from now on while %s",
     (kind) => {
-      const next = reduce(field(kind), { type: "reveal" });
+      const next = reduce(field(kind), submit);
       expect(next.revealed).toBe(true);
       expect(next.phase).toBe(PHASES[kind]);
     },
@@ -414,6 +417,83 @@ describe("reveal", () => {
 
   test("leaves a revealed field as it is", () => {
     const state = field("editing", { revealed: true });
-    expect(reduce(state, { type: "reveal" })).toBe(state);
+    expect(reduce(state, submit)).toBe(state);
+  });
+
+  test("leaves a field as it is for a moment its rule ignores", () => {
+    const state = field("editing");
+    expect(reduce(state, { type: "reveal", moment: "input" })).toBe(state);
+  });
+});
+
+describe("what reveals messages under each ShowMessages", () => {
+  const moments = {
+    edit: (show: ShowMessages) =>
+      fieldReducer(field("editing"), { type: "edit", text: "new" }, show),
+    change: (show: ShowMessages) =>
+      fieldReducer(field("editing"), { type: "reveal", moment: "input" }, show),
+    accept: (show: ShowMessages) =>
+      fieldReducer(field("editing"), { type: "accept", next: "idle" }, show),
+    refuse: (show: ShowMessages) =>
+      fieldReducer(
+        field("editing"),
+        { type: "refuse", message: refusal, next: "editing" },
+        show,
+      ),
+    blur: (show: ShowMessages) =>
+      fieldReducer(field("editing"), { type: "blur" }, show),
+    unreadable: (show: ShowMessages) =>
+      fieldReducer(
+        field("editing"),
+        { type: "reveal", moment: "commit" },
+        show,
+      ),
+    submit: (show: ShowMessages) =>
+      fieldReducer(
+        field("editing"),
+        { type: "reveal", moment: "submit" },
+        show,
+      ),
+  } satisfies Record<string, (show: ShowMessages) => FieldState<string>>;
+  type Moment = keyof typeof moments;
+  const revealing: Record<ShowMessages, readonly Moment[]> = {
+    touched: ["accept", "refuse", "blur", "unreadable", "submit"],
+    input: [
+      "edit",
+      "change",
+      "accept",
+      "refuse",
+      "blur",
+      "unreadable",
+      "submit",
+    ],
+    submit: ["submit"],
+    always: [
+      "edit",
+      "change",
+      "accept",
+      "refuse",
+      "blur",
+      "unreadable",
+      "submit",
+    ],
+  };
+  const cases = (Object.keys(revealing) as ShowMessages[]).flatMap((show) =>
+    (Object.keys(moments) as Moment[]).map(
+      (moment) => [show, moment, revealing[show].includes(moment)] as const,
+    ),
+  );
+
+  test.each(cases)("under %s, %s reveals: %s", (show, moment, reveals) => {
+    expect(moments[moment](show).revealed).toBe(reveals);
+  });
+
+  test("touched is the default", () => {
+    expect(
+      fieldReducer(field("editing"), { type: "edit", text: "new" }).revealed,
+    ).toBe(false);
+    expect(
+      fieldReducer(field("editing"), { type: "accept", next: "idle" }).revealed,
+    ).toBe(true);
   });
 });

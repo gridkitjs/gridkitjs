@@ -471,10 +471,14 @@ export type {
 export {
   fieldMessages,
   fieldText,
+  messagesShown,
+  revealsMessages,
   shownMessages,
   type FieldDraft,
   type FieldPhase,
   type FieldState,
+  type RevealMoment,
+  type ShowMessages,
   type TextReading,
 } from "./field/state";
 export {

@@ -250,8 +250,13 @@ is focused and empty) and gives the input its ids and states through
 `FieldContext`. An input reports from a layout effect and takes its report
 back in the effect's cleanup, so nothing outlives the input. The settings
 every level of a form shares (mode, density, label position, `readOnly`,
-`disabled`, locale, messages) live in `src/settings.tsx`, one memoized
-context per level, the outermost an optional `FormsProvider`.
+`disabled`, locale, messages, `showMessages`) live in `src/settings.tsx`,
+one memoized context per level, the outermost an optional `FormsProvider`.
+Every binding hook passes `showMessages` to its controller and decides
+what it shows through forms-core's `messagesShown` (`ownMessages` in
+`src/useFieldInput.tsx` wraps it), so no input keeps a timing rule of its
+own; `useChoiceField` shows its `notices` under the same rule and its
+`replies` at once.
 `forms-field.spec.tsx` and `forms-provider.spec.tsx` cover it. Its help
 toggletip, `FieldHelp`, holds `HelpState` in a reducer; while its panel is
 drawn it attaches forms-dom's `attachOverlay` and asks for the frame that

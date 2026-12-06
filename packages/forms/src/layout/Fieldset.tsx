@@ -1,3 +1,4 @@
+import type { ShowMessages } from "@gridkitjs/forms-core";
 import { useId, type CSSProperties, type ReactNode } from "react";
 import {
   classNames,
@@ -23,6 +24,8 @@ export interface FieldsetProps {
   readonly labelPosition?: LabelPosition | undefined;
   /** The label column's width for `labelPosition="start"`, as a CSS length. */
   readonly labelWidth?: string | undefined;
+  /** When the fields' own messages show. */
+  readonly showMessages?: ShowMessages | undefined;
   readonly readOnly?: boolean | undefined;
   /** Disables every control inside, natively as well. */
   readonly disabled?: boolean | undefined;
@@ -44,6 +47,7 @@ export function Fieldset({
   density,
   labelPosition,
   labelWidth,
+  showMessages,
   readOnly,
   disabled,
   span,
@@ -55,6 +59,7 @@ export function Fieldset({
     mode,
     density,
     labelPosition,
+    showMessages,
     readOnly,
     disabled,
   });

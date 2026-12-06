@@ -47,23 +47,24 @@ field.getText(); // "Ada": the commit normalized the text
 
 ## Options
 
-| Option                 | Type                                    | Default     | Description                                                                    |
-| ---------------------- | --------------------------------------- | ----------- | ------------------------------------------------------------------------------ |
-| `value`                | `V \| null`                             |             | Present means controlled: see [Controlled values](#controlled-values).         |
-| `defaultValue`         | `V \| null`                             | `null`      | The starting value of an uncontrolled field, and what `reset` returns to.      |
-| `defaultParse`         | `(text, context) => ParseResult<V>`     |             | The input's own reading of text. Required.                                     |
-| `defaultFormat`        | `(value, context) => string`            |             | The input's own writing of the value. Required.                                |
-| `parse`                | `Parser<V>`                             |             | The app's reading; `context.defaultParse` is the input's own, to fall back on. |
-| `format`               | `Formatter<V>`                          |             | The app's writing; `context.defaultFormat` is the input's own.                 |
-| `equals`               | `(a: V, b: V) => boolean`               | `Object.is` | When two values are one, so that typing a trailing zero fires no `onChange`.   |
-| `filterInput`          | `InputFilter<N>`                        |             | The input's own judgement of each edit, after `onBeforeInput`; see below.      |
-| `validators`           | `readonly Validator<V>[]`               | `[]`        | See [Validation](/docs/forms-core/validation).                                 |
-| `details`              | `(current, previous, cause) => D`       |             | The input's own details, added to every event; `cause` is the change's cause.  |
-| `changeDelay`          | `number`                                | `0`         | Milliseconds typing must pause before the text is read; needs `schedule`.      |
-| `schedule`             | `Schedule`                              |             | The timer `changeDelay` runs on (forms-dom passes the browser's).              |
-| `commitOnLeave`        | `boolean`                               | `true`      | False for a toggle, which commits as it flips.                                 |
-| `locale`, `messages`   | `Intl.LocalesArgument`, `FormsMessages` |             | For parsing, formatting and messages. `messages` is required.                  |
-| `onFocus` ... `onBlur` | handlers                                |             | The nine handlers below.                                                       |
+| Option                 | Type                                    | Default     | Description                                                                                  |
+| ---------------------- | --------------------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
+| `value`                | `V \| null`                             |             | Present means controlled: see [Controlled values](#controlled-values).                       |
+| `defaultValue`         | `V \| null`                             | `null`      | The starting value of an uncontrolled field, and what `reset` returns to.                    |
+| `defaultParse`         | `(text, context) => ParseResult<V>`     |             | The input's own reading of text. Required.                                                   |
+| `defaultFormat`        | `(value, context) => string`            |             | The input's own writing of the value. Required.                                              |
+| `parse`                | `Parser<V>`                             |             | The app's reading; `context.defaultParse` is the input's own, to fall back on.               |
+| `format`               | `Formatter<V>`                          |             | The app's writing; `context.defaultFormat` is the input's own.                               |
+| `equals`               | `(a: V, b: V) => boolean`               | `Object.is` | When two values are one, so that typing a trailing zero fires no `onChange`.                 |
+| `filterInput`          | `InputFilter<N>`                        |             | The input's own judgement of each edit, after `onBeforeInput`; see below.                    |
+| `validators`           | `readonly Validator<V>[]`               | `[]`        | See [Validation](/docs/forms-core/validation).                                               |
+| `details`              | `(current, previous, cause) => D`       |             | The input's own details, added to every event; `cause` is the change's cause.                |
+| `changeDelay`          | `number`                                | `0`         | Milliseconds typing must pause before the text is read; needs `schedule`.                    |
+| `schedule`             | `Schedule`                              |             | The timer `changeDelay` runs on (forms-dom passes the browser's).                            |
+| `commitOnLeave`        | `boolean`                               | `true`      | False for a toggle, which commits as it flips.                                               |
+| `showMessages`         | `ShowMessages`                          | `"touched"` | What reveals the messages; see [Validation](/docs/forms-core/validation#when-messages-show). |
+| `locale`, `messages`   | `Intl.LocalesArgument`, `FormsMessages` |             | For parsing, formatting and messages. `messages` is required.                                |
+| `onFocus` ... `onBlur` | handlers                                |             | The nine handlers below.                                                                     |
 
 `filterInput(edit, before)` runs after the app's `onBeforeInput` lets an edit through, outside an input method's composition (which cannot be refused); once a composition ends, forms-dom asks it again through `filterComposition` for the composed text as one insert. `edit.text` is the text the edit would leave, the app's rewrite included, and `before` the text before it. It returns an `InputFilterDecision`: `allow` (the app's decision stands), `prevent`, `rewrite` with the data to insert instead, or `replace` with the whole `text` and the `caret`. A number input refuses letters this way and cleans a paste.
 
@@ -95,7 +96,7 @@ While typing, per edit: `onBeforeInput`, the edit, `onInput`, then reading the t
 | `change(value, cause)`                      | A value set whole (a step, a part of a composite input): the change chain with the cause's `source` and native event; no commit.                          |
 | `setValue(value)`, `reset()`                | The change chain with `source: "api"`; no commit.                                                                                                         |
 | `sync(value)`                               | The controlled value; see below.                                                                                                                          |
-| `reveal()`                                  | Messages show from now on.                                                                                                                                |
+| `reveal()`                                  | Messages show from now on, whatever `showMessages` says.                                                                                                  |
 | `destroy()`                                 | Cancels a waiting read and ignores a pending check's answer.                                                                                              |
 
 ## The state
@@ -109,7 +110,7 @@ While typing, per edit: `onBeforeInput`, the edit, `onInput`, then reading the t
 | `checking`   | An asynchronous `onBeforeCommit` is deciding. Typing or a change supersedes it, and its answer is then ignored. |
 | `leaving`    | Tab committed; the blur that follows commits nothing more.                                                      |
 
-Every transition is in `fieldReducer`, a pure reducer. `fieldText(state, format)`, `fieldMessages(state)` and `shownMessages(state)` derive the text and messages from a state.
+Every transition is in `fieldReducer(state, action, showMessages?)`, a pure reducer; `showMessages` decides which moments set `revealed`. `fieldText(state, format)`, `fieldMessages(state)`, `messagesShown(state, showMessages?)` and `shownMessages(state, showMessages?)` derive the text and messages from a state.
 
 ## Controlled values
 

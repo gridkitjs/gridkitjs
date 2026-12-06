@@ -186,7 +186,7 @@ test.describe("Select, with a source", () => {
     await expect(requests(root)).toHaveText(["resolve jp"]);
   });
 
-  test("a value the source no longer has stays, marked, with a warning", async ({
+  test("a value the source no longer has stays, marked, with a warning once the field is left", async ({
     mount,
     page,
   }) => {
@@ -198,8 +198,11 @@ test.describe("Select, with a source", () => {
       /is-missing/,
     );
     await expect(control(root)).toHaveText("zz");
-    await expect(root.getByText("“zz” is no longer available")).toBeVisible();
     await expect(hiddenValue(root)).toHaveValue("zz");
+    await expect(root.locator(".gridkit-forms-message")).toHaveCount(0);
+    await control(root).focus();
+    await page.keyboard.press("Tab");
+    await expect(root.getByText("“zz” is no longer available")).toBeVisible();
 
     await root.getByRole("button", { name: "Submit" }).click();
     await expect(root.getByTestId("submitted")).toHaveText(
@@ -208,6 +211,24 @@ test.describe("Select, with a source", () => {
     await control(root).focus();
     await page.keyboard.press("ArrowDown");
     await expect(option(page, "Austria")).toBeVisible();
+  });
+
+  test('with showMessages="always" the missing-value warning shows at once', async ({
+    mount,
+  }) => {
+    const root = await mount(
+      <SelectHarness
+        defaultValue="zz"
+        source={{ resolve: true }}
+        showMessages="always"
+      />,
+    );
+    await expect(root.locator(".gridkit-forms-select-value")).toHaveClass(
+      /is-missing/,
+    );
+    await expect(root.locator(".gridkit-forms-message")).toHaveText([
+      "Warning: “zz” is no longer available",
+    ]);
   });
 
   test("the handle's reload asks the source again", async ({ mount, page }) => {

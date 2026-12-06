@@ -1,4 +1,4 @@
-import type { FormsMessages } from "@gridkitjs/forms-core";
+import type { FormsMessages, ShowMessages } from "@gridkitjs/forms-core";
 import {
   attachEnterNavigation,
   findFirstInvalidControl,
@@ -34,6 +34,8 @@ export interface FormProps {
   /** The label column's width for `labelPosition="start"`, as a CSS length. */
   readonly labelWidth?: string | undefined;
   readonly necessityIndicator?: NecessityIndicator | undefined;
+  /** When a field's own messages show: `"touched"` by default. */
+  readonly showMessages?: ShowMessages | undefined;
   /**
    * Enter in a single-line field, a checkbox or a switch moves to the next
    * field rather than submitting; from the last one it submits.
@@ -69,8 +71,8 @@ export interface FormProps {
 
 /**
  * A `<form>` whose fields share its mode, density, label position and
- * width, necessity indicator, `readOnly` and `disabled`, and which refuses
- * a submit while a field holds an error.
+ * width, necessity indicator, message timing, `readOnly` and `disabled`,
+ * and which refuses a submit while a field holds an error.
  *
  * On a submit it reveals every field's messages, then looks for the first
  * invalid control in document order: a field showing an error, or a native
@@ -86,6 +88,7 @@ export function Form({
   labelPosition,
   labelWidth,
   necessityIndicator,
+  showMessages,
   enterMovesToNextField = false,
   readOnly,
   disabled,
@@ -107,6 +110,7 @@ export function Form({
     density,
     labelPosition,
     necessityIndicator,
+    showMessages,
     readOnly,
     disabled,
     locale,

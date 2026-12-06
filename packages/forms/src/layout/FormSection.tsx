@@ -1,3 +1,4 @@
+import type { ShowMessages } from "@gridkitjs/forms-core";
 import {
   useCallback,
   useId,
@@ -32,6 +33,8 @@ export interface FormSectionProps {
   readonly mode?: FieldMode | undefined;
   readonly density?: Density | undefined;
   readonly labelPosition?: LabelPosition | undefined;
+  /** When the fields' own messages show. */
+  readonly showMessages?: ShowMessages | undefined;
   readonly readOnly?: boolean | undefined;
   readonly disabled?: boolean | undefined;
   /** The section's `id`; the title's and the body's are made from it. */
@@ -74,6 +77,7 @@ export function FormSection({
   mode,
   density,
   labelPosition,
+  showMessages,
   readOnly,
   disabled,
   id,
@@ -84,6 +88,7 @@ export function FormSection({
     mode,
     density,
     labelPosition,
+    showMessages,
     readOnly,
     disabled,
   });
