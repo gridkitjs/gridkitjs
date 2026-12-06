@@ -406,6 +406,9 @@ function runChange<V, D extends object, N>(
   }
   const text = typedText !== null && env.same(value, target) ? typedText : null;
   const changed = env.dispatch({ type: "change", value, text });
+  if (cause.source !== "api") {
+    env.dispatch({ type: "reveal", moment: "input" });
+  }
   const values = {
     value,
     previousValue,
@@ -591,7 +594,7 @@ function commitFrom<V, D extends object, N>(
     return { outcome: ACCEPTED, check: null };
   }
   if (unreadableMessage(start.draft) !== null) {
-    env.dispatch({ type: "reveal" });
+    env.dispatch({ type: "reveal", moment: "commit" });
     if (quiet) {
       env.dispatch({ type: "blur" });
     }
@@ -904,11 +907,11 @@ function sameMessages(
   );
 }
 
-/** Messages show from now on, the validators asked again. */
+/** Messages show from now on, whatever `ShowMessages` says, the validators asked again. */
 export function runReveal<V, D extends object, N>(
   env: FieldEnv<V, D, N>,
 ): void {
-  const state = env.dispatch({ type: "reveal" });
+  const state = env.dispatch({ type: "reveal", moment: "submit" });
   const messages = env.validate(state.value, fieldText(state, env.format));
   if (!sameMessages(messages, state.validation)) {
     env.dispatch({ type: "validated", messages });

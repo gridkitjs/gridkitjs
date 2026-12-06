@@ -802,6 +802,77 @@ describe("validation", () => {
     ]);
   });
 
+  describe("showMessages", () => {
+    function shownAfter(
+      showMessages: FieldOptions<string>["showMessages"],
+      steps: (controller: ReturnType<typeof textField>["controller"]) => void,
+    ): boolean {
+      const { controller } = textField({
+        showMessages,
+        validators: [requiredRule()],
+      });
+      steps(controller);
+      return controller.getState().revealed;
+    }
+    const typing = (controller: ReturnType<typeof textField>["controller"]) => {
+      controller.focus(null);
+      controller.input(typed("a"));
+    };
+    const commit = (controller: ReturnType<typeof textField>["controller"]) => {
+      typing(controller);
+      controller.commit("enter", null);
+    };
+
+    test("touched: a commit reveals, typing does not", () => {
+      expect(shownAfter("touched", typing)).toBe(false);
+      expect(shownAfter("touched", commit)).toBe(true);
+      expect(shownAfter(undefined, commit)).toBe(true);
+    });
+
+    test("input: the first change reveals, a change from the app does not", () => {
+      expect(shownAfter("input", typing)).toBe(true);
+      expect(
+        shownAfter("input", (controller) => {
+          controller.change("b", {
+            source: "step",
+            nativeEvent: null,
+            input: null,
+          });
+        }),
+      ).toBe(true);
+      expect(
+        shownAfter("input", (controller) => {
+          controller.setValue("b");
+        }),
+      ).toBe(false);
+    });
+
+    test("submit: only reveal shows them", () => {
+      expect(
+        shownAfter("submit", (controller) => {
+          commit(controller);
+          controller.blur(null);
+        }),
+      ).toBe(false);
+      expect(
+        shownAfter("submit", (controller) => {
+          commit(controller);
+          controller.reveal();
+        }),
+      ).toBe(true);
+    });
+
+    test("always: shown from the start", () => {
+      const { controller } = textField({
+        showMessages: "always",
+        validators: [requiredRule()],
+      });
+      expect(shownMessages(controller.getState(), "always")).toMatchObject([
+        { code: "required" },
+      ]);
+    });
+  });
+
   test("runs again on reveal", () => {
     let limit = 5;
     const field = textField({

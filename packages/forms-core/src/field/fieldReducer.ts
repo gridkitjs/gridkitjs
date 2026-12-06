@@ -4,10 +4,13 @@ import type { CommitTrigger } from "./events";
 import {
   CURRENT_DRAFT,
   IDLE_PHASE,
+  revealsMessages,
   unreadableMessage,
   type FieldDraft,
   type FieldPhase,
   type FieldState,
+  type RevealMoment,
+  type ShowMessages,
 } from "./state";
 
 /**
@@ -28,7 +31,11 @@ import {
  * - `blur`: the field lost focus.
  * - `sync`: a controlled value arrived; `equal` says whether it equals the
  *   field's value.
- * - `reveal`: messages show from now on.
+ * - `reveal`: `moment` happened, which shows the messages from now on if
+ *   the field's `ShowMessages` says so.
+ *
+ * A commit attempt (`accept`, `refuse`, a `blur` that ends an edit) is a
+ * `commit` moment and an `edit` an `input` one, with no `reveal` needed.
  */
 export type FieldAction<V> =
   | { readonly type: "focus" }
@@ -55,7 +62,7 @@ export type FieldAction<V> =
     }
   | { readonly type: "blur" }
   | { readonly type: "sync"; readonly value: V | null; readonly equal: boolean }
-  | { readonly type: "reveal" };
+  | { readonly type: "reveal"; readonly moment: RevealMoment };
 
 type EditPhase<V> = Exclude<FieldPhase<V>, { kind: "idle" }>;
 
@@ -73,13 +80,17 @@ function editing<V>(phase: EditPhase<V>): FieldPhase<V> {
 /**
  * Every transition of a field. Pure: no parsing, no callbacks, no equality
  * of its own. An action that means nothing in the field's phase returns the
- * state unchanged.
+ * state unchanged. `showMessages` decides which moments reveal the
+ * field's messages.
  */
 export function fieldReducer<V>(
   state: FieldState<V>,
   action: FieldAction<V>,
+  showMessages: ShowMessages = "touched",
 ): FieldState<V> {
   const { phase } = state;
+  const revealedBy = (moment: RevealMoment): boolean =>
+    state.revealed || revealsMessages(showMessages, moment);
   switch (action.type) {
     case "focus":
       if (phase.kind === "idle") {
@@ -104,6 +115,7 @@ export function fieldReducer<V>(
             ...state,
             draft: { kind: "text", text: action.text, reading: PENDING },
             refusal: null,
+            revealed: revealedBy("input"),
             phase: editing(phase),
           };
 
@@ -161,7 +173,7 @@ export function fieldReducer<V>(
         draft:
           unreadableMessage(state.draft) === null ? CURRENT_DRAFT : state.draft,
         refusal: null,
-        revealed: true,
+        revealed: revealedBy("commit"),
         phase:
           action.next === "idle"
             ? IDLE_PHASE
@@ -179,35 +191,37 @@ export function fieldReducer<V>(
       return {
         ...state,
         refusal: action.message,
-        revealed: true,
+        revealed: revealedBy("commit"),
         phase: action.next === "idle" ? IDLE_PHASE : editing(phase),
       };
 
     case "blur":
-      return blur(state);
+      return blur(state, revealedBy("commit"));
 
     case "sync":
       return sync(state, action.value, action.equal);
 
     case "reveal":
-      return state.revealed ? state : { ...state, revealed: true };
+      return revealedBy(action.moment) === state.revealed
+        ? state
+        : { ...state, revealed: true };
   }
 }
 
 const PENDING = { kind: "pending" } as const;
 
 /**
- * Focus went. A focused field goes idle and shows its messages; this is
- * reached only when leaving commits nothing (unreadable text, a toggle).
- * A pending check notes it, so its answer ends the edit.
+ * Focus went. A focused field goes idle, `revealed` as a commit attempt
+ * leaves it; this is reached only when leaving commits nothing (unreadable
+ * text, a toggle). A pending check notes it, so its answer ends the edit.
  */
-function blur<V>(state: FieldState<V>): FieldState<V> {
+function blur<V>(state: FieldState<V>, revealed: boolean): FieldState<V> {
   const { phase } = state;
   switch (phase.kind) {
     case "idle":
       return state;
     case "editing":
-      return { ...state, phase: IDLE_PHASE, revealed: true };
+      return { ...state, phase: IDLE_PHASE, revealed };
     case "checking":
       return { ...state, phase: { ...phase, leaving: true } };
     case "leaving":

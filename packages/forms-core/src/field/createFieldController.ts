@@ -49,6 +49,7 @@ import {
   formatPurpose,
   type FieldDraft,
   type FieldState,
+  type ShowMessages,
 } from "./state";
 
 /**
@@ -108,6 +109,8 @@ export interface FieldOptions<
   readonly changeDelay?: number | undefined;
   /** Whether leaving the field commits it: true by default, false for a toggle, which commits as it flips. */
   readonly commitOnLeave?: boolean | undefined;
+  /** When the field's messages are revealed: `"touched"` by default. */
+  readonly showMessages?: ShowMessages | undefined;
   /** The timer `changeDelay` runs on. */
   readonly schedule?: Schedule | undefined;
   readonly locale?: Intl.LocalesArgument;
@@ -199,7 +202,7 @@ export interface FieldController<V, D extends object = NoDetails, N = unknown> {
    * held, and the first `sync` after the edit ends adopts it.
    */
   readonly sync: (value: V | null) => void;
-  /** Messages show from now on: a form's submit reveals every field. */
+  /** Messages show from now on, whatever `showMessages` says: a form's submit reveals every field. */
   readonly reveal: () => void;
   /** Cancels a scheduled reading and ignores a pending check's answer. */
   readonly destroy: () => void;
@@ -329,7 +332,8 @@ export function createFieldController<
   function env(): FieldEnv<V, D, N> {
     return {
       get: () => state,
-      dispatch: (action) => (state = fieldReducer(state, action)),
+      dispatch: (action) =>
+        (state = fieldReducer(state, action, options.showMessages)),
       handlers: options,
       filterInput: options.filterInput,
       parse: parserOf(options),
