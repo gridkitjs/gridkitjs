@@ -8,6 +8,8 @@
     "masks",
     "dates",
     "date-ranges",
-    "periods-durations"
+    "periods-durations",
+    "options",
+    "option-sources"
   ]
 }

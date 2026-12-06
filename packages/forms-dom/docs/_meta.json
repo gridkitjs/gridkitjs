@@ -7,6 +7,8 @@
     "stepping",
     "segments",
     "toggles",
+    "listbox",
+    "combobox",
     "form-navigation"
   ]
 }

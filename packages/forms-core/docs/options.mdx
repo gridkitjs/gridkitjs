@@ -1,0 +1,281 @@
+---
+title: "Options"
+description: "The options model every GridKit choice input shares: option keys, groups and rows, and matching with accent and case folding."
+---
+
+Every choice input reads its choices as `ChoiceOption` objects: a `value` (the key the input's value holds), a `label`, and optionally a `description`, `disabled`, a `group`, extra `columns`, `keywords` and the app's own `data`. This page covers the model and the functions a renderer builds on: keys and duplicates, groups flattened into rows, and matching a query with accent and case folding and highlights on the original text.
+
+## When to use it
+
+To give a choice input its options, read the [option type](#the-option-type). The functions below are for writing a choice input of your own; the inputs in `@gridkitjs/forms` call them for you.
+
+## Example
+
+```ts
+import {
+  createOptionIndex,
+  DEFAULT_MATCH_FIELDS,
+  flattenOptions,
+  type ChoiceOption,
+} from "@gridkitjs/forms-core";
+
+const fruit: ChoiceOption<string>[] = [
+  { value: "apple", label: "Apple", group: "Pome" },
+  { value: "pear", label: "Pear", group: "Pome" },
+  { value: "cherry", label: "Cherry", group: "Stone" },
+  { value: "plum", label: "Plum", group: "Stone", disabled: true },
+];
+
+const index = createOptionIndex(fruit, DEFAULT_MATCH_FIELDS, "en");
+const hits = index.search("p", "startsWith");
+// Pear and Plum, each with where it matched: { fields: { label: [[0, 1]] } }
+
+const rows = flattenOptions(hits.map((hit) => hit.option));
+console.log(rows.map((row) => row.kind)); // ["header", "option", "header", "option"]
+```
+
+## The option type
+
+| Member        | Type                     | Description                                                                                                       |
+| ------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `value`       | `K` (an `OptionKey`)     | The key the input's value holds; unique within its list.                                                          |
+| `label`       | `string`                 | Plain text: shown, matched, typed ahead to, announced, and written in display mode.                               |
+| `description` | `string`                 | A second line under the label; matched only when the match fields name `"description"`.                           |
+| `disabled`    | `boolean`                | Never chosen by the user. The keys skip it, unless the list makes disabled options reachable (`disabledOptions`). |
+| `group`       | `string`                 | Its group's label: options sharing it are drawn under one header.                                                 |
+| `columns`     | `Record<string, string>` | Text of extra columns, by column id.                                                                              |
+| `keywords`    | `readonly string[]`      | More text to match on, never shown: a code, synonyms.                                                             |
+| `data`        | `T`                      | The app's own record, handed back in events and templates.                                                        |
+
+`ChoiceOption<K, T>` is generic over its key and its record; `KeyOf<O>` is an option type's key type. A minor release may add optional members. `TreeOption` adds `children` and `hasChildren` (children that exist but load on demand); see [Trees](#trees).
+
+### Keys
+
+`OptionKey` is `string | number | bigint | boolean`. The key is the option's `value`: a value whose identity is composite (`{ id, version }`) puts a string key in `value` and the record in `data`. A choice input's value holds keys, never option objects, and `null` when empty, for several values too (never `[]`).
+
+| Function             | Returns                                                                                                                                         |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sameKey(a, b)`      | Whether two keys are one, by `Object.is`: `NaN` equals itself, `0` and `-0` differ, `1` and `"1"` differ.                                       |
+| `keyText(key)`       | The key as text (`String(key)`): what a hidden input submits.                                                                                   |
+| `standInOption(key)` | `{ value: key, label: keyText(key) }`, what an input shows for a key whose option is not known yet.                                             |
+| `findDuplicateKeys`  | The text of every key more than one option holds, each once. Keys with the same text count, since a form submission cannot tell `1` from `"1"`. |
+
+A renderer draws every row of a list with duplicate keys, takes the first one's label for the key, and warns about the duplicates in development: they are reported, never merged.
+
+## Groups and rows
+
+`flattenOptions(options, actions?)` turns a list into the `OptionRow`s a renderer draws and a listbox moves over:
+
+- `{ kind: "header", label, size }`: a group's header, with how many options it shows. Headers are never chosen and the keys skip them.
+- `{ kind: "option", option, group, position }`: an option, its group's label (`null` for none) and its place among the options from 0 (`aria-posinset` is one more).
+- `{ kind: "action", action }`: a row that does something rather than being a value: `selectAll` (with its scope), `create` (with the text) or `retry`. `actions.start` rows come first, `actions.end` rows last.
+
+Groups appear in the order of their first option, and each keeps its options in order. Options with no group form a group with no header, placed the same way. A group exists only while it has an option to show, so flattening the options a search kept removes the headers of groups it emptied.
+
+### Moving the active row
+
+`moveActive(rows, from, move, disabledOptions?)` is where the active row goes for a key, over any rows with a `kind` and `disabled` (`NavigableRow`), so a listbox in any renderer moves the same way. It returns the row's index, or `null` when no row can be landed on.
+
+| `move`                                                   | Lands on                                                                                                       |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `{ kind: "next" }`, `{ kind: "previous" }`               | The next or previous landing row; at an end it stays (lists never wrap, so a long one never jumps end to end). |
+| `{ kind: "first" }`, `{ kind: "last" }`                  | The first or last landing row.                                                                                 |
+| `{ kind: "pageDown", rows }`, `{ kind: "pageUp", rows }` | The row `rows` away, or the nearest landing row past it, else the nearest before it.                           |
+
+With no active row, `next` lands on the first row and `previous` on the last. Headers are never landing rows. `disabledOptions` (a `DisabledOptions`) is `"skip"` by default, as a native `<select>` skips disabled options; `"focus"` makes them reachable, to be announced as unavailable and never chosen. The list components take the same word as a prop. `isLandingRow(row, disabledOptions)` is the test both use.
+
+`typeaheadRow(rows, from, buffer, locale, disabledOptions?)` is the landing row whose label starts with what was typed, both folded as [matching](#folding) folds them, so "e" finds "Évora". Each row carries its folded label as `typeahead` (`foldText(label, locale).text`, computed once per list). Repeating one letter steps through the rows it starts, from the one after `from`. forms-dom's [`attachListbox`](/docs/forms-dom/listbox) drives both from the keyboard, with the 500 ms pause that starts a new word.
+
+## Matching
+
+`createOptionIndex(options, fields, locale)` folds every option's fields once, so a keystroke folds only the query; `index.search(query, mode, matcher?)` returns every option the query matches, in list order, as `OptionHit`s (`{ option, index, match }`). `matchOption(option, query, { mode, locale, fields })` matches one option without an index, and `matchText(text, query, mode, locale)` one string.
+
+| Mode           | An option matches when                                                                                                                                    | Highlighted        |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `"contains"`   | The folded query occurs in a field.                                                                                                                       | Its first place.   |
+| `"startsWith"` | A field starts with it.                                                                                                                                   | That start.        |
+| `"words"`      | Every query word (split on white space) starts a word of some field, in any order. Words come from `Intl.Segmenter`, so Chinese and Japanese segment too. | Each word's range. |
+
+`fields` are field ids: `"label"`, `"description"`, `"keywords"`, or a key of the options' `columns`. `DEFAULT_MATCH_FIELDS` is `["label", "keywords"]`. The query is trimmed, and an empty query matches every option with nothing highlighted.
+
+An `OptionMatch` holds `TextRange`s (`[start, end)` in UTF-16 units) by field id, on the **original** text, never the folded one, so a renderer can wrap them in `<mark>` as they are. A range always covers whole graphemes: a decomposed accent, an emoji with its skin tone, a ligature matched in part. A keyword match holds no ranges, since keywords are never shown.
+
+### Folding
+
+The text and the query are folded the same way, one grapheme at a time:
+
+1. Lower case in the field's locale, before anything is decomposed, so in Turkish "İ" lowers to "i" and "I" to "ı".
+2. Compatibility forms decomposed: full-width "ａ" is "a", the ligature "ﬁ" is "fi", "²" is "2".
+3. Nonspacing marks dropped from Latin, Greek, Cyrillic, Hebrew and Arabic letters (accents and optional vowel points). Other scripts keep them, because there a mark is part of the letter: Devanagari vowel signs, Thai, the Japanese voiced mark.
+4. Outside Turkish and Azerbaijani, dotless "ı" matches "i". A final sigma matches "σ".
+5. Nothing expands: "ß" does not match "ss", nor "æ" "ae". An app matcher can add that.
+
+| Locale | Text        | Query      | Mode         | Result                          |
+| ------ | ----------- | ---------- | ------------ | ------------------------------- |
+| `en`   | `Café`      | `cafe`     | `contains`   | `[0, 4]`                        |
+| `tr`   | `Irmak`     | `ir`       | `startsWith` | No match: in Turkish "I" is "ı" |
+| `en`   | `Kırıkkale` | `kirik`    | `startsWith` | `[0, 5]`                        |
+| `de`   | `Straße`    | `strasse`  | `contains`   | No match                        |
+| `ja`   | `東京都`    | `京都`     | `contains`   | `[1, 3]`                        |
+| `en`   | `New York`  | `york new` | `words`      | `[0, 3]`, `[4, 8]`              |
+| `en`   | `Ann-Marie` | `marie`    | `words`      | `[4, 9]`                        |
+
+`foldText(text, locale)` returns the folded `text` with, for each folded UTF-16 unit, the `starts` and `ends` of the grapheme it came from: the mapping that puts highlights back on the original text. Type-ahead folds labels and the typed buffer with it too.
+
+Folding is linear in the text. An index folds an option the first time a search reaches it; 100,000 labels fold in about 0.2 s when they are plain ASCII and under 1.5 s in other scripts, and each later keystroke scans them in tens of milliseconds.
+
+### An app matcher
+
+An `OptionMatcher` decides in place of the built-in matcher, which it receives as `context.defaultMatch` to fall back on or wrap. It returns an `OptionMatch`, `true` for a match with nothing highlighted, or `false` or `null` for no match:
+
+```ts
+import {
+  createOptionIndex,
+  DEFAULT_MATCH_FIELDS,
+  type ChoiceOption,
+  type OptionMatcher,
+} from "@gridkitjs/forms-core";
+
+const streets: ChoiceOption<string>[] = [
+  { value: "1", label: "Hauptstraße" },
+  { value: "2", label: "Bahnhofstrasse" },
+];
+
+// "ss" also finds "ß".
+const sharpS: OptionMatcher<ChoiceOption<string>> = (option, query, context) =>
+  context.defaultMatch(option, query) ??
+  context.defaultMatch(option, query.replaceAll("ss", "ß"));
+
+const index = createOptionIndex(streets, DEFAULT_MATCH_FIELDS, "de");
+index.search("strasse", "contains", sharpS); // both streets
+```
+
+## Several values
+
+A choice input with several values holds a `KeyList<K>`: the keys in the order they were chosen, or `null` when none is, never `[]`. Two values are the same when they hold the same keys in the same order (`sameKeys`), so a reorder is a change. Each function returns a new value, or the value itself when nothing changed, and keeps keys whose option no longer exists.
+
+| Function                               | Returns                                                                                                                                                                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `valueKeys(value)`, `toKeyList(keys)`  | The keys of a value (`[]` for `null`), and keys as a value (`null` for none).                                                                                                                                                               |
+| `hasKey(value, key)`                   | Whether the value holds the key, by `Object.is`.                                                                                                                                                                                            |
+| `addKeys(value, keys, maxCount?)`      | The keys appended in their order, skipping keys held, stopping at `maxCount`. A value already at or over the limit gains nothing.                                                                                                           |
+| `removeKeys(value, keys)`              | The value without the keys, the rest in order.                                                                                                                                                                                              |
+| `toggleKey(value, key, maxCount?)`     | The key removed if held, else appended unless the value is at `maxCount`. `canAddKey(value, maxCount)` says whether it would be.                                                                                                            |
+| `rangeKeys(rows, from, to)`            | The keys of the options between two rows of `flattenOptions`, both included, in list order whichever way the range runs, skipping headers, actions and disabled options: what <Kbd>Shift</Kbd> chooses, for `addKeys`.                      |
+| `selectAll(value, scope, maxCount?)`   | A "Select all" row chosen: with every enabled option of the scope chosen, removes them (the scope's only); otherwise appends the unchosen ones in scope order, the chosen keeping their place. Disabled options are never added or removed. |
+| `scopeState(value, scope)`             | `"all"`, `"none"` or `"some"`: the row's tri-state over the scope's enabled options.                                                                                                                                                        |
+| `canSelectAll(value, scope, maxCount)` | False when select all would go past `maxCount`; `selectAll` then changes nothing.                                                                                                                                                           |
+| `clearKeys(value, locked)`             | The clear button: every key removed but the `locked` ones (a chosen disabled option stays).                                                                                                                                                 |
+| `keyChanges(previous, next)`           | `{ added, removed }`: keys in `next` and not `previous` in `next`'s order, and the reverse in `previous`'s order.                                                                                                                           |
+
+The scope of select all is the options matching the query (all the loaded ones when it is empty), or, past the loaded pages, stand-ins (`standInOption`) for every key the source's `allKeys` returned.
+
+## Trees
+
+A tree is a list of `TreeOption`s, each an option with `children`, or `hasChildren: true` for children that load on demand. `createTreeIndex(nodes)` reads its shape once: `roots`, every key in order (`keys`), `parentOf`, `childrenOf` (`null` for a leaf or children not loaded) and `isDisabled`. A node listed again under its own descendant is left out and named in `cycles`, for a development warning.
+
+With several values, a tree holds a ticked set, and `treeValue(tree, ticked, mode, previous)` turns it into the value in one of three `TreeValueMode`s. On this tree, ticking France, then Berlin, then Munich:
+
+```text
+Europe
+├─ France
+│  ├─ Paris
+│  └─ Lyon
+└─ Germany
+   ├─ Berlin
+   └─ Munich
+```
+
+| Mode                                               | After France            | After Berlin                    | After Munich                                             |
+| -------------------------------------------------- | ----------------------- | ------------------------------- | -------------------------------------------------------- |
+| `"all"`: every ticked node                         | `[france, paris, lyon]` | `[france, paris, lyon, berlin]` | `[france, paris, lyon, berlin, munich, germany, europe]` |
+| `"leaves"`                                         | `[paris, lyon]`         | `[paris, lyon, berlin]`         | `[paris, lyon, berlin, munich]`                          |
+| `"parent"`: a whole parent stands for its children | `[france]`              | `[france, berlin]`              | `[europe]`                                               |
+
+The value keeps the order of `previous` and appends the rest in the order they were ticked. `"parent"` suits a tree whose children load on demand, since ticking a parent needs no loading.
+
+| Function                                     | Returns                                                                                                                                                                                                                                                                 |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tickNode(tree, ticked, key, tick, cascade)` | The ticked set after ticking or unticking a node. With `cascade`, the tick carries down to every enabled descendant (a disabled node and its subtree keep their state) and up: a parent is ticked exactly when every enabled child is. A disabled node changes nothing. |
+| `tickState(tree, ticked, key)`               | `"ticked"`, `"unticked"` or `"mixed"` (some enabled children ticked: `aria-checked="mixed"`), for a cascading tree.                                                                                                                                                     |
+| `treeValue(tree, ticked, mode, previous)`    | The value the set means, `null` when nothing is ticked.                                                                                                                                                                                                                 |
+| `tickedFromValue(tree, value, cascade?)`     | The ticked set a value from the app means, in any mode: each key ticks its node and, cascading, its subtree, and the parents follow.                                                                                                                                    |
+| `flattenTree(nodes, open)`                   | The `TreeRow`s a tree shows: top-level nodes and the children of open ones, each with `level` (from 1), `expanded` (`null` for a leaf), its `parent` row, and `size` and `position` among its siblings.                                                                 |
+| `searchTree(nodes, query, context)`          | What a search keeps: every match with its whole subtree and the ancestors of every match, the ancestors in `open` so the hit shows with its path. `matches` holds where each matched.                                                                                   |
+
+Keys the tree does not hold stay in the ticked set and the value, as missing keys do in a list. Children that load later arrive ticked if their parent is: tick the parent again with `tickNode` once they are in the index.
+
+`ChildrenLoad` is one node's children loading on demand (`unloaded`, `loading` with its request number, `loaded`, `failed` with its error), and `childrenLoadReducer` its transitions: an answer to a load that is no longer the current one is ignored.
+
+## Events
+
+Every event of a choice input carries the shared [event object](/docs/forms/events#the-event-object), whose `value` holds keys, plus `ChoiceDetails`, so a handler gets full options without looking them up:
+
+| Field             | Type           | Description                                                              |
+| ----------------- | -------------- | ------------------------------------------------------------------------ |
+| `options`         | `readonly O[]` | The options of the value, in its order.                                  |
+| `previousOptions` | `readonly O[]` | The options of the value before.                                         |
+| `added`           | `readonly O[]` | In the value now and not before, in the value's order.                   |
+| `removed`         | `readonly O[]` | In the value before and not now, in the previous value's order.          |
+| `unknownKeys`     | `readonly K[]` | Keys whose options are not known yet (resolving, missing or unresolved). |
+| `query`           | `string`       | The search text when it happened; `""` for a list without a search box.  |
+
+An option not known yet is a stand-in, `{ value, label: keyText(value) }`. With one value, `SingleChoiceDetails` adds `option` and `previousOption` (`null` when empty). A renderer builds them with `choiceDetails(value, previous, optionOf, query)` or `singleChoiceDetails`, from the field controller's `details` option, where `optionOf` returns a key's option or `null`:
+
+```ts
+import {
+  choiceDetails,
+  createFieldController,
+  defaultFormsMessages,
+  parsed,
+  sameKeys,
+  toggleKey,
+  type ChoiceDetails,
+  type ChoiceOption,
+} from "@gridkitjs/forms-core";
+
+const colours: ChoiceOption<string>[] = [
+  { value: "red", label: "Red" },
+  { value: "blue", label: "Blue" },
+];
+const optionOf = (key: string) =>
+  colours.find((option) => option.value === key) ?? null;
+
+const field = createFieldController<
+  readonly string[],
+  ChoiceDetails<ChoiceOption<string>>
+>({
+  defaultValue: ["red"],
+  defaultParse: () => parsed(null),
+  defaultFormat: (value) => (value ?? []).join(", "),
+  equals: sameKeys,
+  details: (current, previous) =>
+    choiceDetails(current.value, previous.value, optionOf, ""),
+  messages: defaultFormsMessages,
+  onChange: ({ added }) => {
+    console.log(added.map((option) => option.label)); // ["Blue"]
+  },
+});
+
+field.change(toggleKey(field.getState().value, "blue"), {
+  source: "picker",
+  nativeEvent: null,
+  input: null,
+});
+```
+
+A choice input also fires smaller events of its own:
+
+| Event               | Type                   | Carries                                                                                                                                |
+| ------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `onQueryChange`     | `QueryChangeEvent`     | `query`, `previousQuery`, `source` (`typing`, `paste`, `drop`, `clear`, `revert` as the popup closes, `picker`, `api`), `nativeEvent`. |
+| `onHighlightChange` | `HighlightChangeEvent` | `option` (`null` when none is highlighted), `previousOption`, `by` (`keyboard`, `pointer`, `typing` or `open`), `nativeEvent`.         |
+| `onCreate`          | `CreateEvent`          | `text`, trimmed, and `nativeEvent`.                                                                                                    |
+| `onLoadError`       | `LoadErrorEvent`       | `error` and the `query` that failed.                                                                                                   |
+
+## See also
+
+- [Option sources](/docs/forms-core/option-sources) for options from a server.
+- [Forms events](/docs/forms/events) for the event object and its order.
+- [Forms core overview](/docs/forms-core/overview) for every export.
+- [Field state](/docs/forms-core/field-state) for the controller a choice input drives.

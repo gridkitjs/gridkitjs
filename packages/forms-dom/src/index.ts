@@ -1,6 +1,7 @@
 // Browser behaviours a GridKit forms renderer attaches to its own controls.
 // Each one owns its listeners and reports through callbacks or a forms-core
 // controller, so it names no framework's types.
+export { abortSignals } from "./abortSignals";
 export {
   createLiveAnnouncer,
   type LiveAnnouncer,
@@ -27,6 +28,27 @@ export {
   type AttachedChecklist,
   type ChecklistOptions,
 } from "./listbox/attachChecklist";
+export {
+  attachCombobox,
+  type AttachedCombobox,
+  type ComboboxController,
+  type ComboboxOptions,
+} from "./listbox/attachCombobox";
+export {
+  attachListbox,
+  type AttachedListbox,
+  type ListboxActivation,
+  type ListboxAlign,
+  type ListboxChoice,
+  type ListboxFocus,
+  type ListboxOptions,
+  type ListboxRow,
+} from "./listbox/attachListbox";
+export {
+  createChoiceAnnouncer,
+  type ChoiceAnnouncer,
+  type ChoiceAnnouncerOptions,
+} from "./listbox/choiceAnnouncer";
 export {
   attachOverlay,
   type OverlayAnchor,

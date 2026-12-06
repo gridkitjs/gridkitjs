@@ -1,0 +1,418 @@
+import type {
+  FieldController,
+  PopupCloseReason,
+  PopupOpenReason,
+} from "@gridkitjs/forms-core";
+import { writingDirection } from "../writingDirection";
+import type { AttachedListbox } from "./attachListbox";
+
+/**
+ * What `attachCombobox` asks of the field: a select-only control has no
+ * text pipeline, so it starts, commits, ends and reverts the edit itself.
+ */
+export type ComboboxController<V, D extends object> = Pick<
+  FieldController<V, D, Event>,
+  "focus" | "blur" | "commit" | "revert"
+>;
+
+/** What a renderer can change about a combobox while it is attached. */
+export interface ComboboxOptions {
+  /** The open popup's listbox, attached in `"active-descendant"` mode; `null` while closed. */
+  readonly listbox: AttachedListbox | null;
+  /** The popup panel while open, so a press in it leaves focus in the control. */
+  readonly panel: HTMLElement | null;
+  /**
+   * A text box (a searchable select, an autocomplete, a tag input), which
+   * `attachTextInput` drives and keeps its typing, Home, End and Space; or
+   * a select-only button, whose keys all go to the list.
+   */
+  readonly editable: boolean;
+  /** Several values: Shift with the arrows and Ctrl+A reach a select-only list. */
+  readonly multiple: boolean;
+  /** Tab with the popup open chooses the active row, with one value. */
+  readonly tabChooses: boolean;
+  /** Nothing opens the popup. */
+  readonly readOnly: boolean;
+  readonly onOpenRequest: (reason: PopupOpenReason, nativeEvent: Event) => void;
+  readonly onCloseRequest: (
+    reason: PopupCloseReason,
+    nativeEvent: Event,
+  ) => void;
+  /**
+   * The chips before the text: the key toward them (←, or → right to left)
+   * at the start of the text, or Backspace with no text.
+   */
+  readonly onChipKey?:
+    | ((key: "previous" | "remove-last", nativeEvent: KeyboardEvent) => void)
+    | undefined;
+}
+
+export interface AttachedCombobox {
+  /** Replaces the options: the latest listbox and panel, after each open and close. */
+  readonly setOptions: (options: ComboboxOptions) => void;
+  /**
+   * Removes every listener and the `aria-controls` and
+   * `aria-activedescendant` it wrote. The controller is left as it is.
+   */
+  readonly detach: () => void;
+}
+
+/** Keys that open a closed popup from any combobox. */
+const OPEN_KEYS = new Set(["ArrowDown", "ArrowUp", "F4"]);
+
+/** Keys that also open a closed select-only popup. */
+const SELECT_ONLY_OPEN_KEYS = new Set(["Enter", " ", "Home", "End"]);
+
+function hasFocus(control: HTMLElement): boolean {
+  const root = control.getRootNode();
+  return (
+    (root instanceof Document || root instanceof ShadowRoot) &&
+    root.activeElement === control
+  );
+}
+
+function isPrintable(event: KeyboardEvent): boolean {
+  return (
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    Array.from(event.key).length === 1
+  );
+}
+
+/** The text box's caret is at its very start, with nothing selected. */
+function caretAtStart(control: HTMLElement): boolean {
+  return (
+    (control instanceof HTMLInputElement ||
+      control instanceof HTMLTextAreaElement) &&
+    control.selectionStart === 0 &&
+    control.selectionEnd === 0
+  );
+}
+
+function textOf(control: HTMLElement): string {
+  return control instanceof HTMLInputElement ||
+    control instanceof HTMLTextAreaElement
+    ? control.value
+    : "";
+}
+
+/**
+ * Makes `control`, a `role="combobox"` the renderer drew (a text box or a
+ * select-only button), drive the popup listbox of the WAI-ARIA combobox:
+ * focus stays in the control, and its keys open the popup, move the list's
+ * active row and choose.
+ *
+ * - Closed, ↓, ↑, F4 and Alt+↓ ask to open it (`"keyboard"`); a
+ *   select-only control also opens on Enter, Space, Home and End, and on a
+ *   printable key (`"typing"`), which goes on to the list's type-ahead
+ *   once it is open. A text box opens as it is typed in (`"typing"`), and
+ *   either opens on a press (`"button"`).
+ * - Open, the keys go to `listbox.handleKey`: in a text box only ↓, ↑,
+ *   PageDown, PageUp and Enter (Home and End move the caret and clear the
+ *   active row, as the WAI-ARIA editable combobox does). Escape asks to
+ *   close (`"escape"`), F4 and Alt+↑ too (`"button"`), and so does a press
+ *   on a select-only control. Tab leaves, choosing the active row first
+ *   with `tabChooses`, and asks to close (`"blur"`), as leaving does.
+ * - It listens in the capture phase, so a key it takes is prevented before
+ *   `attachTextInput` sees it and skips it.
+ * - A select-only control calls the controller's `focus` and `blur`,
+ *   commits on Tab (staying when the commit is refused), and reverts on
+ *   Escape while closed. A text box leaves those to `attachTextInput`.
+ * - It prevents `mousedown` on the panel, which keeps focus in the control
+ *   and still lets the click through (WebKit sends no click after a tap
+ *   whose `pointerdown` was prevented).
+ *
+ * It writes `aria-expanded`, `aria-controls` (the listbox's `id`) and
+ * `aria-activedescendant` (the active row's `id` while it is mounted) on
+ * the control.
+ */
+export function attachCombobox<V, D extends object>(
+  control: HTMLElement,
+  controller: ComboboxController<V, D>,
+  initialOptions: ComboboxOptions,
+): AttachedCombobox {
+  let options = initialOptions;
+  let attached = true;
+  /**
+   * Printable keys typed on a closed select-only control, for the list's
+   * type-ahead once the popup they opened has its list.
+   */
+  let pendingKeys: KeyboardEvent[] = [];
+  let unsubscribe: (() => void) | null = null;
+  let panelEvents: AbortController | null = null;
+  const events = new AbortController();
+  const { signal } = events;
+
+  const isOpen = (): boolean => options.listbox !== null;
+
+  function writeAria(): void {
+    if (!attached) {
+      return;
+    }
+    const { listbox } = options;
+    control.setAttribute("aria-expanded", String(listbox !== null));
+    const listId = listbox?.element.id ?? "";
+    if (listId === "") {
+      control.removeAttribute("aria-controls");
+    } else {
+      control.setAttribute("aria-controls", listId);
+    }
+    const activeId = listbox?.activeId() ?? null;
+    if (activeId === null) {
+      control.removeAttribute("aria-activedescendant");
+    } else {
+      control.setAttribute("aria-activedescendant", activeId);
+    }
+  }
+
+  function connect(
+    next: ComboboxOptions,
+    previous: ComboboxOptions | null,
+  ): void {
+    if (next.listbox !== previous?.listbox) {
+      unsubscribe?.();
+      unsubscribe = next.listbox?.subscribe(writeAria) ?? null;
+    }
+    if (next.panel !== previous?.panel) {
+      panelEvents?.abort();
+      panelEvents = null;
+      if (next.panel !== null) {
+        panelEvents = new AbortController();
+        next.panel.addEventListener(
+          "mousedown",
+          (event) => {
+            event.preventDefault();
+          },
+          { signal: panelEvents.signal },
+        );
+      }
+    }
+  }
+
+  function requestOpen(reason: PopupOpenReason, event: Event): void {
+    if (!options.readOnly) {
+      options.onOpenRequest(reason, event);
+    }
+  }
+
+  /** Hands the keys that opened the popup to the list, once there is one. */
+  function forwardPendingKeys(): void {
+    const { listbox } = options;
+    if (listbox === null) {
+      return;
+    }
+    const keys = pendingKeys;
+    pendingKeys = [];
+    for (const key of keys) {
+      listbox.handleKey(key);
+    }
+  }
+
+  function onChipKey(event: KeyboardEvent): boolean {
+    const { onChipKey: handler } = options;
+    if (
+      handler === undefined ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    ) {
+      return false;
+    }
+    const previousKey =
+      writingDirection(control) === "rtl" ? "ArrowRight" : "ArrowLeft";
+    if (
+      event.key === previousKey &&
+      !event.shiftKey &&
+      (!options.editable || caretAtStart(control))
+    ) {
+      handler("previous", event);
+      return true;
+    }
+    if (event.key === "Backspace" && textOf(control) === "") {
+      handler("remove-last", event);
+      return true;
+    }
+    return false;
+  }
+
+  function onClosedKey(event: KeyboardEvent): boolean {
+    const { editable } = options;
+    if (event.key === "Escape") {
+      return !editable && controller.revert(event);
+    }
+    if (event.ctrlKey || event.metaKey) {
+      return false;
+    }
+    if (
+      (OPEN_KEYS.has(event.key) &&
+        (!event.altKey || event.key === "ArrowDown")) ||
+      (!editable && !event.altKey && SELECT_ONLY_OPEN_KEYS.has(event.key))
+    ) {
+      requestOpen("keyboard", event);
+      return true;
+    }
+    if (!editable && isPrintable(event) && !options.readOnly) {
+      pendingKeys.push(event);
+      requestOpen("typing", event);
+      forwardPendingKeys();
+      return true;
+    }
+    return onChipKey(event);
+  }
+
+  /** Keys a select-only list takes but a text box keeps. */
+  function textBoxKeeps(event: KeyboardEvent): boolean {
+    return (
+      event.key === "Home" ||
+      event.key === "End" ||
+      event.key === " " ||
+      isPrintable(event) ||
+      ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") ||
+      (event.shiftKey && (event.key === "ArrowDown" || event.key === "ArrowUp"))
+    );
+  }
+
+  function onOpenKey(event: KeyboardEvent, listbox: AttachedListbox): boolean {
+    switch (event.key) {
+      case "Escape":
+        options.onCloseRequest("escape", event);
+        return true;
+      case "F4":
+        options.onCloseRequest("button", event);
+        return true;
+    }
+    if (event.altKey) {
+      if (event.key === "ArrowUp") {
+        options.onCloseRequest("button", event);
+        return true;
+      }
+      return false;
+    }
+    if (options.editable && textBoxKeeps(event)) {
+      if (event.key === "Home" || event.key === "End") {
+        listbox.activate(null, "keyboard");
+      }
+      return false;
+    }
+    if (listbox.handleKey(event)) {
+      return true;
+    }
+    return onChipKey(event);
+  }
+
+  /** Tab always leaves; it is prevented only when a select-only commit is refused. */
+  function onTab(event: KeyboardEvent): void {
+    if (event.ctrlKey || event.altKey || event.metaKey) {
+      return;
+    }
+    const { listbox } = options;
+    if (
+      listbox !== null &&
+      options.tabChooses &&
+      !options.multiple &&
+      !event.shiftKey
+    ) {
+      listbox.chooseActive(event);
+    }
+    // A choice may have closed the popup already.
+    if (isOpen()) {
+      options.onCloseRequest("blur", event);
+    }
+    // A select-only control commits here, as the text pipeline does for a
+    // text box, so leaving does not commit again.
+    if (
+      !options.editable &&
+      controller.commit("tab", event).kind === "refused"
+    ) {
+      event.preventDefault();
+    }
+  }
+
+  function onKeyDown(event: KeyboardEvent): void {
+    if (event.defaultPrevented || event.isComposing) {
+      return;
+    }
+    if (event.key === "Tab") {
+      onTab(event);
+      return;
+    }
+    const { listbox } = options;
+    const taken =
+      listbox === null ? onClosedKey(event) : onOpenKey(event, listbox);
+    if (taken) {
+      event.preventDefault();
+    }
+  }
+
+  function onInput(event: Event): void {
+    if (options.editable && !isOpen()) {
+      requestOpen("typing", event);
+    }
+  }
+
+  function onClick(event: MouseEvent): void {
+    if (!isOpen()) {
+      requestOpen("button", event);
+    } else if (!options.editable) {
+      options.onCloseRequest("button", event);
+    }
+  }
+
+  function onFocus(event: FocusEvent): void {
+    if (!options.editable) {
+      controller.focus(event);
+    }
+  }
+
+  function onBlur(event: FocusEvent): void {
+    pendingKeys = [];
+    if (isOpen()) {
+      options.onCloseRequest("blur", event);
+    }
+    if (!options.editable) {
+      controller.blur(event);
+    }
+  }
+
+  control.addEventListener("keydown", onKeyDown, { signal, capture: true });
+  control.addEventListener("input", onInput, { signal });
+  control.addEventListener("click", onClick, { signal });
+  control.addEventListener("focus", onFocus, { signal });
+  control.addEventListener("blur", onBlur, { signal });
+  connect(options, null);
+  writeAria();
+
+  // A control focused before it was attached (`autofocus`) starts its edit now.
+  if (!options.editable && hasFocus(control)) {
+    controller.focus(null);
+  }
+
+  return {
+    setOptions(next) {
+      if (!attached) {
+        return;
+      }
+      const previous = options;
+      options = next;
+      connect(next, previous);
+      if (previous.listbox !== null && next.listbox === null) {
+        pendingKeys = [];
+      }
+      writeAria();
+      forwardPendingKeys();
+    },
+    detach() {
+      if (!attached) {
+        return;
+      }
+      attached = false;
+      events.abort();
+      panelEvents?.abort();
+      unsubscribe?.();
+      pendingKeys = [];
+      control.removeAttribute("aria-controls");
+      control.removeAttribute("aria-activedescendant");
+    },
+  };
+}

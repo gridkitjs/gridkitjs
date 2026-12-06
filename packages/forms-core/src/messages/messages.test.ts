@@ -104,6 +104,9 @@ function rendered(
     optional: messages.optional,
     fieldHelp: messages.fieldHelp,
     searchPlaceholder: messages.searchPlaceholder,
+    resultCount: messages.resultCount(12),
+    noMatches: messages.noMatches("par"),
+    selectedCount: messages.selectedCount(3),
     severityLabel: messages.severityLabel("info"),
     severityCount: messages.severityCount("warning", 2),
     messageSummaryTitle: messages.messageSummaryTitle(2),
@@ -200,6 +203,9 @@ describe("defaultFormsMessages", () => {
       optional: "optional",
       fieldHelp: "More information",
       searchPlaceholder: "Search",
+      resultCount: "12 results",
+      noMatches: "No matches for “par”",
+      selectedCount: "3 selected",
       severityLabel: "Information",
       severityCount: "2 warnings",
       messageSummaryTitle: "There are 2 problems with this form",
@@ -248,6 +254,7 @@ describe("defaultFormsMessages", () => {
     expect(messages.tooShort(1)).toBe("Enter at least 1 character");
     expect(messages.charactersLeft(1)).toBe("1 character left");
     expect(messages.charactersOver(1)).toBe("1 character too many");
+    expect(messages.resultCount(1)).toBe("1 result");
     expect(messages.messageSummaryTitle(1)).toBe(
       "There is 1 problem with this form",
     );
@@ -275,6 +282,8 @@ describe("createDefaultFormsMessages", () => {
     const german = createDefaultFormsMessages("de-DE");
     expect(german.counter(1200, 5000)).toBe("1.200/5.000");
     expect(german.tooLong(1000)).toBe("Enter no more than 1.000 characters");
+    expect(german.resultCount(1200)).toBe("1.200 results");
+    expect(german.selectedCount(1200)).toBe("1.200 selected");
     expect(createDefaultFormsMessages("en").counter(1200, 5000)).toBe(
       "1,200/5,000",
     );

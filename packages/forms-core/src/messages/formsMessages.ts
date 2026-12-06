@@ -190,6 +190,12 @@ export interface FormsMessages {
   fieldHelp: string;
   /** A search input's placeholder. */
   searchPlaceholder: string;
+  /** Announced once a choice list's search has settled on its options. */
+  resultCount: (count: number) => string;
+  /** Announced once a choice list's search has settled on none; `query` as typed. */
+  noMatches: (query: string) => string;
+  /** Announced as an option is ticked or unticked in a list taking several values. */
+  selectedCount: (count: number) => string;
   /** Read before a message, naming its severity. */
   severityLabel: (severity: Severity) => string;
   /** How many messages of one severity a summary holds. */
@@ -411,6 +417,9 @@ export function createDefaultFormsMessages(
     optional: "optional",
     fieldHelp: "More information",
     searchPlaceholder: "Search",
+    resultCount: (count) => counted(n, count, ["result", "results"]),
+    noMatches: (query) => `No matches for “${query}”`,
+    selectedCount: (count) => `${n(count)} selected`,
     severityLabel: (severity) => SEVERITY_LABELS[severity],
     severityCount: (severity, count) =>
       counted(n, count, SEVERITY_NOUNS[severity]),

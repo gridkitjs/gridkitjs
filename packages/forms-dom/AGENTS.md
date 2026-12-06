@@ -2,7 +2,8 @@
 
 Framework-free browser behaviours a GridKit forms renderer attaches to its
 own controls: the text-input pipeline, segmented dates, toggles, auto-grow,
-Enter navigation, focus helpers, and the behaviours the grid shares: overlays,
+Enter navigation, focus helpers, the choice lists' listbox,
+and the behaviours the grid shares: overlays,
 the checklist keyboard, the row virtualizer, `writingDirection` and the live
 announcer, which `@gridkitjs/dom` re-exports under the same names. Plain
 TypeScript with the DOM. Published. Read the root
@@ -32,6 +33,8 @@ and into the docs as described under [Docs](#docs).
 | `SegmentEntry` (forms-core's) | `src/segments/attachSegments.ts` | `idle`, `active`, `typing`, `composing`, `text`          | `forms-segments.spec.tsx`, `forms-date-input.spec.tsx` |
 | `VirtualizerPhase`            | `src/rowVirtualizer.ts`          | `ready`, `awaiting-row`, `destroyed`                     | `row-virtualization.spec.tsx`                          |
 | `ChecklistState`              | `src/listbox/attachChecklist.ts` | `settled`, `awaiting-item`, `detached`                   | `checklist.spec.tsx`                                   |
+| `ListboxState`                | `src/listbox/attachListbox.ts`   | `inactive`, `active`, `awaiting`, `detached`             | `forms-listbox.spec.tsx`                               |
+| `ResultAnnouncement`          | `src/listbox/choiceAnnouncer.ts` | `quiet`, `settling`, `destroyed`                         | `forms-listbox.spec.tsx`                               |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section. Every behaviour releases what it
@@ -100,6 +103,30 @@ one shared by the rows; `destroy` releases them and drops a
 `detach` releases them. `createLiveAnnouncer` (`src/announcer.ts`) holds
 only its live region, which `destroy` removes. The grid's
 `row-virtualization`, `checklist` and `accessibility` specs cover them.
+
+`attachListbox` (`src/listbox/attachListbox.ts`) holds its listeners on
+one `AbortController`, a `MutationObserver` on the list, the
+`ListboxState` (in roving mode `awaiting` is a row whose focus waits for
+it to mount), the type-ahead buffer with its 500 ms timer, the range
+anchor by key and its subscribers; `detach` releases them all. It follows
+`attachChecklist`'s pattern without sharing its code, so the grid's
+checklist stays as it is. `forms-listbox.spec.tsx` covers it through
+`support/forms/ListboxHarness.tsx`.
+
+`attachCombobox` (`src/listbox/attachCombobox.ts`) holds its listeners
+on the control, a `mousedown` listener on the open popup's panel, its
+subscription to the open popup's listbox, and the printable keys that
+opened a select-only popup, waiting for its list; a new panel or listbox
+replaces the old one's, closing drops the keys, and `detach` releases
+everything. Whether the popup is open is the renderer's: the combobox is
+open while `setOptions` hands it a listbox. `forms-listbox.spec.tsx`
+covers it.
+
+`createChoiceAnnouncer` (`src/listbox/choiceAnnouncer.ts`) holds a live
+region from `createLiveAnnouncer` and its `ResultAnnouncement`: the last
+results read, and in `settling` the timer of the results waiting for
+typing to pause. A new `results`, `cancel` and `destroy` clear the timer;
+`destroy` also removes the region.
 
 ## Commands
 

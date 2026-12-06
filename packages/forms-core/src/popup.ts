@@ -1,5 +1,9 @@
-/** What opened a popup: its button, or a key in the field (F4, Alt+ArrowDown). */
-export type PopupOpenReason = "button" | "keyboard";
+/**
+ * What opened a popup: its button, a key in the field (F4, Alt+ArrowDown),
+ * or typing in a search box. A minor release may add a member, so a
+ * `switch` over it needs a `default`.
+ */
+export type PopupOpenReason = "button" | "keyboard" | "typing";
 
 /**
  * What closed a popup: Escape; a press outside it; a scroll outside it or

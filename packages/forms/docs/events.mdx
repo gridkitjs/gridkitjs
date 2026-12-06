@@ -78,17 +78,18 @@ In every event, `value` and `text` are what the field holds after the change the
 
 `onInput` and `onBeforeInput` come before the text is read, so their `value` and `previousValue` are both the value held. `onCommit` and `onBeforeCommit` add `trigger` (what ended the edit), `changed` (whether `value` differs from `previousValue`, the value at the last commit) and `initialValue` (the value when the field gained focus). `onValidate` adds `messages` and `valid`. `onFocus` and `onBlur` carry `value`, `text` and `nativeEvent`.
 
-| `source`                                      | The change came from                                                               |
-| --------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `typing`                                      | Keys, deletions, and text an input method composed.                                |
-| `paste`, `drop`                               | Text pasted or dropped in.                                                         |
-| `undo`                                        | The browser's undo or redo.                                                        |
-| `revert`                                      | <Kbd>Escape</Kbd> putting back the last committed value.                           |
-| `autofill`                                    | The text changing while the field was not focused, as browser autofill.            |
-| `api`                                         | `setValue`, `reset`, or the form's reset.                                          |
-| `step`, `picker`, `preset`, `clear`, `toggle` | The inputs that have them: steppers, pop-ups, presets, a clear button, a checkbox. |
+| `source`                                      | The change came from                                                                        |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `typing`                                      | Keys, deletions, and text an input method composed.                                         |
+| `paste`, `drop`                               | Text pasted or dropped in.                                                                  |
+| `undo`                                        | The browser's undo or redo.                                                                 |
+| `revert`                                      | <Kbd>Escape</Kbd> putting back the last committed value.                                    |
+| `autofill`                                    | The text changing while the field was not focused, as browser autofill.                     |
+| `api`                                         | `setValue`, `reset`, or the form's reset.                                                   |
+| `step`, `picker`, `preset`, `clear`, `toggle` | The inputs that have them: steppers, pop-ups, presets, a clear button, a checkbox.          |
+| `remove`                                      | A chip's or a file's remove button, or <Kbd>Backspace</Kbd> or <Kbd>Delete</Kbd> on a chip. |
 
-`trigger` is `enter`, `tab`, `blur`, `autofill`, or `picker`, `preset`, `clear` and `toggle` for the inputs that have them. Both lists may grow in a minor release, so a `switch` over either needs a `default`.
+`trigger` is `enter`, `tab`, `blur`, `autofill`, or `picker`, `preset`, `clear`, `toggle`, `remove`, `drop` and `paste` for the inputs that have them (an input that commits every change commits with the change's own source). Both lists may grow in a minor release, so a `switch` over either needs a `default`.
 
 ## The order
 
