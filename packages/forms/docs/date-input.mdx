@@ -72,10 +72,10 @@ Incomplete text keeps the last value and says "Complete the date" once committed
 
 The calendar button after the segments, <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> in a segment open a [`Calendar`](/docs/forms/calendar) in a popup below the box, on the chosen day or today. It is a modal dialog named "Choose date", drawn in the document's body in the field's direction and colour scheme, and flips above the box where there is no room below. It has the calendar's keys, its month buttons and its month and year view, and the same `min`, `max` and `isDateDisabled`.
 
-- Choosing a day by click, tap, <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> commits it with `source` and `trigger` `"picker"`, closes the popup and puts focus back in the segment it came from (the first one when it opened from the button).
+- Choosing a day by click, tap, <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> commits it with `source` and `trigger` `"picker"`, closes the popup and puts focus back on what opened it: the calendar button when it opened from the button, the segment it came from when it opened from a key.
 - <Kbd>Escape</Kbd> closes it with nothing changed and puts focus back the same
   way; in the month view it goes back to the days first.
-- A press outside closes it, and the field then blurs as it would without a popup; the button closes it too.
+- A press outside closes it. On another control, focus moves there and the field blurs as it would without a popup; on nothing that takes focus, focus goes back the same way. The button closes it too.
 - Focus in the popup counts as in the field: opening it neither commits nor fires `onBlur`, and <Kbd>Tab</Kbd> stays inside it.
 
 `onOpenChange` hears each change once as `{ open, reason }`. Opening reports `"button"` or `"keyboard"`; closing reports `"picker"` (after the pick's commit), `"escape"`, `"outside"`, `"button"`, `"scroll"` or `"resize"` (the page moved under it), `"blur"` (focus or the window left it), `"parent"` (the overlay it was opened from closed) or `"disabled"` (the field turned disabled, read-only or display-only). A read-only field has no button.

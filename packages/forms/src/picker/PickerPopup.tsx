@@ -82,8 +82,8 @@ export function PickerPopup({
 
 /**
  * The button in a field's box that opens its picker popup and closes it
- * again. A press keeps focus in the field, so the popup hands focus back
- * to the segment the user was in.
+ * again. A press leaves focus where it is, so the field does not blur;
+ * the popup it opens hands focus back to it as it closes.
  */
 export function PickerButton({
   picker,

@@ -221,7 +221,7 @@ test.describe("PeriodInput: the period picker", () => {
     ).toHaveText("2029 – 2040");
   });
 
-  test("Escape closes it and returns focus; a press outside closes it", async ({
+  test("Escape closes it and returns focus to the segment; a press outside, to the button", async ({
     mount,
     page,
   }) => {
@@ -237,6 +237,7 @@ test.describe("PeriodInput: the period picker", () => {
     await pickerButton(root).click();
     await root.getByText("Outside").click();
     await expect(popup(page)).toHaveCount(0);
+    await expect(pickerButton(root)).toBeFocused();
     await expect(root.getByTestId("open-changes")).toHaveText(
       "true:keyboard false:escape true:button false:outside",
     );

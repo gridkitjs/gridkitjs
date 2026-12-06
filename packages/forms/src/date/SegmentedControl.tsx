@@ -4,9 +4,10 @@ import {
   type DateLayout,
   type PopupCloseReason,
   type PopupOpenChange,
+  type PopupOpenReason,
   type SegmentType,
 } from "@gridkitjs/forms-core";
-import { Fragment, useRef, type ReactNode, type Ref } from "react";
+import { Fragment, useCallback, useRef, type ReactNode, type Ref } from "react";
 import { DisplayValue } from "../DisplayValue";
 import { useFieldContext } from "../field/fieldContext";
 import { classNames } from "../field/parts";
@@ -37,7 +38,7 @@ export interface PickerContext<V> {
   readonly id: string;
   /** Chooses `value` whole and commits it: the change and commit events with `source` and `trigger` `"picker"`. */
   readonly pick: (value: V | null, nativeEvent: Event) => void;
-  /** Closes the popup; after a pick, with `"picker"`. Focus goes back to the segments. */
+  /** Closes the popup; after a pick, with `"picker"`. Focus goes back to what opened it. */
   readonly close: (reason: PopupCloseReason) => void;
   /** What Escape does before it closes the popup; see `PickerPopup.setEscapeHandler`. */
   readonly setEscapeHandler: (handler: (() => boolean) | null) => void;
@@ -77,6 +78,27 @@ function fieldFocusTarget(box: HTMLElement): HTMLElement | null {
   return box.querySelector<HTMLElement>(
     "[data-gridkit-forms-segment-text]:not([hidden]), [data-gridkit-forms-segments]:not([hidden]) input[data-gridkit-forms-segment]",
   );
+}
+
+/**
+ * What opened a field's popup, where focus goes back to as it closes:
+ * the picker button when it was pressed, else the control in the box a
+ * key was pressed in.
+ */
+function openerOf(
+  box: HTMLElement,
+  openedBy: PopupOpenReason,
+  button: HTMLElement | null,
+): HTMLElement | null {
+  if (openedBy === "button" && button !== null) {
+    return button;
+  }
+  const active = box.ownerDocument.activeElement;
+  return active instanceof HTMLElement &&
+    box.contains(active) &&
+    active.matches("input")
+    ? active
+    : fieldFocusTarget(box);
 }
 
 /** A segment's state class: `is-month`, `is-day-period`. */
@@ -253,15 +275,25 @@ export function SegmentedControl<V, D extends object>({
   const field = useFieldContext();
   const settings = useFormSettings();
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const boxRef = useRef<HTMLDivElement | null>(null);
   // Read before the field binds, which needs the popup's `isInside`.
   const { readOnly, disabled, mode } = useInputSettings(props);
   const popup = usePickerPopup({
     enabled:
       picker !== undefined && mode !== "display" && !readOnly && !disabled,
     onOpenChange: picker?.onOpenChange,
-    returnFocusTo: fieldFocusTarget,
+    returnFocusTo: (box, openedBy) =>
+      openerOf(box, openedBy, buttonRef.current),
     initialFocus: picker?.initialFocus,
   });
+  const { setAnchor } = popup;
+  const setBox = useCallback(
+    (box: HTMLDivElement | null) => {
+      boxRef.current = box;
+      setAnchor(box);
+    },
+    [setAnchor],
+  );
   const input = useSegmentedInput(props, kind, segments, {
     startAdornment: hasNode(prefix),
     picker:
@@ -326,6 +358,18 @@ export function SegmentedControl<V, D extends object>({
     firstRef: ref,
   };
   const editable = !input.readOnly && !input.disabled;
+  // Tab goes on to the button; Shift+Tab back to the segments, which a
+  // popup opened from a segment already returns to.
+  const tabOutTarget = (backward: boolean): HTMLElement | null => {
+    if (!backward) {
+      return buttonRef.current;
+    }
+    const openedByButton =
+      popup.state.kind === "open" && popup.state.openedBy === "button";
+    return openedByButton && boxRef.current !== null
+      ? fieldFocusTarget(boxRef.current)
+      : null;
+  };
 
   return (
     <div
@@ -339,7 +383,7 @@ export function SegmentedControl<V, D extends object>({
       aria-describedby={describedBy}
     >
       <ControlBox
-        boxRef={popup.setAnchor}
+        boxRef={setBox}
         severity={input.severity}
         disabled={input.disabled}
         readOnly={input.readOnly}
@@ -406,8 +450,7 @@ export function SegmentedControl<V, D extends object>({
           onTabOut={
             picker.tabOut === true
               ? (backward) => {
-                  const button = backward ? null : buttonRef.current;
-                  popup.close("blur", button ?? undefined);
+                  popup.close("blur", tabOutTarget(backward) ?? undefined);
                 }
               : undefined
           }

@@ -278,6 +278,38 @@ test.describe("TimeInput: the time columns", () => {
     );
   });
 
+  test("opened by the button, Enter, Escape and Now return focus to the button", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <DateInputHarness input="time" locale="de-DE" defaultValue="09:30" />,
+    );
+    const button = root.getByRole("button", { name: "Choose time" });
+
+    await button.click();
+    await expect(option(page, "hour", 9)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(popup(page, "Choose time")).toHaveCount(0);
+    await expect(button).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await expect(option(page, "hour", 9)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(popup(page, "Choose time")).toHaveCount(0);
+    await expect(button).toBeFocused();
+
+    await button.click();
+    await popup(page, "Choose time")
+      .getByRole("button", { name: "Now" })
+      .click();
+    await expect(popup(page, "Choose time")).toHaveCount(0);
+    await expect(button).toBeFocused();
+    await expect(root.getByTestId("open-changes")).toHaveText(
+      "true:button false:picker true:button false:escape true:button false:picker",
+    );
+  });
+
   test("Tab out of the last stop goes on to the button; Shift+Tab out of the first back to the segment", async ({
     mount,
     page,

@@ -55,12 +55,13 @@ export interface PickerPopupOptions {
   /** The popup opened or closed, with why. */
   readonly onOpenChange?: ((change: PopupOpenChange) => void) | undefined;
   /**
-   * A dialog's element in the field focus goes back to as the popup closes
-   * when focus was not on a control in `anchor` as it opened: the first
-   * segment. Focus never leaves the field for a list.
+   * Where focus goes back to as a dialog closes, read as it opens with
+   * what opened it: whatever that was, the button or the segment a key
+   * was pressed in. Focus never leaves the field for a list.
    */
   readonly returnFocusTo?:
-    ((anchor: HTMLElement) => HTMLElement | null) | undefined;
+    | ((anchor: HTMLElement, openedBy: PopupOpenReason) => HTMLElement | null)
+    | undefined;
   /** Where focus goes in a dialog as it opens: its chosen day; its first control by default. */
   readonly initialFocus?:
     ((panel: HTMLElement) => HTMLElement | null) | undefined;
@@ -74,8 +75,8 @@ export interface PickerPopup {
   readonly open: (reason: PopupOpenReason) => void;
   /**
    * Closes it, handing focus back to the field unless it left for
-   * somewhere else: to `returnTo` when given (the picker button, for Tab
-   * out of the popup), else to where it was as the popup opened.
+   * somewhere else: to `returnTo` when given (where Tab out of the popup
+   * goes), else to what opened it.
    */
   readonly close: (reason: PopupCloseReason, returnTo?: HTMLElement) => void;
   /** Its button: opens it, or closes it. */
@@ -111,8 +112,10 @@ export function colorSchemeOf(element: Element): PickerScope["scheme"] {
  * `"list"` mode with focus left in the field and nothing to return.
  *
  * Closing detaches the overlay at once, so after a press outside focus
- * goes back to the field before the browser moves it for the press, and
- * the field then blurs as it would without a popup. Focus leaving the
+ * goes back to the field before the browser moves it for the press: a
+ * press on a control then takes focus there, and the field blurs as it
+ * would without a popup; in a dialog, a press on nothing that takes focus
+ * leaves it with what opened the popup. Focus leaving the
  * popup for somewhere else (`"blur"`) closes it without taking focus
  * back. A field that stops being `enabled` closes it with `"disabled"`.
  */
@@ -160,13 +163,8 @@ export function usePickerPopup(options: PickerPopupOptions): PickerPopup {
       ) {
         return;
       }
-      const active = anchor.ownerDocument.activeElement;
       returnTarget.current =
-        active instanceof HTMLElement &&
-        anchor.contains(active) &&
-        active.matches("input")
-          ? active
-          : (latestOptions.current.returnFocusTo?.(anchor) ?? null);
+        latestOptions.current.returnFocusTo?.(anchor, reason) ?? null;
       closing.current = null;
       setScope({
         scheme: colorSchemeOf(anchor),
@@ -221,6 +219,7 @@ export function usePickerPopup(options: PickerPopupOptions): PickerPopup {
       placement: "bottom-start",
       gap: ANCHOR_GAP,
       trapFocus: !list,
+      keepFocusOnBarePress: !list,
       initialFocus: list
         ? "none"
         : (latestOptions.current.initialFocus?.(panel) ?? "first"),
