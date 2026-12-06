@@ -22,6 +22,11 @@ export interface ListboxRow extends TypeaheadRow {
    * as text, or the action's kind. The active row is kept by it.
    */
   readonly key: string;
+  /**
+   * In the value. In roving mode, while no row is active, the first such
+   * row that is mounted is the tab stop, so Tab enters the list there.
+   */
+  readonly selected?: boolean | undefined;
 }
 
 /** What a choice asks for. */
@@ -199,11 +204,12 @@ function isPrintable(event: KeyboardEvent): boolean {
  * is scrolled out of the window first scrolls back to it.
  *
  * In `"roving"` mode the active row holds focus and is the one row with
- * `tabindex="0"` (the first mounted row it can land on while none is
- * active or the active one is scrolled away), kept so by an observer as
- * rows mount. Enter is left for a form around the list. A click chooses
- * and focuses, Ctrl or Cmd with a click toggles, Shift with a click
- * ranges.
+ * `tabindex="0"` (while none is active or the active one is scrolled
+ * away, the first mounted `selected` row it can land on, else the first
+ * it can land on), kept so by an observer as
+ * rows mount; focus given to the list element itself goes on to that
+ * row. Enter is left for a form around the list. A click chooses and
+ * focuses, Ctrl or Cmd with a click toggles, Shift with a click ranges.
  *
  * The list itself gets `tabindex="-1"` in both modes: a browser may make
  * an element that scrolls a tab stop of its own, as Firefox does.
@@ -261,14 +267,18 @@ export function attachListbox(
     }
     const mounted = Array.from(list.querySelectorAll<HTMLElement>(ROW));
     const active = activeIndex();
+    const landing = (row: HTMLElement): boolean => {
+      const described = rows[rowIndex(row)];
+      return (
+        described !== undefined && isLandingRow(described, disabledOptions())
+      );
+    };
     const stop =
       mounted.find((row) => rowIndex(row) === active) ??
-      mounted.find((row) => {
-        const described = rows[rowIndex(row)];
-        return (
-          described !== undefined && isLandingRow(described, disabledOptions())
-        );
-      });
+      mounted.find(
+        (row) => rows[rowIndex(row)]?.selected === true && landing(row),
+      ) ??
+      mounted.find(landing);
     for (const row of mounted) {
       row.tabIndex = row === stop ? 0 : -1;
     }
@@ -499,8 +509,19 @@ export function attachListbox(
   }
 
   function onFocusIn(event: FocusEvent): void {
+    if (!roving() || state.kind === "detached") {
+      return;
+    }
+    // Focus given to the list itself (a form showing its error) goes on
+    // to the row that is its tab stop.
+    if (event.target === list) {
+      list
+        .querySelector<HTMLElement>(`${ROW}[tabindex="0"]`)
+        ?.focus({ preventScroll: true });
+      return;
+    }
     const row = rowOf(event.target);
-    if (!roving() || row === null || state.kind === "detached") {
+    if (row === null) {
       return;
     }
     const index = rowIndex(row);
