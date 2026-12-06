@@ -122,6 +122,20 @@ everything. Whether the popup is open is the renderer's: the combobox is
 open while `setOptions` hands it a listbox. `forms-listbox.spec.tsx`
 covers it.
 
+`attachRovingFocus` (`src/form/attachRovingFocus.ts`) holds its
+listeners on the root, a `MutationObserver` that keeps one stop the tab
+stop as stops come and go, and the stop focus was last on; `detach`
+releases them. `attachOverflowCount` (`src/layout/attachOverflowCount.ts`)
+holds a `ResizeObserver` on the container, its items and the reserve, a
+`MutationObserver` that watches items come and go, and the last count;
+`detach` disconnects both. `forms-select.spec.tsx` covers them through a
+select's chips.
+
+`attachValidityCarrier` (`src/form/attachValidityCarrier.ts`) holds a
+`focus` listener on the hidden carrier input and its subscription to the
+controller; `detach` releases both and clears the carrier's custom
+validity. `forms-select.spec.tsx` covers it.
+
 `createChoiceAnnouncer` (`src/listbox/choiceAnnouncer.ts`) holds a live
 region from `createLiveAnnouncer` and its `ResultAnnouncement`: the last
 results read, and in `settling` the timer of the results waiting for

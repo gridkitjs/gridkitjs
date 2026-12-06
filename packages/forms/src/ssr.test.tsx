@@ -19,6 +19,7 @@ import {
   NumberRangeInput,
   PeriodInput,
   RangeCalendar,
+  Select,
   Switch,
   TimeInput,
   useFieldInput,
@@ -543,5 +544,43 @@ describe("a calendar on the server", () => {
     expect(html).toContain(
       '<input type="hidden" name="stay.end" value="2026-04-03"/>',
     );
+  });
+});
+
+describe("a select on the server", () => {
+  const COUNTRIES = [
+    { value: "fr", label: "France" },
+    { value: "de", label: "Germany" },
+  ];
+
+  it("renders the chosen option's label on a closed combobox, and submits its key", () => {
+    const html = renderToString(
+      <Select
+        aria-label="Country"
+        name="country"
+        options={COUNTRIES}
+        defaultValue="de"
+      />,
+    );
+    expect(html).toContain('role="combobox"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain("Germany");
+    expect(html).not.toContain('role="listbox"');
+    expect(html).toContain("data-gridkit-forms-validity");
+    expect(html).toContain('<input type="hidden" name="country" value="de"/>');
+  });
+
+  it("renders a searchable select's label as the search box's text", () => {
+    const html = renderToString(
+      <Select
+        aria-label="Country"
+        searchable
+        options={COUNTRIES}
+        defaultValue="fr"
+      />,
+    );
+    expect(html).toContain('aria-autocomplete="list"');
+    expect(html).toContain('value="France"');
+    expect(html).not.toContain("data-gridkit-forms-validity");
   });
 });

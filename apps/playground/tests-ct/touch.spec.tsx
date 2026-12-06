@@ -8,7 +8,9 @@ import { DataGrid, type DataGridProps } from "@gridkitjs/react";
 import { expect, test } from "./support/coverage";
 import RightToLeft from "./support/RightToLeft";
 import MaskedInputHarness from "./support/forms/MaskedInputHarness";
+import MultiSelectHarness from "./support/forms/MultiSelectHarness";
 import NumberInputHarness from "./support/forms/NumberInputHarness";
+import SelectHarness from "./support/forms/SelectHarness";
 import TextInputHarness from "./support/forms/TextInputHarness";
 import ToggleHarness from "./support/forms/ToggleHarness";
 import ToolbarGrid from "./support/ToolbarGrid";
@@ -503,6 +505,68 @@ test.describe("touch", { tag: "@touch" }, () => {
       await tap(page, clear);
 
       await expect(root.getByRole("textbox", { name: "Name" })).toHaveValue("");
+    });
+
+    test("a tap opens a select, whose options are big enough to tap, and a tap chooses one", async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(<SelectHarness />);
+      const select = root.getByRole("combobox", { name: "Country" });
+
+      await tap(page, select);
+      const japan = page.getByRole("option", { name: "Japan", exact: true });
+      await expectTappable(japan);
+      await tap(page, japan);
+
+      await expect(select).toHaveText("Japan");
+      await expect(page.getByRole("listbox")).toHaveCount(0);
+      await expect(
+        root.locator('input[type="hidden"][name="country"]'),
+      ).toHaveValue("jp");
+    });
+
+    test("a tap in a searchable select's box opens its list, and a tap chooses", async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(<SelectHarness searchable />);
+      const select = root.getByRole("combobox", { name: "Country" });
+
+      await tap(page, select);
+      await expect(
+        page.getByRole("listbox", { name: "Country" }),
+      ).toBeVisible();
+      await tap(
+        page,
+        page.getByRole("option", { name: "Canada", exact: true }),
+      );
+
+      await expect(select).toHaveValue("Canada");
+    });
+
+    test("a tap ticks an option of a multiple select, and a tap on a chip's remove button removes it", async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(<MultiSelectHarness defaultValue={["fr"]} />);
+      const select = root.getByRole("combobox", { name: "Countries" });
+      const values = root.locator('input[type="hidden"][name="countries"]');
+
+      await tap(page, root.locator(".gridkit-forms-select-chevron"));
+      const japan = page.getByRole("option", { name: "Japan", exact: true });
+      await tap(page, japan);
+      await expect(japan).toHaveAttribute("aria-checked", "true");
+      await expect(page.getByRole("listbox")).toBeVisible();
+      await expect(values).toHaveCount(2);
+
+      await tap(page, root.locator("label").filter({ hasText: "Before" }));
+      await expect(page.getByRole("listbox")).toHaveCount(0);
+      const remove = root.getByRole("button", { name: "Remove France" });
+      await expectTappable(remove);
+      await tap(page, remove);
+      await expect(values).toHaveCount(1);
+      await expect(select).toHaveText("Japan");
     });
   });
 });

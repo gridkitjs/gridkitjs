@@ -22,6 +22,8 @@ import NumberInputHarness from "./support/forms/NumberInputHarness";
 import NumberRangeInputHarness from "./support/forms/NumberRangeInputHarness";
 import PeriodInputHarness from "./support/forms/PeriodInputHarness";
 import SearchInputHarness from "./support/forms/SearchInputHarness";
+import MultiSelectHarness from "./support/forms/MultiSelectHarness";
+import SelectHarness from "./support/forms/SelectHarness";
 import SegmentsHarness from "./support/forms/SegmentsHarness";
 import SummaryHarness from "./support/forms/SummaryHarness";
 import TextInputHarness from "./support/forms/TextInputHarness";
@@ -1582,6 +1584,127 @@ for (const palette of ["gridkit-light", "gridkit-dark"]) {
       await root.locator(".gridkit-forms-picker-button").click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await prepare?.(page);
+      await expectNoAxeViolations(page, DATE_PICKER_SCOPE);
+    });
+  }
+}
+
+const selectScans: readonly {
+  readonly name: string;
+  readonly field: () => React.JSX.Element;
+  /** What to do once the control has focus, to open the list as the scan needs. */
+  readonly open: (page: Page) => Promise<void>;
+  /** The field's label. Default "Country". */
+  readonly label?: string;
+  /** Scanned with no list in view: closed, or holding no rows yet. */
+  readonly noList?: boolean;
+}[] = [
+  {
+    name: "a select's open list with groups, a chosen and a disabled option",
+    field: () => <SelectHarness grouped disabledGermany defaultValue="fr" />,
+    open: async (page) => {
+      await page.keyboard.press("ArrowDown");
+    },
+  },
+  {
+    name: "a select's open list of options in columns",
+    field: () => <SelectHarness columns defaultValue="jp" />,
+    open: async (page) => {
+      await page.keyboard.press("ArrowDown");
+    },
+  },
+  {
+    name: "a searchable select's list filtered by a search, with matches marked",
+    field: () => <SelectHarness searchable grouped />,
+    open: async (page) => {
+      await page.keyboard.type("an");
+    },
+  },
+  {
+    name: "a multiple select's open list with select all, chips and a search",
+    label: "Countries",
+    field: () => (
+      <MultiSelectHarness searchable selectAll defaultValue={["fr", "jp"]} />
+    ),
+    open: async (page) => {
+      await page.keyboard.press("ArrowDown");
+    },
+  },
+  {
+    name: "a multiple select's chips kept to one line with a count of the rest",
+    label: "Countries",
+    noList: true,
+    field: () => (
+      <MultiSelectHarness
+        width={260}
+        defaultValue={["at", "br", "ca", "fr", "de", "jp"]}
+      />
+    ),
+    open: async (page) => {
+      await page.keyboard.press("Tab");
+    },
+  },
+  {
+    name: "a select's list while its source loads",
+    noList: true,
+    field: () => <SelectHarness source={{ delay: 60000 }} />,
+    open: async (page) => {
+      await page.keyboard.press("ArrowDown");
+      await expect(page.getByText("Loading…")).toBeVisible();
+    },
+  },
+  {
+    name: "a select's list after its source failed, offering to try again",
+    field: () => <SelectHarness source={{ delay: 50 }} />,
+    open: async (page) => {
+      await page.getByRole("button", { name: "Fail next request" }).click();
+      await page.keyboard.press("ArrowDown");
+      await expect(
+        page.getByRole("option", { name: "Try again" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "a select holding a value its source no longer has",
+    noList: true,
+    field: () => (
+      <SelectHarness defaultValue="zz" source={{ resolve: true, delay: 50 }} />
+    ),
+    open: async (page) => {
+      await expect(page.getByText("“zz” is no longer available")).toBeVisible();
+    },
+  },
+  {
+    name: "a right-to-left select's open list in columns",
+    field: () => <SelectHarness columns dir="rtl" />,
+    open: async (page) => {
+      await page.keyboard.press("ArrowDown");
+    },
+  },
+];
+
+for (const palette of ["gridkit-light", "gridkit-dark"]) {
+  for (const { name, field, open, label = "Country", noList } of selectScans) {
+    test(`an axe scan of ${name} finds no violations under .${palette}`, async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(
+        <div
+          className={palette}
+          style={{
+            color: "var(--gridkit-fg)",
+            backgroundColor: "var(--gridkit-surface)",
+          }}
+        >
+          {field()}
+        </div>,
+      );
+      await root.getByRole("combobox", { name: label }).focus();
+      await open(page);
+      if (noList !== true) {
+        await expect(page.getByRole("listbox", { name: label })).toBeVisible();
+      }
       await expectNoAxeViolations(page, DATE_PICKER_SCOPE);
     });
   }

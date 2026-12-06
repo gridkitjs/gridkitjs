@@ -21,11 +21,13 @@ const SIDES = /** @type {const} */ (["light", "dark"]);
 
 /**
  * The text and background pairs a preset has to keep readable: the menus'
- * text on their background, and secondary text on every background it sits
- * on, a group row and its hover included.
+ * text on their background, a choice list's text on its active option, and
+ * secondary text on every background it sits on, a group row and its hover
+ * included.
  */
 const CONTRAST_PAIRS = [
   ["fg", "surface"],
+  ["fg", "forms-option-active-bg"],
   ["fg-muted", "surface"],
   ["fg-muted", "surface-muted"],
   ["fg-muted", "selected"],

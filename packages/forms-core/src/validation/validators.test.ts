@@ -4,9 +4,12 @@ import { hasError } from "../messages/fieldMessage";
 import { defaultFormsMessages } from "../messages/formsMessages";
 import {
   checkedRule,
+  maxCountRule,
   maxLengthRule,
+  minCountRule,
   minLengthRule,
   patternRule,
+  requiredChoiceRule,
   requiredRule,
   runValidators,
   type ValidatorContext,
@@ -31,6 +34,39 @@ describe("requiredRule", () => {
     expect(required("a", context)).toBeNull();
     expect(requiredRule<number>()(0, context)).toBeNull();
     expect(requiredRule<boolean>()(false, context)).toBeNull();
+  });
+});
+
+describe("requiredChoiceRule", () => {
+  test("refuses null alone", () => {
+    expect(requiredChoiceRule<string>()(null, context)).toEqual({
+      text: "Choose an option",
+      code: "required",
+    });
+    expect(requiredChoiceRule<string>()("", context)).toBeNull();
+    expect(requiredChoiceRule<number>()(0, context)).toBeNull();
+  });
+});
+
+describe("maxCountRule and minCountRule", () => {
+  test("refuse more keys than the maximum", () => {
+    const max = maxCountRule<string>(2);
+    expect(max(["a", "b", "c"], context)).toEqual({
+      text: "Choose no more than 2",
+      code: "tooManyChoices",
+    });
+    expect(max(["a", "b"], context)).toBeNull();
+    expect(max(null, context)).toBeNull();
+  });
+
+  test("refuse fewer keys than the minimum, and pass an empty value", () => {
+    const min = minCountRule<number>(2);
+    expect(min([1], context)).toEqual({
+      text: "Choose at least 2",
+      code: "tooFewChoices",
+    });
+    expect(min([1, 2], context)).toBeNull();
+    expect(min(null, context)).toBeNull();
   });
 });
 

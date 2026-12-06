@@ -1,11 +1,11 @@
 import type {
   ChangeSource,
   FieldController,
-  FieldMessage,
   InputFilterDecision,
   TextEdit,
   TextInputDetails,
 } from "@gridkitjs/forms-core";
+import { firstErrorText } from "../form/attachValidityCarrier";
 import { applyEdit, type TextRange } from "./applyEdit";
 
 /** The native controls a text input draws. */
@@ -81,6 +81,12 @@ export interface TextInputOptions {
 export interface AttachedTextInput {
   /** Replaces the options, from the next event on. */
   readonly setOptions: (options: TextInputOptions) => void;
+  /**
+   * Writes the controller's text into the control again: for text that
+   * changed while the field did not, such as a choice's label arriving
+   * after its key. Never while an input method composes.
+   */
+  readonly refresh: () => void;
   /**
    * Removes every listener and clears the control's custom validity. The
    * controller is left as it is, so another control can be attached to it.
@@ -186,10 +192,6 @@ function caretFromEnd(
   nextText: string,
 ): number {
   return Math.max(0, nextText.length - (previousText.length - caret));
-}
-
-function errorText(messages: readonly FieldMessage[]): string {
-  return messages.find((message) => message.severity === "error")?.text ?? "";
 }
 
 /**
@@ -331,7 +333,7 @@ export function attachTextInput<V, D extends object>(
     if (control.value !== text) {
       writeText(text);
     }
-    const validity = errorText(controller.getMessages());
+    const validity = firstErrorText(controller.getMessages());
     if (validity !== customValidity) {
       customValidity = validity;
       control.setCustomValidity(validity);
@@ -744,6 +746,7 @@ export function attachTextInput<V, D extends object>(
     setOptions: (next) => {
       options = next;
     },
+    refresh: render,
     detach: () => {
       if (state.kind === "detached") {
         return;

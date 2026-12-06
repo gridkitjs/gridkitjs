@@ -22,6 +22,8 @@ export interface FormsMessages {
   requiredChecked: string;
   /** A required switch is off. */
   requiredOn: string;
+  /** A required choice list has nothing chosen. */
+  requiredChoice: string;
   /** The text is shorter than `minLength`. */
   tooShort: (min: number) => string;
   /** The text is longer than `maxLength`. */
@@ -190,12 +192,48 @@ export interface FormsMessages {
   fieldHelp: string;
   /** A search input's placeholder. */
   searchPlaceholder: string;
+  /** The button beside a choice list's search box that opens its options. */
+  showOptions: string;
+  /** Shown in a choice list that has no options at all. */
+  noOptions: string;
   /** Announced once a choice list's search has settled on its options. */
   resultCount: (count: number) => string;
   /** Announced once a choice list's search has settled on none; `query` as typed. */
   noMatches: (query: string) => string;
   /** Announced as an option is ticked or unticked in a list taking several values. */
   selectedCount: (count: number) => string;
+  /** Shown in a choice list whose source searches only from `min` characters. */
+  typeMore: (min: number) => string;
+  /** Shown and announced when a choice list's options failed to load. */
+  optionsFailed: string;
+  /** The row that asks a failed choice list's source again. */
+  retry: string;
+  /** The count of chosen options a collapsed field does not show: "+3". */
+  moreChosen: (count: number) => string;
+  /** The same count read by a screen reader: "and 3 more". */
+  moreChosenLabel: (count: number) => string;
+  /** The name of the list of chosen options' chips. */
+  chosenList: string;
+  /** A chip's remove button. */
+  removeChoice: (label: string) => string;
+  /** Announced as a chip is removed. */
+  choiceRemoved: (label: string) => string;
+  /** The row that chooses every option shown. */
+  selectAll: string;
+  /** The same row when the list holds only the options loaded so far. */
+  selectAllLoaded: (count: number) => string;
+  /** The row that creates an option from the search text. */
+  createOption: (text: string) => string;
+  /** Shown when the app could not create an option from `text`. */
+  createFailed: (text: string) => string;
+  /** A chosen key whose option no longer exists; `label` is the key as text. */
+  optionMissing: (label: string) => string;
+  /** More options chosen than `maxCount` allows. */
+  tooManyChoices: (max: number) => string;
+  /** Fewer options chosen than `minCount` asks for. */
+  tooFewChoices: (min: number) => string;
+  /** Shown and announced once `maxCount` options are chosen. */
+  maxChoicesReached: (max: number) => string;
   /** Read before a message, naming its severity. */
   severityLabel: (severity: Severity) => string;
   /** How many messages of one severity a summary holds. */
@@ -330,6 +368,7 @@ export function createDefaultFormsMessages(
     required: "Enter a value",
     requiredChecked: "Check this box to continue",
     requiredOn: "Turn this on to continue",
+    requiredChoice: "Choose an option",
     tooShort: (min) => `Enter at least ${counted(n, min, characters)}`,
     tooLong: (max) => `Enter no more than ${counted(n, max, characters)}`,
     patternMismatch: "Enter a value in the expected format",
@@ -417,9 +456,28 @@ export function createDefaultFormsMessages(
     optional: "optional",
     fieldHelp: "More information",
     searchPlaceholder: "Search",
+    showOptions: "Show options",
+    noOptions: "No options",
     resultCount: (count) => counted(n, count, ["result", "results"]),
     noMatches: (query) => `No matches for “${query}”`,
     selectedCount: (count) => `${n(count)} selected`,
+    typeMore: (min) => `Type at least ${counted(n, min, characters)}`,
+    optionsFailed: "Couldn't load the options.",
+    retry: "Try again",
+    moreChosen: (count) => `+${n(count)}`,
+    moreChosenLabel: (count) => `and ${n(count)} more`,
+    chosenList: "Chosen",
+    removeChoice: (label) => `Remove ${label}`,
+    choiceRemoved: (label) => `${label} removed`,
+    selectAll: "Select all",
+    selectAllLoaded: (count) => `Select all ${n(count)} loaded`,
+    createOption: (text) => `Create “${text}”`,
+    createFailed: (text) => `Couldn't create “${text}”`,
+    optionMissing: (label) => `“${label}” is no longer available`,
+    tooManyChoices: (max) => `Choose no more than ${n(max)}`,
+    tooFewChoices: (min) => `Choose at least ${n(min)}`,
+    maxChoicesReached: (max) =>
+      max === 1 ? "Up to 1 choice" : `Up to ${n(max)} choices`,
     severityLabel: (severity) => SEVERITY_LABELS[severity],
     severityCount: (severity, count) =>
       counted(n, count, SEVERITY_NOUNS[severity]),

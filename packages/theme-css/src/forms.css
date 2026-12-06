@@ -32,6 +32,7 @@
   --gridkit-focus-ring-width: 2px;
   --gridkit-transition-duration: 0.1s;
   --gridkit-overlay-shadow: 0 4px 12px;
+  --gridkit-group-font-weight: 600;
 
   --gridkit-forms-control-height: calc(var(--gridkit-spacing) * 8);
   --gridkit-forms-control-height-compact: calc(var(--gridkit-spacing) * 6);
@@ -51,6 +52,13 @@
   --gridkit-forms-section-title-font-size: 1.125em;
   --gridkit-forms-section-title-font-weight: 600;
   --gridkit-forms-min-target-size: 24px;
+  --gridkit-forms-popup-max-height: 18rem;
+  --gridkit-forms-popup-max-width: 32rem;
+  --gridkit-forms-option-padding-x: calc(var(--gridkit-spacing) * 2);
+  --gridkit-forms-option-padding-y: calc(var(--gridkit-spacing) * 1.5);
+  --gridkit-forms-match-font-weight: 700;
+  --gridkit-forms-chip-radius: var(--gridkit-control-radius);
+  --gridkit-forms-chip-gap: var(--gridkit-spacing);
 
   --gridkit-surface-light: oklch(1 0 0);
   --gridkit-surface-dark: oklch(0.21 0.01 250);
@@ -102,6 +110,12 @@
   --gridkit-forms-calendar-range-bg-dark: var(--gridkit-selected-dark);
   --gridkit-forms-switch-track-bg-light: var(--gridkit-fg-muted-light);
   --gridkit-forms-switch-track-bg-dark: var(--gridkit-fg-muted-dark);
+  --gridkit-forms-option-active-bg-light: var(--gridkit-selected-light);
+  --gridkit-forms-option-active-bg-dark: var(--gridkit-selected-dark);
+  --gridkit-forms-match-bg-light: transparent;
+  --gridkit-forms-match-bg-dark: transparent;
+  --gridkit-forms-chip-bg-light: var(--gridkit-surface-muted-light);
+  --gridkit-forms-chip-bg-dark: var(--gridkit-surface-muted-dark);
 
   color-scheme: light;
   --gridkit-surface: var(--gridkit-surface-light);
@@ -136,6 +150,9 @@
     --gridkit-forms-calendar-range-bg-light
   );
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-light);
+  --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-light);
+  --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-light);
+  --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-light);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -173,6 +190,11 @@
       --gridkit-forms-calendar-range-bg-dark
     );
     --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-dark);
+    --gridkit-forms-option-active-bg: var(
+      --gridkit-forms-option-active-bg-dark
+    );
+    --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-dark);
+    --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-dark);
   }
 }
 
@@ -225,6 +247,9 @@
     --gridkit-forms-calendar-range-bg-light
   );
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-light);
+  --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-light);
+  --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-light);
+  --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-light);
 }
 
 .gridkit-dark {
@@ -261,6 +286,9 @@
     --gridkit-forms-calendar-range-bg-dark
   );
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-dark);
+  --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-dark);
+  --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-dark);
+  --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-dark);
 }
 
 /*
@@ -301,6 +329,9 @@
     --gridkit-forms-calendar-range-bg-light
   );
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-light);
+  --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-light);
+  --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-light);
+  --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-light);
 }
 
 :is(.gridkit-forms-picker-popup, .gridkit-forms-field-help).is-dark {
@@ -337,6 +368,9 @@
     --gridkit-forms-calendar-range-bg-dark
   );
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-dark);
+  --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-dark);
+  --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-dark);
+  --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-dark);
 }
 
 /*
@@ -367,6 +401,7 @@
     .gridkit-forms-date-time-input,
     .gridkit-forms-period-input,
     .gridkit-forms-duration-input,
+    .gridkit-forms-select,
     .gridkit-forms-calendar,
     .gridkit-forms-range-calendar,
     .gridkit-forms-picker-popup,
@@ -391,6 +426,7 @@
       .gridkit-forms-date-time-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
+      .gridkit-forms-select,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
@@ -416,6 +452,7 @@
       .gridkit-forms-date-time-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
+      .gridkit-forms-select,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
@@ -441,6 +478,7 @@
       .gridkit-forms-date-time-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
+      .gridkit-forms-select,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
@@ -469,6 +507,7 @@
       .gridkit-forms-date-time-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
+      .gridkit-forms-select,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
@@ -499,6 +538,7 @@
       .gridkit-forms-date-time-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
+      .gridkit-forms-select,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
@@ -881,7 +921,8 @@
   .gridkit-forms-time-input,
   .gridkit-forms-date-time-input,
   .gridkit-forms-period-input,
-  .gridkit-forms-duration-input {
+  .gridkit-forms-duration-input,
+  .gridkit-forms-select {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;
@@ -928,7 +969,8 @@
         .gridkit-forms-search-input-control,
         .gridkit-forms-number-input-control,
         .gridkit-forms-masked-input-control,
-        .gridkit-forms-duration-input-control
+        .gridkit-forms-duration-input-control,
+        .gridkit-forms-select-control
       ):focus
   ),
   .gridkit-forms-control:has(
@@ -1064,19 +1106,22 @@
   .gridkit-forms-search-input-icon svg,
   .gridkit-forms-clear-button svg,
   .gridkit-forms-picker-button svg,
+  .gridkit-forms-choice-button svg,
+  .gridkit-forms-select-chevron svg,
   .gridkit-forms-text-input-reveal svg {
     inline-size: var(--gridkit-icon-size);
     block-size: var(--gridkit-icon-size);
   }
 
   /*
-   * The clear, picker and reveal buttons: icons in the muted colour, the
-   * body colour on hover. The clear button is never focused; the picker
-   * and reveal buttons show their own ring and, while the popup is open or
-   * the password shows, the accent.
+   * The clear, picker, choice and reveal buttons: icons in the muted
+   * colour, the body colour on hover. The clear and choice buttons are
+   * never focused; the picker and reveal buttons show their own ring. While
+   * the popup is open or the password shows, they take the accent.
    */
   .gridkit-forms-clear-button,
   .gridkit-forms-picker-button,
+  .gridkit-forms-choice-button,
   .gridkit-forms-text-input-reveal {
     display: inline-flex;
     flex: none;
@@ -1094,16 +1139,19 @@
 
   .gridkit-forms-clear-button:hover,
   .gridkit-forms-picker-button:hover:not(:disabled),
+  .gridkit-forms-choice-button:hover:not(:disabled),
   .gridkit-forms-text-input-reveal:hover:not(:disabled) {
     color: var(--gridkit-fg);
   }
 
   .gridkit-forms-picker-button.is-open,
+  .gridkit-forms-choice-button.is-open,
   .gridkit-forms-text-input-reveal.is-revealed {
     color: var(--gridkit-accent);
   }
 
   .gridkit-forms-picker-button:disabled,
+  .gridkit-forms-choice-button:disabled,
   .gridkit-forms-text-input-reveal:disabled {
     cursor: default;
   }
@@ -1176,6 +1224,200 @@
   /* A duration's digits line up down a column of fields, such as a timesheet's. */
   .gridkit-forms-duration-input-control {
     font-variant-numeric: tabular-nums;
+  }
+
+  /*
+   * A select's control fills the box as a text control does: a search box,
+   * or a button showing the chosen option's label on one line, cut with an
+   * ellipsis. The box ends with a chevron, after the clear button, that
+   * takes the accent while the list is open and is not mirrored right to
+   * left.
+   */
+  .gridkit-forms-select-control {
+    flex: 1 1 auto;
+    align-self: stretch;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    line-height: 1.25;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    appearance: none;
+  }
+
+  .gridkit-forms-select-control::placeholder {
+    color: var(--gridkit-fg-muted);
+    opacity: 1;
+  }
+
+  button.gridkit-forms-select-control {
+    display: flex;
+    gap: calc(var(--gridkit-spacing) * 1.5);
+    align-items: center;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  button.gridkit-forms-select-control:disabled {
+    cursor: default;
+  }
+
+  .gridkit-forms-select-value,
+  .gridkit-forms-select-placeholder {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gridkit-forms-select-placeholder {
+    color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-select-chevron {
+    display: inline-flex;
+    flex: none;
+    color: var(--gridkit-fg-muted);
+    cursor: pointer;
+  }
+
+  .gridkit-forms-control.is-disabled .gridkit-forms-select-chevron {
+    cursor: default;
+  }
+
+  .gridkit-forms-select.is-open .gridkit-forms-select-chevron {
+    color: var(--gridkit-accent);
+  }
+
+  /*
+   * A chosen option whose label is still loading is muted; one its source
+   * no longer has is muted and struck through, beside its warning.
+   */
+  .gridkit-forms-select-value:is(.is-resolving, .is-missing) {
+    color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-select-value.is-missing,
+  .gridkit-forms-chip.is-missing .gridkit-forms-chip-label {
+    text-decoration: line-through;
+  }
+
+  /*
+   * A select with several values shows its chosen options as chips before
+   * its control. While the field is not focused (`is-collapsed`) they keep
+   * to one line, as wide as the box allows: the chips that fit, then a
+   * "+3" count; the chips past it stay laid out, out of the line and
+   * unseen, so they can be measured. Focused, they all show and wrap, and
+   * a search box takes the rest of the last line.
+   */
+  .gridkit-forms-chips {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    gap: var(--gridkit-forms-chip-gap);
+    align-items: center;
+    min-inline-size: 0;
+    padding-block: var(--gridkit-spacing);
+    cursor: default;
+  }
+
+  .gridkit-forms-chips.is-collapsed {
+    position: relative;
+    flex: 1 1 0%;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .gridkit-forms-chips + input.gridkit-forms-select-control {
+    flex: 1 1 4em;
+    min-inline-size: 2em;
+  }
+
+  .gridkit-forms-chips.is-collapsed + input.gridkit-forms-select-control {
+    flex: 0 1 4em;
+  }
+
+  .gridkit-forms-chips + button.gridkit-forms-select-control {
+    flex: 1 0 calc(var(--gridkit-spacing) * 6);
+  }
+
+  .gridkit-forms-chips.is-collapsed + button.gridkit-forms-select-control {
+    flex: 0 0 calc(var(--gridkit-spacing) * 6);
+  }
+
+  .gridkit-forms-chip {
+    display: inline-flex;
+    flex: none;
+    gap: calc(var(--gridkit-spacing) * 0.5);
+    align-items: center;
+    max-inline-size: 100%;
+    padding-block: calc(var(--gridkit-spacing) * 0.25);
+    padding-inline: calc(var(--gridkit-spacing) * 1.5) var(--gridkit-spacing);
+    font-size: 0.875em;
+    line-height: 1.25;
+    background-color: var(--gridkit-forms-chip-bg);
+    border: var(--gridkit-border-width) solid var(--gridkit-line);
+    border-radius: var(--gridkit-forms-chip-radius);
+  }
+
+  .gridkit-forms-chip:not(:has(.gridkit-forms-chip-remove)) {
+    padding-inline-end: calc(var(--gridkit-spacing) * 1.5);
+  }
+
+  .gridkit-forms-chip:is(.is-disabled, .is-resolving, .is-missing) {
+    color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-chip.is-overflow {
+    position: absolute;
+    visibility: hidden;
+  }
+
+  .gridkit-forms-chip-label {
+    max-inline-size: 12em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gridkit-forms-chip-remove {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    color: var(--gridkit-fg-muted);
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: var(--gridkit-forms-chip-radius);
+    outline-color: var(--gridkit-focus-ring);
+  }
+
+  .gridkit-forms-chip-remove:hover {
+    color: var(--gridkit-fg);
+  }
+
+  .gridkit-forms-chip-remove:focus-visible {
+    color: var(--gridkit-fg);
+    outline: var(--gridkit-focus-ring-width) solid;
+  }
+
+  .gridkit-forms-chip-remove svg {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+  }
+
+  .gridkit-forms-chips-more {
+    flex: none;
+    font-size: 0.875em;
+    color: var(--gridkit-fg-muted);
+    white-space: nowrap;
   }
 
   /*
@@ -1690,6 +1932,181 @@
 
   .gridkit-forms-picker-action:hover:not(:disabled) {
     background-color: var(--gridkit-surface-muted);
+  }
+
+  /*
+   * A choice popup: a picker popup holding a list of options, at least as
+   * wide as its field (forms-dom sets that) and growing to fit its options
+   * up to `--gridkit-forms-popup-max-width`, its list scrolling past
+   * `--gridkit-forms-popup-max-height`. Its density is its field's.
+   */
+  .gridkit-forms-select-popup {
+    display: flex;
+    flex-direction: column;
+    max-inline-size: min(
+      var(--gridkit-forms-popup-max-width),
+      calc(100vw - var(--gridkit-spacing) * 4)
+    );
+    padding: var(--gridkit-spacing);
+  }
+
+  .gridkit-forms-option-list {
+    max-block-size: var(--gridkit-forms-popup-max-height);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    outline: none;
+  }
+
+  /*
+   * An option: the tick at the inline start, then its label with the
+   * description under it, or its cells. The option the keys or the pointer
+   * are on takes `--gridkit-forms-option-active-bg`; the chosen one shows
+   * the tick in the accent. A disabled option is faded.
+   */
+  .gridkit-forms-option {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: calc(var(--gridkit-spacing) * 2);
+    align-items: center;
+    padding: var(--gridkit-forms-option-padding-y)
+      var(--gridkit-forms-option-padding-x);
+    line-height: 1.25;
+    cursor: pointer;
+    user-select: none;
+    border-radius: var(--gridkit-control-radius);
+  }
+
+  .gridkit-forms-select-popup.is-compact .gridkit-forms-option {
+    padding-block: calc(var(--gridkit-forms-option-padding-y) / 2);
+  }
+
+  .gridkit-forms-select-popup.is-comfortable .gridkit-forms-option {
+    padding-block: calc(var(--gridkit-forms-option-padding-y) * 1.5);
+  }
+
+  .gridkit-forms-option.is-active {
+    color: var(--gridkit-fg);
+    background-color: var(--gridkit-forms-option-active-bg);
+  }
+
+  .gridkit-forms-option.is-disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+
+  .gridkit-forms-option-check {
+    inline-size: var(--gridkit-icon-size);
+    block-size: var(--gridkit-icon-size);
+    color: var(--gridkit-accent);
+  }
+
+  .gridkit-forms-option-list:not(.is-columns) .gridkit-forms-option-check {
+    grid-row: 1 / span 2;
+  }
+
+  .gridkit-forms-option-check svg {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .gridkit-forms-option-label {
+    overflow-wrap: anywhere;
+  }
+
+  .gridkit-forms-option-description {
+    grid-column: 2;
+    font-size: var(--gridkit-hint-font-size);
+    color: var(--gridkit-fg-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .gridkit-forms-match {
+    font-weight: var(--gridkit-forms-match-font-weight);
+    color: inherit;
+    background-color: var(--gridkit-forms-match-bg);
+  }
+
+  /* A group's header: small, muted text above its options, never active. */
+  .gridkit-forms-option-group-label {
+    padding: calc(var(--gridkit-spacing) * 2)
+      var(--gridkit-forms-option-padding-x) var(--gridkit-spacing);
+    font-size: var(--gridkit-hint-font-size);
+    font-weight: var(--gridkit-group-font-weight);
+    color: var(--gridkit-fg-muted);
+  }
+
+  /*
+   * Options as columns: each row a grid of the tick and its cells, under a
+   * header row that stays at the top as the list scrolls. A cell holds one
+   * line, cut with an ellipsis; an end-aligned one (amounts) takes tabular
+   * figures.
+   */
+  .gridkit-forms-option-columns {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    display: grid;
+    column-gap: calc(var(--gridkit-spacing) * 2);
+    align-items: end;
+    padding: var(--gridkit-spacing) var(--gridkit-forms-option-padding-x);
+    font-size: var(--gridkit-hint-font-size);
+    font-weight: var(--gridkit-group-font-weight);
+    color: var(--gridkit-fg-muted);
+    background-color: var(--gridkit-surface);
+    border-block-end: var(--gridkit-border-width) solid var(--gridkit-line);
+  }
+
+  .gridkit-forms-option-columns > .gridkit-forms-option-check {
+    block-size: 0;
+  }
+
+  .gridkit-forms-option-column-header,
+  .gridkit-forms-option-cell {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gridkit-forms-option-column-header.is-end,
+  .gridkit-forms-option-cell.is-end {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  /* What the list says under its rows: nothing to show, loading, an error, a hint. */
+  .gridkit-forms-choice-status {
+    padding: var(--gridkit-forms-option-padding-y)
+      var(--gridkit-forms-option-padding-x);
+    color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-choice-status.is-error {
+    color: var(--gridkit-fg);
+  }
+
+  .gridkit-forms-choice-status.is-hint {
+    font-size: var(--gridkit-hint-font-size);
+  }
+
+  /*
+   * The rows that act rather than choose: "Select all" at the top, in bold,
+   * its tick mixed while some are chosen, and "Create" and "Try again"
+   * at the end. A spinner takes the tick's place while one waits.
+   */
+  .gridkit-forms-option.is-select-all {
+    font-weight: var(--gridkit-group-font-weight);
+  }
+
+  .gridkit-forms-option.is-action .gridkit-forms-spinner {
+    color: inherit;
+  }
+
+  /* Older options shown while newer ones load are faded. */
+  .gridkit-forms-option-list.is-stale .gridkit-forms-option:not(.is-action) {
+    opacity: 0.6;
   }
 
   .gridkit-forms-picker-action.is-done {
@@ -2305,6 +2722,7 @@
       .gridkit-forms-date-time-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
+      .gridkit-forms-select,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-message-summary
@@ -2323,6 +2741,7 @@
       .gridkit-forms-date-time-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
+      .gridkit-forms-select,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-message-summary
@@ -2519,6 +2938,34 @@
       opacity: 1;
     }
 
+    /*
+     * A choice list marks its active option as a native list marks its
+     * selection; ticks are the text colour, and options that cannot be
+     * chosen the disabled colour.
+     */
+    .gridkit-forms-option.is-active {
+      color: HighlightText;
+      background-color: Highlight;
+      forced-color-adjust: none;
+    }
+
+    .gridkit-forms-option-check {
+      color: CanvasText;
+    }
+
+    .gridkit-forms-option.is-active .gridkit-forms-option-check {
+      color: HighlightText;
+    }
+
+    .gridkit-forms-option.is-disabled {
+      color: GrayText;
+      opacity: 1;
+    }
+
+    .gridkit-forms-chip.is-disabled {
+      color: GrayText;
+    }
+
     /* A popup keeps its edge where its shadow is gone. */
     .gridkit-forms-picker-popup,
     .gridkit-forms-field-help {
@@ -2607,9 +3054,22 @@
     .gridkit-forms-clear-button,
     .gridkit-forms-field-help-button,
     .gridkit-forms-picker-button,
+    .gridkit-forms-choice-button,
     .gridkit-forms-text-input-reveal,
     .gridkit-forms-stepper-button {
       min-inline-size: var(--gridkit-forms-min-target-size);
+      min-block-size: var(--gridkit-forms-min-target-size);
+    }
+
+    /* A chip's remove button as big as the minimum target. */
+    .gridkit-forms-chip-remove {
+      min-inline-size: var(--gridkit-forms-min-target-size);
+      min-block-size: var(--gridkit-forms-min-target-size);
+      margin-block: calc(var(--gridkit-spacing) * -0.25);
+    }
+
+    /* A choice list's options never shorter than the minimum target. */
+    .gridkit-forms-option {
       min-block-size: var(--gridkit-forms-min-target-size);
     }
 

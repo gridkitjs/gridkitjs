@@ -27,6 +27,18 @@ export interface ComboboxOptions {
    * a select-only button, whose keys all go to the list.
    */
   readonly editable: boolean;
+  /**
+   * Whether the combobox calls the controller's `focus`, `blur`,
+   * `commit` and `revert` itself: a control no text pipeline drives, as a
+   * select-only button, or a search box whose text is only a query (a select
+   * with several values, whose chips hold its value). Default `!editable`.
+   */
+  readonly drivesField?: boolean | undefined;
+  /**
+   * Focus moving to an element this accepts stays in the field (a chip's
+   * remove button): the popup closes, but the field is not left.
+   */
+  readonly isInside?: ((element: Element) => boolean) | undefined;
   /** Several values: Shift with the arrows and Ctrl+A reach a select-only list. */
   readonly multiple: boolean;
   /** Tab with the popup open chooses the active row, with one value. */
@@ -118,7 +130,10 @@ function textOf(control: HTMLElement): string {
  *   `attachTextInput` sees it and skips it.
  * - A select-only control calls the controller's `focus` and `blur`,
  *   commits on Tab (staying when the commit is refused), and reverts on
- *   Escape while closed. A text box leaves those to `attachTextInput`.
+ *   Escape while closed; so does a search box with `drivesField`, which
+ *   also commits on Enter while closed. Another text box leaves those to
+ *   `attachTextInput`. Focus moving to an element `isInside` accepts
+ *   closes the popup without leaving the field.
  * - It prevents `mousedown` on the panel, which keeps focus in the control
  *   and still lets the click through (WebKit sends no click after a tap
  *   whose `pointerdown` was prevented).
@@ -145,6 +160,7 @@ export function attachCombobox<V, D extends object>(
   const { signal } = events;
 
   const isOpen = (): boolean => options.listbox !== null;
+  const drivesField = (): boolean => options.drivesField ?? !options.editable;
 
   function writeAria(): void {
     if (!attached) {
@@ -239,7 +255,7 @@ export function attachCombobox<V, D extends object>(
   function onClosedKey(event: KeyboardEvent): boolean {
     const { editable } = options;
     if (event.key === "Escape") {
-      return !editable && controller.revert(event);
+      return drivesField() && controller.revert(event);
     }
     if (event.ctrlKey || event.metaKey) {
       return false;
@@ -250,6 +266,17 @@ export function attachCombobox<V, D extends object>(
       (!editable && !event.altKey && SELECT_ONLY_OPEN_KEYS.has(event.key))
     ) {
       requestOpen("keyboard", event);
+      return true;
+    }
+    // A search box no text pipeline drives commits on Enter here instead.
+    if (
+      editable &&
+      drivesField() &&
+      event.key === "Enter" &&
+      !event.altKey &&
+      !event.shiftKey
+    ) {
+      controller.commit("enter", event);
       return true;
     }
     if (!editable && isPrintable(event) && !options.readOnly) {
@@ -319,12 +346,9 @@ export function attachCombobox<V, D extends object>(
     if (isOpen()) {
       options.onCloseRequest("blur", event);
     }
-    // A select-only control commits here, as the text pipeline does for a
-    // text box, so leaving does not commit again.
-    if (
-      !options.editable &&
-      controller.commit("tab", event).kind === "refused"
-    ) {
+    // A control no text pipeline drives commits here, as the pipeline does
+    // for a text box, so leaving does not commit again.
+    if (drivesField() && controller.commit("tab", event).kind === "refused") {
       event.preventDefault();
     }
   }
@@ -360,7 +384,7 @@ export function attachCombobox<V, D extends object>(
   }
 
   function onFocus(event: FocusEvent): void {
-    if (!options.editable) {
+    if (drivesField()) {
       controller.focus(event);
     }
   }
@@ -370,7 +394,9 @@ export function attachCombobox<V, D extends object>(
     if (isOpen()) {
       options.onCloseRequest("blur", event);
     }
-    if (!options.editable) {
+    const to = event.relatedTarget;
+    const staying = to instanceof Element && (options.isInside?.(to) ?? false);
+    if (drivesField() && !staying) {
       controller.blur(event);
     }
   }
@@ -384,7 +410,7 @@ export function attachCombobox<V, D extends object>(
   writeAria();
 
   // A control focused before it was attached (`autofocus`) starts its edit now.
-  if (!options.editable && hasFocus(control)) {
+  if (drivesField() && hasFocus(control)) {
     controller.focus(null);
   }
 

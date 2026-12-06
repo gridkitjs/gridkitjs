@@ -1,0 +1,253 @@
+---
+title: "Select"
+description: "Select: choose one or several options from a list or a server, from a button or a search box, with chips, groups, columns and long lists."
+---
+
+`Select` chooses one option from a list in a popup, or several with `multiple`. Its value is the chosen option's key, or with `multiple` the chosen keys in the order chosen, `null` while nothing is chosen. The control is a button by default, or a search box that filters the list with `searchable`; `options` can sit under group headers, in `columns`, or be drawn your way with `renderOption`, a long list draws only the rows in view, and a `source` loads the options page by page from a server. It fires the same [events](/docs/forms/events) as every input, and its own `onOpenChange`, `onQueryChange` and `onHighlightChange`.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+To pick one of a known set of options: a country, a status, an account. A select-only `Select` suits a list short enough to scan, where typing a letter jumps to an option; a `searchable` one suits a longer list, where the user types part of a label, a description, a keyword or a column to find it, and a `source` a list too long to send to the browser, such as a customer list. With `multiple` it picks several: tags, recipients, regions. For two to five options always in view, a set of radio buttons or checkboxes may read better.
+
+## Example
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { Field, Select, type ChoiceOption } from "@gridkitjs/forms";
+
+const countries: ChoiceOption<string>[] = [
+  { value: "at", label: "Austria", group: "Europe" },
+  { value: "fr", label: "France", group: "Europe" },
+  { value: "de", label: "Germany", group: "Europe", keywords: ["Deutschland"] },
+  { value: "ca", label: "Canada", group: "Americas" },
+  { value: "br", label: "Brazil", group: "Americas" },
+  { value: "jp", label: "Japan", group: "Asia" },
+];
+
+export function App() {
+  const [country, setCountry] = useState<string | null>("fr");
+  return (
+    <>
+      <Field label="Country">
+        <Select
+          name="country"
+          options={countries}
+          value={country}
+          searchable
+          clearable
+          onChange={(event) => {
+            setCountry(event.value);
+          }}
+        />
+      </Field>
+      <p>{country ?? "No country chosen"}</p>
+    </>
+  );
+}
+```
+
+## Several values from a server
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import {
+  Field,
+  Select,
+  type ChoiceOption,
+  type OptionSource,
+} from "@gridkitjs/forms";
+
+type Customer = ChoiceOption<number>;
+
+const customers: OptionSource<Customer> = {
+  search: async ({ text, cursor, pageSize, signal }) => {
+    const query = new URLSearchParams({
+      q: text,
+      from: String(cursor ?? 0),
+      size: String(pageSize),
+    });
+    const response = await fetch(`/api/customers?${query.toString()}`, {
+      signal,
+    });
+    return (await response.json()) as {
+      options: Customer[];
+      next: number | null;
+      total: number;
+    };
+  },
+  resolve: async (keys, { signal }) => {
+    const response = await fetch(`/api/customers?ids=${keys.join(",")}`, {
+      signal,
+    });
+    return (await response.json()) as Customer[];
+  },
+};
+
+export function App() {
+  const [chosen, setChosen] = useState<readonly number[] | null>([42]);
+  return (
+    <Field label="Customers">
+      <Select
+        multiple
+        searchable
+        name="customers"
+        source={customers}
+        value={chosen}
+        maxCount={5}
+        onChange={(event) => {
+          setChosen(event.value);
+        }}
+      />
+    </Field>
+  );
+}
+```
+
+## Props
+
+Every prop of [`TextInput`](/docs/forms/text-input#props) that is not about text (`value`, `defaultValue`, `name`, the events, `required`, `validators`, `mode`, `readOnly`, `disabled`, `loading`, `density`, `locale`), with a key for a value (with `multiple`, a list of keys), and these:
+
+| Prop                | Type                                                                          | Default                                | Description                                                                                                                                                                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `options`           | `readonly ChoiceOption<K, T>[]`                                               | `[]`                                   | The options, in the order they are listed. Each is a [`ChoiceOption`](/docs/forms-core/options#the-option-type): `value`, `label` and optional `description`, `group`, `disabled`, `columns`, `keywords`, `data`. With a `source`, options known without asking it. |
+| `source`            | `OptionSource<ChoiceOption<K, T>, F>`                                         |                                        | Where the options come from when they are not a local list: `search`, and optional `resolve`, `allKeys`, `filtering`, `debounce`, `pageSize` and `minQueryLength` (see [Option sources](/docs/forms-core/option-sources)). Its `signal` is an `AbortSignal`.        |
+| `filters`           | `F`                                                                           |                                        | The source's dependent filters (a city list's country), compared by value: a change asks again.                                                                                                                                                                     |
+| `valueOptions`      | `readonly ChoiceOption<K, T>[]`                                               |                                        | The options of the value, when the list does not hold them, so their labels show at once.                                                                                                                                                                           |
+| `cache`             | `OptionCache<ChoiceOption<K, T>>`                                             | one per input                          | The source's pages and labels, from `createOptionCache()`, shared by the inputs given the same one.                                                                                                                                                                 |
+| `onLoadError`       | `(event: { error, query }) => void`                                           |                                        | A request to the source failed.                                                                                                                                                                                                                                     |
+| `multiple`          | `boolean`                                                                     | `false`                                | Holds several values, shown as chips.                                                                                                                                                                                                                               |
+| `maxCount`          | `number`                                                                      |                                        | With `multiple`: the most options that can be chosen. The others are disabled once it is reached, and a longer value from the app is an error.                                                                                                                      |
+| `minCount`          | `number`                                                                      |                                        | With `multiple`: the fewest options a value may hold, once it holds one; `required` refuses none.                                                                                                                                                                   |
+| `selectAll`         | `boolean`                                                                     | `false`                                | With `multiple`: a "Select all" row at the top of the list.                                                                                                                                                                                                         |
+| `maxChips`          | `number`                                                                      | as many as fit                         | With `multiple`: at most this many chips while the field is not focused.                                                                                                                                                                                            |
+| `allowCustomValue`  | `boolean`                                                                     | `false`                                | A searchable select with one value and string keys: text no option's label matches commits as the key itself.                                                                                                                                                       |
+| `onCreate`          | `(event: { text, nativeEvent }) => option \| null \| Promise<option \| null>` |                                        | Adds a "Create" row for search text no label matches. The option it returns, at once or awaited, is chosen; `null` creates nothing.                                                                                                                                 |
+| `searchable`        | `boolean`                                                                     | `false`                                | A text box that filters the list, in place of the button.                                                                                                                                                                                                           |
+| `match`             | `MatchMode \| OptionMatcher`                                                  | `"contains"`                           | How the search text matches: `"contains"`, `"startsWith"`, `"words"`, or a matcher of your own (see [Matching](/docs/forms-core/options#matching)).                                                                                                                 |
+| `matchFields`       | `readonly string[]`                                                           | label and keywords                     | What the search text is matched against: `"label"`, `"description"`, `"keywords"`, column ids.                                                                                                                                                                      |
+| `placeholder`       | `string`                                                                      |                                        | Shown while nothing is chosen. Never a label.                                                                                                                                                                                                                       |
+| `clearable`         | `boolean`                                                                     | `false`                                | A button in the box that empties the field, shown while something is chosen.                                                                                                                                                                                        |
+| `columns`           | `readonly OptionColumn[]`                                                     |                                        | Lays each option out as a row of these columns, under a header row: `{ id, header, width?, align? }`.                                                                                                                                                               |
+| `renderOption`      | `(option, state: OptionState) => ReactNode`                                   |                                        | Draws an option's content your way. `state` holds `active`, `selected`, `disabled`, `match` and `query`; the tick stays the select's.                                                                                                                               |
+| `renderValue`       | `(options: readonly ChoiceOption<K, T>[]) => ReactNode`                       |                                        | A select-only control's content: the chosen options drawn your way, in place of chips.                                                                                                                                                                              |
+| `virtualize`        | `boolean`                                                                     | above 100 options, and with a `source` | Draws only the options in view.                                                                                                                                                                                                                                     |
+| `disabledOptions`   | `"skip" \| "focus"`                                                           | `"skip"`                               | Whether the keys reach disabled options, which are announced as unavailable and never chosen.                                                                                                                                                                       |
+| `prefix`, `suffix`  | `ReactNode`                                                                   |                                        | Inside the box, at the inline start or end. Read with the control.                                                                                                                                                                                                  |
+| `onOpenChange`      | `(change: { open, reason }) => void`                                          |                                        | The popup opened or closed, with why.                                                                                                                                                                                                                               |
+| `onQueryChange`     | `(event: QueryChangeEvent) => void`                                           |                                        | The search text changed: typed, or dropped as the popup closed.                                                                                                                                                                                                     |
+| `onHighlightChange` | `(event: HighlightChangeEvent) => void`                                       |                                        | The option the keys or the pointer are on changed.                                                                                                                                                                                                                  |
+| `ref`               | `Ref<HTMLElement>`                                                            |                                        | The focusable control: the `<button>`, or the `<input>` when searchable.                                                                                                                                                                                            |
+| `handleRef`         | `Ref<ChoiceHandle<V>>`                                                        |                                        | Every input's handle, plus `open()`, `close()` and `reload()`.                                                                                                                                                                                                      |
+
+`K` is the key type (`string` or `number`), `T` the type of the options' `data`, which events and `renderOption` hand back, `F` the type of the source's `filters`, and `V` the value: `K`, or `readonly K[]` with `multiple`. The props types are `SingleSelectProps` and `MultipleSelectProps`.
+
+## Behaviour
+
+- **Select-only.** The control is a `<button role="combobox">` showing the chosen label, or the placeholder. A press on it, or on the chevron after it, toggles the list; focus stays on the button, and the list's active option follows the keys.
+- **Searchable.** The control is an `<input role="combobox">` showing the chosen label. Typing is the search text: it opens the list, filters it, highlights the matching text and makes the first match active. Nothing is chosen until a pick; closing the popup drops the search text and the chosen label comes back. A count of the matches is announced once typing pauses, and an empty list says "No matches for" the text.
+- **Groups.** Options sharing a `group` are drawn under its header, groups in the order of their first option. A search hides the header of a group it empties. A header is no option: the keys pass over it, and screen readers read the group's name with its options.
+- **Columns.** With `columns`, each option is a row of cells under a sticky header row, which screen readers skip since each option reads its own cells. A column's `id` is `"label"`, `"description"` or a key of the options' `columns`.
+- **Templates.** `renderOption` draws an option's content inside the row the select draws, so the row's role, states and tick stay. Matching still reads the option's text, not what you draw.
+- **Long lists.** Above 100 options, or with `virtualize`, only the rows in view are in the page; the keys, <Kbd>Home</Kbd>, <Kbd>End</Kbd> and type-ahead still reach every option.
+- **Several values.** With `multiple`, each option in the list carries a tick, and choosing one ticks or unticks it, leaving the list open; <Kbd>Shift</Kbd> with <Kbd>↓</Kbd> or <Kbd>↑</Kbd> extends the choice from the last option chosen, and <Kbd>Ctrl</Kbd>+<Kbd>A</Kbd> chooses every option shown. A searchable list keeps the search text as options are ticked. The chosen options show as chips before the control, in the order chosen. While the field is not focused they keep to one line: the chips that fit (at most `maxChips`), then a "+3" count; focused, they all show and wrap. A chosen disabled option's chip has no remove button, and clearing keeps it.
+- **Removing a chip.** Its button removes it at once. From an empty search box, <Kbd>Backspace</Kbd> removes the last chip and <Kbd>←</Kbd> moves to the last chip's button; <Kbd>←</Kbd> and <Kbd>→</Kbd> move between chips, <Kbd>Backspace</Kbd> or <Kbd>Delete</Kbd> removes one, and <Kbd>→</Kbd> past the last or <Kbd>Escape</Kbd> goes back to the control.
+- **`maxCount` and `minCount`.** Once `maxCount` options are chosen, the others are disabled and the list says "Up to 5 choices". A value from the app holding more is an error ("Choose no more than 5"), as is one holding fewer than `minCount` once it holds any ("Choose at least 2").
+- **Select all.** The row ticks every option shown, or unticks them all once all are chosen; its tick is mixed while some are. With a source that has more pages, it ticks every key `allKeys` returns, showing a spinner while it waits, or, without `allKeys`, reads "Select all 20 loaded".
+- **A source.** The list asks `search` as it opens, and again once typing pauses (`debounce`, 250ms by default), showing "Loading" under the options it already shows, faded. Each request has its own `AbortSignal`, aborted as soon as a newer one replaces it or the list closes; an answer that arrives anyway is never shown. As the list nears its end it asks for the next page. A failure says "Couldn't load the options." with a "Try again" row, and calls `onLoadError`. Text shorter than `minQueryLength` asks nothing and says how many characters to type.
+- **Labels of a value.** A key the list has not loaded shows "Loading" while the source's `resolve` is asked for it, then its label. A key `resolve` does not return is kept, shown struck through, with the warning "“42” is no longer available"; the form still submits it. `valueOptions` gives the labels at once and asks nothing.
+- **Free text.** With `allowCustomValue`, text that matches no option's label commits as the key on <Kbd>Enter</Kbd> or on leaving; text matching a label, case and accents folded, commits that option. Typing highlights nothing, so <Kbd>Enter</Kbd> takes the text.
+- **Creating.** With `onCreate`, search text no shown option's label matches adds a "Create “text”" row at the end. Choosing it calls `onCreate`; the option returned is chosen and added to the input's cache, so its label shows. An awaited one shows a spinner, and a rejected one says "Couldn't create “text”". Add the option to `options` as well to list it later.
+- **Disabled options** are drawn dimmed and never chosen. The keys skip them unless `disabledOptions="focus"`, which lets the keys land on them so screen readers announce them.
+- **Clearing.** The clear button, or <Kbd>Delete</Kbd> on a select-only control, empties the field with `source` and `trigger` `"clear"`.
+- **The popup** is drawn in the document's body, at least as wide as the box and no wider than `--gridkit-forms-popup-max-width`, below the box or above it where there is no room. Focus never moves into it. A press outside, scrolling the page or focus leaving closes it.
+- **In a form.** With a `name`, the form submits the chosen key as text through a hidden input, one input per key with `multiple`, and nothing while empty or disabled. A required select-only `Select` holds its errors on a hidden input the browser checks, so the form refuses to submit, as it does for a native field; a refused submit focuses the button.
+- **Display mode** writes the chosen label as text, or the empty dash. **Read-only** keeps the control focusable, but it never opens. **Disabled**, **invalid** with its severity, **loading**, a floating label and the densities are as [TextInput](/docs/forms/text-input#behaviour)'s.
+
+## Events
+
+A pick from the list is `source` and `trigger` `"picker"`, and commits at once. Every event carries `SingleChoiceDetails`: `option` and `previousOption` (the options of the value and the value before, or `null`), `options`, `previousOptions`, `added`, `removed` and `query` (the search text at the time, `""` for a select-only control). With `multiple` it carries `ChoiceDetails`, the same without `option` and `previousOption`; a key whose option is not known stands in as an option labelled with the key.
+
+With `multiple`, each tick is an `onChange` with `source` `"picker"` and no commit; the value commits once, `trigger` `"picker"`, as the list closes with <Kbd>Escape</Kbd> or the chevron, or as the field is left. Removing a chip is `source` and `trigger` `"remove"`, and commits at once while the list is closed. A value made from free text is `source` `"typing"`, committed by <Kbd>Enter</Kbd> or leaving like any typed text.
+
+A keyboard choice in a select-only `Select`:
+
+| Event                                      | `source`, `trigger`                  |
+| ------------------------------------------ | ------------------------------------ |
+| `onOpenChange`                             | `{ open: true, reason: "keyboard" }` |
+| `onHighlightChange`                        | as it opens, then on each move       |
+| `onBeforeChange`, `onChange`, `onValidate` | `"picker"`                           |
+| `onBeforeCommit`, `onCommit`               | `"picker"`, `"picker"`               |
+| `onOpenChange`                             | `{ open: false, reason: "picker" }`  |
+
+Typing, choosing and leaving a searchable one:
+
+| Event                                      | `source`, `trigger`                 |
+| ------------------------------------------ | ----------------------------------- |
+| `onInput`, `onQueryChange`                 | `"typing"`                          |
+| `onOpenChange`                             | `{ open: true, reason: "typing" }`  |
+| `onHighlightChange`                        | the first match                     |
+| `onBeforeChange`, `onChange`, `onValidate` | `"picker"`                          |
+| `onBeforeCommit`, `onCommit`               | `"picker"`, `"picker"`              |
+| `onOpenChange`                             | `{ open: false, reason: "picker" }` |
+| `onQueryChange`                            | `"picker"`, the search text dropped |
+| `onBeforeCommit`, `onCommit`, `onBlur`     | `"typing"`, `"tab"`, on leaving     |
+
+A <Kbd>Tab</Kbd> that chooses commits once, with `trigger` `"tab"`, and the popup closes before `onBlur`. `onQueryChange` carries `query`, `previousQuery` and `source`: `"typing"`, `"paste"`, `"drop"`, `"clear"`, or `"revert"` when <Kbd>Escape</Kbd> drops it. `onOpenChange` reports opening as `"button"`, `"keyboard"` or `"typing"`, and closing as `"picker"`, `"escape"`, `"outside"`, `"button"`, `"blur"`, `"scroll"`, `"resize"`, `"parent"` (the overlay it was opened from closed) or `"disabled"` (the field turned disabled, read-only or display-only).
+
+## Keyboard
+
+A select-only `Select`:
+
+| Key                                                                                                        | Closed                                                        | Open                                                                       |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| <Kbd>↓</Kbd>, <Kbd>↑</Kbd>, <Kbd>Alt</Kbd>+<Kbd>↓</Kbd>, <Kbd>F4</Kbd>, <Kbd>Enter</Kbd>, <Kbd>Space</Kbd> | Open on the chosen option, or the first                       | <Kbd>↓</Kbd> and <Kbd>↑</Kbd> move the active option; <Kbd>F4</Kbd> closes |
+| <Kbd>Home</Kbd>, <Kbd>End</Kbd>                                                                            | Open on the first or the last option                          | The first or the last option                                               |
+| <Kbd>PageDown</Kbd>, <Kbd>PageUp</Kbd>                                                                     |                                                               | A page down or up                                                          |
+| Letters                                                                                                    | Open on the first option starting with them, choosing nothing | Type-ahead                                                                 |
+| <Kbd>Enter</Kbd>, <Kbd>Space</Kbd>, <Kbd>Alt</Kbd>+<Kbd>↑</Kbd>                                            |                                                               | Choose the active option and close                                         |
+| <Kbd>Escape</Kbd>                                                                                          | Put back the last committed value                             | Close, choosing nothing                                                    |
+| <Kbd>Tab</Kbd>                                                                                             | Commit and move on                                            | Choose the active option, close and move on                                |
+| <Kbd>Delete</Kbd>                                                                                          | Clear, when `clearable`                                       |                                                                            |
+
+With `multiple`, <Kbd>Enter</Kbd> and <Kbd>Space</Kbd> tick the active option and leave the list open, <Kbd>Shift</Kbd>+<Kbd>↓</Kbd> and <Kbd>Shift</Kbd>+<Kbd>↑</Kbd> extend the choice, <Kbd>Ctrl</Kbd>+<Kbd>A</Kbd> chooses every option shown, and <Kbd>Alt</Kbd>+<Kbd>↑</Kbd> only closes. <Kbd>Backspace</Kbd> and <Kbd>←</Kbd> in an empty search box reach the chips, as [Behaviour](#behaviour) describes.
+
+A searchable one:
+
+| Key                                           | Closed                                              | Open                                                                |
+| --------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------- |
+| Typing                                        | Open and filter                                     | Filter                                                              |
+| <Kbd>↓</Kbd>, <Kbd>↑</Kbd>                    | Open on the chosen option, or the first or the last | Move the active option                                              |
+| <Kbd>Alt</Kbd>+<Kbd>↓</Kbd>, <Kbd>F4</Kbd>    | Open with no active option                          | <Kbd>F4</Kbd> closes                                                |
+| <Kbd>Home</Kbd>, <Kbd>End</Kbd>               | Move the caret                                      | Move the caret and clear the active option                          |
+| <Kbd>Enter</Kbd>, <Kbd>Alt</Kbd>+<Kbd>↑</Kbd> |                                                     | Choose the active option and close                                  |
+| <Kbd>Escape</Kbd>                             | Put back the last committed value                   | Close, dropping the search text                                     |
+| <Kbd>Tab</Kbd>                                | Commit and move on                                  | Choose the active match once something was typed, close and move on |
+
+A press on an option chooses it, and the pointer moves the active option. The chevron button of a searchable `Select` is out of the tab order and keeps focus in the box. On a phone each option is at least the minimum target size.
+
+## Accessibility
+
+The control is a `role="combobox"` named by the label, with `aria-haspopup="listbox"`, `aria-expanded` and, while open, `aria-controls` naming the list and `aria-activedescendant` naming the active option; a searchable one adds `aria-autocomplete="list"`. The list is a `role="listbox"` named by the label, each option a `role="option"`, with `aria-selected` on the active one as the single-choice combobox pattern has it, and `aria-disabled` when disabled; the chosen option shows a tick. With `multiple` the list has `aria-multiselectable`, and each option `aria-checked` in place of `aria-selected`, "Select all" `"mixed"` while some are chosen. The chips are a `role="list"` named "Chosen", each chip's remove button named "Remove" with the label; the "+3" reads "and 3 more". A select-only control with chips reads the chosen labels as one sentence. While a source loads, the list is `aria-busy`, and a list of unknown length gives its options `aria-setsize="-1"`. A group is a `role="group"` named by its header. A long list gives each option `aria-setsize` and `aria-posinset`, since most of the list is not in the page. The match count, an empty list, the count chosen, a chip removed, the limit reached and a failed load are announced through a live region.
+
+## The handle
+
+`handleRef` takes a `ChoiceHandle<K>`: every input's handle (`element`, `focus`, `blur`, `getValue`, `getText`, `setValue`, `reset`, `revealMessages`), plus `open()`, which focuses the control and opens the list, `close()`, and `reload()`, which forgets the source's cached pages and, if the list shows, asks again.
+
+## Class names
+
+The select's own classes are `.gridkit-forms-select`, `.gridkit-forms-select-control`, `.gridkit-forms-select-value`, `.gridkit-forms-select-placeholder`, `.gridkit-forms-select-chevron` and `.gridkit-forms-select-popup`, and its chips' `.gridkit-forms-chips`, `.gridkit-forms-chip`, `.gridkit-forms-chip-label`, `.gridkit-forms-chip-remove` and `.gridkit-forms-chips-more`; the list's are `.gridkit-forms-option-list`, `.gridkit-forms-option` and the rest under [Option lists](/docs/theme-tailwind/forms-class-names#option-lists). The box and its adornments are [TextInput](/docs/forms/text-input#class-names)'s. The popup reads `--gridkit-forms-popup-max-height` and `--gridkit-forms-popup-max-width`, an option `--gridkit-forms-option-padding-x`, `--gridkit-forms-option-padding-y` and `--gridkit-forms-option-active-bg`, the matching text `--gridkit-forms-match-bg` and `--gridkit-forms-match-font-weight`, and a chip `--gridkit-forms-chip-bg`, `--gridkit-forms-chip-radius` and `--gridkit-forms-chip-gap` (see [Tokens](/docs/theme-tailwind/tokens)).
+
+## Messages and localization
+
+From `FormsMessages`: `showOptions` names the chevron button, `noOptions` and `noMatches(query)` the empty list, `resultCount(count)` the match count, `requiredChoice` the message of a required select left empty, and `clear` the clear button. With several values: `chosenList`, `removeChoice(label)`, `moreChosen(count)` and `moreChosenLabel(count)` name the chips, `selectedCount(count)` and `choiceRemoved(label)` are announced, `selectAll` and `selectAllLoaded(count)` name the row, `maxChoicesReached(max)`, `tooManyChoices(max)` and `tooFewChoices(min)` are the limits' hint and messages. With a source: `loading`, `typeMore(min)`, `optionsFailed`, `retry` and `optionMissing(label)`; creating: `createOption(text)` and `createFailed(text)`. Matching folds case and accents ([folding](/docs/forms-core/options#folding)) in the locale (the prop's, the `Field`'s, the form's or the [`FormsProvider`](/docs/forms/overview)'s).
+
+## See also
+
+- [Options](/docs/forms-core/options) for the option type, groups, matching and the events' details.
+- [Option sources](/docs/forms-core/option-sources) for the source contract, its cache and its states.
+- [Combobox](/docs/forms-dom/combobox) and [Listbox](/docs/forms-dom/listbox), the behaviours it attaches.
+- [Events](/docs/forms/events) for the order every input shares.

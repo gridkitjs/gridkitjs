@@ -36,12 +36,13 @@ at the top level.
 
 ## State and teardown
 
-| Machine                       | File                                    | States                                                                                                       | Tests                                                                                      |
-| ----------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture)                                                       | `forms-range-calendar.spec.tsx`                                                            |
-| `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                                                                             | `forms-calendar.spec.tsx`                                                                  |
-| `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                                                                         | `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx`, `forms-period-picker.spec.tsx` |
-| `HelpState`                   | `src/field/FieldHelp.tsx`               | `closed`, `opening` (holds the overlay and the frame that fills the live region), `open` (holds the overlay) | `forms-field.spec.tsx`                                                                     |
+| Machine                       | File                                    | States                                                                                                       | Tests                                                                                                               |
+| ----------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture)                                                       | `forms-range-calendar.spec.tsx`                                                                                     |
+| `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                                                                             | `forms-calendar.spec.tsx`                                                                                           |
+| `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                                                                         | `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx`, `forms-period-picker.spec.tsx`, `forms-select.spec.tsx` |
+| `SourceState` (forms-core's)  | `src/choice/useOptionSource.ts`         | `idle`, `waiting`, `loading` (hold the debounce timer and the request's abort), `loaded`, `failed`           | `forms-select-source.spec.tsx`                                                                                      |
+| `HelpState`                   | `src/field/FieldHelp.tsx`               | `closed`, `opening` (holds the overlay and the frame that fills the live region), `open` (holds the overlay) | `forms-field.spec.tsx`                                                                                              |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section.
@@ -170,6 +171,47 @@ forms-core's `periodPage` as a grid of buttons, holding the page's year
 and the focused place. None holds a lifecycle of its own.
 `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx` and
 `forms-period-picker.spec.tsx` cover them.
+
+`Select` (`src/choice/`) is a choice input: its value is an option's key.
+`Select.tsx` composes focused units, which a later choice input reuses:
+`useSelectField` binds the field (the options and their labels through
+`useChoiceOptions`, the search text through `useChoiceQuery`, the
+`ChoiceKind` and validators from `selectModel.ts`), `useChoicePopup` holds
+the popup, its listbox and active row, `useOptionRows` the rows,
+`useListActivation` where the active option starts, `useMultipleChoice` the
+ticks, chips and "select all", `useCreateOption` a creation, and
+`useCombobox.ts` the combobox and announcer attachments. `SelectTrigger.tsx`
+draws the box and the control, `SelectPopup.tsx` the list and
+`ChoiceStatus.tsx` its status lines; the props are in `selectProps.ts`.
+`useChoiceField` (`src/choice/useChoiceField.tsx`) binds it to a field
+controller as `useFieldInput` binds a text control, through a `ChoiceKind`
+(the label as text, the details, the keys a form submits). A searchable
+select's search box attaches the text pipeline, so its typing is the
+field's draft (the query), which only a pick turns into a value; a
+select-only button attaches forms-dom's `attachValidityCarrier` to a hidden
+input that holds its errors for the form. Each attach is a layout effect
+that detaches it. `Select` opens a `ChoicePopup` through `usePickerPopup`
+in `"list"` mode (focus stays in the control, the panel at least as wide as
+the box) and attaches forms-dom's `attachCombobox` to the control and
+`createChoiceAnnouncer` to its root, each in a layout effect that releases
+it. `OptionList` (`src/choice/OptionList.tsx`) draws the rows, groups and
+columns, attaches `attachListbox` in `"active-descendant"` mode and, for a
+long list, `createRowVirtualizer`, in a layout effect that detaches and
+destroys both, and hands the listbox to `Select` once its rows are set.
+Closing the popup drops the query. With `multiple` the search box holds
+only the query, read from its own `input` listener (a layout effect that
+removes it), the combobox drives the field (`drivesField`), and
+`ChipList` (`src/choice/ChipList.tsx`) draws the chips, attaching
+forms-dom's `attachOverflowCount` and `attachRovingFocus` in layout
+effects that detach them. A `source` goes through `useOptionSource`
+(`src/choice/useOptionSource.ts`), which makes forms-core's option source
+controller once, hands it the latest props during render, subscribes to
+it with `useSyncExternalStore` and destroys it on unmount, so its timer
+and request in flight never outlive the input. A creation or a "select
+all" waiting on the app is cancelled as the list closes and on unmount.
+They hold no lifecycle of their own beyond the popup's and the source's.
+`forms-select.spec.tsx`, `forms-select-multiple.spec.tsx` and
+`forms-select-source.spec.tsx` cover them.
 
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,
 which calls `useFieldInput` with the `toggle` option: the hook then

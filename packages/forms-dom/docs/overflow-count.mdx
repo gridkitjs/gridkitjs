@@ -1,0 +1,80 @@
+---
+title: "Overflow count"
+description: 'attachOverflowCount: counts how many items fit on one line, keeping room for a "+3" after them, as their container resizes.'
+---
+
+`attachOverflowCount(container, { items, reserve, onCount })` counts how many of the items in `container`, in order, fit on its one line with its column gap between them: every one when all fit, else as many as leave room for the `reserve` element after them. A [`Select`](/docs/forms/select) with several values uses it to show the chips that fit and "+3" for the rest while it is not focused.
+
+<Callout type="note" title="First iteration">
+  This API is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+Only to write a forms renderer of your own. A `Select` with several values attaches it for you.
+
+## Example
+
+Chips on one line, those that do not fit taken out of the line but kept in the page so they can still be measured:
+
+```ts
+import { attachOverflowCount } from "@gridkitjs/forms-dom";
+
+const chips = document.createElement("div");
+chips.style.cssText =
+  "display: flex; column-gap: 4px; overflow: hidden; position: relative; inline-size: 12rem";
+const names = ["Red", "Green", "Blue", "Yellow", "Purple"];
+for (const name of names) {
+  const chip = document.createElement("span");
+  chip.className = "chip";
+  chip.style.flex = "none";
+  chip.textContent = name;
+  chips.append(chip);
+}
+const more = document.createElement("span");
+more.className = "more";
+chips.append(more);
+document.body.append(chips);
+
+const overflow = attachOverflowCount(chips, {
+  items: ".chip",
+  reserve: ".more",
+  onCount: (count) => {
+    chips.querySelectorAll<HTMLElement>(".chip").forEach((chip, index) => {
+      const hidden = index >= count;
+      chip.style.position = hidden ? "absolute" : "";
+      chip.style.visibility = hidden ? "hidden" : "";
+    });
+    more.textContent =
+      count < names.length ? `+${String(names.length - count)}` : "";
+  },
+});
+
+// When the chips leave the page:
+overflow.detach();
+```
+
+## Options
+
+| Option    | Type                      | Description                                                                                                   |
+| --------- | ------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `items`   | `string`                  | The selector of the items counted, inside the container.                                                      |
+| `reserve` | `string \| null`          | The selector of the element kept after them when not every item fits ("+3"); its width is kept free. Or none. |
+| `onCount` | `(count: number) => void` | Called with how many items fit now, and again whenever that changes. It can be 0.                             |
+
+## Behaviour
+
+- It measures every item, the hidden ones too, so a renderer keeps the items it hides in the page at their own width and out of the line (`position: absolute` and `visibility: hidden` in an `overflow: hidden` container), rather than removing them.
+- The line's room is the container's inner width. Give the container a width of its own, not one its content sets, so the count can grow as it widens.
+- It recounts whenever the container, an item or the reserve changes width (a `ResizeObserver`) and as items come and go (a `MutationObserver`), and calls `onCount` only when the count changes.
+
+## What it returns
+
+| Member     | Description                 |
+| ---------- | --------------------------- |
+| `detach()` | Disconnects both observers. |
+
+## See also
+
+- [Fit count](/docs/forms-dom/fit-count), which counts how many items of one width fit side by side.
+- [Roving focus](/docs/forms-dom/roving-focus), which moves focus through the chips.
