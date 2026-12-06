@@ -55,6 +55,15 @@ export {
   type InvalidTags,
   type TagInputProps,
 } from "./choice/TagInput";
+export {
+  ToggleGroup,
+  type MultipleToggleGroupProps,
+  type SingleToggleGroupProps,
+  type ToggleGroupAppearance,
+  type ToggleGroupCommonProps,
+  type ToggleGroupProps,
+  type ToggleOption,
+} from "./choice/ToggleGroup";
 export type { OptionSource } from "./choice/useOptionSource";
 export { DateInput, type DateInputProps } from "./date/DateInput";
 export {

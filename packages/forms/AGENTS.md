@@ -238,6 +238,23 @@ combobox's, so its commit on leaving holds that tag. It holds no
 lifecycle beyond the popup's and the source's. `forms-tag-input.spec.tsx`
 covers it.
 
+`ChoiceGroup`, `ListBox` and `ToggleGroup` (`src/choice/`) hold a choice
+always in view. `useGroupField` (`src/choice/groupField.ts`) binds
+`ChoiceGroup` and `ToggleGroup` to a field controller through
+`useChoiceField`, with no search text and no commit on leaving (every
+change commits), and `useGroupHandle` gives each its handle;
+`ListBox` binds through `useSelectField`, as `Select` does.
+`useRootFocus` (`src/useRootFocus.ts`) attaches forms-dom's focus group
+to each root, so focus entering and leaving the whole group fires
+`onFocus` and `onBlur` once. `ChoiceGroup` attaches forms-dom's
+`attachChoiceGroup` to its native radios or checkboxes, `ToggleGroup`
+`attachRovingFocus` to its buttons, and `ListBox` draws `OptionList` in
+`"roving"` mode, each in a layout effect that detaches it; `ToggleGroup`
+and `ListBox` hold their errors on a hidden validity carrier
+(`ValidityCarrier.tsx`). They hold no lifecycle of their own beyond the
+source's. `forms-choice-group.spec.tsx`, `forms-list-box.spec.tsx` and
+`forms-toggle-group.spec.tsx` cover them.
+
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,
 which calls `useFieldInput` with the `toggle` option: the hook then
 attaches forms-dom's `attachToggle` in place of the text pipeline, turns
