@@ -66,6 +66,8 @@
   --gridkit-forms-match-font-weight: 700;
   --gridkit-forms-chip-radius: var(--gridkit-control-radius);
   --gridkit-forms-chip-gap: var(--gridkit-spacing);
+  --gridkit-forms-list-box-height: 12rem;
+  --gridkit-forms-card-padding: calc(var(--gridkit-spacing) * 3);
 
   --gridkit-surface-light: oklch(1 0 0);
   --gridkit-surface-dark: oklch(0.21 0.01 250);
@@ -129,6 +131,16 @@
   --gridkit-forms-match-bg-dark: transparent;
   --gridkit-forms-chip-bg-light: var(--gridkit-surface-muted-light);
   --gridkit-forms-chip-bg-dark: var(--gridkit-surface-muted-dark);
+  --gridkit-forms-card-selected-bg-light: var(--gridkit-selected-light);
+  --gridkit-forms-card-selected-bg-dark: var(--gridkit-selected-dark);
+  --gridkit-forms-card-selected-border-light: var(--gridkit-accent-light);
+  --gridkit-forms-card-selected-border-dark: var(--gridkit-accent-dark);
+  --gridkit-forms-toggle-pressed-bg-light: var(--gridkit-selected-strong-light);
+  --gridkit-forms-toggle-pressed-bg-dark: var(--gridkit-selected-strong-dark);
+  --gridkit-forms-toggle-pressed-border-light: var(--gridkit-accent-light);
+  --gridkit-forms-toggle-pressed-border-dark: var(--gridkit-accent-dark);
+  --gridkit-forms-segmented-bg-light: var(--gridkit-surface-muted-light);
+  --gridkit-forms-segmented-bg-dark: var(--gridkit-surface-muted-dark);
 
   color-scheme: light;
   --gridkit-surface: var(--gridkit-surface-light);
@@ -172,6 +184,17 @@
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-light);
   --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-light);
   --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-light);
+  --gridkit-forms-card-selected-bg: var(--gridkit-forms-card-selected-bg-light);
+  --gridkit-forms-card-selected-border: var(
+    --gridkit-forms-card-selected-border-light
+  );
+  --gridkit-forms-toggle-pressed-bg: var(
+    --gridkit-forms-toggle-pressed-bg-light
+  );
+  --gridkit-forms-toggle-pressed-border: var(
+    --gridkit-forms-toggle-pressed-border-light
+  );
+  --gridkit-forms-segmented-bg: var(--gridkit-forms-segmented-bg-light);
 
   @variant dark {
     color-scheme: dark;
@@ -218,6 +241,19 @@
     );
     --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-dark);
     --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-dark);
+    --gridkit-forms-card-selected-bg: var(
+      --gridkit-forms-card-selected-bg-dark
+    );
+    --gridkit-forms-card-selected-border: var(
+      --gridkit-forms-card-selected-border-dark
+    );
+    --gridkit-forms-toggle-pressed-bg: var(
+      --gridkit-forms-toggle-pressed-bg-dark
+    );
+    --gridkit-forms-toggle-pressed-border: var(
+      --gridkit-forms-toggle-pressed-border-dark
+    );
+    --gridkit-forms-segmented-bg: var(--gridkit-forms-segmented-bg-dark);
   }
 }
 
@@ -282,6 +318,17 @@
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-light);
   --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-light);
   --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-light);
+  --gridkit-forms-card-selected-bg: var(--gridkit-forms-card-selected-bg-light);
+  --gridkit-forms-card-selected-border: var(
+    --gridkit-forms-card-selected-border-light
+  );
+  --gridkit-forms-toggle-pressed-bg: var(
+    --gridkit-forms-toggle-pressed-bg-light
+  );
+  --gridkit-forms-toggle-pressed-border: var(
+    --gridkit-forms-toggle-pressed-border-light
+  );
+  --gridkit-forms-segmented-bg: var(--gridkit-forms-segmented-bg-light);
 }
 
 .gridkit-dark {
@@ -327,6 +374,17 @@
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-dark);
   --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-dark);
   --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-dark);
+  --gridkit-forms-card-selected-bg: var(--gridkit-forms-card-selected-bg-dark);
+  --gridkit-forms-card-selected-border: var(
+    --gridkit-forms-card-selected-border-dark
+  );
+  --gridkit-forms-toggle-pressed-bg: var(
+    --gridkit-forms-toggle-pressed-bg-dark
+  );
+  --gridkit-forms-toggle-pressed-border: var(
+    --gridkit-forms-toggle-pressed-border-dark
+  );
+  --gridkit-forms-segmented-bg: var(--gridkit-forms-segmented-bg-dark);
 }
 
 /*
@@ -376,6 +434,17 @@
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-light);
   --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-light);
   --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-light);
+  --gridkit-forms-card-selected-bg: var(--gridkit-forms-card-selected-bg-light);
+  --gridkit-forms-card-selected-border: var(
+    --gridkit-forms-card-selected-border-light
+  );
+  --gridkit-forms-toggle-pressed-bg: var(
+    --gridkit-forms-toggle-pressed-bg-light
+  );
+  --gridkit-forms-toggle-pressed-border: var(
+    --gridkit-forms-toggle-pressed-border-light
+  );
+  --gridkit-forms-segmented-bg: var(--gridkit-forms-segmented-bg-light);
 }
 
 :is(.gridkit-forms-picker-popup, .gridkit-forms-field-help).is-dark {
@@ -421,6 +490,17 @@
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-dark);
   --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-dark);
   --gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg-dark);
+  --gridkit-forms-card-selected-bg: var(--gridkit-forms-card-selected-bg-dark);
+  --gridkit-forms-card-selected-border: var(
+    --gridkit-forms-card-selected-border-dark
+  );
+  --gridkit-forms-toggle-pressed-bg: var(
+    --gridkit-forms-toggle-pressed-bg-dark
+  );
+  --gridkit-forms-toggle-pressed-border: var(
+    --gridkit-forms-toggle-pressed-border-dark
+  );
+  --gridkit-forms-segmented-bg: var(--gridkit-forms-segmented-bg-dark);
 }
 
 /*
@@ -470,6 +550,17 @@
   --color-gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg);
   --color-gridkit-forms-match-bg: var(--gridkit-forms-match-bg);
   --color-gridkit-forms-chip-bg: var(--gridkit-forms-chip-bg);
+  --color-gridkit-forms-card-selected-bg: var(--gridkit-forms-card-selected-bg);
+  --color-gridkit-forms-card-selected-border: var(
+    --gridkit-forms-card-selected-border
+  );
+  --color-gridkit-forms-toggle-pressed-bg: var(
+    --gridkit-forms-toggle-pressed-bg
+  );
+  --color-gridkit-forms-toggle-pressed-border: var(
+    --gridkit-forms-toggle-pressed-border
+  );
+  --color-gridkit-forms-segmented-bg: var(--gridkit-forms-segmented-bg);
 }
 
 /*
@@ -503,6 +594,9 @@
     .gridkit-forms-select,
     .gridkit-forms-autocomplete,
     .gridkit-forms-tag-input,
+    .gridkit-forms-choice-group,
+    .gridkit-forms-list-box,
+    .gridkit-forms-toggle-group,
     .gridkit-forms-calendar,
     .gridkit-forms-range-calendar,
     .gridkit-forms-picker-popup,
@@ -530,6 +624,9 @@
       .gridkit-forms-select,
       .gridkit-forms-autocomplete,
       .gridkit-forms-tag-input,
+      .gridkit-forms-choice-group,
+      .gridkit-forms-list-box,
+      .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
@@ -558,6 +655,9 @@
       .gridkit-forms-select,
       .gridkit-forms-autocomplete,
       .gridkit-forms-tag-input,
+      .gridkit-forms-choice-group,
+      .gridkit-forms-list-box,
+      .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
@@ -586,6 +686,9 @@
       .gridkit-forms-select,
       .gridkit-forms-autocomplete,
       .gridkit-forms-tag-input,
+      .gridkit-forms-choice-group,
+      .gridkit-forms-list-box,
+      .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
@@ -617,6 +720,9 @@
       .gridkit-forms-select,
       .gridkit-forms-autocomplete,
       .gridkit-forms-tag-input,
+      .gridkit-forms-choice-group,
+      .gridkit-forms-list-box,
+      .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
@@ -650,6 +756,9 @@
       .gridkit-forms-select,
       .gridkit-forms-autocomplete,
       .gridkit-forms-tag-input,
+      .gridkit-forms-choice-group,
+      .gridkit-forms-list-box,
+      .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
@@ -1089,7 +1198,8 @@
         .gridkit-forms-duration-input-control,
         .gridkit-forms-select-control,
         .gridkit-forms-autocomplete-control,
-        .gridkit-forms-tag-input-control
+        .gridkit-forms-tag-input-control,
+        .gridkit-forms-list-box-search-control
       ):focus
   ),
   .gridkit-forms-control:has(
@@ -1140,7 +1250,8 @@
   .gridkit-forms-search-input-control,
   .gridkit-forms-number-input-control,
   .gridkit-forms-masked-input-control,
-  .gridkit-forms-duration-input-control {
+  .gridkit-forms-duration-input-control,
+  .gridkit-forms-list-box-search-control {
     flex: 1 1 auto;
     align-self: stretch;
     min-inline-size: 0;
@@ -1159,7 +1270,8 @@
   .gridkit-forms-search-input-control::placeholder,
   .gridkit-forms-number-input-control::placeholder,
   .gridkit-forms-masked-input-control::placeholder,
-  .gridkit-forms-duration-input-control::placeholder {
+  .gridkit-forms-duration-input-control::placeholder,
+  .gridkit-forms-list-box-search-control::placeholder {
     color: var(--gridkit-fg-muted);
     opacity: 1;
   }
@@ -1205,7 +1317,9 @@
 
   /* The browser's own clear button: the forms draw theirs in every browser. */
   .gridkit-forms-search-input-control::-webkit-search-cancel-button,
-  .gridkit-forms-search-input-control::-webkit-search-decoration {
+  .gridkit-forms-search-input-control::-webkit-search-decoration,
+  .gridkit-forms-list-box-search-control::-webkit-search-cancel-button,
+  .gridkit-forms-list-box-search-control::-webkit-search-decoration {
     appearance: none;
   }
 
@@ -1216,13 +1330,15 @@
     white-space: nowrap;
   }
 
-  .gridkit-forms-search-input-icon {
+  .gridkit-forms-search-input-icon,
+  .gridkit-forms-list-box-search-icon {
     display: inline-flex;
     flex: none;
     color: var(--gridkit-fg-muted);
   }
 
   .gridkit-forms-search-input-icon svg,
+  .gridkit-forms-list-box-search-icon svg,
   .gridkit-forms-clear-button svg,
   .gridkit-forms-picker-button svg,
   .gridkit-forms-choice-button svg,
@@ -2298,6 +2414,80 @@
   }
 
   /*
+   * A list box: the search box, when there is one, above a list always in
+   * view, `--gridkit-forms-list-box-height` tall, drawn as a text box is:
+   * its border and focus ring take the colour of the most serious message
+   * shown, and a read-only or disabled list sits on the muted surface.
+   */
+  .gridkit-forms-list-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: calc(var(--gridkit-spacing) * 1.5);
+    min-inline-size: 0;
+    font-size: var(--gridkit-font-size);
+    color: var(--gridkit-fg);
+  }
+
+  .gridkit-forms-list-box > .gridkit-forms-option-list {
+    block-size: var(--gridkit-forms-list-box-height);
+    max-block-size: none;
+    padding: var(--gridkit-spacing);
+    background-color: var(--gridkit-forms-control-bg);
+    border: var(--gridkit-border-width) solid
+      var(--gridkit-forms-control-border);
+    border-radius: var(--gridkit-control-radius);
+    outline-color: var(--gridkit-focus-ring);
+    outline-offset: 1px;
+  }
+
+  .gridkit-forms-list-box > .gridkit-forms-option-list:focus-within {
+    outline-width: var(--gridkit-focus-ring-width);
+    outline-style: solid;
+  }
+
+  .gridkit-forms-list-box.is-error > .gridkit-forms-option-list {
+    border-color: var(--gridkit-error);
+    outline-color: var(--gridkit-error);
+  }
+
+  .gridkit-forms-list-box.is-warning > .gridkit-forms-option-list {
+    border-color: var(--gridkit-warning);
+    outline-color: var(--gridkit-warning);
+  }
+
+  .gridkit-forms-list-box.is-info > .gridkit-forms-option-list {
+    border-color: var(--gridkit-info);
+    outline-color: var(--gridkit-info);
+  }
+
+  .gridkit-forms-list-box.is-success > .gridkit-forms-option-list {
+    border-color: var(--gridkit-success);
+    outline-color: var(--gridkit-success);
+  }
+
+  .gridkit-forms-list-box:is(.is-readonly, .is-disabled)
+    > .gridkit-forms-option-list {
+    background-color: var(--gridkit-surface-muted);
+  }
+
+  .gridkit-forms-list-box.is-disabled > .gridkit-forms-option-list {
+    color: var(--gridkit-fg-muted);
+    border-color: var(--gridkit-line);
+  }
+
+  .gridkit-forms-list-box.is-disabled .gridkit-forms-option {
+    cursor: default;
+  }
+
+  .gridkit-forms-list-box.is-compact .gridkit-forms-option {
+    padding-block: calc(var(--gridkit-forms-option-padding-y) / 2);
+  }
+
+  .gridkit-forms-list-box.is-comfortable .gridkit-forms-option {
+    padding-block: calc(var(--gridkit-forms-option-padding-y) * 1.5);
+  }
+
+  /*
    * A period picker: the year (or twelve years) between its previous and
    * next buttons, above a grid of its periods, three to a row, quarters
    * two. A fiscal month shows its calendar month below its number; the
@@ -2691,6 +2881,502 @@
   }
 
   /*
+   * A choice group: its options one under another, or side by side and
+   * wrapping when horizontal. An option is a row like a checkbox's: the
+   * native radio or checkbox lies transparent over the whole option, so
+   * its label and description take the press, and its mark is drawn as the
+   * checkbox's box, round with a dot for a radio.
+   */
+  .gridkit-forms-choice-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gridkit-spacing);
+    min-inline-size: 0;
+    font-size: var(--gridkit-font-size);
+    color: var(--gridkit-fg);
+  }
+
+  .gridkit-forms-choice-group.is-horizontal {
+    flex-flow: row wrap;
+    column-gap: calc(var(--gridkit-spacing) * 4);
+  }
+
+  .gridkit-forms-choice-group-option {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: calc(var(--gridkit-spacing) * 2);
+    align-items: center;
+    min-block-size: var(--gridkit-forms-control-height);
+    line-height: 1.25;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .gridkit-forms-choice-group.is-compact .gridkit-forms-choice-group-option {
+    min-block-size: var(--gridkit-forms-control-height-compact);
+  }
+
+  .gridkit-forms-choice-group.is-comfortable
+    .gridkit-forms-choice-group-option {
+    min-block-size: var(--gridkit-forms-control-height-comfortable);
+  }
+
+  .gridkit-forms-choice-group.is-readonly .gridkit-forms-choice-group-option,
+  .gridkit-forms-choice-group-option.is-disabled {
+    cursor: default;
+  }
+
+  .gridkit-forms-choice-group-option.is-disabled {
+    color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-choice-group-control {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  .gridkit-forms-choice-group-mark {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--gridkit-forms-check-size);
+    block-size: var(--gridkit-forms-check-size);
+    color: var(--gridkit-accent-fg);
+    background-color: var(--gridkit-forms-control-bg);
+    border: var(--gridkit-border-width) solid
+      var(--gridkit-forms-control-border);
+    border-radius: calc(var(--gridkit-control-radius) * 0.75);
+    outline-color: var(--gridkit-focus-ring);
+    outline-offset: 1px;
+    transition:
+      background-color var(--gridkit-transition-duration),
+      border-color var(--gridkit-transition-duration);
+  }
+
+  .gridkit-forms-choice-group-mark svg {
+    inline-size: 75%;
+    block-size: 75%;
+    visibility: hidden;
+  }
+
+  .gridkit-forms-choice-group:not(.is-multiple)
+    .gridkit-forms-choice-group-mark {
+    border-radius: 50%;
+  }
+
+  .gridkit-forms-choice-group:not(.is-multiple)
+    .gridkit-forms-choice-group-mark::after {
+    content: "";
+    inline-size: 40%;
+    block-size: 40%;
+    background-color: currentColor;
+    border-radius: 50%;
+    visibility: hidden;
+  }
+
+  .gridkit-forms-choice-group-option.is-checked
+    .gridkit-forms-choice-group-mark {
+    background-color: var(--gridkit-accent);
+    border-color: var(--gridkit-accent);
+  }
+
+  .gridkit-forms-choice-group-option.is-checked
+    .gridkit-forms-choice-group-mark
+    svg,
+  .gridkit-forms-choice-group-option.is-checked
+    .gridkit-forms-choice-group-mark::after {
+    visibility: visible;
+  }
+
+  .gridkit-forms-choice-group-control:focus-visible
+    + .gridkit-forms-choice-group-mark {
+    outline-width: var(--gridkit-focus-ring-width);
+    outline-style: solid;
+  }
+
+  .gridkit-forms-choice-group.is-error .gridkit-forms-choice-group-mark {
+    border-color: var(--gridkit-error);
+    outline-color: var(--gridkit-error);
+  }
+
+  .gridkit-forms-choice-group.is-warning .gridkit-forms-choice-group-mark {
+    border-color: var(--gridkit-warning);
+    outline-color: var(--gridkit-warning);
+  }
+
+  .gridkit-forms-choice-group.is-info .gridkit-forms-choice-group-mark {
+    border-color: var(--gridkit-info);
+    outline-color: var(--gridkit-info);
+  }
+
+  .gridkit-forms-choice-group.is-success .gridkit-forms-choice-group-mark {
+    border-color: var(--gridkit-success);
+    outline-color: var(--gridkit-success);
+  }
+
+  .gridkit-forms-choice-group.is-readonly
+    .gridkit-forms-choice-group-option:not(.is-checked)
+    .gridkit-forms-choice-group-mark,
+  .gridkit-forms-choice-group-option.is-disabled
+    .gridkit-forms-choice-group-mark {
+    background-color: var(--gridkit-surface-muted);
+  }
+
+  .gridkit-forms-choice-group-option.is-disabled
+    .gridkit-forms-choice-group-mark {
+    border-color: var(--gridkit-line);
+  }
+
+  .gridkit-forms-choice-group-option.is-disabled.is-checked
+    .gridkit-forms-choice-group-mark {
+    background-color: var(--gridkit-fg-muted);
+    border-color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-choice-group-label {
+    overflow-wrap: anywhere;
+  }
+
+  .gridkit-forms-choice-group-description {
+    grid-column: 2;
+    font-size: var(--gridkit-hint-font-size);
+    color: var(--gridkit-fg-muted);
+    overflow-wrap: anywhere;
+  }
+
+  /*
+   * Cards and buttons: each option a bordered box, its border and focus
+   * ring taking the colour of the most serious message shown. A chosen
+   * card takes `--gridkit-forms-card-selected-bg` and its border; a button
+   * hides its mark and shows its choice as a pressed toggle does.
+   */
+  .gridkit-forms-choice-group:is(.is-card, .is-button) {
+    gap: calc(var(--gridkit-spacing) * 2);
+  }
+
+  .gridkit-forms-choice-group:is(.is-card, .is-button)
+    .gridkit-forms-choice-group-option {
+    background-color: var(--gridkit-forms-control-bg);
+    border: var(--gridkit-border-width) solid
+      var(--gridkit-forms-control-border);
+    border-radius: var(--gridkit-control-radius);
+    outline-color: var(--gridkit-focus-ring);
+    outline-offset: 1px;
+    transition:
+      background-color var(--gridkit-transition-duration),
+      border-color var(--gridkit-transition-duration);
+  }
+
+  .gridkit-forms-choice-group:is(.is-card, .is-button)
+    .gridkit-forms-choice-group-option:has(
+      .gridkit-forms-choice-group-control:focus-visible
+    ) {
+    outline-width: var(--gridkit-focus-ring-width);
+    outline-style: solid;
+  }
+
+  .gridkit-forms-choice-group:is(.is-card, .is-button).is-error
+    .gridkit-forms-choice-group-option:not(.is-checked) {
+    border-color: var(--gridkit-error);
+    outline-color: var(--gridkit-error);
+  }
+
+  .gridkit-forms-choice-group:is(.is-card, .is-button).is-warning
+    .gridkit-forms-choice-group-option:not(.is-checked) {
+    border-color: var(--gridkit-warning);
+    outline-color: var(--gridkit-warning);
+  }
+
+  .gridkit-forms-choice-group:is(.is-card, .is-button).is-info
+    .gridkit-forms-choice-group-option:not(.is-checked) {
+    border-color: var(--gridkit-info);
+    outline-color: var(--gridkit-info);
+  }
+
+  .gridkit-forms-choice-group:is(.is-card, .is-button).is-success
+    .gridkit-forms-choice-group-option:not(.is-checked) {
+    border-color: var(--gridkit-success);
+    outline-color: var(--gridkit-success);
+  }
+
+  .gridkit-forms-choice-group:is(.is-card, .is-button).is-readonly
+    .gridkit-forms-choice-group-option:not(.is-checked),
+  .gridkit-forms-choice-group:is(.is-card, .is-button)
+    .gridkit-forms-choice-group-option.is-disabled {
+    background-color: var(--gridkit-surface-muted);
+  }
+
+  .gridkit-forms-choice-group:is(.is-card, .is-button)
+    .gridkit-forms-choice-group-option.is-disabled {
+    border-color: var(--gridkit-line);
+  }
+
+  .gridkit-forms-choice-group.is-card .gridkit-forms-choice-group-option {
+    align-items: start;
+    row-gap: calc(var(--gridkit-spacing) * 0.5);
+    padding: var(--gridkit-forms-card-padding);
+  }
+
+  .gridkit-forms-choice-group.is-card.is-horizontal
+    .gridkit-forms-choice-group-option {
+    flex: 1 1 12rem;
+  }
+
+  .gridkit-forms-choice-group.is-card
+    .gridkit-forms-choice-group-option.is-checked {
+    background-color: var(--gridkit-forms-card-selected-bg);
+    border-color: var(--gridkit-forms-card-selected-border);
+  }
+
+  .gridkit-forms-choice-group.is-card
+    .gridkit-forms-choice-group-option:not(.is-disabled)
+    .gridkit-forms-choice-group-label {
+    font-weight: 500;
+  }
+
+  .gridkit-forms-choice-group.is-button .gridkit-forms-choice-group-option {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding-inline: var(--gridkit-forms-control-padding-x);
+    text-align: center;
+  }
+
+  .gridkit-forms-choice-group.is-button .gridkit-forms-choice-group-mark {
+    display: none;
+  }
+
+  .gridkit-forms-choice-group.is-button
+    .gridkit-forms-choice-group-description {
+    grid-column: 1;
+  }
+
+  .gridkit-forms-choice-group.is-button
+    .gridkit-forms-choice-group-option.is-checked {
+    background-color: var(--gridkit-forms-toggle-pressed-bg);
+    border-color: var(--gridkit-forms-toggle-pressed-border);
+  }
+
+  .gridkit-forms-choice-group.is-button
+    .gridkit-forms-choice-group-option.is-checked
+    .gridkit-forms-choice-group-label {
+    font-weight: 600;
+  }
+
+  /*
+   * A toggle group: a row of buttons, or a column when vertical, wrapping
+   * when the row is too narrow. A pressed button takes
+   * `--gridkit-forms-toggle-pressed-bg` and its border, and its label is
+   * bold, so the state never rests on colour alone. Its border and focus
+   * ring take the colour of the most serious message shown.
+   */
+  .gridkit-forms-toggle-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gridkit-spacing);
+    min-inline-size: 0;
+    font-size: var(--gridkit-font-size);
+    color: var(--gridkit-fg);
+    outline: none;
+  }
+
+  .gridkit-forms-toggle-group.is-vertical {
+    flex-direction: column;
+    align-items: stretch;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+  }
+
+  .gridkit-forms-toggle-group-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--gridkit-spacing) * 1.5);
+    min-block-size: var(--gridkit-forms-control-height);
+    margin: 0;
+    padding-inline: var(--gridkit-forms-control-padding-x);
+    line-height: 1.25;
+    color: var(--gridkit-fg);
+    cursor: pointer;
+    background-color: var(--gridkit-forms-control-bg);
+    border: var(--gridkit-border-width) solid
+      var(--gridkit-forms-control-border);
+    border-radius: var(--gridkit-control-radius);
+    outline-color: var(--gridkit-focus-ring);
+    outline-offset: 1px;
+    transition:
+      background-color var(--gridkit-transition-duration),
+      border-color var(--gridkit-transition-duration);
+  }
+
+  .gridkit-forms-toggle-group.is-compact .gridkit-forms-toggle-group-button {
+    min-block-size: var(--gridkit-forms-control-height-compact);
+  }
+
+  .gridkit-forms-toggle-group.is-comfortable
+    .gridkit-forms-toggle-group-button {
+    min-block-size: var(--gridkit-forms-control-height-comfortable);
+  }
+
+  .gridkit-forms-toggle-group-button.is-icon-only {
+    min-inline-size: var(--gridkit-forms-control-height);
+    padding-inline: 0;
+  }
+
+  .gridkit-forms-toggle-group.is-compact
+    .gridkit-forms-toggle-group-button.is-icon-only {
+    min-inline-size: var(--gridkit-forms-control-height-compact);
+  }
+
+  .gridkit-forms-toggle-group.is-comfortable
+    .gridkit-forms-toggle-group-button.is-icon-only {
+    min-inline-size: var(--gridkit-forms-control-height-comfortable);
+  }
+
+  .gridkit-forms-toggle-group-button:focus-visible {
+    outline-width: var(--gridkit-focus-ring-width);
+    outline-style: solid;
+  }
+
+  .gridkit-forms-toggle-group-button:hover:not(.is-pressed, :disabled) {
+    background-color: var(--gridkit-forms-option-active-bg);
+  }
+
+  .gridkit-forms-toggle-group-button.is-pressed {
+    background-color: var(--gridkit-forms-toggle-pressed-bg);
+    border-color: var(--gridkit-forms-toggle-pressed-border);
+  }
+
+  .gridkit-forms-toggle-group-button.is-pressed
+    .gridkit-forms-toggle-group-label {
+    font-weight: 600;
+  }
+
+  .gridkit-forms-toggle-group.is-readonly .gridkit-forms-toggle-group-button {
+    cursor: default;
+  }
+
+  .gridkit-forms-toggle-group-button.is-disabled {
+    color: var(--gridkit-fg-muted);
+    cursor: default;
+    background-color: var(--gridkit-surface-muted);
+    border-color: var(--gridkit-line);
+  }
+
+  .gridkit-forms-toggle-group.is-error .gridkit-forms-toggle-group-button {
+    outline-color: var(--gridkit-error);
+  }
+
+  .gridkit-forms-toggle-group.is-warning .gridkit-forms-toggle-group-button {
+    outline-color: var(--gridkit-warning);
+  }
+
+  .gridkit-forms-toggle-group.is-info .gridkit-forms-toggle-group-button {
+    outline-color: var(--gridkit-info);
+  }
+
+  .gridkit-forms-toggle-group.is-success .gridkit-forms-toggle-group-button {
+    outline-color: var(--gridkit-success);
+  }
+
+  .gridkit-forms-toggle-group:not(.is-segmented).is-error
+    .gridkit-forms-toggle-group-button:not(.is-pressed),
+  .gridkit-forms-toggle-group.is-segmented.is-error {
+    border-color: var(--gridkit-error);
+  }
+
+  .gridkit-forms-toggle-group:not(.is-segmented).is-warning
+    .gridkit-forms-toggle-group-button:not(.is-pressed),
+  .gridkit-forms-toggle-group.is-segmented.is-warning {
+    border-color: var(--gridkit-warning);
+  }
+
+  .gridkit-forms-toggle-group:not(.is-segmented).is-info
+    .gridkit-forms-toggle-group-button:not(.is-pressed),
+  .gridkit-forms-toggle-group.is-segmented.is-info {
+    border-color: var(--gridkit-info);
+  }
+
+  .gridkit-forms-toggle-group:not(.is-segmented).is-success
+    .gridkit-forms-toggle-group-button:not(.is-pressed),
+  .gridkit-forms-toggle-group.is-segmented.is-success {
+    border-color: var(--gridkit-success);
+  }
+
+  .gridkit-forms-toggle-group-icon {
+    display: inline-flex;
+    flex: none;
+  }
+
+  .gridkit-forms-toggle-group-icon svg {
+    inline-size: var(--gridkit-icon-size);
+    block-size: var(--gridkit-icon-size);
+  }
+
+  /*
+   * A segmented control: the buttons inside one track on
+   * `--gridkit-forms-segmented-bg`, borderless until pressed. The track
+   * wraps with its buttons, so a zoomed page loses none of them.
+   */
+  .gridkit-forms-toggle-group.is-segmented {
+    gap: calc(var(--gridkit-spacing) * 0.5);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    padding: calc(var(--gridkit-spacing) * 0.5);
+    background-color: var(--gridkit-forms-segmented-bg);
+    border: var(--gridkit-border-width) solid
+      var(--gridkit-forms-control-border);
+    border-radius: var(--gridkit-control-radius);
+  }
+
+  .gridkit-forms-toggle-group.is-segmented .gridkit-forms-toggle-group-button {
+    min-block-size: calc(
+      var(--gridkit-forms-control-height) - var(--gridkit-spacing) - 2 *
+        var(--gridkit-border-width)
+    );
+    background-color: transparent;
+    border-color: transparent;
+    border-radius: calc(var(--gridkit-control-radius) * 0.75);
+  }
+
+  .gridkit-forms-toggle-group.is-segmented.is-compact
+    .gridkit-forms-toggle-group-button {
+    min-block-size: calc(
+      var(--gridkit-forms-control-height-compact) - var(--gridkit-spacing) - 2 *
+        var(--gridkit-border-width)
+    );
+  }
+
+  .gridkit-forms-toggle-group.is-segmented.is-comfortable
+    .gridkit-forms-toggle-group-button {
+    min-block-size: calc(
+      var(--gridkit-forms-control-height-comfortable) - var(--gridkit-spacing) -
+        2 * var(--gridkit-border-width)
+    );
+  }
+
+  .gridkit-forms-toggle-group.is-segmented
+    .gridkit-forms-toggle-group-button.is-pressed {
+    background-color: var(--gridkit-forms-toggle-pressed-bg);
+    border-color: var(--gridkit-forms-toggle-pressed-border);
+  }
+
+  .gridkit-forms-toggle-group.is-segmented
+    .gridkit-forms-toggle-group-button.is-disabled {
+    background-color: transparent;
+  }
+
+  .gridkit-forms-toggle-group.is-segmented.is-disabled {
+    border-color: var(--gridkit-line);
+  }
+
+  /*
    * A form, a section's body and a fieldset stack their parts with
    * `--gridkit-forms-row-gap` between them. Fields, groups, fieldsets,
    * sections, layouts and the summary take the full width; anything else,
@@ -2909,6 +3595,9 @@
       .gridkit-forms-select,
       .gridkit-forms-autocomplete,
       .gridkit-forms-tag-input,
+      .gridkit-forms-choice-group,
+      .gridkit-forms-list-box,
+      .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-message-summary
@@ -2930,6 +3619,9 @@
       .gridkit-forms-select,
       .gridkit-forms-autocomplete,
       .gridkit-forms-tag-input,
+      .gridkit-forms-choice-group,
+      .gridkit-forms-list-box,
+      .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-message-summary
@@ -3216,6 +3908,68 @@
     .gridkit-forms-switch.is-disabled .gridkit-forms-switch-thumb {
       background-color: GrayText;
     }
+
+    /*
+     * A choice group's marks draw as the checkbox's box does; a chosen
+     * card or button, and a pressed toggle, take the selection's colours.
+     */
+    .gridkit-forms-choice-group-mark {
+      color: HighlightText;
+      background-color: Canvas;
+      border-color: CanvasText;
+      outline-color: CanvasText;
+      forced-color-adjust: none;
+    }
+
+    .gridkit-forms-choice-group-option.is-checked
+      .gridkit-forms-choice-group-mark {
+      background-color: Highlight;
+      border-color: Highlight;
+    }
+
+    .gridkit-forms-choice-group-option.is-disabled
+      .gridkit-forms-choice-group-mark {
+      border-color: GrayText;
+    }
+
+    .gridkit-forms-choice-group-option.is-disabled.is-checked
+      .gridkit-forms-choice-group-mark {
+      background-color: GrayText;
+    }
+
+    .gridkit-forms-choice-group:is(.is-card, .is-button)
+      .gridkit-forms-choice-group-option,
+    .gridkit-forms-toggle-group-button,
+    .gridkit-forms-toggle-group.is-segmented {
+      border-color: CanvasText;
+    }
+
+    .gridkit-forms-choice-group:is(.is-card, .is-button)
+      .gridkit-forms-choice-group-option.is-checked,
+    .gridkit-forms-toggle-group-button.is-pressed,
+    .gridkit-forms-toggle-group.is-segmented
+      .gridkit-forms-toggle-group-button.is-pressed {
+      color: HighlightText;
+      background-color: Highlight;
+      border-color: Highlight;
+      forced-color-adjust: none;
+    }
+
+    .gridkit-forms-choice-group-option.is-checked
+      .gridkit-forms-choice-group-description {
+      color: inherit;
+    }
+
+    .gridkit-forms-choice-group:is(.is-card, .is-button)
+      .gridkit-forms-choice-group-option.is-disabled,
+    .gridkit-forms-toggle-group-button.is-disabled {
+      color: GrayText;
+      border-color: GrayText;
+    }
+
+    .gridkit-forms-list-box.is-disabled > .gridkit-forms-option-list {
+      border-color: GrayText;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -3230,7 +3984,10 @@
     .gridkit-forms-control,
     .gridkit-forms-checkbox-box,
     .gridkit-forms-switch-track,
-    .gridkit-forms-switch-thumb {
+    .gridkit-forms-switch-thumb,
+    .gridkit-forms-choice-group-mark,
+    .gridkit-forms-choice-group-option,
+    .gridkit-forms-toggle-group-button {
       transition: none;
     }
 
@@ -3323,6 +4080,28 @@
     .gridkit-forms-switch.is-compact {
       min-block-size: max(
         var(--gridkit-forms-control-height-compact),
+        var(--gridkit-forms-min-target-size)
+      );
+    }
+
+    /* A choice group's options and a toggle group's buttons, too. */
+    .gridkit-forms-choice-group.is-compact .gridkit-forms-choice-group-option,
+    .gridkit-forms-toggle-group.is-compact .gridkit-forms-toggle-group-button {
+      min-block-size: max(
+        var(--gridkit-forms-control-height-compact),
+        var(--gridkit-forms-min-target-size)
+      );
+    }
+
+    .gridkit-forms-toggle-group-button {
+      min-inline-size: var(--gridkit-forms-min-target-size);
+    }
+
+    .gridkit-forms-toggle-group.is-segmented.is-compact
+      .gridkit-forms-toggle-group-button {
+      min-block-size: max(
+        var(--gridkit-forms-control-height-compact) - var(--gridkit-spacing) -
+          2 * var(--gridkit-border-width),
         var(--gridkit-forms-min-target-size)
       );
     }
