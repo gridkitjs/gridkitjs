@@ -224,6 +224,8 @@ export interface FormsMessages {
   selectAllLoaded: (count: number) => string;
   /** The row that creates an option from the search text. */
   createOption: (text: string) => string;
+  /** Shown when the app could not create an option from `text`. */
+  createFailed: (text: string) => string;
   /** A chosen key whose option no longer exists; `label` is the key as text. */
   optionMissing: (label: string) => string;
   /** More options chosen than `maxCount` allows. */
@@ -470,6 +472,7 @@ export function createDefaultFormsMessages(
     selectAll: "Select all",
     selectAllLoaded: (count) => `Select all ${n(count)} loaded`,
     createOption: (text) => `Create “${text}”`,
+    createFailed: (text) => `Couldn't create “${text}”`,
     optionMissing: (label) => `“${label}” is no longer available`,
     tooManyChoices: (max) => `Choose no more than ${n(max)}`,
     tooFewChoices: (min) => `Choose at least ${n(min)}`,
