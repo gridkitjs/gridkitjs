@@ -24,6 +24,15 @@ export {
   type TextRange,
 } from "./choice/match";
 export {
+  isLandingRow,
+  moveActive,
+  typeaheadRow,
+  type ActiveMove,
+  type DisabledOptions,
+  type NavigableRow,
+  type TypeaheadRow,
+} from "./choice/moveActive";
+export {
   addKeys,
   canAddKey,
   canSelectAll,

@@ -72,6 +72,20 @@ A renderer draws every row of a list with duplicate keys, takes the first one's 
 
 Groups appear in the order of their first option, and each keeps its options in order. Options with no group form a group with no header, placed the same way. A group exists only while it has an option to show, so flattening the options a search kept removes the headers of groups it emptied.
 
+### Moving the active row
+
+`moveActive(rows, from, move, disabledOptions?)` is where the active row goes for a key, over any rows with a `kind` and `disabled` (`NavigableRow`), so a listbox in any renderer moves the same way. It returns the row's index, or `null` when no row can be landed on.
+
+| `move`                                                   | Lands on                                                                                                       |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `{ kind: "next" }`, `{ kind: "previous" }`               | The next or previous landing row; at an end it stays (lists never wrap, so a long one never jumps end to end). |
+| `{ kind: "first" }`, `{ kind: "last" }`                  | The first or last landing row.                                                                                 |
+| `{ kind: "pageDown", rows }`, `{ kind: "pageUp", rows }` | The row `rows` away, or the nearest landing row past it, else the nearest before it.                           |
+
+With no active row, `next` lands on the first row and `previous` on the last. Headers are never landing rows. `disabledOptions` (a `DisabledOptions`) is `"skip"` by default, as a native `<select>` skips disabled options; `"focus"` makes them reachable, to be announced as unavailable and never chosen. The list components take the same word as a prop. `isLandingRow(row, disabledOptions)` is the test both use.
+
+`typeaheadRow(rows, from, buffer, locale, disabledOptions?)` is the landing row whose label starts with what was typed, both folded as [matching](#folding) folds them, so "e" finds "Évora". Each row carries its folded label as `typeahead` (`foldText(label, locale).text`, computed once per list). Repeating one letter steps through the rows it starts, from the one after `from`.
+
 ## Matching
 
 `createOptionIndex(options, fields, locale)` folds every option's fields once, so a keystroke folds only the query; `index.search(query, mode, matcher?)` returns every option the query matches, in list order, as `OptionHit`s (`{ option, index, match }`). `matchOption(option, query, { mode, locale, fields })` matches one option without an index, and `matchText(text, query, mode, locale)` one string.
