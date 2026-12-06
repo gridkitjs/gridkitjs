@@ -102,6 +102,8 @@ export interface OptionListProps<O extends ChoiceOption> {
   readonly columns: readonly OptionColumn[] | undefined;
   readonly renderOption:
     ((option: O, state: OptionState) => ReactNode) | undefined;
+  /** State classes an option's row takes beside the list's own: a row being dragged. */
+  readonly optionClass?: ((index: number) => string | false) | undefined;
   /** Only the rows in view are drawn. */
   readonly virtualize: boolean;
   readonly locale: Intl.LocalesArgument;
@@ -585,6 +587,7 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
           state.active && "is-active",
           state.selected && "is-selected",
           state.disabled && "is-disabled",
+          props.optionClass?.(index),
         )}
         style={tracks}
         data-gridkit-forms-row={index}

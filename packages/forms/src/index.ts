@@ -55,6 +55,7 @@ export {
   type InvalidTags,
   type TagInputProps,
 } from "./choice/TagInput";
+export { TransferList, type TransferListProps } from "./choice/TransferList";
 export {
   ToggleGroup,
   type MultipleToggleGroupProps,
@@ -238,6 +239,8 @@ export {
   type TextReading,
   type TimeDetails,
   type TimeZoneDisambiguation,
+  type TransferDetails,
+  type TransferMove,
   type ValidationResult,
   type Validator,
   type ValidatorContext,

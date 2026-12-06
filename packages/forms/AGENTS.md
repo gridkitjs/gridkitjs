@@ -255,6 +255,20 @@ and `ListBox` hold their errors on a hidden validity carrier
 source's. `forms-choice-group.spec.tsx`, `forms-list-box.spec.tsx` and
 `forms-toggle-group.spec.tsx` cover them.
 
+`TransferList` (`src/choice/TransferList.tsx`) holds a list of keys in
+two lists. `useTransferField` binds it to a field controller through
+`useChoiceField`, with no commit on leaving (every move commits) and
+forms-core's `transferDetails`, and splits the options into the two lists.
+Each list is a `TransferPaneView` (`src/choice/TransferPane.tsx`): an
+`OptionList` in `"roving"` mode with its own search box, whose ticks are
+the list's own state, not the value. `useRootFocus` attaches the focus
+group to the root, and the chosen list of an orderable one attaches
+forms-dom's `attachDragReorder` in a layout effect that detaches it, so a
+drag in flight is dropped with its pointer capture on unmount. After a
+move, focus goes back to a list from a layout effect once its rows are
+drawn. It holds no lifecycle of its own.
+`forms-transfer-list.spec.tsx` covers it.
+
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,
 which calls `useFieldInput` with the `toggle` option: the hook then
 attaches forms-dom's `attachToggle` in place of the text pipeline, turns

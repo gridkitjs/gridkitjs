@@ -81,6 +81,52 @@ export function ChevronDownIcon() {
   );
 }
 
+export function ChevronUpIcon() {
+  return (
+    <Icon>
+      <path d="m18 15-6-6-6 6" />
+    </Icon>
+  );
+}
+
+/** Points to the inline end in left-to-right text; the stylesheet mirrors it. */
+export function ChevronEndIcon() {
+  return (
+    <Icon>
+      <path d="m9 18 6-6-6-6" />
+    </Icon>
+  );
+}
+
+/** Points to the inline start in left-to-right text; the stylesheet mirrors it. */
+export function ChevronStartIcon() {
+  return (
+    <Icon>
+      <path d="m15 18-6-6 6-6" />
+    </Icon>
+  );
+}
+
+/** Two chevrons to the inline end: all of them. */
+export function ChevronsEndIcon() {
+  return (
+    <Icon>
+      <path d="m6 17 5-5-5-5" />
+      <path d="m13 17 5-5-5-5" />
+    </Icon>
+  );
+}
+
+/** Two chevrons to the inline start: all of them. */
+export function ChevronsStartIcon() {
+  return (
+    <Icon>
+      <path d="m11 17-5-5 5-5" />
+      <path d="m18 17-5-5 5-5" />
+    </Icon>
+  );
+}
+
 export function CheckIcon() {
   return (
     <Icon>
