@@ -22,6 +22,7 @@ import { TextInputDemo } from "./demos/TextInputDemo";
 import { CheckboxDemo, SwitchDemo } from "./demos/ToggleDemo";
 import { ToggleGroupDemo } from "./demos/ToggleGroupDemo";
 import { TransferListDemo } from "./demos/TransferListDemo";
+import { TreeSelectDemo } from "./demos/TreeSelectDemo";
 import { EventLogPanel } from "./EventLogPanel";
 import { EventLogProvider } from "./eventLog";
 import { PageControls } from "./PageControls";
@@ -86,6 +87,7 @@ export function FormsPlayground() {
                 <SelectDemo />
                 <AutocompleteDemo />
                 <TagInputDemo />
+                <TreeSelectDemo />
                 <ChoiceGroupDemo />
                 <ListBoxDemo />
                 <TransferListDemo />
