@@ -50,6 +50,13 @@ export {
   type ComboboxOptions,
 } from "./listbox/attachCombobox";
 export {
+  attachDragReorder,
+  type AttachedDragReorder,
+  type DragReorderOptions,
+  type DragReorderPlace,
+  type DragReorderState,
+} from "./listbox/attachDragReorder";
+export {
   attachListbox,
   type AttachedListbox,
   type ListboxActivation,

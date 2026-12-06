@@ -161,6 +161,33 @@ announcer.cancel();
 
 The texts come from `options.messages`, a [`FormsMessages`](/docs/forms-core/validation#the-catalogue) or the three keys it uses; `className` sets the live region's class, `gridkit-forms-sr-only` by default.
 
+## Dragging rows into order
+
+`attachDragReorder(list, options)` lets a mouse or a pen drag the rows of a list standing alone to a new place, as a transfer list's chosen list does. A press on a row that moves 4 pixels starts a drag; the list captures the pointer, and near its top or bottom edge the drag scrolls it. The renderer draws the gap and moves the keys, with forms-core's [`placeKeys`](/docs/forms-core/options#transfer-lists).
+
+```ts
+import { attachDragReorder } from "@gridkitjs/forms-dom";
+
+const list = document.querySelector<HTMLElement>("#chosen")!;
+const drag = attachDragReorder(list, {
+  enabled: true,
+  onDragChange: (place) => {
+    // Draw the gap before row `place.before`, or none for `null`.
+  },
+  onDrop: ({ from, before }) => {
+    // Move row `from`, with any rows ticked beside it, before row `before`.
+  },
+});
+```
+
+| Option         | Type                                                           | Description                                                                                                      |
+| -------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `enabled`      | `boolean`                                                      | Whether a press may start a drag; off while the list is read-only or disabled. Turning it off ends a drag.       |
+| `onDragChange` | `(place: { from, before } \| null) => void`                    | Where the dragged row would land, as it moves: before row `before`, or one past the last row; `null` as it ends. |
+| `onDrop`       | `(place: { from, before }, nativeEvent: PointerEvent) => void` | The drag was let go over the list.                                                                               |
+
+Letting go outside the list, <Kbd>Escape</Kbd>, a cancelled pointer and lost capture drop nothing, and the `click` that follows a drag is swallowed, so it chooses no row. A touch is left alone, so a finger scrolls the list, and a press with <Kbd>Shift</Kbd>, <Kbd>Ctrl</Kbd> or <Kbd>Cmd</Kbd> is the listbox's range or toggle. `setOptions(options)` replaces the options; `detach()` ends a drag and removes every listener.
+
 ## See also
 
 - [Combobox](/docs/forms-dom/combobox), the control a popup list belongs to.
