@@ -1,15 +1,49 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Select,
   type ChoiceOption,
-  type FieldMessageInput,
+  type MultipleSelectProps,
   type OptionColumn,
-  type SelectProps,
+  type OptionSource,
+  type SingleSelectProps,
 } from "@gridkitjs/forms";
 import { DemoSection } from "../DemoSection";
 import { useEventReporter } from "../eventLog";
 import { DemoField, DemoGroup } from "./DemoField";
 import { Toggle } from "./TextInputDemo";
+
+/** A `Select` with `multiple`, reporting its events under `component`. */
+function LoggedMultiSelect<T>({
+  component,
+  ...props
+}: Omit<MultipleSelectProps<string, T>, "multiple"> & {
+  readonly component: string;
+}) {
+  const reporter = useEventReporter(component);
+  return (
+    <Select<string, T>
+      multiple
+      onFocus={reporter("onFocus")}
+      onChange={reporter("onChange")}
+      onValidate={reporter("onValidate")}
+      onCommit={reporter("onCommit")}
+      onBlur={reporter("onBlur")}
+      onClear={(event) => {
+        reporter("onClear")({ ...event, value: null, text: "" });
+      }}
+      onOpenChange={(change) => {
+        reporter("onOpenChange")({ value: change.open, source: change.reason });
+      }}
+      onLoadError={(event) => {
+        reporter("onLoadError")({
+          value: event.query.text,
+          text: String(event.error),
+        });
+      }}
+      {...props}
+    />
+  );
+}
 
 /** A `Select` reporting all of its events to the log under `component`. */
 function LoggedSelect<T>({
@@ -17,7 +51,7 @@ function LoggedSelect<T>({
   onChange,
   onQueryChange,
   ...props
-}: SelectProps<string, T> & { readonly component: string }) {
+}: SingleSelectProps<string, T> & { readonly component: string }) {
   const reporter = useEventReporter(component);
   return (
     <Select<string, T>
@@ -197,105 +231,105 @@ function partNumbers(): ChoiceOption<string>[] {
   });
 }
 
-/** 2 000 customers the fake server searches. */
-const CUSTOMERS: readonly ChoiceOption<string>[] = Array.from(
+interface Customer {
+  readonly city: string;
+}
+
+/** 2 000 customers the fake server searches, in groups by legal form. */
+const CUSTOMERS: readonly ChoiceOption<string, Customer>[] = Array.from(
   { length: 2000 },
   (_, index) => {
     const names = ["Acme", "Globex", "Initech", "Umbrella", "Stark", "Wayne"];
     const kinds = ["Ltd", "GmbH", "Inc", "BV", "SA"];
+    const cities = ["Skopje", "Berlin", "Austin", "Utrecht", "Lyon"];
     const name = names[index % names.length] ?? "Customer";
     const kind = kinds[index % kinds.length] ?? "";
+    const city = cities[index % cities.length] ?? "";
     return {
       value: `c${String(index + 1)}`,
       label: `${name} ${String(Math.floor(index / names.length) + 1)} ${kind}`,
-      description: `Customer ${String(10_000 + index)}`,
+      group: kind,
+      data: { city },
+      columns: { number: String(10_000 + index), city },
     };
   },
-);
+).sort((a, b) => a.group.localeCompare(b.group));
 
-/** What the fake server last answered, and the request it answered. */
-type CustomerAnswer =
-  | {
-      readonly request: string;
-      readonly kind: "loaded";
-      readonly options: readonly ChoiceOption<string>[];
-    }
-  | { readonly request: string; readonly kind: "failed" };
+const CUSTOMER_COLUMNS: readonly OptionColumn[] = [
+  { id: "label", header: "Customer" },
+  { id: "number", header: "No.", width: "4.5rem", align: "end" },
+  { id: "city", header: "City", width: "5rem" },
+];
+
+function wait(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(resolve, ms);
+    signal.addEventListener(
+      "abort",
+      () => {
+        window.clearTimeout(timer);
+        reject(new DOMException("Aborted", "AbortError"));
+      },
+      { once: true },
+    );
+  });
+}
 
 /**
- * A searchable `Select` whose options come from a fake server: each search
- * is answered after `delay`, or fails, and a newer search replaces an
- * older one still waiting. The chosen customer stays among the options, so
- * its label shows whatever the last search found.
+ * A fake server over `CUSTOMERS`: each search answers a page of 50 after
+ * `delay`, or fails, and the input aborts one a newer search replaces.
  */
-function CustomerSelect({
-  delay,
-  fail,
-}: {
-  readonly delay: number;
-  readonly fail: boolean;
-}) {
-  const [query, setQuery] = useState("");
-  const [chosen, setChosen] = useState<ChoiceOption<string> | null>(null);
-  const [answer, setAnswer] = useState<CustomerAnswer | null>(null);
-  const request = `${query}|${String(delay)}|${String(fail)}`;
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
+function customerSource(
+  delay: number,
+  fail: boolean,
+): OptionSource<ChoiceOption<string, Customer>> {
+  return {
+    search: async ({ text, cursor, pageSize, signal }) => {
+      await wait(delay, signal);
       if (fail) {
-        setAnswer({ request, kind: "failed" });
-        return;
+        throw new Error("The customers could not be loaded");
       }
-      const folded = query.trim().toLowerCase();
-      setAnswer({
-        request,
-        kind: "loaded",
-        options: CUSTOMERS.filter((customer) =>
-          customer.label.toLowerCase().includes(folded),
-        ).slice(0, 200),
-      });
-    }, delay);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [request, query, delay, fail]);
-
-  const loading = answer?.request !== request;
-  const found = answer?.kind === "loaded" ? answer.options : [];
-  const options =
-    chosen === null || found.some((customer) => customer.value === chosen.value)
-      ? found
-      : [chosen, ...found];
-  const message: FieldMessageInput | undefined =
-    answer?.kind === "failed"
-      ? { text: "The customers could not be loaded", severity: "error" }
-      : undefined;
-
-  return (
-    <DemoField label="Customer" message={message} className="max-w-sm">
-      <LoggedSelect
-        component="Select: Customer"
-        searchable
-        clearable
-        placeholder="Search customers"
-        loading={loading}
-        options={options}
-        onChange={(event) => {
-          setChosen(event.option);
-        }}
-        onQueryChange={(event) => {
-          setQuery(event.query);
-        }}
-      />
-    </DemoField>
-  );
+      const folded = text.trim().toLowerCase();
+      const found = CUSTOMERS.filter((customer) =>
+        customer.label.toLowerCase().includes(folded),
+      );
+      const start = typeof cursor === "number" ? cursor : 0;
+      const end = start + pageSize;
+      return {
+        options: found.slice(start, end),
+        next: end < found.length ? end : null,
+        total: found.length,
+      };
+    },
+    resolve: async (keys, { signal }) => {
+      await wait(delay, signal);
+      return CUSTOMERS.filter((customer) => keys.includes(customer.value));
+    },
+    allKeys: async ({ text }, signal) => {
+      await wait(delay, signal);
+      const folded = text.trim().toLowerCase();
+      return CUSTOMERS.filter((customer) =>
+        customer.label.toLowerCase().includes(folded),
+      ).map((customer) => customer.value);
+    },
+  };
 }
+
+const TAGS: readonly ChoiceOption<string>[] = [
+  "urgent",
+  "follow-up",
+  "invoice",
+  "wholesale",
+  "export",
+].map((tag) => ({ value: tag, label: tag }));
 
 /**
  * `Select` in every state: select-only and searchable countries, groups,
  * descriptions with disabled options, accounts in columns, people drawn by
- * `renderOption`, 100 000 part numbers, and customers from a slow or
- * failing fake server. The page controls apply as everywhere.
+ * `renderOption`, 100 000 part numbers, customers in groups and columns
+ * from a slow or failing fake server, several values with chips, limits,
+ * select all and created tags, and free text. The page controls apply as
+ * everywhere.
  */
 export function SelectDemo() {
   const [searchable, setSearchable] = useState(false);
@@ -304,7 +338,13 @@ export function SelectDemo() {
   const [showParts, setShowParts] = useState(false);
   const [slow, setSlow] = useState(true);
   const [fail, setFail] = useState(false);
+  const [limited, setLimited] = useState(false);
+  const [tags, setTags] = useState(TAGS);
   const parts = useMemo(() => (showParts ? partNumbers() : []), [showParts]);
+  const customers = useMemo(
+    () => customerSource(slow ? 1500 : 300, fail),
+    [slow, fail],
+  );
 
   return (
     <DemoSection
@@ -419,8 +459,80 @@ export function SelectDemo() {
               <Toggle label="Slow (1.5 s)" checked={slow} onChange={setSlow} />
               <Toggle label="Fail" checked={fail} onChange={setFail} />
             </div>
-            <CustomerSelect delay={slow ? 1500 : 300} fail={fail} />
+            <DemoField label="Customer" className="max-w-md">
+              <LoggedSelect<Customer>
+                component="Select: Customer"
+                source={customers}
+                columns={CUSTOMER_COLUMNS}
+                searchable
+                clearable
+                placeholder="Search customers"
+                defaultValue="c42"
+              />
+            </DemoField>
+            <DemoField label="Key accounts" className="max-w-md">
+              <LoggedMultiSelect<Customer>
+                component="Select: Key accounts"
+                source={customers}
+                searchable
+                selectAll
+                placeholder="Search customers"
+                defaultValue={["c7", "c1999", "c99999"]}
+              />
+            </DemoField>
           </div>
+        </DemoGroup>
+        <DemoGroup title="Several values">
+          <div className="flex flex-col gap-2">
+            <Toggle label="At most 5" checked={limited} onChange={setLimited} />
+            <DemoField label="Markets" className="max-w-sm">
+              <LoggedMultiSelect
+                component="Select: Markets"
+                name="markets"
+                options={GROUPED_COUNTRIES}
+                searchable
+                clearable
+                selectAll
+                maxCount={limited ? 5 : undefined}
+                placeholder="Choose markets"
+                defaultValue={["mk", "de", "nl", "jp", "us", "br"]}
+              />
+            </DemoField>
+          </div>
+          <DemoField label="Languages">
+            <LoggedMultiSelect
+              component="Select: Languages"
+              options={COUNTRIES}
+              minCount={2}
+              maxChips={2}
+              placeholder="At least two"
+            />
+          </DemoField>
+          <DemoField label="Tags">
+            <LoggedMultiSelect
+              component="Select: Tags"
+              options={tags}
+              searchable
+              placeholder="Add tags"
+              onCreate={({ text }) => {
+                const tag = { value: text.toLowerCase(), label: text };
+                setTags((current) => [...current, tag]);
+                return tag;
+              }}
+            />
+          </DemoField>
+          <DemoField label="City">
+            <LoggedSelect
+              component="Select: City"
+              options={COUNTRIES.map((country) => ({
+                value: country.label,
+                label: country.label,
+              }))}
+              searchable
+              allowCustomValue
+              placeholder="A country, or any text"
+            />
+          </DemoField>
         </DemoGroup>
         <DemoGroup title="States">
           <DemoField label="Region" required>
