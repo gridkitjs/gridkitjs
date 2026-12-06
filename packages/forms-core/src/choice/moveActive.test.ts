@@ -3,8 +3,10 @@ import { foldText } from "./match";
 import {
   isLandingRow,
   moveActive,
+  moveInTree,
   typeaheadRow,
   type NavigableRow,
+  type TreeNavigableRow,
   type TypeaheadRow,
 } from "./moveActive";
 
@@ -90,6 +92,42 @@ describe("moveActive", () => {
     const many = Array.from({ length: 100_000 }, () => option);
     expect(moveActive(many, 0, { kind: "last" })).toBe(99_999);
     expect(moveActive(many, 99_999, { kind: "pageUp", rows: 10 })).toBe(99_989);
+  });
+});
+
+describe("moveInTree", () => {
+  // 0 A, 1 A.1 (disabled), 2 A.1.a, 3 A.2, 4 B, 5 B.1 (disabled)
+  const node = (
+    level: number,
+    parent: number | null,
+    isDisabled = false,
+  ): TreeNavigableRow => ({
+    kind: "option",
+    disabled: isDisabled,
+    level,
+    parent,
+  });
+  const tree: readonly TreeNavigableRow[] = [
+    node(1, null),
+    node(2, 0, true),
+    node(3, 1),
+    node(2, 0),
+    node(1, null),
+    node(2, 4, true),
+  ];
+
+  it("goes to the parent, past one it cannot land on", () => {
+    expect(moveInTree(tree, 3, "parent")).toBe(0);
+    expect(moveInTree(tree, 2, "parent")).toBe(0);
+    expect(moveInTree(tree, 2, "parent", "focus")).toBe(1);
+    expect(moveInTree(tree, 0, "parent")).toBe(0);
+  });
+
+  it("goes to the first child it can land on", () => {
+    expect(moveInTree(tree, 0, "firstChild")).toBe(3);
+    expect(moveInTree(tree, 0, "firstChild", "focus")).toBe(1);
+    expect(moveInTree(tree, 4, "firstChild")).toBe(4);
+    expect(moveInTree(tree, 3, "firstChild")).toBe(3);
   });
 });
 

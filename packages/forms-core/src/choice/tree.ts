@@ -80,25 +80,70 @@ export function createTreeIndex<O extends TreeOption>(
   };
 }
 
-/** Every enabled descendant of `key`, parents first; a disabled node's subtree keeps its ticks. */
+/** How ticks treat disabled nodes under cascade. */
+export interface TreeTickOptions {
+  /**
+   * Ticks carry through a disabled node to its enabled descendants, and
+   * its state follows theirs. By default a disabled node locks its
+   * subtree: ticking an ancestor leaves the whole subtree as it is.
+   */
+  readonly throughDisabled?: boolean | undefined;
+}
+
+const LOCKING: TreeTickOptions = {};
+
+/** Whether `key` has an enabled node anywhere below it. */
+function hasEnabledDescendant<K extends OptionKey>(
+  tree: TreeIndex<K>,
+  key: K,
+): boolean {
+  return (tree.childrenOf(key) ?? []).some(
+    (child) => !tree.isDisabled(child) || hasEnabledDescendant(tree, child),
+  );
+}
+
+/**
+ * The children a parent's tick follows: its enabled children, and with
+ * `throughDisabled` the disabled ones with enabled nodes below them.
+ */
+function countedChildren<K extends OptionKey>(
+  tree: TreeIndex<K>,
+  key: K,
+  options: TreeTickOptions,
+): K[] {
+  return (tree.childrenOf(key) ?? []).filter(
+    (child) =>
+      !tree.isDisabled(child) ||
+      (options.throughDisabled === true && hasEnabledDescendant(tree, child)),
+  );
+}
+
+/**
+ * Every enabled descendant of `key`, parents first. A disabled node's
+ * subtree keeps its ticks, unless they carry through it.
+ */
 function enabledDescendants<K extends OptionKey>(
   tree: TreeIndex<K>,
   key: K,
+  options: TreeTickOptions,
 ): K[] {
   const found: K[] = [];
   for (const child of tree.childrenOf(key) ?? []) {
     if (!tree.isDisabled(child)) {
-      found.push(child, ...enabledDescendants(tree, child));
+      found.push(child, ...enabledDescendants(tree, child, options));
+    } else if (options.throughDisabled === true) {
+      found.push(...enabledDescendants(tree, child, options));
     }
   }
   return found;
 }
 
-/** Parents ticked when every enabled child is, unticked otherwise, from `key`'s parent up. */
+/** Parents ticked when every child they count is, unticked otherwise, from `key`'s parent up. */
 function settleAncestors<K extends OptionKey>(
   tree: TreeIndex<K>,
   ticked: Set<K>,
   key: K,
+  options: TreeTickOptions,
 ): void {
   for (
     let parent = tree.parentOf(key);
@@ -108,10 +153,16 @@ function settleAncestors<K extends OptionKey>(
     if (tree.isDisabled(parent)) {
       continue;
     }
-    const enabled = (tree.childrenOf(parent) ?? []).filter(
-      (child) => !tree.isDisabled(child),
-    );
-    if (enabled.length > 0 && enabled.every((child) => ticked.has(child))) {
+    const counted = countedChildren(tree, parent, options);
+    // A disabled child is never in the set: its state is its descendants'.
+    const whole =
+      counted.length > 0 &&
+      counted.every((child) =>
+        tree.isDisabled(child)
+          ? tickState(tree, ticked, child, options) === "ticked"
+          : ticked.has(child),
+      );
+    if (whole) {
       ticked.add(parent);
     } else {
       ticked.delete(parent);
@@ -122,9 +173,10 @@ function settleAncestors<K extends OptionKey>(
 /**
  * The ticked set after ticking (`tick` true) or unticking `key`. With
  * `cascade`, the tick carries down to every enabled descendant (a
- * disabled node and its subtree keep their state) and up: a parent is
- * ticked exactly when every enabled child is. Without it, the node ticks
- * alone. A disabled node changes nothing.
+ * disabled node and its subtree keep their state, unless
+ * `throughDisabled` carries it on to the enabled nodes below) and up: a
+ * parent is ticked exactly when every enabled child is. Without it, the
+ * node ticks alone. A disabled node changes nothing.
  *
  * The set keeps the order nodes were ticked in: the node, its
  * descendants, then the parents it completed, bottom up. `treeValue`
@@ -136,11 +188,12 @@ export function tickNode<K extends OptionKey>(
   key: K,
   tick: boolean,
   cascade: boolean,
+  options: TreeTickOptions = LOCKING,
 ): ReadonlySet<K> {
   if (tree.isDisabled(key)) {
     return ticked;
   }
-  return setTick(tree, ticked, key, tick, cascade);
+  return setTick(tree, ticked, key, tick, cascade, options);
 }
 
 function setTick<K extends OptionKey>(
@@ -149,9 +202,12 @@ function setTick<K extends OptionKey>(
   key: K,
   tick: boolean,
   cascade: boolean,
+  options: TreeTickOptions,
 ): ReadonlySet<K> {
   const next = new Set(ticked);
-  const changed = cascade ? [key, ...enabledDescendants(tree, key)] : [key];
+  const changed = cascade
+    ? [key, ...enabledDescendants(tree, key, options)]
+    : [key];
   for (const node of changed) {
     if (tick) {
       next.add(node);
@@ -160,30 +216,30 @@ function setTick<K extends OptionKey>(
     }
   }
   if (cascade) {
-    settleAncestors(tree, next, key);
+    settleAncestors(tree, next, key, options);
   }
   return next;
 }
 
 /**
  * A node's tick as a ticked set shows it, for a cascading tree: a node
- * with enabled children is ticked when they all are, unticked when none
- * is (and it is not ticked itself), and mixed otherwise; a leaf, or a
- * node whose children are not loaded, is ticked when the set holds it.
+ * with enabled children (with `throughDisabled`, also disabled children
+ * with enabled nodes below) is ticked when they all are, unticked when
+ * none is (and it is not ticked itself), and mixed otherwise; a leaf, or
+ * a node whose children are not loaded, is ticked when the set holds it.
  */
 export function tickState<K extends OptionKey>(
   tree: TreeIndex<K>,
   ticked: ReadonlySet<K>,
   key: K,
+  options: TreeTickOptions = LOCKING,
 ): TickState {
-  const enabled = (tree.childrenOf(key) ?? []).filter(
-    (child) => !tree.isDisabled(child),
-  );
-  if (enabled.length === 0) {
+  const counted = countedChildren(tree, key, options);
+  if (counted.length === 0) {
     return ticked.has(key) ? "ticked" : "unticked";
   }
   const states = new Set(
-    enabled.map((child) => tickState(tree, ticked, child)),
+    counted.map((child) => tickState(tree, ticked, child, options)),
   );
   if (states.size === 1 && states.has("ticked")) {
     return "ticked";
@@ -232,16 +288,18 @@ export function treeValue<K extends OptionKey>(
  * The ticked set a value means, in any `TreeValueMode`: each key ticks its
  * node and, with `cascade` (the default), its enabled descendants, and
  * the parents follow. A disabled node in the value is ticked too. Keys
- * the tree does not hold stay in the set.
+ * the tree does not hold stay in the set. Read again once a node's
+ * children have loaded, it ticks them when their parent is ticked.
  */
 export function tickedFromValue<K extends OptionKey>(
   tree: TreeIndex<K>,
   value: readonly K[] | null,
   cascade = true,
+  options: TreeTickOptions = LOCKING,
 ): ReadonlySet<K> {
   let ticked: ReadonlySet<K> = new Set();
   for (const key of value ?? []) {
-    ticked = setTick(tree, ticked, key, true, cascade);
+    ticked = setTick(tree, ticked, key, true, cascade, options);
   }
   return ticked;
 }

@@ -37,10 +37,13 @@ export {
 export {
   isLandingRow,
   moveActive,
+  moveInTree,
   typeaheadRow,
   type ActiveMove,
   type DisabledOptions,
   type NavigableRow,
+  type TreeMove,
+  type TreeNavigableRow,
   type TypeaheadRow,
 } from "./choice/moveActive";
 export {
@@ -142,6 +145,7 @@ export {
   type TreeIndex,
   type TreeRow,
   type TreeSearch,
+  type TreeTickOptions,
   type TreeValueMode,
 } from "./choice/tree";
 export {

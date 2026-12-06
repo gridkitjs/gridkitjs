@@ -104,6 +104,58 @@ export function moveActive(
   }
 }
 
+/** A row of a tree drawn as a flat list, as `flattenTree` gives it. */
+export interface TreeNavigableRow extends NavigableRow {
+  /** Depth from 1. */
+  readonly level: number;
+  /** The parent's row; `null` at the top. */
+  readonly parent: number | null;
+}
+
+/** A move of the active row along a tree: up to the parent, or down into the children. */
+export type TreeMove = "parent" | "firstChild";
+
+/**
+ * The row the active row moves to along the tree: to the nearest
+ * ancestor it can land on (`"parent"`), or to the first child of `from`
+ * it can land on (`"firstChild"`), which an open node's children follow
+ * it to show. A move with nowhere to go keeps `from`.
+ */
+export function moveInTree(
+  rows: readonly TreeNavigableRow[],
+  from: number,
+  move: TreeMove,
+  disabledOptions: DisabledOptions = "skip",
+): number {
+  const row = rows[from];
+  if (row === undefined) {
+    return from;
+  }
+  if (move === "parent") {
+    for (
+      let ancestor = row.parent;
+      ancestor !== null;
+      ancestor = rows[ancestor]?.parent ?? null
+    ) {
+      const candidate = rows[ancestor];
+      if (candidate !== undefined && isLandingRow(candidate, disabledOptions)) {
+        return ancestor;
+      }
+    }
+    return from;
+  }
+  for (let index = from + 1; index < rows.length; index++) {
+    const below = rows[index];
+    if (below === undefined || below.level <= row.level) {
+      break;
+    }
+    if (below.parent === from && isLandingRow(below, disabledOptions)) {
+      return index;
+    }
+  }
+  return from;
+}
+
 /** A row type-ahead can find: `typeahead` is its label folded with `foldText`. */
 export interface TypeaheadRow extends NavigableRow {
   readonly typeahead: string;

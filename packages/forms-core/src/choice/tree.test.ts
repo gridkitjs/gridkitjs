@@ -162,6 +162,78 @@ describe("ticks", () => {
     expect(tickNode(withDisabled, ticked, "plum", true, true)).toBe(ticked);
   });
 
+  describe("through a disabled node", () => {
+    const branch: TreeOption<string>[] = [
+      {
+        value: "shop",
+        label: "Shop",
+        children: [
+          { value: "tools", label: "Tools" },
+          {
+            value: "archive",
+            label: "Archive",
+            disabled: true,
+            children: [
+              { value: "old", label: "Old" },
+              { value: "older", label: "Older" },
+            ],
+          },
+        ],
+      },
+    ];
+    const shop = createTreeIndex(branch);
+    const through = { throughDisabled: true };
+
+    it("lock its subtree by default", () => {
+      const ticked = tickNode(shop, new Set(), "shop", true, true);
+      expect([...ticked]).toEqual(["shop", "tools"]);
+      expect(tickState(shop, ticked, "archive")).toBe("unticked");
+    });
+
+    it("carry on to the enabled nodes below with throughDisabled", () => {
+      let ticked = tickNode(shop, new Set(), "shop", true, true, through);
+      expect([...ticked]).toEqual(["shop", "tools", "old", "older"]);
+      expect(tickState(shop, ticked, "archive", through)).toBe("ticked");
+      ticked = tickNode(shop, ticked, "old", false, true, through);
+      expect(tickState(shop, ticked, "archive", through)).toBe("mixed");
+      expect(tickState(shop, ticked, "shop", through)).toBe("mixed");
+      expect(ticked.has("shop")).toBe(false);
+      ticked = tickNode(shop, ticked, "old", true, true, through);
+      expect(ticked.has("shop")).toBe(true);
+      expect(ticked.has("archive")).toBe(false);
+    });
+
+    it("read a value back the same way", () => {
+      expect([...tickedFromValue(shop, ["shop"], true, through)]).toEqual([
+        "shop",
+        "tools",
+        "old",
+        "older",
+      ]);
+    });
+  });
+
+  it("tick a ticked parent's children once they have loaded", () => {
+    const lazy: TreeOption<string>[] = [
+      { value: "asia", label: "Asia", hasChildren: true },
+    ];
+    const loaded: TreeOption<string>[] = [
+      {
+        value: "asia",
+        label: "Asia",
+        children: [
+          { value: "japan", label: "Japan" },
+          { value: "korea", label: "Korea" },
+        ],
+      },
+    ];
+    expect([...tickedFromValue(createTreeIndex(lazy), ["asia"])]).toEqual([
+      "asia",
+    ]);
+    const ticked = tickedFromValue(createTreeIndex(loaded), ["asia"]);
+    expect([...ticked]).toEqual(["asia", "japan", "korea"]);
+  });
+
   it("tick one node alone without cascade", () => {
     const ticked = tickNode(tree, new Set(), "france", true, false);
     expect([...ticked]).toEqual(["france"]);
