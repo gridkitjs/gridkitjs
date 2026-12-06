@@ -121,11 +121,12 @@ A colour's dark value is the `-dark` side of its pair, which the grid reads wher
 @import "@gridkitjs/theme-tailwind/forms.css";
 ```
 
-Its tokens are the grid's, with the same defaults, so a form and a grid change together, plus the [`--gridkit-forms-*` tokens](/docs/theme-tailwind/tokens#forms) only forms read. It declares them on `:where(:root)`, at no specificity, where `styles.css` uses `:root`, so a [preset](/docs/theme-tailwind/presets) or your own overrides on `:root` win wherever they are loaded, even before `forms.css`.
+Its tokens are the grid's, with the same defaults, so a form and a grid change together, plus the [`--gridkit-forms-*` tokens](/docs/theme-tailwind/tokens#forms) only forms read, and it styles the classes on [forms class names](/docs/theme-tailwind/forms-class-names). It declares them on `:where(:root)`, at no specificity, where `styles.css` uses `:root`, so a [preset](/docs/theme-tailwind/presets) or your own overrides on `:root` win wherever they are loaded, even before `forms.css`.
 
 ## See also
 
 - [Class names](/docs/theme-tailwind/class-names) for every class and data attribute the grid renders.
+- [Forms class names](/docs/theme-tailwind/forms-class-names) for the forms'.
 - [Theme tokens](/docs/theme-tailwind/tokens) for every token and its default.
 - [Presets](/docs/theme-tailwind/presets) for ready-made themes.
 - [React quick start](/docs/react/overview) for installing and rendering the grid.

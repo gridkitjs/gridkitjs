@@ -45,7 +45,8 @@ their code, CSS or tests, to any of these, apart from the additions below:
   `@gridkitjs/export-xlsx` or `@gridkitjs/forms`, including `DataGrid`'s
   props, `DataGridApi` and every forms component's props;
 - the class names, `is-*` state classes and `data-gridkit-*` attributes
-  listed in `packages/theme-tailwind/docs/class-names.mdx`;
+  listed in `packages/theme-tailwind/docs/class-names.mdx` and
+  `forms-class-names.mdx`;
 - the ARIA roles and attributes the grid renders;
 - the `--gridkit-*` theme tokens and the preset file names;
 - the saved-state format;

@@ -182,8 +182,9 @@ attribute (not `data-gridkit-forms-*`) of a behaviour the grid shares from
 page lists one no source writes. A
 name built at run time (`is-sorted-${direction}`) is covered by any listed
 name that starts with its prefix. Rename or add a class, and its row on that
-page changes in the same commit. It also fails when `forms-core`,
-`forms-dom` or `forms` writes a class that does not start with
+page changes in the same commit. It holds `docs/forms-class-names.mdx` to
+`forms-core`, `forms-dom` and `forms` the same way, the shared attributes
+included, and fails when the forms write a class that does not start with
 `gridkit-forms-`.
 
 The Playwright suite mounts `DataGrid` against this stylesheet, so measured
@@ -197,8 +198,8 @@ stale-cache gotcha after editing `styles.css`.
 [.claude/rules/docs.md](../../.claude/rules/docs.md). The token tables on
 `tokens.mdx` are generated from `tokens.json`, as
 [adding a token](#theme-tokens) describes. `class-names.mdx` is the reference
-for every class and data attribute the grid renders, held to the source by
-its test.
+for every class and data attribute the grid renders, and
+`forms-class-names.mdx` for the forms', each held to the source by its test.
 
 ## Releasing
 

@@ -17,8 +17,10 @@ rejects every grid package (`@gridkitjs/core`, `@gridkitjs/dom`,
 apply.
 
 Every class it renders starts with `gridkit-forms-`, and a state is an
-`is-*` class beside one; the theme's class-names test holds the docs to
-them.
+`is-*` class beside one. Class names, states and `data-gridkit-forms-*`
+attributes are public API, listed on
+`packages/theme-tailwind/docs/forms-class-names.mdx`, whose test fails until
+a new or renamed one is listed there.
 
 ## Public API
 
