@@ -115,6 +115,12 @@
   --gridkit-forms-segment-placeholder-color-dark: var(--gridkit-fg-muted-dark);
   --gridkit-forms-calendar-range-bg-light: var(--gridkit-selected-light);
   --gridkit-forms-calendar-range-bg-dark: var(--gridkit-selected-dark);
+  --gridkit-forms-calendar-selected-bg-light: oklch(
+    from var(--gridkit-accent-light) calc(l - 0.06) c h
+  );
+  --gridkit-forms-calendar-selected-bg-dark: var(--gridkit-accent-dark);
+  --gridkit-forms-calendar-selected-fg-light: var(--gridkit-accent-fg-light);
+  --gridkit-forms-calendar-selected-fg-dark: var(--gridkit-accent-fg-dark);
   --gridkit-forms-switch-track-bg-light: var(--gridkit-fg-muted-light);
   --gridkit-forms-switch-track-bg-dark: var(--gridkit-fg-muted-dark);
   --gridkit-forms-option-active-bg-light: var(--gridkit-selected-light);
@@ -156,6 +162,12 @@
   --gridkit-forms-calendar-range-bg: var(
     --gridkit-forms-calendar-range-bg-light
   );
+  --gridkit-forms-calendar-selected-bg: var(
+    --gridkit-forms-calendar-selected-bg-light
+  );
+  --gridkit-forms-calendar-selected-fg: var(
+    --gridkit-forms-calendar-selected-fg-light
+  );
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-light);
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-light);
   --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-light);
@@ -194,6 +206,12 @@
     --gridkit-forms-calendar-range-bg: var(
       --gridkit-forms-calendar-range-bg-dark
     );
+    --gridkit-forms-calendar-selected-bg: var(
+      --gridkit-forms-calendar-selected-bg-dark
+    );
+    --gridkit-forms-calendar-selected-fg: var(
+      --gridkit-forms-calendar-selected-fg-dark
+    );
     --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-dark);
     --gridkit-forms-option-active-bg: var(
       --gridkit-forms-option-active-bg-dark
@@ -205,7 +223,8 @@
 
 /*
  * Without relative colour syntax the error, warning and success defaults
- * above are invalid, so there they are the text colour, as in `styles.css`.
+ * above are invalid, so there they are the text colour, as in `styles.css`,
+ * and so is a chosen day's fill in light mode, under its light text.
  */
 @supports not (color: oklch(from red l c h)) {
   :where(:root) {
@@ -215,6 +234,7 @@
     --gridkit-warning-dark: var(--gridkit-fg-dark);
     --gridkit-success-light: var(--gridkit-fg-light);
     --gridkit-success-dark: var(--gridkit-fg-dark);
+    --gridkit-forms-calendar-selected-bg-light: var(--gridkit-fg-light);
   }
 }
 
@@ -250,6 +270,12 @@
   );
   --gridkit-forms-calendar-range-bg: var(
     --gridkit-forms-calendar-range-bg-light
+  );
+  --gridkit-forms-calendar-selected-bg: var(
+    --gridkit-forms-calendar-selected-bg-light
+  );
+  --gridkit-forms-calendar-selected-fg: var(
+    --gridkit-forms-calendar-selected-fg-light
   );
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-light);
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-light);
@@ -289,6 +315,12 @@
   );
   --gridkit-forms-calendar-range-bg: var(
     --gridkit-forms-calendar-range-bg-dark
+  );
+  --gridkit-forms-calendar-selected-bg: var(
+    --gridkit-forms-calendar-selected-bg-dark
+  );
+  --gridkit-forms-calendar-selected-fg: var(
+    --gridkit-forms-calendar-selected-fg-dark
   );
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-dark);
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-dark);
@@ -333,6 +365,12 @@
   --gridkit-forms-calendar-range-bg: var(
     --gridkit-forms-calendar-range-bg-light
   );
+  --gridkit-forms-calendar-selected-bg: var(
+    --gridkit-forms-calendar-selected-bg-light
+  );
+  --gridkit-forms-calendar-selected-fg: var(
+    --gridkit-forms-calendar-selected-fg-light
+  );
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-light);
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-light);
   --gridkit-forms-match-bg: var(--gridkit-forms-match-bg-light);
@@ -371,6 +409,12 @@
   );
   --gridkit-forms-calendar-range-bg: var(
     --gridkit-forms-calendar-range-bg-dark
+  );
+  --gridkit-forms-calendar-selected-bg: var(
+    --gridkit-forms-calendar-selected-bg-dark
+  );
+  --gridkit-forms-calendar-selected-fg: var(
+    --gridkit-forms-calendar-selected-fg-dark
   );
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-dark);
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-dark);
@@ -414,6 +458,12 @@
   );
   --color-gridkit-forms-calendar-range-bg: var(
     --gridkit-forms-calendar-range-bg
+  );
+  --color-gridkit-forms-calendar-selected-bg: var(
+    --gridkit-forms-calendar-selected-bg
+  );
+  --color-gridkit-forms-calendar-selected-fg: var(
+    --gridkit-forms-calendar-selected-fg
   );
   --color-gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg);
   --color-gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg);
@@ -1628,8 +1678,10 @@
    * weeks high whatever the month, every cell a square of
    * `--gridkit-forms-calendar-cell-size`. A range calendar sets its months
    * side by side and wraps them on a narrow page. The chosen day, and a
-   * range's ends, take the strong selected colour in bold (the accent
-   * would fall short of text contrast), the days between them
+   * range's ends, are filled with `--gridkit-forms-calendar-selected-bg`
+   * under `--gridkit-forms-calendar-selected-fg` (a shade of the accent
+   * dark enough for its light text by default), and ring today and show
+   * focus in that text colour; the days between them take
    * `--gridkit-forms-calendar-range-bg` (the selected colour by default);
    * a range still being picked is lighter. Today is ringed in the accent;
    * days of the months either side, and days that cannot be chosen, are
@@ -1826,7 +1878,6 @@
     cursor: default;
   }
 
-  .gridkit-forms-calendar-day.is-selected,
   :is(
     .gridkit-forms-calendar-month,
     .gridkit-forms-calendar-year,
@@ -1838,8 +1889,39 @@
     background-color: var(--gridkit-selected-strong);
   }
 
+  /* A chosen day or a range's end, not a range still being picked. */
+  .gridkit-forms-calendar-day.is-selected:not(
+      .is-in-range,
+      .is-outside,
+      .is-preview
+    ) {
+    color: var(--gridkit-forms-calendar-selected-fg);
+    background-color: var(--gridkit-forms-calendar-selected-bg);
+  }
+
+  /* The accent's ring and focus outline would vanish on the accent fill. */
+  .gridkit-forms-calendar-day.is-today.is-selected:not(
+      .is-in-range,
+      .is-outside,
+      .is-preview
+    ) {
+    box-shadow:
+      inset 0 0 0 calc(var(--gridkit-border-width) * 2)
+        var(--gridkit-forms-calendar-selected-bg),
+      inset 0 0 0 calc(var(--gridkit-border-width) * 3)
+        var(--gridkit-forms-calendar-selected-fg);
+  }
+
+  .gridkit-forms-calendar-day.is-selected:not(
+      .is-in-range,
+      .is-outside,
+      .is-preview
+    ):focus-visible {
+    outline-color: var(--gridkit-forms-calendar-selected-fg);
+    outline-offset: calc(var(--gridkit-focus-ring-width) * -2);
+  }
+
   .gridkit-forms-calendar-day.is-in-range {
-    font-weight: normal;
     background-color: var(--gridkit-forms-calendar-range-bg);
   }
 
@@ -1868,8 +1950,6 @@
 
   /* A month's own days carry the range; the other months' days beside them stay plain. */
   .gridkit-forms-calendar-day.is-outside.is-selected {
-    font-weight: normal;
-    color: var(--gridkit-fg-muted);
     background-color: transparent;
   }
 
