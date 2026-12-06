@@ -51,6 +51,7 @@ A `Validator<V>` is `(value, { text, locale, messages }) => ValidationResult`: a
 | `minLengthRule(min)`                               | Fewer than `min` code points is `messages.tooShort(min)`.                                                                          |
 | `maxLengthRule(max)`                               | More than `max` code points is `messages.tooLong(max)`.                                                                            |
 | `patternRule(pattern, message?)`                   | The whole value must match, as the HTML `pattern` attribute reads it.                                                              |
+| `requiredChoiceRule()`                             | `null` is `messages.requiredChoice`: a choice input with nothing chosen.                                                           |
 | `checkedRule(pick)`                                | Anything but `true` is the message `pick` takes from the catalogue (`requiredChecked`, `requiredOn`).                              |
 | `minRule(min, options?)`, `maxRule(max, options?)` | A number past the limit is `messages.rangeUnderflow` or `rangeOverflow`; see [Numbers](/docs/forms-core/numbers#limits-and-steps). |
 | `stepRule(step, base?, options?)`                  | A number off the step grid is `messages.stepMismatch`.                                                                             |

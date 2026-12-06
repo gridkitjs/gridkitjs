@@ -37,6 +37,15 @@ export function requiredRule<V>(): Validator<V> {
       : null;
 }
 
+/**
+ * `null` is `messages.requiredChoice`: a choice input with nothing
+ * chosen. Its value holds keys, so an empty string is a key like any other.
+ */
+export function requiredChoiceRule<V>(): Validator<V> {
+  return (value, { messages }) =>
+    value === null ? { text: messages.requiredChoice, code: "required" } : null;
+}
+
 /** Fewer than `min` code points is `messages.tooShort`. `null` passes. */
 export function minLengthRule(min: number): Validator<string> {
   return (value, { messages }) =>

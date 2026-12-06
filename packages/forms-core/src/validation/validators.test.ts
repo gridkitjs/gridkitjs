@@ -7,6 +7,7 @@ import {
   maxLengthRule,
   minLengthRule,
   patternRule,
+  requiredChoiceRule,
   requiredRule,
   runValidators,
   type ValidatorContext,
@@ -31,6 +32,17 @@ describe("requiredRule", () => {
     expect(required("a", context)).toBeNull();
     expect(requiredRule<number>()(0, context)).toBeNull();
     expect(requiredRule<boolean>()(false, context)).toBeNull();
+  });
+});
+
+describe("requiredChoiceRule", () => {
+  test("refuses null alone", () => {
+    expect(requiredChoiceRule<string>()(null, context)).toEqual({
+      text: "Choose an option",
+      code: "required",
+    });
+    expect(requiredChoiceRule<string>()("", context)).toBeNull();
+    expect(requiredChoiceRule<number>()(0, context)).toBeNull();
   });
 });
 

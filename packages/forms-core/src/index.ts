@@ -662,6 +662,7 @@ export {
   maxLengthRule,
   minLengthRule,
   patternRule,
+  requiredChoiceRule,
   requiredRule,
   type ValidationResult,
   type Validator,
