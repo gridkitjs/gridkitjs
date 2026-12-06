@@ -1,5 +1,61 @@
 # @gridkitjs/core
 
+## 0.21.0
+
+### Minor Changes
+
+- dd9aed0: Cells can be edited. A column opts in with `editable` (`true`, or a
+  function of the row), and may add `valueParser` (typed text to a value),
+  `validate` (a message refuses the value) and `editTemplate` (a custom
+  editor, given an `EditTemplateContext`). The grid never writes the data: a
+  committed edit is reported once through the new `onCellEditCommit` option,
+  as a `CellEditCommitEvent` carrying the row, the column's `field`, the new
+  value and the previous one, and the app passes the new rows.
+
+  `GridController` holds the edit outside `GridState`, so `getState()` and the
+  saved state never include it: `getCellEdit()` returns a `CellEditState`
+  (`idle`, `editing` or `invalid`, with its `CellEditDraft`), and
+  `startCellEdit`, `setCellEditDraft`, `commitCellEdit` and `cancelCellEdit`
+  change it. A commit reads the draft, closes without a report when the value
+  equals the cell's own, then asks `validate`; a refusal keeps the edit open
+  as `invalid` with the message. `subscribe` also fires when the edit
+  changes, and an edit whose cell leaves the page, is hidden or stops being
+  editable is cancelled without a report.
+
+  `isCellEditable(view, cell)` says whether a cell may be edited, and
+  `parseCellText` and `formatCellEditText` read an editor's text by column
+  `type` and write it back; the renderer entry gains `isColumnEditable`. The
+  new message `cellEditUnreadable` asks for the column's kind of value
+  ("Enter a number"). `CellEditState` and `CellEditDraft` may gain members in
+  a minor release.
+
+  The new built-in command `edit.cell` ("Edit cell", the new `editCell`
+  message, with an `F2` shortcut hint) starts an edit, and shows only on a
+  cell `isCellEditable` accepts. `defaultContextMenu.cell` now starts with it
+  and a separator. A grid with no editable column is unchanged, its cell menu
+  included.
+
+### Patch Changes
+
+- f179192: `WritingDirection`, `inlineStep`, `visibleRange`, `RowHeights`,
+  `VisibleRange` and `typeaheadIndex` are now defined in the new
+  `@gridkitjs/forms-core` package, which `@gridkitjs/core` depends on, so the
+  grid and the forms share one copy. `@gridkitjs/core/renderer` still exports
+  every one of them under the same name, so no import changes.
+- Updated dependencies [d540019]
+- Updated dependencies [86602bd]
+- Updated dependencies [d540019]
+- Updated dependencies [d540019]
+- Updated dependencies [d540019]
+- Updated dependencies [f179192]
+- Updated dependencies [d540019]
+- Updated dependencies [d540019]
+- Updated dependencies [d540019]
+- Updated dependencies [86602bd]
+- Updated dependencies [86602bd]
+- Updated dependencies [23c5489]
+  - @gridkitjs/forms-core@0.1.0
+
 ## 0.20.0
 
 ### Minor Changes
