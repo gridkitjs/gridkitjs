@@ -44,6 +44,14 @@ export interface AnyFieldEvent {
   } | null;
   /** A duration input's details, beside `formatted`. */
   readonly minutes?: number | null;
+  /** An autocomplete's details. */
+  readonly option?: unknown;
+  readonly query?: string;
+  /** A tag input's details. */
+  readonly added?: readonly unknown[];
+  readonly removed?: readonly unknown[];
+  readonly invalid?: readonly unknown[];
+  readonly pending?: string;
 }
 
 /** One handler call as the log keeps it: plain data a spec can read back. */
@@ -83,6 +91,14 @@ export interface LoggedEvent {
   } | null;
   /** A duration input's details, beside `formatted`. */
   readonly minutes?: number | null;
+  /** An autocomplete's details. */
+  readonly option?: unknown;
+  readonly query?: string;
+  /** A tag input's details. */
+  readonly added?: readonly unknown[];
+  readonly removed?: readonly unknown[];
+  readonly invalid?: readonly unknown[];
+  readonly pending?: string;
   /** The native event's type, `null` for a change the app made. */
   readonly native: string | null;
 }

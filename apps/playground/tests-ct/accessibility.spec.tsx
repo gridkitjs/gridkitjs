@@ -10,6 +10,7 @@ import { expectNoAxeViolations, FORMS_SCOPE } from "./support/axe";
 import { expect, test } from "./support/coverage";
 import { mountGrid } from "./support/mountGrid";
 import ContextMenuGrid from "./support/ContextMenuGrid";
+import AutocompleteHarness from "./support/forms/AutocompleteHarness";
 import CalendarHarness from "./support/forms/CalendarHarness";
 import DateInputHarness from "./support/forms/DateInputHarness";
 import DurationInputHarness from "./support/forms/DurationInputHarness";
@@ -26,6 +27,7 @@ import MultiSelectHarness from "./support/forms/MultiSelectHarness";
 import SelectHarness from "./support/forms/SelectHarness";
 import SegmentsHarness from "./support/forms/SegmentsHarness";
 import SummaryHarness from "./support/forms/SummaryHarness";
+import TagInputHarness from "./support/forms/TagInputHarness";
 import TextInputHarness from "./support/forms/TextInputHarness";
 import ToggleHarness from "./support/forms/ToggleHarness";
 import HeaderTextGrid from "./support/HeaderTextGrid";
@@ -1679,6 +1681,28 @@ const selectScans: readonly {
     field: () => <SelectHarness columns dir="rtl" />,
     open: async (page) => {
       await page.keyboard.press("ArrowDown");
+    },
+  },
+  {
+    name: "an autocomplete's open list with an inline completion",
+    label: "City",
+    field: () => <AutocompleteHarness inlineComplete disabledLyon />,
+    open: async (page) => {
+      await page.keyboard.type("L");
+    },
+  },
+  {
+    name: "a tag input's suggestions beside a valid and an invalid tag",
+    label: "To",
+    field: () => (
+      <TagInputHarness
+        emails
+        suggestions
+        defaultValue={["ana@example.com", "not-an-address"]}
+      />
+    ),
+    open: async (page) => {
+      await page.keyboard.type("b");
     },
   },
 ];
