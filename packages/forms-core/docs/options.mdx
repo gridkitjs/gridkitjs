@@ -84,7 +84,7 @@ Groups appear in the order of their first option, and each keeps its options in 
 
 With no active row, `next` lands on the first row and `previous` on the last. Headers are never landing rows. `disabledOptions` (a `DisabledOptions`) is `"skip"` by default, as a native `<select>` skips disabled options; `"focus"` makes them reachable, to be announced as unavailable and never chosen. The list components take the same word as a prop. `isLandingRow(row, disabledOptions)` is the test both use.
 
-`typeaheadRow(rows, from, buffer, locale, disabledOptions?)` is the landing row whose label starts with what was typed, both folded as [matching](#folding) folds them, so "e" finds "Évora". Each row carries its folded label as `typeahead` (`foldText(label, locale).text`, computed once per list). Repeating one letter steps through the rows it starts, from the one after `from`.
+`typeaheadRow(rows, from, buffer, locale, disabledOptions?)` is the landing row whose label starts with what was typed, both folded as [matching](#folding) folds them, so "e" finds "Évora". Each row carries its folded label as `typeahead` (`foldText(label, locale).text`, computed once per list). Repeating one letter steps through the rows it starts, from the one after `from`. forms-dom's [`attachListbox`](/docs/forms-dom/listbox) drives both from the keyboard, with the 500 ms pause that starts a new word.
 
 ## Matching
 
