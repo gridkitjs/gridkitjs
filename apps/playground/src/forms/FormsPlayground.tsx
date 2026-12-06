@@ -13,6 +13,7 @@ import { MaskedInputDemo } from "./demos/MaskedInputDemo";
 import { NumberInputDemo, PercentInputDemo } from "./demos/NumberInputDemo";
 import { NumberRangeInputDemo } from "./demos/NumberRangeInputDemo";
 import { SearchInputDemo } from "./demos/SearchInputDemo";
+import { SelectDemo } from "./demos/SelectDemo";
 import { TextInputDemo } from "./demos/TextInputDemo";
 import { CheckboxDemo, SwitchDemo } from "./demos/ToggleDemo";
 import { EventLogPanel } from "./EventLogPanel";
@@ -72,6 +73,7 @@ export function FormsPlayground() {
                 <RangeCalendarDemo />
                 <PeriodInputDemo />
                 <DurationInputDemo />
+                <SelectDemo />
                 <CheckboxDemo />
                 <SwitchDemo />
                 <FieldDemo />
