@@ -119,6 +119,14 @@ export {
   type TagDetails,
 } from "./choice/tags";
 export {
+  placeKeys,
+  reorderKeys,
+  transferDetails,
+  transferMove,
+  type TransferDetails,
+  type TransferMove,
+} from "./choice/transfer";
+export {
   CHILDREN_UNLOADED,
   childrenLoadReducer,
   createTreeIndex,

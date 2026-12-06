@@ -301,6 +301,31 @@ const rule = tagsRule([emailRule()]);
 rule(tags, { text: "", locale: "en", messages: defaultFormsMessages });
 ```
 
+### Transfer lists
+
+A transfer list holds several keys in the chosen list's order, and its events carry `TransferDetails`: `ChoiceDetails` plus `moved`, which `transferMove(previous, next)` reads from the two values. A renderer builds them with `transferDetails(value, previous, optionOf, query)`.
+
+| `moved`         | When                                                         |
+| --------------- | ------------------------------------------------------------ |
+| `"toChosen"`    | The change only added keys.                                  |
+| `"toAvailable"` | The change only removed keys.                                |
+| `"reorder"`     | The same keys in a new order.                                |
+| `null`          | Keys came and went in one change (the app's), or none moved. |
+
+Two functions order the chosen keys, each returning the value itself when nothing moves:
+
+| Function                              | Returns                                                                                                                                                        |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reorderKeys(value, keys, direction)` | The keys moved one place `"up"` or `"down"` together, each passing a neighbour not among them; a key at the end it moves towards stays, the others closing up. |
+| `placeKeys(value, keys, before)`      | The keys taken out and put back together, in their order in the value, before `before` (at the end for `null`): a drag dropped in the list.                    |
+
+```ts
+import { placeKeys, reorderKeys } from "@gridkitjs/forms-core";
+
+reorderKeys(["a", "b", "c", "d"], ["c", "d"], "up"); // ["a", "c", "d", "b"]
+placeKeys(["a", "b", "c", "d"], ["d"], "a"); // ["d", "a", "b", "c"]
+```
+
 ## See also
 
 - [Option sources](/docs/forms-core/option-sources) for options from a server.
