@@ -30,6 +30,10 @@ import type { ToggleBaseProps } from "./toggleProps";
 interface ToggleVariant {
   /** The root class, which every part's class starts with. */
   readonly base: "gridkit-forms-checkbox" | "gridkit-forms-switch";
+  /** The native input's class. */
+  readonly controlClass: `${ToggleVariant["base"]}-control`;
+  /** The label text's class. */
+  readonly labelClass: `${ToggleVariant["base"]}-label`;
   readonly kind: FieldInputKind<boolean>;
   /** What `required` says while the value is not `true`. */
   readonly requiredMessage: (messages: FormsMessages) => string;
@@ -45,12 +49,16 @@ function toggleKind(words: BooleanWords): FieldInputKind<boolean> {
 
 export const CHECKBOX: ToggleVariant = {
   base: "gridkit-forms-checkbox",
+  controlClass: "gridkit-forms-checkbox-control",
+  labelClass: "gridkit-forms-checkbox-label",
   kind: toggleKind(CHECKBOX_WORDS),
   requiredMessage: (messages) => messages.requiredChecked,
 };
 
 export const SWITCH: ToggleVariant = {
   base: "gridkit-forms-switch",
+  controlClass: "gridkit-forms-switch-control",
+  labelClass: "gridkit-forms-switch-label",
   kind: toggleKind(SWITCH_WORDS),
   requiredMessage: (messages) => messages.requiredOn,
 };
@@ -121,7 +129,7 @@ function ToggleControl({
     { toggle: { threeState } },
   );
   const { controlProps, state } = input;
-  const { base } = variant;
+  const { base, controlClass, labelClass } = variant;
   const controlId = controlProps.id;
   const ownMessagesId = useOwnMessagesId(controlId);
   const hasLabel = hasNode(label);
@@ -139,9 +147,7 @@ function ToggleControl({
     densityClass(density ?? settings.density),
     className,
   );
-  const labelText = hasLabel && (
-    <span className={`${base}-label`}>{label}</span>
-  );
+  const labelText = hasLabel && <span className={labelClass}>{label}</span>;
 
   if (input.mode === "display") {
     return (
@@ -160,7 +166,7 @@ function ToggleControl({
           {...controlProps}
           type="checkbox"
           role={base === "gridkit-forms-switch" ? "switch" : undefined}
-          className={`${base}-control`}
+          className={controlClass}
           autoFocus={autoFocus}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
