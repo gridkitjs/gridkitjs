@@ -9,7 +9,8 @@ options, plain, as cards or as buttons), `ListBox`
 box is) and `ToggleGroup` (`gridkit-forms-toggle-group` and its buttons,
 or one segmented track that wraps when zoomed in), in every density,
 severity and state, in forced colours and under a coarse pointer. A
-pressed toggle's label is bold besides its colours.
+pressed toggle's border is doubled by a ring inside it, so its state
+shows beyond colour and it keeps its width.
 
 New tokens: `--gridkit-forms-list-box-height`,
 `--gridkit-forms-card-padding`, and the colours

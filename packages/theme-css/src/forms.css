@@ -3096,19 +3096,16 @@
     .gridkit-forms-choice-group-option.is-checked {
     background-color: var(--gridkit-forms-toggle-pressed-bg);
     border-color: var(--gridkit-forms-toggle-pressed-border);
-  }
-
-  .gridkit-forms-choice-group.is-button
-    .gridkit-forms-choice-group-option.is-checked
-    .gridkit-forms-choice-group-label {
-    font-weight: 600;
+    box-shadow: inset 0 0 0 var(--gridkit-border-width)
+      var(--gridkit-forms-toggle-pressed-border);
   }
 
   /*
    * A toggle group: a row of buttons, or a column when vertical, wrapping
    * when the row is too narrow. A pressed button takes
-   * `--gridkit-forms-toggle-pressed-bg` and its border, and its label is
-   * bold, so the state never rests on colour alone. Its border and focus
+   * `--gridkit-forms-toggle-pressed-bg` and its border, doubled by a ring
+   * inside it, so the state never rests on colour alone and the button
+   * keeps its width. Its border and focus
    * ring take the colour of the most serious message shown.
    */
   .gridkit-forms-toggle-group {
@@ -3186,11 +3183,8 @@
   .gridkit-forms-toggle-group-button.is-pressed {
     background-color: var(--gridkit-forms-toggle-pressed-bg);
     border-color: var(--gridkit-forms-toggle-pressed-border);
-  }
-
-  .gridkit-forms-toggle-group-button.is-pressed
-    .gridkit-forms-toggle-group-label {
-    font-weight: 600;
+    box-shadow: inset 0 0 0 var(--gridkit-border-width)
+      var(--gridkit-forms-toggle-pressed-border);
   }
 
   .gridkit-forms-toggle-group.is-readonly .gridkit-forms-toggle-group-button {

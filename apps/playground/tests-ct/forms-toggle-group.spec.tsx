@@ -169,6 +169,25 @@ test.describe("ToggleGroup", () => {
     await expect(eventItems(root)).toHaveText(["onBlur"]);
   });
 
+  for (const appearance of ["toggle", "segmented"] as const) {
+    test(`a ${appearance} button keeps its width as it is pressed`, async ({
+      mount,
+    }) => {
+      const root = await mount(
+        <GroupHarness component="toggle-group" appearance={appearance} />,
+      );
+      const elderberry = root.getByRole("button", { name: "Elderberry" });
+      const width = async (): Promise<number> =>
+        Math.round(((await elderberry.boundingBox())?.width ?? 0) * 10) / 10;
+      const before = await width();
+
+      await elderberry.click();
+
+      await expect(elderberry).toHaveAttribute("aria-pressed", "true");
+      expect(await width()).toBe(before);
+    });
+  }
+
   test("an icon-only button is named by its label", async ({ mount }) => {
     const root = await mount(
       <GroupHarness component="toggle-group" appearance="segmented" iconOnly />,
