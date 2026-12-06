@@ -9,6 +9,35 @@ export {
   type BooleanWords,
 } from "./boolean";
 export {
+  createOptionIndex,
+  DEFAULT_MATCH_FIELDS,
+  foldText,
+  matchOption,
+  matchText,
+  type FoldedText,
+  type MatchContext,
+  type MatchMode,
+  type OptionHit,
+  type OptionIndex,
+  type OptionMatch,
+  type OptionMatcher,
+  type TextRange,
+} from "./choice/match";
+export {
+  findDuplicateKeys,
+  flattenOptions,
+  keyText,
+  sameKey,
+  standInOption,
+  type ChoiceOption,
+  type KeyOf,
+  type OptionAction,
+  type OptionKey,
+  type OptionRow,
+  type OptionRowActions,
+  type TreeOption,
+} from "./choice/options";
+export {
   calendarMonth,
   calendarMonthParts,
   calendarReducer,

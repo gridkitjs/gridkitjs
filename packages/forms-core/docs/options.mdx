@@ -1,0 +1,142 @@
+---
+title: "Options"
+description: "The options model every GridKit choice input shares: option keys, groups and rows, and matching with accent and case folding."
+---
+
+Every choice input reads its choices as `ChoiceOption` objects: a `value` (the key the input's value holds), a `label`, and optionally a `description`, `disabled`, a `group`, extra `columns`, `keywords` and the app's own `data`. This page covers the model and the functions a renderer builds on: keys and duplicates, groups flattened into rows, and matching a query with accent and case folding and highlights on the original text.
+
+## When to use it
+
+To give a choice input its options, read the [option type](#the-option-type). The functions below are for writing a choice input of your own; the inputs in `@gridkitjs/forms` call them for you.
+
+## Example
+
+```ts
+import {
+  createOptionIndex,
+  DEFAULT_MATCH_FIELDS,
+  flattenOptions,
+  type ChoiceOption,
+} from "@gridkitjs/forms-core";
+
+const fruit: ChoiceOption<string>[] = [
+  { value: "apple", label: "Apple", group: "Pome" },
+  { value: "pear", label: "Pear", group: "Pome" },
+  { value: "cherry", label: "Cherry", group: "Stone" },
+  { value: "plum", label: "Plum", group: "Stone", disabled: true },
+];
+
+const index = createOptionIndex(fruit, DEFAULT_MATCH_FIELDS, "en");
+const hits = index.search("p", "startsWith");
+// Pear and Plum, each with where it matched: { fields: { label: [[0, 1]] } }
+
+const rows = flattenOptions(hits.map((hit) => hit.option));
+console.log(rows.map((row) => row.kind)); // ["header", "option", "header", "option"]
+```
+
+## The option type
+
+| Member        | Type                     | Description                                                                                                       |
+| ------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `value`       | `K` (an `OptionKey`)     | The key the input's value holds; unique within its list.                                                          |
+| `label`       | `string`                 | Plain text: shown, matched, typed ahead to, announced, and written in display mode.                               |
+| `description` | `string`                 | A second line under the label; matched only when the match fields name `"description"`.                           |
+| `disabled`    | `boolean`                | Never chosen by the user. The keys skip it, unless the list makes disabled options reachable (`disabledOptions`). |
+| `group`       | `string`                 | Its group's label: options sharing it are drawn under one header.                                                 |
+| `columns`     | `Record<string, string>` | Text of extra columns, by column id.                                                                              |
+| `keywords`    | `readonly string[]`      | More text to match on, never shown: a code, synonyms.                                                             |
+| `data`        | `T`                      | The app's own record, handed back in events and templates.                                                        |
+
+`ChoiceOption<K, T>` is generic over its key and its record; `KeyOf<O>` is an option type's key type. A minor release may add optional members. `TreeOption` adds `children` and `hasChildren` (children that exist but load on demand); see [Trees](#trees).
+
+### Keys
+
+`OptionKey` is `string | number | bigint | boolean`. The key is the option's `value`: a value whose identity is composite (`{ id, version }`) puts a string key in `value` and the record in `data`. A choice input's value holds keys, never option objects, and `null` when empty, for several values too (never `[]`).
+
+| Function             | Returns                                                                                                                                         |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sameKey(a, b)`      | Whether two keys are one, by `Object.is`: `NaN` equals itself, `0` and `-0` differ, `1` and `"1"` differ.                                       |
+| `keyText(key)`       | The key as text (`String(key)`): what a hidden input submits.                                                                                   |
+| `standInOption(key)` | `{ value: key, label: keyText(key) }`, what an input shows for a key whose option is not known yet.                                             |
+| `findDuplicateKeys`  | The text of every key more than one option holds, each once. Keys with the same text count, since a form submission cannot tell `1` from `"1"`. |
+
+A renderer draws every row of a list with duplicate keys, takes the first one's label for the key, and warns about the duplicates in development: they are reported, never merged.
+
+## Groups and rows
+
+`flattenOptions(options, actions?)` turns a list into the `OptionRow`s a renderer draws and a listbox moves over:
+
+- `{ kind: "header", label, size }`: a group's header, with how many options it shows. Headers are never chosen and the keys skip them.
+- `{ kind: "option", option, group, position }`: an option, its group's label (`null` for none) and its place among the options from 0 (`aria-posinset` is one more).
+- `{ kind: "action", action }`: a row that does something rather than being a value: `selectAll` (with its scope), `create` (with the text) or `retry`. `actions.start` rows come first, `actions.end` rows last.
+
+Groups appear in the order of their first option, and each keeps its options in order. Options with no group form a group with no header, placed the same way. A group exists only while it has an option to show, so flattening the options a search kept removes the headers of groups it emptied.
+
+## Matching
+
+`createOptionIndex(options, fields, locale)` folds every option's fields once, so a keystroke folds only the query; `index.search(query, mode, matcher?)` returns every option the query matches, in list order, as `OptionHit`s (`{ option, index, match }`). `matchOption(option, query, { mode, locale, fields })` matches one option without an index, and `matchText(text, query, mode, locale)` one string.
+
+| Mode           | An option matches when                                                                                                                                    | Highlighted        |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `"contains"`   | The folded query occurs in a field.                                                                                                                       | Its first place.   |
+| `"startsWith"` | A field starts with it.                                                                                                                                   | That start.        |
+| `"words"`      | Every query word (split on white space) starts a word of some field, in any order. Words come from `Intl.Segmenter`, so Chinese and Japanese segment too. | Each word's range. |
+
+`fields` are field ids: `"label"`, `"description"`, `"keywords"`, or a key of the options' `columns`. `DEFAULT_MATCH_FIELDS` is `["label", "keywords"]`. The query is trimmed, and an empty query matches every option with nothing highlighted.
+
+An `OptionMatch` holds `TextRange`s (`[start, end)` in UTF-16 units) by field id, on the **original** text, never the folded one, so a renderer can wrap them in `<mark>` as they are. A range always covers whole graphemes: a decomposed accent, an emoji with its skin tone, a ligature matched in part. A keyword match holds no ranges, since keywords are never shown.
+
+### Folding
+
+The text and the query are folded the same way, one grapheme at a time:
+
+1. Lower case in the field's locale, before anything is decomposed, so in Turkish "İ" lowers to "i" and "I" to "ı".
+2. Compatibility forms decomposed: full-width "ａ" is "a", the ligature "ﬁ" is "fi", "²" is "2".
+3. Nonspacing marks dropped from Latin, Greek, Cyrillic, Hebrew and Arabic letters (accents and optional vowel points). Other scripts keep them, because there a mark is part of the letter: Devanagari vowel signs, Thai, the Japanese voiced mark.
+4. Outside Turkish and Azerbaijani, dotless "ı" matches "i". A final sigma matches "σ".
+5. Nothing expands: "ß" does not match "ss", nor "æ" "ae". An app matcher can add that.
+
+| Locale | Text        | Query      | Mode         | Result                          |
+| ------ | ----------- | ---------- | ------------ | ------------------------------- |
+| `en`   | `Café`      | `cafe`     | `contains`   | `[0, 4]`                        |
+| `tr`   | `Irmak`     | `ir`       | `startsWith` | No match: in Turkish "I" is "ı" |
+| `en`   | `Kırıkkale` | `kirik`    | `startsWith` | `[0, 5]`                        |
+| `de`   | `Straße`    | `strasse`  | `contains`   | No match                        |
+| `ja`   | `東京都`    | `京都`     | `contains`   | `[1, 3]`                        |
+| `en`   | `New York`  | `york new` | `words`      | `[0, 3]`, `[4, 8]`              |
+| `en`   | `Ann-Marie` | `marie`    | `words`      | `[4, 9]`                        |
+
+`foldText(text, locale)` returns the folded `text` with, for each folded UTF-16 unit, the `starts` and `ends` of the grapheme it came from: the mapping that puts highlights back on the original text. Type-ahead folds labels and the typed buffer with it too.
+
+Folding is linear in the text. An index folds an option the first time a search reaches it; 100,000 labels fold in about 0.2 s when they are plain ASCII and under 1.5 s in other scripts, and each later keystroke scans them in tens of milliseconds.
+
+### An app matcher
+
+An `OptionMatcher` decides in place of the built-in matcher, which it receives as `context.defaultMatch` to fall back on or wrap. It returns an `OptionMatch`, `true` for a match with nothing highlighted, or `false` or `null` for no match:
+
+```ts
+import {
+  createOptionIndex,
+  DEFAULT_MATCH_FIELDS,
+  type ChoiceOption,
+  type OptionMatcher,
+} from "@gridkitjs/forms-core";
+
+const streets: ChoiceOption<string>[] = [
+  { value: "1", label: "Hauptstraße" },
+  { value: "2", label: "Bahnhofstrasse" },
+];
+
+// "ss" also finds "ß".
+const sharpS: OptionMatcher<ChoiceOption<string>> = (option, query, context) =>
+  context.defaultMatch(option, query) ??
+  context.defaultMatch(option, query.replaceAll("ss", "ß"));
+
+const index = createOptionIndex(streets, DEFAULT_MATCH_FIELDS, "de");
+index.search("strasse", "contains", sharpS); // both streets
+```
+
+## See also
+
+- [Forms core overview](/docs/forms-core/overview) for every export.
+- [Field state](/docs/forms-core/field-state) for the controller a choice input drives.
