@@ -44,6 +44,7 @@ import { useSelectField } from "./useSelectField";
 export type {
   ChoiceHandle,
   MultipleSelectProps,
+  OptionsProps,
   SelectCommonProps,
   SelectProps,
   SingleSelectProps,

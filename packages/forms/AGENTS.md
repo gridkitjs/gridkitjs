@@ -215,6 +215,16 @@ They hold no lifecycle of their own beyond the popup's and the source's.
 `forms-select.spec.tsx`, `forms-select-multiple.spec.tsx` and
 `forms-select-source.spec.tsx` cover them.
 
+`Autocomplete` (`src/choice/Autocomplete.tsx`) composes the same units
+around a text value: `useAutocompleteField` binds the field (the box's
+text is the field's, through the text pipeline) and holds the query
+through `useAutocompleteQuery`, which keeps the part an inline completion
+wrote (`inlineCompletion.ts`) out of it. The combobox does not drive the
+field, Tab chooses nothing, and closing the list keeps the text. The
+completion is written in a layout effect once the list has settled on
+what was typed. It holds no lifecycle beyond the popup's and the
+source's. `forms-autocomplete.spec.tsx` covers it.
+
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,
 which calls `useFieldInput` with the `toggle` option: the hook then
 attaches forms-dom's `attachToggle` in place of the text pipeline, turns

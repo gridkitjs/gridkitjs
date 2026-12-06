@@ -16,6 +16,7 @@
     "period-input",
     "duration-input",
     "select",
+    "autocomplete",
     "checkbox",
     "switch",
     "form",

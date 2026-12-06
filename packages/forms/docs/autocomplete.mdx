@@ -1,0 +1,148 @@
+---
+title: "Autocomplete"
+description: "Autocomplete: a text box that suggests options as it is typed in, from a list or a server, whose value is the text itself."
+---
+
+`Autocomplete` is a text box that suggests options in a popup as it is typed in. Its value is the text, `null` while the box is empty: choosing a suggestion writes its label, and any other text stays as typed. The suggestions come from `options` or a `source`, matched and drawn as a [`Select`](/docs/forms/select)'s are, and `inlineComplete` writes the rest of the first suggestion after the typed text. It fires the same [events](/docs/forms/events) as every input, and its own `onOpenChange`, `onQueryChange` and `onHighlightChange`.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+For text that is often, but not always, one of a known set: a city, a job title, a product name. The suggestions save typing and keep the spelling consistent, and an answer no option holds is still accepted. When the answer must be one of the options, use a `searchable` [`Select`](/docs/forms/select), whose value is the option's key; for several values, a [`TagInput`](/docs/forms/tag-input).
+
+## Example
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { Autocomplete, Field, type ChoiceOption } from "@gridkitjs/forms";
+
+const cities: ChoiceOption<string>[] = [
+  { value: "ams", label: "Amsterdam" },
+  { value: "ber", label: "Berlin" },
+  { value: "lis", label: "Lisbon" },
+  { value: "par", label: "Paris" },
+  { value: "pra", label: "Prague" },
+];
+
+export function App() {
+  const [city, setCity] = useState<string | null>(null);
+  return (
+    <>
+      <Field label="City">
+        <Autocomplete
+          name="city"
+          options={cities}
+          value={city}
+          inlineComplete
+          clearable
+          onChange={(event) => {
+            setCity(event.value);
+          }}
+        />
+      </Field>
+      <p>{city ?? "No city"}</p>
+    </>
+  );
+}
+```
+
+## Props
+
+Every prop of [`TextInput`](/docs/forms/text-input#props) that is not about reading or writing the text (`value`, `defaultValue`, `name`, the events, `required`, `validate`, `mode`, `readOnly`, `disabled`, `loading`, `density`, `locale`), with a string for a value, and these:
+
+| Prop                | Type                                        | Default                                | Description                                                                                         |
+| ------------------- | ------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `options`           | `readonly ChoiceOption<K, T>[]`             | `[]`                                   | The suggestions, in the order listed; `group` draws them under headers.                             |
+| `source`            | `OptionSource<ChoiceOption<K, T>, F>`       |                                        | Where the suggestions come from when they are not a local list: a server, asked for the typed text. |
+| `filters`           | `F`                                         |                                        | The source's dependent filters, compared by value.                                                  |
+| `cache`             | `OptionCache<ChoiceOption<K, T>>`           | one per input                          | The source's pages, shared by every input on it.                                                    |
+| `onLoadError`       | `(event: { error, query }) => void`         |                                        | A request to the source failed.                                                                     |
+| `inlineComplete`    | `boolean`                                   | `false`                                | Writes the rest of the first suggestion that starts with the typed text after it, selected.         |
+| `match`             | `MatchMode \| OptionMatcher`                | `"contains"`                           | How the typed text matches a suggestion.                                                            |
+| `matchFields`       | `readonly string[]`                         | label and keywords                     | What the typed text is matched against.                                                             |
+| `renderOption`      | `(option, state: OptionState) => ReactNode` |                                        | Draws a suggestion's content your way; the row stays the input's.                                   |
+| `virtualize`        | `boolean`                                   | above 100 options, and with a `source` | Draws only the suggestions in view.                                                                 |
+| `disabledOptions`   | `"skip" \| "focus"`                         | `"skip"`                               | Whether the keys reach a disabled suggestion, announced as unavailable. It is never chosen.         |
+| `placeholder`       | `string`                                    |                                        | Shown while the box is empty. Never a label.                                                        |
+| `clearable`         | `boolean`                                   | `false`                                | A button in the box that empties the field, shown while it has text.                                |
+| `prefix`, `suffix`  | `ReactNode`                                 |                                        | Inside the box, at either end, read with the control.                                               |
+| `inputMode`         | `string`                                    |                                        | The on-screen keyboard to show.                                                                     |
+| `enterKeyHint`      | `string`                                    |                                        | The label of the on-screen keyboard's Enter key.                                                    |
+| `onOpenChange`      | `(change: { open, reason }) => void`        |                                        | The popup opened or closed, with why.                                                               |
+| `onQueryChange`     | `(event: QueryChangeEvent) => void`         |                                        | The text the suggestions are filtered by changed.                                                   |
+| `onHighlightChange` | `(event: HighlightChangeEvent) => void`     |                                        | The suggestion the keys or the pointer are on changed.                                              |
+| `ref`               | `Ref<HTMLInputElement>`                     |                                        | The `<input>`.                                                                                      |
+| `handleRef`         | `Ref<ChoiceHandle<string>>`                 |                                        | The [handle](#the-handle).                                                                          |
+
+`K` is the options' key type, which the value does not use, `T` the type of their `data`, `F` the type of `filters`. `parse`, `format`, `selectOnFocus` and `autoComplete` are not taken: the text is the value as it is, and the browser's own suggestions stay off so they do not cover the list.
+
+## Behaviour
+
+### Suggestions and the text
+
+Typing opens the list on the options whose label or keywords match the text, with none active, so <Kbd>Enter</Kbd> commits the text as typed. Choosing a suggestion writes its label and commits it at once; the text stays in the box as the list closes, by any means. Text that names an option in full, with its case and accents folded ("zurich" for "Zürich"), commits as that option's label. A pressed box, <Kbd>↓</Kbd> or <Kbd>↑</Kbd> opens the list on the text already there.
+
+### Inline completion
+
+With `inlineComplete`, once the list settles on what was just typed at the end of the box, the rest of the first suggestion whose label starts with it is written after it, selected, and that suggestion is active. Typing on replaces the selection, and the completion follows the new text; <Kbd>Backspace</Kbd> or <Kbd>Delete</Kbd> removes it and makes no other. <Kbd>Enter</Kbd> chooses the completed suggestion, and leaving the box keeps the completed text. The list still filters by what was typed. A paste, a drop or text composed through an input method is not completed, nor typing on a touch screen, whose keyboard suggests words of its own. The completion is one edit the browser can undo.
+
+### A source
+
+With a `source`, the typed text is asked of the server after the source's debounce, and the list shows its answer; the source's `minQueryLength` holds the list at "Type more" until enough is typed. See [option sources](/docs/forms-core/option-sources) for the contract and its cache.
+
+## Events
+
+Typing is `source` `"typing"`; the text commits on <Kbd>Enter</Kbd> or on leaving the box, as a `TextInput`'s does. Choosing a suggestion is `source` and `trigger` `"picker"`, and commits at once. Every event carries `AutocompleteDetails`: `option`, the option whose label the value is (or `null`), and `query`, the text the suggestions were filtered by.
+
+| Event                                      | `source`, `trigger`                 |
+| ------------------------------------------ | ----------------------------------- |
+| `onInput`, `onQueryChange`                 | `"typing"`                          |
+| `onOpenChange`                             | `{ open: true, reason: "typing" }`  |
+| `onHighlightChange`                        | on each move                        |
+| `onBeforeChange`, `onChange`, `onValidate` | `"picker"`                          |
+| `onBeforeCommit`, `onCommit`               | `"picker"`, `"picker"`              |
+| `onOpenChange`                             | `{ open: false, reason: "picker" }` |
+| `onQueryChange`                            | `"picker"`, the chosen label        |
+
+`onQueryChange` also reports `"clear"` and `"revert"`, and `"api"` when the app sets the value.
+
+## Keyboard
+
+| Key                                        | Closed                                                | Open                                                       |
+| ------------------------------------------ | ----------------------------------------------------- | ---------------------------------------------------------- |
+| Typing                                     | Open and filter                                       | Filter                                                     |
+| <Kbd>↓</Kbd>, <Kbd>↑</Kbd>                 | Open on the matching option, or the first or the last | Move the active suggestion                                 |
+| <Kbd>Alt</Kbd>+<Kbd>↓</Kbd>, <Kbd>F4</Kbd> | Open with no active suggestion                        | <Kbd>F4</Kbd> closes                                       |
+| <Kbd>Home</Kbd>, <Kbd>End</Kbd>            | Move the caret                                        | Move the caret and clear the active suggestion             |
+| <Kbd>Enter</Kbd>                           | Commit the text                                       | Choose the active suggestion, or commit the text and close |
+| <Kbd>Escape</Kbd>                          | Put back the last committed text                      | Close, keeping the text                                    |
+| <Kbd>Tab</Kbd>                             | Commit the text and move on                           | Close, commit the text and move on; it chooses nothing     |
+
+A key an input method is using, such as the <Kbd>Enter</Kbd> that ends a composition, chooses nothing. A press on a suggestion chooses it, and the chevron button, out of the tab order, toggles the list.
+
+## Accessibility
+
+The box is a `role="combobox"` named by the label, with `aria-autocomplete="list"` (`"both"` with `inlineComplete`), `aria-expanded` and, while open, `aria-controls` naming the list and `aria-activedescendant` naming the active suggestion. The list is a `role="listbox"` named by the label, each suggestion a `role="option"`; the option whose label the value is shows a tick. The match count, an empty list and a failed load are announced through a live region.
+
+## The handle
+
+`handleRef` takes a `ChoiceHandle<string>`: every input's handle, plus `open()`, `close()` and `reload()`, as [`Select`](/docs/forms/select#the-handle)'s.
+
+## Class names
+
+The autocomplete's own classes are `.gridkit-forms-autocomplete`, with `is-open` and `is-empty`, `.gridkit-forms-autocomplete-control` and `.gridkit-forms-autocomplete-popup`; the list's and the chevron's are [Select](/docs/forms/select#class-names)'s, and the box is [TextInput](/docs/forms/text-input#class-names)'s.
+
+## Messages and localization
+
+From `FormsMessages`: `showOptions` names the chevron button, `noOptions` and `noMatches(query)` the empty list, `resultCount(count)` the match count, `required` the message of a required autocomplete left empty, and `clear` the clear button; with a source, `loading`, `typeMore(min)`, `optionsFailed` and `retry`. Matching folds case and accents in the locale.
+
+## See also
+
+- [Select](/docs/forms/select), for a value that must be one of the options.
+- [TagInput](/docs/forms/tag-input), for several texts as chips.
+- [Options](/docs/forms-core/options) for the option type, matching and `AutocompleteDetails`.
+- [Option sources](/docs/forms-core/option-sources) for the source contract.
+- [Combobox](/docs/forms-dom/combobox), the behaviour it attaches.
