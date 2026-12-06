@@ -6,6 +6,7 @@ import {
   type ChoiceOption,
   type FieldMode,
   type InvalidTags,
+  type ShowMessages,
 } from "@gridkitjs/forms";
 import { emailRule } from "@gridkitjs/forms-core";
 import { EventList, useEventRecorder } from "./EventLog";
@@ -26,6 +27,7 @@ export interface TagInputHarnessProps {
   readonly required?: boolean;
   readonly mode?: FieldMode;
   readonly readOnly?: boolean;
+  readonly showMessages?: ShowMessages;
 }
 
 export const COLLEAGUES: readonly ChoiceOption<string>[] = [
@@ -57,6 +59,7 @@ export default function TagInputHarness({
   required,
   mode,
   readOnly,
+  showMessages,
 }: TagInputHarnessProps) {
   const { events, record, clear } = useEventRecorder();
   const [submitted, setSubmitted] = useState("");
@@ -90,6 +93,7 @@ export default function TagInputHarness({
             defaultValue={defaultValue}
             mode={mode}
             readOnly={readOnly}
+            showMessages={showMessages}
             onFocus={record("onFocus")}
             onBeforeChange={record("onBeforeChange")}
             onChange={record("onChange")}

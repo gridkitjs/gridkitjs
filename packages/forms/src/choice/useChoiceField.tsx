@@ -74,13 +74,19 @@ export type ChoiceFieldProps<V, D extends object> = Omit<
   readonly validators: FieldOptions<V, D, Event>["validators"];
   /**
    * Messages the input finds itself beside the validators': a chosen key
-   * whose option no longer exists. They describe the value as it came,
-   * so they show at once, not only once the validators' are revealed.
-   * Memoized: it is asked again only when it or the state changes.
+   * whose option no longer exists. They show with the validators', when
+   * `showMessages` reveals them. Memoized: it is asked again only when it
+   * or the state changes.
    */
   readonly notices?:
     | ((value: V | null, messages: FormsMessages) => readonly FieldMessage[])
     | undefined;
+  /**
+   * Messages answering what the user just did, about text that never
+   * became part of the value (a tag refused as it is added): they show at
+   * once, whatever `showMessages` says. Memoized.
+   */
+  readonly replies?: readonly FieldMessage[] | undefined;
 };
 
 /** What `useChoiceField` gives the input that calls it, to draw. */
@@ -253,19 +259,20 @@ export function useChoiceField<V, D extends object>(
 
   const text = controller.getText();
   // A disabled field is not validated, so it shows none of its own messages.
-  const { notices } = props;
+  const { notices, replies = NO_MESSAGES } = props;
   const own = useMemo(() => {
     if (disabled) {
       return NO_MESSAGES;
     }
-    const validated = messagesShown(state, showMessages)
-      ? controller.getMessages()
+    const revealed = messagesShown(state, showMessages);
+    const validated = revealed ? controller.getMessages() : NO_MESSAGES;
+    const noticed = revealed
+      ? (notices?.(state.value, messages) ?? NO_MESSAGES)
       : NO_MESSAGES;
-    const noticed = notices?.(state.value, messages) ?? NO_MESSAGES;
-    return noticed.length === 0
+    return noticed.length === 0 && replies.length === 0
       ? validated
-      : sortFieldMessages([...validated, ...noticed]);
-  }, [state, disabled, showMessages, notices, messages, controller]);
+      : sortFieldMessages([...validated, ...noticed, ...replies]);
+  }, [state, disabled, showMessages, notices, replies, messages, controller]);
   const { shown, severity } = useShownMessages(
     own,
     props.message,

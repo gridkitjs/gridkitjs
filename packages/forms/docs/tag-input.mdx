@@ -81,7 +81,7 @@ typed through an input method is text. Each piece goes through `parseTag`
 
 ### Refused tags
 
-A tag is refused, its text left in the box and the reason shown and announced, when it is a repeat of one held (unless `allowDuplicates`), when `maxCount` is reached, or, with `invalidTags="refuse"`, when `validateTag` returns an error for it. Typing in the box again clears the reason.
+A tag is refused, its text left in the box and the reason shown and announced, when it is a repeat of one held (unless `allowDuplicates`), when `maxCount` is reached, or, with `invalidTags="refuse"`, when `validateTag` returns an error for it. The reason shows at once, whatever [`showMessages`](/docs/forms/field#when-messages-show) says, since it answers the key just pressed. Typing in the box again clears it.
 
 With `invalidTags="mark"`, the default, a tag `validateTag` refuses is kept: its chip is marked, reads "(not valid)" after its label, and the field holds one error naming every such tag, "1 entry is not valid: x@", which blocks a submit like any other. A warning `validateTag` returns refuses nothing.
 

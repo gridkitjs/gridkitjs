@@ -156,7 +156,7 @@ The field shows your `message` and the input's own messages together, most serio
 
 ### When messages show
 
-`showMessages` decides when the input's own messages show: its validators, `required`, text it cannot read and a refused commit. Set it on a `Field`, on a `Form`, `FormSection` or `Fieldset` for every field in it, on a [`FormsProvider`](/docs/forms/form#formsprovider) for the whole app, or on an input itself; the nearest wins. Your `message` always shows, whatever it says.
+`showMessages` decides when the input's own messages show: its validators, `required`, text it cannot read, a refused commit and an input's own warnings, such as a [`Select`](/docs/forms/select#behaviour) value whose option is gone. Set it on a `Field`, on a `Form`, `FormSection` or `Fieldset` for every field in it, on a [`FormsProvider`](/docs/forms/form#formsprovider) for the whole app, or on an input itself; the nearest wins. Your `message` always shows, whatever it says.
 
 | Value       | The input's own messages show                                                                                   |
 | ----------- | --------------------------------------------------------------------------------------------------------------- |
@@ -165,7 +165,7 @@ The field shows your `message` and the input's own messages together, most serio
 | `"submit"`  | Only once a `Form`'s submit, or the input's `handleRef` `revealMessages()`, reveals them.                       |
 | `"always"`  | From the start, before the user has done anything.                                                              |
 
-Once shown, they follow every edit, so an error goes the moment it is fixed. A minor release may add a value.
+Once shown, they follow every edit, so an error goes the moment it is fixed. A message answering what the user just did, about text that never became the value (a [`TagInput`](/docs/forms/tag-input) tag refused as it is added), shows at once under every value. A minor release may add a value.
 
 ```tsx title="App.tsx"
 import { Field, Form, TextInput } from "@gridkitjs/forms";
