@@ -77,11 +77,48 @@ export interface OverlayOptions extends OverlayPlacementOptions {
    * does focus moved out by any other route.
    */
   readonly trapFocus?: boolean | undefined;
+  /**
+   * Whether a pointer pressed outside the panel on nothing that takes focus
+   * leaves focus where the overlay hands it back as it detaches, as a
+   * dialog's other ways of closing do, rather than letting the press drop it
+   * to the page. A press on a control still moves focus there. Defaults to
+   * `false`.
+   */
+  readonly keepFocusOnBarePress?: boolean | undefined;
 }
 
 /** Everything focusable by script, so a menu's `tabindex="-1"` items count. */
 const FOCUSABLE =
   "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]";
+
+/** What a press moves focus to: it, or an ancestor that matches. */
+const TAKES_FOCUS = `${FOCUSABLE}, [contenteditable]:not([contenteditable="false"]), summary, iframe, audio[controls], video[controls]`;
+
+/**
+ * Keeps the `mousedown` of the press under way from moving focus. The
+ * press's own `pointerdown` has already reached the document, so the next
+ * `pointerdown` is a new press, which ends the hold, as that `mousedown`
+ * does.
+ */
+function keepFocusThroughPress(): void {
+  const hold = new AbortController();
+  const options = { capture: true, signal: hold.signal };
+  document.addEventListener(
+    "mousedown",
+    (event) => {
+      event.preventDefault();
+      hold.abort();
+    },
+    options,
+  );
+  document.addEventListener(
+    "pointerdown",
+    () => {
+      hold.abort();
+    },
+    options,
+  );
+}
 
 /**
  * What Tab stops on in `panel`, in document order: what is focusable without
@@ -170,7 +207,10 @@ function initialFocusTarget(
  * still in the panel, in an overlay above it, or nowhere — a click that
  * dismissed it by landing on another control leaves focus on that control.
  * Focus goes to `returnFocusFallback` instead when the element it would
- * return to has left the page.
+ * return to has left the page. With `keepFocusOnBarePress`, an outside
+ * press on nothing that takes focus holds the press's `mousedown` from
+ * moving focus, past the detach that press causes, until that `mousedown`
+ * or the next press.
  * Any overlay still above it is dismissed with `"parent"` and detached first.
  */
 export function attachOverlay(
@@ -215,9 +255,19 @@ export function attachOverlay(
   }
 
   function onPointerDown(event: PointerEvent): void {
-    if (!belongs(event.target)) {
-      onDismiss("outside");
+    if (belongs(event.target)) {
+      return;
     }
+    if (
+      options.keepFocusOnBarePress === true &&
+      !(
+        event.target instanceof Element &&
+        event.target.closest(TAKES_FOCUS) !== null
+      )
+    ) {
+      keepFocusThroughPress();
+    }
+    onDismiss("outside");
   }
 
   // Set from input in the panel until two frames have passed: the scroll an
