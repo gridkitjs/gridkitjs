@@ -24,5 +24,9 @@ following the writing direction. Every change commits at once with
 </Field>
 ```
 
+With `name`, the radios or checkboxes themselves carry it and their
+option's key, so a form holds one entry for the chosen radio, or one per
+ticked box.
+
 It also exports `GroupBaseProps` and `GroupOptionState`, which
 `ListBox` and `ToggleGroup` share.

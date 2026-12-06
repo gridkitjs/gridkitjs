@@ -227,8 +227,8 @@ test.describe("ChoiceGroup", () => {
     await root.getByRole("checkbox", { name: "Banana" }).click();
 
     await root.getByRole("button", { name: "Submit" }).click();
-    await expect(root.getByTestId("submitted")).toContainText(
-      '["fruit","apple"],["fruit","banana"]',
+    await expect(root.getByTestId("submitted")).toHaveText(
+      '[["fruit","apple"],["fruit","banana"]]',
     );
 
     await root.getByRole("button", { name: "Reset" }).click();
@@ -236,6 +236,46 @@ test.describe("ChoiceGroup", () => {
       root.getByRole("checkbox", { name: "Banana" }),
     ).not.toBeChecked();
     await expect(root.getByRole("checkbox", { name: "Apple" })).toBeChecked();
+  });
+
+  test("the radios carry the name, so a form holds one entry and nothing more", async ({
+    mount,
+  }) => {
+    const root = await mount(
+      <GroupHarness component="choice-group" name="fruit" />,
+    );
+    await expect(root.getByRole("radio", { name: "Apple" })).toHaveAttribute(
+      "name",
+      "fruit",
+    );
+
+    await root.getByRole("button", { name: "Submit" }).click();
+    await expect(root.getByTestId("submitted")).toHaveText("[]");
+
+    await root.getByRole("radio", { name: "Date" }).click();
+    await root.getByRole("button", { name: "Submit" }).click();
+    await expect(root.getByTestId("submitted")).toHaveText(
+      '[["fruit","date"]]',
+    );
+  });
+
+  test("a chosen option disabled on its own still submits", async ({
+    mount,
+  }) => {
+    const root = await mount(
+      <GroupHarness
+        component="choice-group"
+        multiple
+        name="fruit"
+        defaultValue={["cherry", "apple"]}
+      />,
+    );
+
+    await root.getByRole("button", { name: "Submit" }).click();
+
+    await expect(root.getByTestId("submitted")).toHaveText(
+      '[["fruit","apple"],["fruit","cherry"]]',
+    );
   });
 
   test("required with nothing chosen, the form refuses to submit", async ({

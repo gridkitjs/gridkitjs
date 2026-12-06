@@ -83,7 +83,7 @@ Every prop [`TextInput`](/docs/forms/text-input#props) takes that means somethin
 
 - **Native controls.** Each option is a native radio or checkbox lying transparent over the whole option, so a press on its label or description chooses it and the platform gives focus, the checked state and the name. A card's description describes its control.
 - **Arrow keys.** In a radio group the arrows move to the previous or next option and choose it, following the writing direction, skipping disabled options and wrapping at the ends. The group handles them itself, so right to left behaves the same in every browser.
-- **Submitting.** With `name`, a hidden input submits each chosen key. The radios keep a name of their own, generated from the group's id, so the browser groups them; a form's data holds that name too. A form's reset puts back `defaultValue`.
+- **Submitting.** With `name`, the radios or checkboxes carry it and their option's key as their `value`, so a form holds one entry for the chosen radio, or one per ticked box, and nothing when none is chosen. A chosen option that is disabled on its own is submitted through a hidden input. Without `name`, the radios share a name generated from the group's id, so the browser groups them. A form's reset puts back `defaultValue`.
 - **Required.** The error is held on the first control, so a plain `<form>` refuses to submit an empty required group and the browser points at it.
 - **Read-only.** `readOnly` refuses every press and arrow; the controls stay focusable.
 - **Display mode.** The chosen labels as text, joined for several, or a dash read as "No value".

@@ -208,6 +208,12 @@ function ChoiceGroupControl<K extends OptionKey, T, V, D extends object>({
     densityClass(density ?? settings.density),
     className,
   );
+  const groupDisabled = choice.disabled;
+  // The native inputs submit the value under the app's name. A chosen
+  // option disabled on its own would drop out of the form, so a hidden
+  // input stands in for it.
+  const { name, form } = props;
+  const inputName = name ?? (multiple ? undefined : `${controlId}-choice`);
   const describe = (index: number): string =>
     `${controlId}-option-${String(index)}-description`;
 
@@ -244,7 +250,7 @@ function ChoiceGroupControl<K extends OptionKey, T, V, D extends object>({
       >
         {options.map((option, index) => {
           const selected = hasKey(chosenKeys, option.value);
-          const disabled = choice.disabled || option.disabled === true;
+          const disabled = groupDisabled || option.disabled === true;
           const hasDescription = option.description !== undefined;
           return (
             <label
@@ -258,7 +264,8 @@ function ChoiceGroupControl<K extends OptionKey, T, V, D extends object>({
               <input
                 type={multiple ? "checkbox" : "radio"}
                 className="gridkit-forms-choice-group-control"
-                name={multiple ? undefined : `${controlId}-choice`}
+                name={inputName}
+                form={form}
                 value={keyText(option.value)}
                 defaultChecked={selected}
                 disabled={disabled}
@@ -284,10 +291,17 @@ function ChoiceGroupControl<K extends OptionKey, T, V, D extends object>({
                   {option.description}
                 </span>
               )}
+              {selected && disabled && !groupDisabled && name !== undefined && (
+                <input
+                  type="hidden"
+                  name={name}
+                  form={form}
+                  value={keyText(option.value)}
+                />
+              )}
             </label>
           );
         })}
-        {choice.hiddenInputs}
       </div>
       <OwnMessages
         id={`${controlId}-messages`}
