@@ -130,6 +130,37 @@ The anchor is the last option chosen alone. Disabled options are passed over unl
 
 In a popup, the mouse moving over an option makes it active (a touch does not, so nothing lights up before the tap) and a click chooses. While the active option is scrolled out of the window, `activeId()` is `null`, and the next arrow key scrolls back to it before moving. Standing alone, a click chooses and focuses, <Kbd>Ctrl</Kbd> or <Kbd>Cmd</Kbd> with a click toggles and <Kbd>Shift</Kbd> with a click ranges.
 
+## Announcements
+
+`createChoiceAnnouncer(container, options)` adds a polite live region to `container` for what a choice list says that no visual cue carries to a screen reader. The active option is not announced: the screen reader reads it from `aria-activedescendant` or focus.
+
+```ts
+import { defaultFormsMessages } from "@gridkitjs/forms-core";
+import { createChoiceAnnouncer } from "@gridkitjs/forms-dom";
+
+const announcer = createChoiceAnnouncer(document.body, {
+  messages: defaultFormsMessages,
+});
+
+// After each search, with what the list shows now:
+announcer.results("ber", 5); // "5 results", once typing pauses
+// After a tick with several values:
+announcer.selected(3); // "3 selected"
+// When the list closes:
+announcer.cancel();
+```
+
+| Member                  | Description                                                                                                                                                                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `results(query, count)` | Reads `resultCount(count)`, or `noMatches(query)` for none, once the results have stayed the same for `settleDelay` (500 ms by default): typing hears one count when it pauses, never one per key. Not repeated for the same query and count. |
+| `selected(count)`       | Reads `selectedCount(count)` at once.                                                                                                                                                                                                         |
+| `announce(text)`        | Reads any other text at once.                                                                                                                                                                                                                 |
+| `cancel()`              | Drops results still settling and forgets the last read, so the next open reads its count again.                                                                                                                                               |
+| `setOptions(options)`   | Replaces `messages` and `settleDelay`, from the next call on.                                                                                                                                                                                 |
+| `destroy()`             | Drops what is settling and removes the live region.                                                                                                                                                                                           |
+
+The texts come from `options.messages`, a [`FormsMessages`](/docs/forms-core/validation#the-catalogue) or the three keys it uses; `className` sets the live region's class, `gridkit-forms-sr-only` by default.
+
 ## See also
 
 - [Combobox](/docs/forms-dom/combobox), the control a popup list belongs to.

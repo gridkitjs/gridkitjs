@@ -34,6 +34,7 @@ and into the docs as described under [Docs](#docs).
 | `VirtualizerPhase`            | `src/rowVirtualizer.ts`          | `ready`, `awaiting-row`, `destroyed`                     | `row-virtualization.spec.tsx`                          |
 | `ChecklistState`              | `src/listbox/attachChecklist.ts` | `settled`, `awaiting-item`, `detached`                   | `checklist.spec.tsx`                                   |
 | `ListboxState`                | `src/listbox/attachListbox.ts`   | `inactive`, `active`, `awaiting`, `detached`             | `forms-listbox.spec.tsx`                               |
+| `ResultAnnouncement`          | `src/listbox/choiceAnnouncer.ts` | `quiet`, `settling`, `destroyed`                         | `forms-listbox.spec.tsx`                               |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section. Every behaviour releases what it
@@ -120,6 +121,12 @@ replaces the old one's, closing drops the keys, and `detach` releases
 everything. Whether the popup is open is the renderer's: the combobox is
 open while `setOptions` hands it a listbox. `forms-listbox.spec.tsx`
 covers it.
+
+`createChoiceAnnouncer` (`src/listbox/choiceAnnouncer.ts`) holds a live
+region from `createLiveAnnouncer` and its `ResultAnnouncement`: the last
+results read, and in `settling` the timer of the results waiting for
+typing to pause. A new `results`, `cancel` and `destroy` clear the timer;
+`destroy` also removes the region.
 
 ## Commands
 

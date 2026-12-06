@@ -45,6 +45,11 @@ export {
   type ListboxRow,
 } from "./listbox/attachListbox";
 export {
+  createChoiceAnnouncer,
+  type ChoiceAnnouncer,
+  type ChoiceAnnouncerOptions,
+} from "./listbox/choiceAnnouncer";
+export {
   attachOverlay,
   type OverlayAnchor,
   type OverlayDismissReason,
