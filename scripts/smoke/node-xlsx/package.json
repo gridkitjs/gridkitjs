@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@gridkitjs/core": "*",
-    "@gridkitjs/export-xlsx": "*"
+    "@gridkitjs/export-xlsx": "*",
+    "@gridkitjs/forms-core": "*"
   }
 }

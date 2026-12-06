@@ -1,4 +1,5 @@
 import { defineColumnsFromRows } from "@gridkitjs/core";
+import { Checkbox, Field, Form, TextInput } from "@gridkitjs/forms";
 import { DataGrid } from "@gridkitjs/react";
 
 interface Order {
@@ -17,12 +18,26 @@ const columns = defineColumnsFromRows(orders);
 
 export function App() {
   return (
-    <DataGrid
-      columns={columns}
-      dataSource={orders}
-      label="Orders"
-      paginated
-      toolbar
-    />
+    <>
+      <DataGrid
+        columns={columns}
+        dataSource={orders}
+        label="Orders"
+        paginated
+        toolbar
+      />
+      <Form
+        aria-label="Customer"
+        onSubmit={(event) => {
+          event.preventDefault();
+        }}
+      >
+        <Field label="Name" required>
+          <TextInput name="name" />
+        </Field>
+        <Checkbox name="newsletter" label="Send me the newsletter" />
+        <button type="submit">Save</button>
+      </Form>
+    </>
   );
 }

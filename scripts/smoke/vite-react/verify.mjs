@@ -1,23 +1,51 @@
 /**
  * Checks the build kept the theme: Tailwind resolved
- * `@gridkitjs/theme-tailwind/styles.css` from the installed package and
- * emitted its grid rules, and a preset through the package's `presets/*`
- * export.
+ * `@gridkitjs/theme-tailwind/styles.css` and `forms.css` from the installed
+ * package and emitted their rules, and a preset through the package's
+ * `presets/*` export.
+ *
+ * Also checks the forms bundle tree-shakes: the app draws a text input and
+ * a checkbox, so the components it never imports, the calendar and the
+ * duration input, must not reach its JavaScript.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 const assets = path.join(import.meta.dirname, "dist", "assets");
-const css = readdirSync(assets)
-  .filter((file) => file.endsWith(".css"))
-  .map((file) => readFileSync(path.join(assets, file), "utf8"))
-  .join("\n");
 
-if (!css.includes(".gridkit-data-grid")) {
-  console.error("The built CSS has no .gridkit-data-grid rule.");
-  process.exitCode = 1;
+/** @param {string} extension */
+function readAssets(extension) {
+  return readdirSync(assets)
+    .filter((file) => file.endsWith(extension))
+    .map((file) => readFileSync(path.join(assets, file), "utf8"))
+    .join("\n");
 }
-if (!/--gridkit-font-variant-numeric:\s*tabular-nums/.test(css)) {
-  console.error("The built CSS lacks the spreadsheet preset.");
-  process.exitCode = 1;
+
+const css = readAssets(".css");
+const js = readAssets(".js");
+
+/** @type {[string, boolean][]} */
+const checks = [
+  ["a .gridkit-data-grid rule in the CSS", css.includes(".gridkit-data-grid")],
+  [
+    "a .gridkit-forms-field rule in the CSS",
+    css.includes(".gridkit-forms-field"),
+  ],
+  [
+    "the spreadsheet preset in the CSS",
+    /--gridkit-font-variant-numeric:\s*tabular-nums/.test(css),
+  ],
+  ["the text input in the JavaScript", js.includes("gridkit-forms-text-input")],
+  ["no calendar in the JavaScript", !js.includes("gridkit-forms-calendar")],
+  [
+    "no duration input in the JavaScript",
+    !js.includes("gridkit-forms-duration-input"),
+  ],
+];
+
+for (const [what, passed] of checks) {
+  if (!passed) {
+    console.error(`The build lacks ${what}.`);
+    process.exitCode = 1;
+  }
 }
