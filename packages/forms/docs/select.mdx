@@ -164,7 +164,7 @@ Every prop of [`TextInput`](/docs/forms/text-input#props) that is not about text
 - **Disabled options** are drawn dimmed and never chosen. The keys skip them unless `disabledOptions="focus"`, which lets the keys land on them so screen readers announce them.
 - **Clearing.** The clear button, or <Kbd>Delete</Kbd> on a select-only control, empties the field with `source` and `trigger` `"clear"`.
 - **The popup** is drawn in the document's body, at least as wide as the box and no wider than `--gridkit-forms-popup-max-width`, below the box or above it where there is no room. Focus never moves into it. A press outside, scrolling the page or focus leaving closes it.
-- **In a form.** With a `name`, the form submits the chosen key as text through a hidden input, one input per key with `multiple`, and nothing while empty or disabled. A required select-only `Select` holds its errors on a hidden input the browser checks, so the form refuses to submit, as it does for a native field; a refused submit focuses the button.
+- **In a form.** With a `name`, the form submits the chosen key as text through a hidden input, one input per key with `multiple`, and nothing while empty or disabled. A required select-only `Select` holds its errors on a hidden input the browser checks, so the form refuses to submit, as it does for a native field; a refused submit focuses the button. A form's reset puts back `defaultValue`.
 - **Display mode** writes the chosen label as text, or the empty dash. **Read-only** keeps the control focusable, but it never opens. **Disabled**, **invalid** with its severity, **loading**, a floating label and the densities are as [TextInput](/docs/forms/text-input#behaviour)'s.
 
 ## Events
