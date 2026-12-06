@@ -29,6 +29,12 @@ export {
   type ChecklistOptions,
 } from "./listbox/attachChecklist";
 export {
+  attachCombobox,
+  type AttachedCombobox,
+  type ComboboxController,
+  type ComboboxOptions,
+} from "./listbox/attachCombobox";
+export {
   attachListbox,
   type AttachedListbox,
   type ListboxActivation,

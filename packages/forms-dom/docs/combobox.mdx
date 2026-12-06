@@ -1,0 +1,109 @@
+---
+title: "Combobox"
+description: "attachCombobox: the keys, presses and ARIA of a combobox whose popup holds a listbox, with focus kept in the control."
+---
+
+`attachCombobox(control, controller, options)` makes a `role="combobox"` the renderer drew, a text box or a select-only button, drive the popup [listbox](/docs/forms-dom/listbox) of the WAI-ARIA combobox: focus stays in the control, and its keys open the popup, move the list's active option and choose. It asks the renderer to open and close the popup with a reason, and writes `aria-expanded`, `aria-controls` and `aria-activedescendant` on the control.
+
+<Callout type="note" title="First iteration">
+  This API is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+Only to write a forms renderer of your own: the choice inputs of [@gridkitjs/forms](/docs/forms/overview) attach it for you.
+
+## Example
+
+A select-only button whose popup is drawn when `onOpenRequest` is heard. Once the list is in the page, the renderer attaches [`attachListbox`](/docs/forms-dom/listbox) to it in `"active-descendant"` mode and hands it over through `setOptions`; on close it hands over `null`:
+
+```ts
+import {
+  createFieldController,
+  defaultFormsMessages,
+  formatText,
+  textParser,
+  type NoDetails,
+} from "@gridkitjs/forms-core";
+import { attachCombobox, type ComboboxOptions } from "@gridkitjs/forms-dom";
+
+const field = createFieldController<string, NoDetails, Event>({
+  defaultParse: textParser(),
+  defaultFormat: formatText,
+  messages: defaultFormsMessages,
+});
+
+// <button id="fruit" type="button" role="combobox" aria-haspopup="listbox">Choose</button>
+const control = document.getElementById("fruit") as HTMLElement;
+const closed: ComboboxOptions = {
+  listbox: null,
+  panel: null,
+  editable: false,
+  multiple: false,
+  tabChooses: true,
+  readOnly: false,
+  onOpenRequest: (reason) => {
+    // Draw the popup; once its list is attached, call
+    // combobox.setOptions({ ...closed, listbox, panel }).
+    console.log("open", reason);
+  },
+  onCloseRequest: (reason) => {
+    // Remove the popup.
+    combobox.setOptions(closed);
+    console.log("close", reason);
+  },
+};
+const combobox = attachCombobox(control, field, closed);
+
+// When the control leaves the page:
+combobox.detach();
+field.destroy();
+```
+
+## Options
+
+| Option           | Type                                                                     | Description                                                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `listbox`        | `AttachedListbox \| null`                                                | The open popup's listbox, attached in `"active-descendant"` mode; `null` while closed. The combobox is open while it holds one.                                                   |
+| `panel`          | `HTMLElement \| null`                                                    | The popup panel while open. Its `mousedown` is prevented, which keeps focus in the control and still lets the click through.                                                      |
+| `editable`       | `boolean`                                                                | A text box, which `attachTextInput` drives: it keeps typing, <Kbd>Home</Kbd>, <Kbd>End</Kbd> and <Kbd>Space</Kbd>. Otherwise a select-only button, whose keys all go to the list. |
+| `multiple`       | `boolean`                                                                | Several values: <Kbd>Shift</Kbd> with the arrows and <Kbd>Ctrl</Kbd>+<Kbd>A</Kbd> reach a select-only list, and <Kbd>Tab</Kbd> never chooses.                                     |
+| `tabChooses`     | `boolean`                                                                | <Kbd>Tab</Kbd> with the popup open chooses the active option before leaving.                                                                                                      |
+| `readOnly`       | `boolean`                                                                | Nothing opens the popup.                                                                                                                                                          |
+| `onOpenRequest`  | `(reason: PopupOpenReason, nativeEvent: Event) => void`                  | Asks to open: `"keyboard"`, `"typing"` or `"button"` (a press). The renderer opens the popup through forms-core's [`popupReducer`](/docs/forms-core/dates#popups).                |
+| `onCloseRequest` | `(reason: PopupCloseReason, nativeEvent: Event) => void`                 | Asks to close: `"escape"`, `"button"` (<Kbd>F4</Kbd>, <Kbd>Alt</Kbd>+<Kbd>↑</Kbd> or a press on a select-only control) or `"blur"` (<Kbd>Tab</Kbd>, or focus leaving).            |
+| `onChipKey`      | `(key: "previous" \| "remove-last", nativeEvent: KeyboardEvent) => void` | Optional. The chips before the text: <Kbd>←</Kbd> (<Kbd>→</Kbd> right to left) at the start of the text gives `"previous"`, <Kbd>Backspace</Kbd> with no text `"remove-last"`.    |
+
+## What it does
+
+- It listens to `keydown` in the capture phase, so a key it takes is prevented before [`attachTextInput`](/docs/forms-dom/text-pipeline) sees it, and the text pipeline skips a prevented key.
+- A select-only control has no text pipeline, so the combobox calls the controller's `focus` and `blur`, commits on <Kbd>Tab</Kbd> (staying when the commit is refused), and reverts on <Kbd>Escape</Kbd> while closed. A text box leaves all of that to `attachTextInput`, so its `controller` is not called.
+- A printable key on a closed select-only control asks to open with `"typing"`, and goes on to the list's type-ahead once `setOptions` brings the list: typing "p" opens the list on its first option starting with "p".
+- `aria-activedescendant` holds the active option's `id` only while that option is mounted; scrolled out of a virtualized list's window, the attribute goes, and comes back with the next arrow key.
+
+## What it returns
+
+| Member                | Description                                                                                                |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `setOptions(options)` | Replaces the options: the latest listbox and panel, after each open and close.                             |
+| `detach()`            | Removes every listener and the `aria-controls` and `aria-activedescendant` it wrote. The controller stays. |
+
+## Keyboard and pointer
+
+| Key                                                                    | Closed                                                                                                        | Open                                                                                                                                        |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| <Kbd>↓</Kbd>, <Kbd>↑</Kbd>, <Kbd>Alt</Kbd>+<Kbd>↓</Kbd>, <Kbd>F4</Kbd> | Opens (`"keyboard"`)                                                                                          | <Kbd>↓</Kbd> and <Kbd>↑</Kbd> move the active option; <Kbd>F4</Kbd> closes                                                                  |
+| <Kbd>Enter</Kbd>, <Kbd>Space</Kbd>, <Kbd>Home</Kbd>, <Kbd>End</Kbd>    | Select-only: opens                                                                                            | Select-only: to the list. Text box: <Kbd>Enter</Kbd> chooses; <Kbd>Home</Kbd> and <Kbd>End</Kbd> move the caret and clear the active option |
+| <Kbd>PageDown</Kbd>, <Kbd>PageUp</Kbd>                                 |                                                                                                               | To the list                                                                                                                                 |
+| Printable keys                                                         | Select-only: opens (`"typing"`) and finds the option. Text box: types, and the text change opens (`"typing"`) | Select-only: type-ahead. Text box: types                                                                                                    |
+| <Kbd>Alt</Kbd>+<Kbd>↑</Kbd>                                            |                                                                                                               | Closes (`"button"`)                                                                                                                         |
+| <Kbd>Escape</Kbd>                                                      | Select-only: reverts the field                                                                                | Closes (`"escape"`)                                                                                                                         |
+| <Kbd>Tab</Kbd>                                                         | Leaves                                                                                                        | Chooses the active option with `tabChooses`, closes (`"blur"`) and leaves                                                                   |
+
+A press on the control opens the popup (`"button"`); a second press on a select-only control closes it. An overlay from [`attachOverlay`](/docs/dom/overlays#overlay) takes <Kbd>Escape</Kbd> on `window` before the control hears it, and dismisses the popup itself.
+
+## See also
+
+- [Listbox](/docs/forms-dom/listbox), the list in the popup.
+- [Text pipeline](/docs/forms-dom/text-pipeline), which drives a text box.
+- [Forms core: option sources](/docs/forms-core/option-sources) for a popup list loaded from a server.

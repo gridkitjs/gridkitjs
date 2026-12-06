@@ -8,6 +8,7 @@
     "segments",
     "toggles",
     "listbox",
+    "combobox",
     "form-navigation"
   ]
 }

@@ -112,6 +112,15 @@ anchor by key and its subscribers; `detach` releases them all. It follows
 checklist stays as it is. `forms-listbox.spec.tsx` covers it through
 `support/forms/ListboxHarness.tsx`.
 
+`attachCombobox` (`src/listbox/attachCombobox.ts`) holds its listeners
+on the control, a `mousedown` listener on the open popup's panel, its
+subscription to the open popup's listbox, and the printable keys that
+opened a select-only popup, waiting for its list; a new panel or listbox
+replaces the old one's, closing drops the keys, and `detach` releases
+everything. Whether the popup is open is the renderer's: the combobox is
+open while `setOptions` hands it a listbox. `forms-listbox.spec.tsx`
+covers it.
+
 ## Commands
 
 ```bash
