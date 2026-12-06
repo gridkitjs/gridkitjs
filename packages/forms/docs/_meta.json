@@ -18,6 +18,7 @@
     "select",
     "autocomplete",
     "tag-input",
+    "tree-select",
     "choice-group",
     "list-box",
     "transfer-list",

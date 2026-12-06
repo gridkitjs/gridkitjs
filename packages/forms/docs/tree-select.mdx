@@ -1,0 +1,159 @@
+---
+title: "TreeSelect"
+description: "TreeSelect: choose one node or tick several from a hierarchy in a popup, with search, cascading ticks and children loaded on demand."
+---
+
+`TreeSelect` chooses from a hierarchy: a `Select` whose popup is a tree. Its value is the chosen node's key, `null` while nothing is chosen; with `multiple` it is the ticked nodes' keys, shown as chips, where ticking a parent ticks its children and `valueMode` says which ticked nodes the value holds. The tree comes from `options`, or from a `source` that loads a node's children as it opens; `searchable` filters it, keeping each match's path, and a long tree draws only the rows in view. It fires the same [events](/docs/forms/events) as every input, and `Select`'s `onOpenChange`, `onQueryChange` and `onHighlightChange`.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+For a choice whose options sit in a hierarchy the user knows: a chart of accounts, cost centres, departments, product categories, regions. The tree lets the user narrow down level by level, or type part of a name to find a node deep inside. When the options are flat, or only one level of grouping helps, a [`Select`](/docs/forms/select) with `group` reads better.
+
+## Example
+
+```tsx title="App.tsx"
+import { Field, TreeSelect, type TreeOption } from "@gridkitjs/forms";
+
+const departments: TreeOption<string>[] = [
+  {
+    value: "sales",
+    label: "Sales",
+    children: [
+      { value: "emea", label: "EMEA sales" },
+      { value: "amer", label: "Americas sales" },
+    ],
+  },
+  {
+    value: "ops",
+    label: "Operations",
+    children: [
+      {
+        value: "it",
+        label: "IT",
+        children: [
+          { value: "helpdesk", label: "Helpdesk" },
+          { value: "infra", label: "Infrastructure" },
+        ],
+      },
+      { value: "legacy", label: "Legacy systems", disabled: true },
+    ],
+  },
+  { value: "finance", label: "Finance" },
+];
+
+export function App() {
+  return (
+    <>
+      <Field label="Department">
+        <TreeSelect name="department" options={departments} searchable />
+      </Field>
+      <Field label="Visible to">
+        <TreeSelect
+          name="visibleTo"
+          options={departments}
+          multiple
+          valueMode="parent"
+          defaultValue={["sales"]}
+        />
+      </Field>
+    </>
+  );
+}
+```
+
+## Props
+
+Every prop of [`Select`](/docs/forms/select#props) that means something for a tree: the shared input props (`value`, `defaultValue`, `name`, the events, `required`, `validate`, `mode`, `readOnly`, `disabled`, `loading`, `density`, `locale`, `messages`), `valueOptions`, `filters`, `cache`, `matchFields`, `renderOption`, `virtualize`, `disabledOptions`, `searchable`, `placeholder`, `prefix`, `suffix`, `clearable`, `onOpenChange`, `onQueryChange`, `onHighlightChange`, `onLoadError`, `ref` and `handleRef`. These differ or are its own:
+
+| Prop                  | Type                                    | Default      | Description                                                                                                                                                                                                 |
+| --------------------- | --------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `options`             | `readonly TreeOption<K, T>[]`           | `[]`         | The top-level nodes, each a [`TreeOption`](/docs/forms-core/options#trees): an option with `children`, or `hasChildren: true` for children the `source` loads.                                              |
+| `source`              | `TreeSource<TreeOption<K, T>, F>`       |              | Where the nodes come from when they are not a local tree: an [option source](/docs/forms-core/option-sources#the-contract) whose `children(parent, { filters, signal, cursor })` loads one node's children. |
+| `match`               | `"contains" \| "startsWith" \| "words"` | `"contains"` | How the search text matches a node's label.                                                                                                                                                                 |
+| `defaultExpanded`     | `readonly K[] \| "all"`                 |              | The nodes open at first, or `"all"` for every node with children given.                                                                                                                                     |
+| `selectableParents`   | `boolean`                               | `true`       | With one value, whether a node with children can be chosen. Off, choosing it opens or closes it.                                                                                                            |
+| `multiple`            | `boolean`                               | `false`      | Ticks several nodes; the value is a list of keys.                                                                                                                                                           |
+| `valueMode`           | `"all" \| "leaves" \| "parent"`         | `"all"`      | With `multiple`, which ticked nodes the value holds: every one, the leaves, or a whole parent in place of its children (see [Value modes](#value-modes)).                                                   |
+| `cascade`             | `boolean`                               | `true`       | With `multiple`, a tick carries down to the children and up to a parent whose children are all ticked. Off, each tick is the node's own and the value holds exactly the ticked nodes.                       |
+| `tickThroughDisabled` | `boolean`                               | `false`      | With `cascade`, a tick carries through a disabled node to the enabled nodes below it. Off, a disabled node locks its subtree.                                                                               |
+| `maxChips`            | `number`                                |              | With `multiple`, the most chips shown while the field is not focused, before "+N".                                                                                                                          |
+
+## Behaviour
+
+- **Opening.** The tree opens with its top-level nodes, and the nodes in `defaultExpanded` open. With one value, the chosen node's ancestors open so it shows, and it is the active node.
+- **Choosing.** With one value, a press or <Kbd>Enter</Kbd> on a node chooses it, commits and closes the popup, as `Select` does. With `multiple`, a press, <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> ticks or unticks the node and leaves the popup open; the value changes at once and commits as the popup closes, and on leaving the field.
+- **Cascading.** With `multiple` and `cascade`, ticking a node ticks its enabled descendants, and a parent is ticked exactly when every enabled child is; one with only some ticked shows a mixed tick. A disabled node never changes by itself, and keeps its subtree as it is when an ancestor is ticked, unless `tickThroughDisabled` carries the tick on to the enabled nodes below it.
+- **Searching.** With `searchable`, the tree keeps every node whose label matches, with its whole subtree and the path to it, open so each match shows. Typing leaves no node active, so <Kbd>←</Kbd> and <Kbd>→</Kbd> move the caret until <Kbd>↓</Kbd> moves into the tree. Closing drops the search text.
+- **Chips.** With `multiple`, each key of the value is a chip with a remove button. Removing a parent's chip unticks its subtree, as unticking it in the tree does. The chips sit on one line with "+N" while the field is not focused, and wrap while it is.
+- **Disabled nodes.** A disabled node is shown faded and cannot be chosen or ticked. The keys pass over it, unless `disabledOptions="focus"` lets them rest on it.
+- **Long trees.** A tree of more than 100 nodes, or one from a `source`, draws only the rows in view; `virtualize` turns that on or off. Twenty thousand nodes open at once stay responsive.
+- **Submitting.** With `name`, a hidden input submits the key, or each key with `multiple`. A form's reset puts back `defaultValue`.
+- **Display mode.** The chosen labels as text, joined, or a dash read as "No value".
+
+### Value modes
+
+With `multiple`, the tree holds a ticked set and `valueMode` turns it into the value. Ticking "EMEA sales" and "Americas sales" in the example, which ticks "Sales" too:
+
+| `valueMode` | The value                   |
+| ----------- | --------------------------- |
+| `"all"`     | `["emea", "amer", "sales"]` |
+| `"leaves"`  | `["emea", "amer"]`          |
+| `"parent"`  | `["sales"]`                 |
+
+The value keeps its order as nodes are ticked and unticked. A value from the app may name any node, in any mode: a parent's key ticks its subtree. The modes and the functions behind them are on [Trees](/docs/forms-core/options#trees).
+
+### Children on demand
+
+A `source` gives the top-level nodes from `search` for no text, each with `hasChildren: true` where it has children, and a node's children from `children` as it opens. A loading row shows under the node meanwhile, and "Try again" in its place if the load fails. Loaded children stay until `handleRef.current.reload()` or a change of `filters`. For a search, `search` answers with the matches and their ancestors as a tree, the ancestors with their `children` given.
+
+Use `valueMode="parent"` with a lazy tree. Ticking a parent then needs no loading, since the value holds the parent alone, and its children show ticked when they arrive. In the other modes the value must name each ticked descendant, so ticking a node whose children are not loaded loads them first, all of its pages, and ticks them once they arrive.
+
+## Events
+
+A choice, a tick, a chip's removal or a clear fires `onBeforeChange`, `onChange` and `onValidate`, with `source` `"picker"`, or `"clear"` for the clear button. With one value it commits at once (`onBeforeCommit`, `onCommit`); with `multiple` it commits as the popup closes and on leaving the field, once for every change made while it was open. The details carry the chosen node, with one value, or the ticked nodes with `added` and `removed`. Opening and closing a node fires nothing.
+
+## Keyboard and pointer
+
+Opening, closing, <Kbd>Escape</Kbd>, <Kbd>Tab</Kbd> and the clear key are a [`Select`'s](/docs/forms/select#keyboard). In the tree:
+
+| Key                                    | Does                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------- |
+| <Kbd>↓</Kbd>, <Kbd>↑</Kbd>             | The next or previous node shown.                                          |
+| <Kbd>→</Kbd>                           | Opens a closed node; on an open one, moves to its first child.            |
+| <Kbd>←</Kbd>                           | Closes an open node; on a closed one or a leaf, moves to its parent.      |
+| <Kbd>Home</Kbd>, <Kbd>End</Kbd>        | The first or the last node shown; in a search box they move the caret.    |
+| <Kbd>PageDown</Kbd>, <Kbd>PageUp</Kbd> | A page down or up.                                                        |
+| <Kbd>\*</Kbd>                          | Opens every sibling of the active node.                                   |
+| <Kbd>Enter</Kbd>                       | Chooses the active node and closes; with `multiple`, ticks or unticks it. |
+| <Kbd>Space</Kbd>                       | With `multiple`, ticks or unticks the active node.                        |
+| Letters                                | In a select-only `TreeSelect`, the next node shown starting with them.    |
+
+In a right-to-left page <Kbd>←</Kbd> and <Kbd>→</Kbd> swap, and the expander points the other way. A press on a node's expander opens or closes it, and a press on the node chooses or ticks it. On a phone each node is at least the minimum target size.
+
+## Accessibility
+
+The control is a `role="combobox"` named by the label, with `aria-haspopup="tree"`, `aria-expanded` and, while open, `aria-controls` naming the tree and `aria-activedescendant` naming the active node; focus stays in the control. The tree is a `role="tree"` named by the label, with `aria-multiselectable` for `multiple`. Each node is a `role="treeitem"` with `aria-level`, `aria-setsize`, `aria-posinset`, `aria-expanded` on a node with children, `aria-disabled`, and `aria-busy` while its children load; with `multiple` it has `aria-checked`, `"mixed"` for a parent with some children ticked. The loading row is hidden from assistive technology, and its load is announced; "Try again" is a node of its own. Ticks, removals and the match count are announced as `Select`'s are.
+
+## The handle
+
+`handleRef` takes a `ChoiceHandle`, a `Select`'s: every input's handle, plus `open()`, `close()` and `reload()`, which forgets the loaded children and the source's answers.
+
+## Class names
+
+The control is drawn as a `Select`'s, with its `.gridkit-forms-select-*` parts, in `.gridkit-forms-tree-select`. The popup is `.gridkit-forms-tree-select-popup`, the tree `.gridkit-forms-tree` and each node `.gridkit-forms-tree-item`, with its `-toggle`, `-check` and `-label`. Each level is indented by `--gridkit-forms-tree-indent`. The full list is on [Forms class names](/docs/theme-tailwind/forms-class-names#tree-select).
+
+## Messages and localization
+
+From `FormsMessages`, those a `Select` reads, plus `loading` ("Loading") for the row under a node whose children load and `retry` ("Try again") for a failed load.
+
+## See also
+
+- [Trees](/docs/forms-core/options#trees) for `TreeOption`, the value modes and the tick functions.
+- [Option sources](/docs/forms-core/option-sources) for `TreeSource` and its contract.
+- [Select](/docs/forms/select), the same control over a flat list.
+- [Listbox](/docs/forms-dom/listbox) for the keys under the tree.
+- [Events](/docs/forms/events) for what it fires, and in what order.

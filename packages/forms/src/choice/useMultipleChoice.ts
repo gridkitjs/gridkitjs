@@ -34,6 +34,13 @@ import {
 import type { Chip, ChipListHandle } from "./ChipList";
 import type { SelectShape } from "./selectModel";
 
+function withoutOne<K extends OptionKey>(
+  held: readonly K[],
+  key: K,
+): KeyList<K> {
+  return removeKeys(held, [key]);
+}
+
 /** What `useMultipleChoice` reads, on every render. */
 export interface MultipleChoiceProps<
   K extends OptionKey,
@@ -66,6 +73,12 @@ export interface MultipleChoiceProps<
     | null;
   /** The query `allKeys` is asked for. */
   readonly query: () => OptionQuery<F>;
+  /**
+   * The keys left once a chip or Backspace removes `key` from `held`:
+   * `key` alone by default; a tree unticks its node's subtree too.
+   */
+  readonly withoutKey?:
+    ((held: readonly K[], key: K) => KeyList<K>) | undefined;
 }
 
 /** An option row chosen in the list, as the listbox chose it. */
@@ -142,6 +155,7 @@ export function useMultipleChoice<
   onChanged,
   allKeys,
   query,
+  withoutKey = withoutOne,
 }: MultipleChoiceProps<K, T, F, V, D>): MultipleChoice<K, T> {
   const [selectingAll, setSelectingAll] = useState(false);
   const pending = useRef<{ readonly abort: () => void } | null>(null);
@@ -184,8 +198,8 @@ export function useMultipleChoice<
 
   const removeKey = (key: K, nativeEvent: Event | null): void => {
     const before = shape.keys(controller.getState().value);
-    const next = removeKeys(before, [key]);
-    if (next === before) {
+    const next = withoutKey(before, key);
+    if (sameKeys(before, next)) {
       return;
     }
     const kept = shape.fromKeys(valueKeys(next));

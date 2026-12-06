@@ -183,7 +183,7 @@ function rowLabel<O extends ChoiceOption>(row: OptionRow<O>): string {
 }
 
 /** `text` with the parts in `ranges` drawn as matches. */
-function Highlighted({
+export function Highlighted({
   text,
   ranges,
 }: {
@@ -236,7 +236,7 @@ function cellText(option: ChoiceOption, column: OptionColumn): string {
  * Brings row `index` of a list drawn whole into view, scrolling the list
  * alone: `scrollIntoView` would scroll the page too, which closes a popup.
  */
-function scrollRowIntoView(
+export function scrollRowIntoView(
   list: HTMLElement,
   index: number,
   align: ListboxAlign,

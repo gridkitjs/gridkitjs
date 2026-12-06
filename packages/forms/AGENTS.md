@@ -42,6 +42,7 @@ at the top level.
 | `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                                                                             | `forms-calendar.spec.tsx`                                                                                           |
 | `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                                                                         | `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx`, `forms-period-picker.spec.tsx`, `forms-select.spec.tsx` |
 | `SourceState` (forms-core's)  | `src/choice/useOptionSource.ts`         | `idle`, `waiting`, `loading` (hold the debounce timer and the request's abort), `loaded`, `failed`           | `forms-select-source.spec.tsx`                                                                                      |
+| `ChildrenLoad` (forms-core's) | `src/choice/useTreeChildren.ts`         | `unloaded`, `loading` (holds the request's abort), `loaded`, `failed`, one per tree node                     | `forms-tree-select.spec.tsx`                                                                                        |
 | `HelpState`                   | `src/field/FieldHelp.tsx`               | `closed`, `opening` (holds the overlay and the frame that fills the live region), `open` (holds the overlay) | `forms-field.spec.tsx`                                                                                              |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
@@ -268,6 +269,25 @@ drag in flight is dropped with its pointer capture on unmount. After a
 move, focus goes back to a list from a layout effect once its rows are
 drawn. It holds no lifecycle of its own.
 `forms-transfer-list.spec.tsx` covers it.
+
+`TreeSelect` (`src/choice/TreeSelect.tsx`) is a `Select` whose popup is a
+tree. It binds the field through `useSelectField`, with the tree's nodes
+flattened as the options for their labels, and draws `SelectTrigger`, so
+the control, the chips and the commit rules are a `Select`'s. The tree's
+own units are hooks beside it: `useTreeChildren` holds forms-core's
+`ChildrenLoad` per node in a reducer, with each load's abort, aborting
+every load on unmount, on `reload` and when the filters change;
+`useTreeView` the open nodes and the search's pruned tree; and
+`useTreeTicks` the ticked set, read from the value each render with
+forms-core's `tickedFromValue` (so children loaded later arrive ticked),
+and a tick waiting on its node's children, applied from a layout effect
+once they load; `useTreeActions` says what opening and choosing a row
+does. `treeModel.ts` puts loaded children in place and adds the
+loading and "Try again" rows. `TreeList` (`src/choice/TreeList.tsx`) draws
+the `role="tree"` as flat rows, attaching `attachListbox` in tree mode
+and, for a long tree, `createRowVirtualizer`, in a layout effect that
+detaches and destroys both. It holds no lifecycle beyond the popup's, the
+source's and the children's loads. `forms-tree-select.spec.tsx` covers it.
 
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,
 which calls `useFieldInput` with the `toggle` option: the hook then
