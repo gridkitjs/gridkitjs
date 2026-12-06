@@ -45,6 +45,13 @@ export interface ComboboxOptions {
   readonly tabChooses: boolean;
   /** Nothing opens the popup. */
   readonly readOnly: boolean;
+  /**
+   * Whether there is a popup at all. Without one (a tag input with no
+   * suggestions) the control is a plain text box: nothing opens, and no
+   * `aria-expanded`, `aria-controls` or `aria-activedescendant` is
+   * written. Default true.
+   */
+  readonly popup?: boolean | undefined;
   readonly onOpenRequest: (reason: PopupOpenReason, nativeEvent: Event) => void;
   readonly onCloseRequest: (
     reason: PopupCloseReason,
@@ -81,6 +88,20 @@ function hasFocus(control: HTMLElement): boolean {
     (root instanceof Document || root instanceof ShadowRoot) &&
     root.activeElement === control
   );
+}
+
+/**
+ * `keyCode` is deprecated, but 229 is the only sign WebKit gives that the
+ * Enter ending a composition went to the input method: it fires that
+ * keydown after `compositionend`, with `isComposing` false.
+ */
+interface LegacyKeyboardEvent {
+  readonly keyCode: number;
+}
+
+function isComposing(event: KeyboardEvent): boolean {
+  const legacy: LegacyKeyboardEvent = event;
+  return event.isComposing || legacy.keyCode === 229;
 }
 
 function isPrintable(event: KeyboardEvent): boolean {
@@ -126,6 +147,7 @@ function textOf(control: HTMLElement): string {
  *   close (`"escape"`), F4 and Alt+↑ too (`"button"`), and so does a press
  *   on a select-only control. Tab leaves, choosing the active row first
  *   with `tabChooses`, and asks to close (`"blur"`), as leaving does.
+ * - Keys an input method is using are left alone.
  * - It listens in the capture phase, so a key it takes is prevented before
  *   `attachTextInput` sees it and skips it.
  * - A select-only control calls the controller's `focus` and `blur`,
@@ -164,6 +186,12 @@ export function attachCombobox<V, D extends object>(
 
   function writeAria(): void {
     if (!attached) {
+      return;
+    }
+    if (options.popup === false) {
+      control.removeAttribute("aria-expanded");
+      control.removeAttribute("aria-controls");
+      control.removeAttribute("aria-activedescendant");
       return;
     }
     const { listbox } = options;
@@ -207,7 +235,7 @@ export function attachCombobox<V, D extends object>(
   }
 
   function requestOpen(reason: PopupOpenReason, event: Event): void {
-    if (!options.readOnly) {
+    if (!options.readOnly && options.popup !== false) {
       options.onOpenRequest(reason, event);
     }
   }
@@ -354,7 +382,7 @@ export function attachCombobox<V, D extends object>(
   }
 
   function onKeyDown(event: KeyboardEvent): void {
-    if (event.defaultPrevented || event.isComposing) {
+    if (event.defaultPrevented || isComposing(event)) {
       return;
     }
     if (event.key === "Tab") {
