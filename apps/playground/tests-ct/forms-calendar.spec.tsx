@@ -211,7 +211,7 @@ test.describe("Calendar: pointer and buttons", () => {
       const style = getComputedStyle(cell);
       const probe = document.createElement("span");
       cell.append(probe);
-      probe.style.color = "var(--gridkit-forms-calendar-selected-bg)";
+      probe.style.color = "var(--gridkit-forms-picker-selected-bg)";
       const fill = getComputedStyle(probe).color;
       probe.remove();
       return {

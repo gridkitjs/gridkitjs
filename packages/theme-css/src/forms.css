@@ -108,12 +108,12 @@
   --gridkit-forms-segment-placeholder-color-dark: var(--gridkit-fg-muted-dark);
   --gridkit-forms-calendar-range-bg-light: var(--gridkit-selected-light);
   --gridkit-forms-calendar-range-bg-dark: var(--gridkit-selected-dark);
-  --gridkit-forms-calendar-selected-bg-light: oklch(
+  --gridkit-forms-picker-selected-bg-light: oklch(
     from var(--gridkit-accent-light) calc(l - 0.06) c h
   );
-  --gridkit-forms-calendar-selected-bg-dark: var(--gridkit-accent-dark);
-  --gridkit-forms-calendar-selected-fg-light: var(--gridkit-accent-fg-light);
-  --gridkit-forms-calendar-selected-fg-dark: var(--gridkit-accent-fg-dark);
+  --gridkit-forms-picker-selected-bg-dark: var(--gridkit-accent-dark);
+  --gridkit-forms-picker-selected-fg-light: var(--gridkit-accent-fg-light);
+  --gridkit-forms-picker-selected-fg-dark: var(--gridkit-accent-fg-dark);
   --gridkit-forms-switch-track-bg-light: var(--gridkit-fg-muted-light);
   --gridkit-forms-switch-track-bg-dark: var(--gridkit-fg-muted-dark);
   --gridkit-forms-option-active-bg-light: var(--gridkit-selected-light);
@@ -155,11 +155,11 @@
   --gridkit-forms-calendar-range-bg: var(
     --gridkit-forms-calendar-range-bg-light
   );
-  --gridkit-forms-calendar-selected-bg: var(
-    --gridkit-forms-calendar-selected-bg-light
+  --gridkit-forms-picker-selected-bg: var(
+    --gridkit-forms-picker-selected-bg-light
   );
-  --gridkit-forms-calendar-selected-fg: var(
-    --gridkit-forms-calendar-selected-fg-light
+  --gridkit-forms-picker-selected-fg: var(
+    --gridkit-forms-picker-selected-fg-light
   );
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-light);
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-light);
@@ -201,11 +201,11 @@
     --gridkit-forms-calendar-range-bg: var(
       --gridkit-forms-calendar-range-bg-dark
     );
-    --gridkit-forms-calendar-selected-bg: var(
-      --gridkit-forms-calendar-selected-bg-dark
+    --gridkit-forms-picker-selected-bg: var(
+      --gridkit-forms-picker-selected-bg-dark
     );
-    --gridkit-forms-calendar-selected-fg: var(
-      --gridkit-forms-calendar-selected-fg-dark
+    --gridkit-forms-picker-selected-fg: var(
+      --gridkit-forms-picker-selected-fg-dark
     );
     --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-dark);
     --gridkit-forms-option-active-bg: var(
@@ -219,7 +219,8 @@
 /*
  * Without relative colour syntax the error, warning and success defaults
  * above are invalid, so there they are the text colour, as in `styles.css`,
- * and so is a chosen day's fill in light mode, under its light text.
+ * and so is the fill of a picker's choice in light mode, under its light
+ * text.
  */
 @supports not (color: oklch(from red l c h)) {
   :where(:root) {
@@ -229,7 +230,7 @@
     --gridkit-warning-dark: var(--gridkit-fg-dark);
     --gridkit-success-light: var(--gridkit-fg-light);
     --gridkit-success-dark: var(--gridkit-fg-dark);
-    --gridkit-forms-calendar-selected-bg-light: var(--gridkit-fg-light);
+    --gridkit-forms-picker-selected-bg-light: var(--gridkit-fg-light);
   }
 }
 
@@ -266,11 +267,11 @@
   --gridkit-forms-calendar-range-bg: var(
     --gridkit-forms-calendar-range-bg-light
   );
-  --gridkit-forms-calendar-selected-bg: var(
-    --gridkit-forms-calendar-selected-bg-light
+  --gridkit-forms-picker-selected-bg: var(
+    --gridkit-forms-picker-selected-bg-light
   );
-  --gridkit-forms-calendar-selected-fg: var(
-    --gridkit-forms-calendar-selected-fg-light
+  --gridkit-forms-picker-selected-fg: var(
+    --gridkit-forms-picker-selected-fg-light
   );
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-light);
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-light);
@@ -311,11 +312,11 @@
   --gridkit-forms-calendar-range-bg: var(
     --gridkit-forms-calendar-range-bg-dark
   );
-  --gridkit-forms-calendar-selected-bg: var(
-    --gridkit-forms-calendar-selected-bg-dark
+  --gridkit-forms-picker-selected-bg: var(
+    --gridkit-forms-picker-selected-bg-dark
   );
-  --gridkit-forms-calendar-selected-fg: var(
-    --gridkit-forms-calendar-selected-fg-dark
+  --gridkit-forms-picker-selected-fg: var(
+    --gridkit-forms-picker-selected-fg-dark
   );
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-dark);
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-dark);
@@ -360,11 +361,11 @@
   --gridkit-forms-calendar-range-bg: var(
     --gridkit-forms-calendar-range-bg-light
   );
-  --gridkit-forms-calendar-selected-bg: var(
-    --gridkit-forms-calendar-selected-bg-light
+  --gridkit-forms-picker-selected-bg: var(
+    --gridkit-forms-picker-selected-bg-light
   );
-  --gridkit-forms-calendar-selected-fg: var(
-    --gridkit-forms-calendar-selected-fg-light
+  --gridkit-forms-picker-selected-fg: var(
+    --gridkit-forms-picker-selected-fg-light
   );
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-light);
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-light);
@@ -405,11 +406,11 @@
   --gridkit-forms-calendar-range-bg: var(
     --gridkit-forms-calendar-range-bg-dark
   );
-  --gridkit-forms-calendar-selected-bg: var(
-    --gridkit-forms-calendar-selected-bg-dark
+  --gridkit-forms-picker-selected-bg: var(
+    --gridkit-forms-picker-selected-bg-dark
   );
-  --gridkit-forms-calendar-selected-fg: var(
-    --gridkit-forms-calendar-selected-fg-dark
+  --gridkit-forms-picker-selected-fg: var(
+    --gridkit-forms-picker-selected-fg-dark
   );
   --gridkit-forms-switch-track-bg: var(--gridkit-forms-switch-track-bg-dark);
   --gridkit-forms-option-active-bg: var(--gridkit-forms-option-active-bg-dark);
@@ -1624,10 +1625,11 @@
    * weeks high whatever the month, every cell a square of
    * `--gridkit-forms-calendar-cell-size`. A range calendar sets its months
    * side by side and wraps them on a narrow page. The chosen day, and a
-   * range's ends, are filled with `--gridkit-forms-calendar-selected-bg`
-   * under `--gridkit-forms-calendar-selected-fg` (a shade of the accent
-   * dark enough for its light text by default), and ring today and show
-   * focus in that text colour; the days between them take
+   * range's ends, are filled with `--gridkit-forms-picker-selected-bg`
+   * under `--gridkit-forms-picker-selected-fg` (a shade of the accent
+   * dark enough for its light text by default), as every picker's choice
+   * is, and ring today and show focus in that text colour; the days
+   * between them take
    * `--gridkit-forms-calendar-range-bg` (the selected colour by default);
    * a range still being picked is lighter. Today is ringed in the accent;
    * days of the months either side, and days that cannot be chosen, are
@@ -1824,28 +1826,27 @@
     cursor: default;
   }
 
+  /*
+   * What a picker has chosen: a day or a range's end (not a range still
+   * being picked), a month, a year, a period or a time option.
+   */
   :is(
     .gridkit-forms-calendar-month,
     .gridkit-forms-calendar-year,
     .gridkit-forms-period-picker-option,
     .gridkit-forms-time-option
-  ).is-selected {
-    font-weight: 600;
-    color: var(--gridkit-fg);
-    background-color: var(--gridkit-selected-strong);
-  }
-
-  /* A chosen day or a range's end, not a range still being picked. */
+  ).is-selected,
   .gridkit-forms-calendar-day.is-selected:not(
       .is-in-range,
       .is-outside,
       .is-preview
     ) {
-    color: var(--gridkit-forms-calendar-selected-fg);
-    background-color: var(--gridkit-forms-calendar-selected-bg);
+    color: var(--gridkit-forms-picker-selected-fg);
+    background-color: var(--gridkit-forms-picker-selected-bg);
   }
 
   /* The accent's ring and focus outline would vanish on the accent fill. */
+  .gridkit-forms-period-picker-option.is-today.is-selected,
   .gridkit-forms-calendar-day.is-today.is-selected:not(
       .is-in-range,
       .is-outside,
@@ -1853,17 +1854,23 @@
     ) {
     box-shadow:
       inset 0 0 0 calc(var(--gridkit-border-width) * 2)
-        var(--gridkit-forms-calendar-selected-bg),
+        var(--gridkit-forms-picker-selected-bg),
       inset 0 0 0 calc(var(--gridkit-border-width) * 3)
-        var(--gridkit-forms-calendar-selected-fg);
+        var(--gridkit-forms-picker-selected-fg);
   }
 
+  :is(
+      .gridkit-forms-calendar-month,
+      .gridkit-forms-calendar-year,
+      .gridkit-forms-period-picker-option,
+      .gridkit-forms-time-option
+    ).is-selected:focus-visible,
   .gridkit-forms-calendar-day.is-selected:not(
       .is-in-range,
       .is-outside,
       .is-preview
     ):focus-visible {
-    outline-color: var(--gridkit-forms-calendar-selected-fg);
+    outline-color: var(--gridkit-forms-picker-selected-fg);
     outline-offset: calc(var(--gridkit-focus-ring-width) * -2);
   }
 
@@ -1970,8 +1977,8 @@
 
   /*
    * A time picker: its columns side by side in the field's order, each a
-   * list seven options high that scrolls on its own, the chosen option in
-   * the strong selected colour like a chosen day. A date-time picker sets
+   * list seven options high that scrolls on its own, the chosen option
+   * filled like a chosen day. A date-time picker sets
    * the columns beside its calendar, and below it where the page is too
    * narrow for both. A list scrolls only up and down: `scrollbar-gutter`
    * keeps room for its scrollbar beside the options, which would otherwise
@@ -2240,8 +2247,8 @@
    * A period picker: the year (or twelve years) between its previous and
    * next buttons, above a grid of its periods, three to a row, quarters
    * two. A fiscal month shows its calendar month below its number; the
-   * chosen period takes the strong selected colour and today's is ringed
-   * in the accent, as days are.
+   * chosen period is filled and today's is ringed in the accent, as days
+   * are.
    */
   .gridkit-forms-period-picker {
     display: flex;
@@ -2300,7 +2307,7 @@
     color: var(--gridkit-fg-muted);
   }
 
-  /* The muted colour falls short of contrast on the selected colour. */
+  /* The muted colour falls short of contrast on the selection fill. */
   .gridkit-forms-period-picker-option.is-selected
     > .gridkit-forms-period-picker-hint {
     color: inherit;

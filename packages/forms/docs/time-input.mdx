@@ -98,6 +98,8 @@ Every event carries `TimeDetails`: `formatted`, `segment` and `reading`, as [Dat
 | `.gridkit-forms-picker-footer` | `<div>`    | The row of buttons below the columns.                                             |
 | `.gridkit-forms-picker-action` | `<button>` | "Now".                                                                            |
 
+The chosen option is filled with `--gridkit-forms-picker-selected-bg` under `--gridkit-forms-picker-selected-fg`, as a chosen day is.
+
 ## Messages and localization
 
 From `FormsMessages`: `timeIncomplete`, `timeUnreadable(example)`, `tooEarly(limit)`, `tooLate(limit)`, `required`, the segments' names (which name the columns too), `chooseTime` for the clock button and popup, and `pickerNow`. The hour cycle, separators and day periods come from the locale through `Intl`.

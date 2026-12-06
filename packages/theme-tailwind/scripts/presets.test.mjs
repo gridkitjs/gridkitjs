@@ -28,7 +28,7 @@ const SIDES = /** @type {const} */ (["light", "dark"]);
 const CONTRAST_PAIRS = [
   ["fg", "surface"],
   ["fg", "forms-option-active-bg"],
-  ["forms-calendar-selected-fg", "forms-calendar-selected-bg"],
+  ["forms-picker-selected-fg", "forms-picker-selected-bg"],
   ["fg-muted", "surface"],
   ["fg-muted", "surface-muted"],
   ["fg-muted", "selected"],

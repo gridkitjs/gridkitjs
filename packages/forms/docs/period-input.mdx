@@ -116,6 +116,8 @@ As [DateInput](/docs/forms/date-input#keyboard): <Kbd>↑</Kbd> and <Kbd>↓</Kb
 | `.gridkit-forms-period-picker-option` | `<button>` | A period. States: is-selected, is-today, is-disabled.                      |
 | `.gridkit-forms-period-picker-hint`   | `<span>`   | A fiscal month's calendar month.                                           |
 
+The chosen period is filled with `--gridkit-forms-picker-selected-bg` under `--gridkit-forms-picker-selected-fg`, as a chosen day is, and today's is ringed in the accent.
+
 ## Messages and localization
 
 From `FormsMessages`: `periodQuarterPrefix` ("Q"), `fiscalYearPrefix` ("FY"), `fiscalPeriodPrefix` ("P"), `periodUnreadable(example)`, `dateIncomplete`, `dateYearDigits`, `tooEarly(limit)`, `tooLate(limit)`, `required`, the segments' names, and for the picker `choosePeriod`, `previousYear`, `nextYear`, `previousYears` and `nextYears`. A month's order and digits come from the locale through `Intl`.
