@@ -22,6 +22,8 @@ export interface FormsMessages {
   requiredChecked: string;
   /** A required switch is off. */
   requiredOn: string;
+  /** A required choice list has nothing chosen. */
+  requiredChoice: string;
   /** The text is shorter than `minLength`. */
   tooShort: (min: number) => string;
   /** The text is longer than `maxLength`. */
@@ -190,6 +192,10 @@ export interface FormsMessages {
   fieldHelp: string;
   /** A search input's placeholder. */
   searchPlaceholder: string;
+  /** The button beside a choice list's search box that opens its options. */
+  showOptions: string;
+  /** Shown in a choice list that has no options at all. */
+  noOptions: string;
   /** Announced once a choice list's search has settled on its options. */
   resultCount: (count: number) => string;
   /** Announced once a choice list's search has settled on none; `query` as typed. */
@@ -330,6 +336,7 @@ export function createDefaultFormsMessages(
     required: "Enter a value",
     requiredChecked: "Check this box to continue",
     requiredOn: "Turn this on to continue",
+    requiredChoice: "Choose an option",
     tooShort: (min) => `Enter at least ${counted(n, min, characters)}`,
     tooLong: (max) => `Enter no more than ${counted(n, max, characters)}`,
     patternMismatch: "Enter a value in the expected format",
@@ -417,6 +424,8 @@ export function createDefaultFormsMessages(
     optional: "optional",
     fieldHelp: "More information",
     searchPlaceholder: "Search",
+    showOptions: "Show options",
+    noOptions: "No options",
     resultCount: (count) => counted(n, count, ["result", "results"]),
     noMatches: (query) => `No matches for “${query}”`,
     selectedCount: (count) => `${n(count)} selected`,

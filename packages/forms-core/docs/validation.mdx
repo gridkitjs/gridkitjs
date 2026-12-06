@@ -74,7 +74,7 @@ Validators run when the field is created, after every value change, after a cont
 | Key                                                                 | English default                                                                                                                          |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `required`                                                          | "Enter a value"                                                                                                                          |
-| `requiredChecked`, `requiredOn`                                     | "Check this box to continue", "Turn this on to continue"                                                                                 |
+| `requiredChecked`, `requiredOn`, `requiredChoice`                   | "Check this box to continue", "Turn this on to continue", "Choose an option"                                                             |
 | `tooShort(min)`, `tooLong(max)`                                     | "Enter at least {min} characters", "Enter no more than {max} characters"                                                                 |
 | `patternMismatch`                                                   | "Enter a value in the expected format"                                                                                                   |
 | `unreadable`                                                        | "This value can't be read"                                                                                                               |
@@ -87,6 +87,7 @@ Validators run when the field is created, after every value change, after a cont
 | `counter(count, max)`, `counterLabel(max)`                          | "{count}/{max}", "Up to {max} characters"                                                                                                |
 | `charactersLeft(left)`, `charactersOver(over)`                      | "{left} characters left", "{over} characters too many"                                                                                   |
 | `loading`, `emptyValue`, `optional`, `searchPlaceholder`            | "Loading", "No value", "optional", "Search"                                                                                              |
+| `showOptions`, `noOptions`                                          | "Show options", "No options"                                                                                                             |
 | `resultCount(count)`, `noMatches(query)`, `selectedCount(count)`    | "{count} results", "No matches for “{query}”", "{count} selected"                                                                        |
 | `displayChecked`, `displayUnchecked`, `displayOn`, `displayOff`     | "Yes", "No", "On", "Off"                                                                                                                 |
 | `severityLabel(severity)`                                           | "Error", "Warning", "Information", "Success"                                                                                             |
