@@ -5,6 +5,7 @@ import type { MountResult } from "@playwright/experimental-ct-react";
 import type { LabelPosition } from "@gridkitjs/forms";
 import { expect, test } from "./support/coverage";
 import FieldHarness from "./support/forms/FieldHarness";
+import MessageTimingHarness from "./support/forms/MessageTimingHarness";
 import { floatingLabelPlace } from "./support/forms/floatingLabel";
 import OwnInputField from "./support/forms/OwnInputField";
 
@@ -586,5 +587,68 @@ test.describe("Field help", () => {
       "dir",
       "rtl",
     );
+  });
+});
+
+test.describe("Message timing", () => {
+  function name(root: MountResult) {
+    return root.getByRole("textbox", { name: "Name" });
+  }
+  function shown(root: MountResult) {
+    return root.locator(".gridkit-forms-message");
+  }
+  const TOO_SHORT = "Error: Enter at least 3 characters";
+
+  test('"touched", the default, shows the messages once the field is left', async ({
+    mount,
+  }) => {
+    const root = await mount(<MessageTimingHarness />);
+    await name(root).click();
+    await name(root).pressSequentially("ab");
+    await expect(shown(root)).toHaveCount(0);
+    await name(root).press("Tab");
+    await expect(shown(root)).toHaveText([TOO_SHORT]);
+  });
+
+  test('"input" shows them from the first change', async ({ mount }) => {
+    const root = await mount(<MessageTimingHarness showMessages="input" />);
+    await expect(shown(root)).toHaveCount(0);
+    await name(root).click();
+    await name(root).press("a");
+    await expect(shown(root)).toHaveText([TOO_SHORT]);
+    await expect(name(root)).toHaveAttribute("aria-invalid", "true");
+  });
+
+  test('"submit" shows them only once a submit is tried', async ({ mount }) => {
+    const root = await mount(<MessageTimingHarness showMessages="submit" />);
+    await name(root).click();
+    await name(root).pressSequentially("ab");
+    await name(root).press("Tab");
+    await expect(shown(root)).toHaveCount(0);
+    await root.getByRole("button", { name: "Send" }).click();
+    await expect(shown(root)).toHaveText([TOO_SHORT]);
+    await expect(root.getByRole("status", { name: "Sent" })).toHaveText("0");
+  });
+
+  test('"always" shows them from the start', async ({ mount }) => {
+    const root = await mount(<MessageTimingHarness showMessages="always" />);
+    await expect(shown(root)).toHaveText(["Error: Enter a value"]);
+    await expect(name(root)).toHaveAccessibleDescription(
+      "Error: Enter a value",
+    );
+  });
+
+  test("a field's own setting wins over its form's", async ({ mount }) => {
+    const root = await mount(
+      <MessageTimingHarness showMessages="submit" fieldShowMessages="always" />,
+    );
+    await expect(shown(root)).toHaveText(["Error: Enter a value"]);
+  });
+
+  test("the app's message shows whatever the setting", async ({ mount }) => {
+    const root = await mount(
+      <MessageTimingHarness showMessages="submit" message="From the app" />,
+    );
+    await expect(shown(root)).toHaveText(["Error: From the app"]);
   });
 });

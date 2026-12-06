@@ -28,6 +28,7 @@ import {
   isFocused,
   useControllerLifecycle,
   useFieldReport,
+  ownMessages,
   useInputSettings,
   useShownMessages,
   validatorsOf,
@@ -89,8 +90,6 @@ export interface PickerField<V, D extends object> {
   readonly setRoot: RefCallback<HTMLElement>;
 }
 
-const NO_MESSAGES: readonly FieldMessage[] = [];
-
 /**
  * Binds an input whose value is chosen whole, never typed (a calendar), to
  * one field, as `useFieldInput` binds a text control: forms-core's
@@ -106,8 +105,17 @@ export function usePickerField<V, D extends object>(
   kind: PickerKind<V, D>,
   focusTarget: (root: HTMLElement) => HTMLElement | null,
 ): PickerField<V, D> {
-  const { field, form, ownId, readOnly, disabled, mode, locale, messages } =
-    useInputSettings(props);
+  const {
+    field,
+    form,
+    ownId,
+    readOnly,
+    disabled,
+    mode,
+    showMessages,
+    locale,
+    messages,
+  } = useInputSettings(props);
   const valueOf = (value: V | null | undefined): V | null | undefined =>
     value === undefined || value === null || kind.isValue(value) ? value : null;
   const value = valueOf(props.value);
@@ -135,6 +143,7 @@ export function usePickerField<V, D extends object>(
     defaultFormat: kind.defaultFormat,
     // Every pick commits, so leaving has nothing more to commit.
     commitOnLeave: false,
+    showMessages,
     equals: kind.equals,
     details: kind.details,
     validators: validatorsOf(props.validate),
@@ -212,9 +221,12 @@ export function usePickerField<V, D extends object>(
     [root, controller, focusTarget],
   );
 
-  // A disabled field is not validated, so it shows none of its own messages.
-  const own =
-    state.revealed && !disabled ? controller.getMessages() : NO_MESSAGES;
+  const own = ownMessages(
+    state,
+    controller.getMessages,
+    disabled,
+    showMessages,
+  );
   const { shown, severity } = useShownMessages(
     own,
     props.message,

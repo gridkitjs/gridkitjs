@@ -85,28 +85,28 @@ The layout measures its own width with a container query, so it needs a width of
 
 ## FormSection
 
-| Prop                                                       | Type                                                | Default | Description                                                  |
-| ---------------------------------------------------------- | --------------------------------------------------- | ------- | ------------------------------------------------------------ |
-| `title`                                                    | `ReactNode`                                         |         | Required. The section's heading, which names it as a region. |
-| `headingLevel`                                             | `2 \| 3 \| 4 \| 5 \| 6`                             | `2`     | The heading element.                                         |
-| `description`                                              | `ReactNode`                                         |         | Under the title, describing the section.                     |
-| `collapsible`                                              | `boolean`                                           | `false` | The title becomes a button that shows and hides the body.    |
-| `expanded`, `defaultExpanded`, `onExpandedChange`          | `boolean`, `boolean`, `(expanded: boolean) => void` | `true`  | Whether it is open; `expanded` controls it.                  |
-| `mode`, `density`, `labelPosition`, `readOnly`, `disabled` |                                                     |         | For the fields inside.                                       |
-| `id`, `className`                                          |                                                     |         | On the `<section>`.                                          |
+| Prop                                                                       | Type                                                | Default | Description                                                  |
+| -------------------------------------------------------------------------- | --------------------------------------------------- | ------- | ------------------------------------------------------------ |
+| `title`                                                                    | `ReactNode`                                         |         | Required. The section's heading, which names it as a region. |
+| `headingLevel`                                                             | `2 \| 3 \| 4 \| 5 \| 6`                             | `2`     | The heading element.                                         |
+| `description`                                                              | `ReactNode`                                         |         | Under the title, describing the section.                     |
+| `collapsible`                                                              | `boolean`                                           | `false` | The title becomes a button that shows and hides the body.    |
+| `expanded`, `defaultExpanded`, `onExpandedChange`                          | `boolean`, `boolean`, `(expanded: boolean) => void` | `true`  | Whether it is open; `expanded` controls it.                  |
+| `mode`, `density`, `labelPosition`, `showMessages`, `readOnly`, `disabled` |                                                     |         | For the fields inside.                                       |
+| `id`, `className`                                                          |                                                     |         | On the `<section>`.                                          |
 
 A collapsible section follows the disclosure pattern: <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> on its title toggles it, and the button's `aria-expanded` says whether it is open. A closed section's body is hidden but stays mounted, so its fields keep their values and still count on a submit. When focus has to reach a field inside a closed section of a `Form` (a refused submit, a summary link), the section opens first. The chevron turns with a short transition, none under reduced motion.
 
 ## Fieldset
 
-| Prop                                                         | Type                         | Default | Description                                                               |
-| ------------------------------------------------------------ | ---------------------------- | ------- | ------------------------------------------------------------------------- |
-| `legend`                                                     | `ReactNode`                  |         | Required. Names the fields inside.                                        |
-| `description`                                                | `ReactNode`                  |         | Under the legend, describing the fieldset.                                |
-| `disabled`                                                   | `boolean`                    | `false` | Disables every control inside, natively and through the fields' settings. |
-| `mode`, `density`, `labelPosition`, `labelWidth`, `readOnly` |                              |         | For the fields inside.                                                    |
-| `span`                                                       | `1 \| 2 \| 3 \| 4 \| "full"` | `1`     | Columns taken in a `FormLayout`.                                          |
-| `className`, `style`                                         |                              |         | On the `<fieldset>`.                                                      |
+| Prop                                                                         | Type                         | Default | Description                                                               |
+| ---------------------------------------------------------------------------- | ---------------------------- | ------- | ------------------------------------------------------------------------- |
+| `legend`                                                                     | `ReactNode`                  |         | Required. Names the fields inside.                                        |
+| `description`                                                                | `ReactNode`                  |         | Under the legend, describing the fieldset.                                |
+| `disabled`                                                                   | `boolean`                    | `false` | Disables every control inside, natively and through the fields' settings. |
+| `mode`, `density`, `labelPosition`, `labelWidth`, `showMessages`, `readOnly` |                              |         | For the fields inside.                                                    |
+| `span`                                                                       | `1 \| 2 \| 3 \| 4 \| "full"` | `1`     | Columns taken in a `FormLayout`.                                          |
+| `className`, `style`                                                         |                              |         | On the `<fieldset>`.                                                      |
 
 ## FieldGroup
 

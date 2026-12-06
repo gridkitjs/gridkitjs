@@ -10,6 +10,7 @@ import {
   type FieldMessageInput,
   type FieldMode,
   type OptionColumn,
+  type ShowMessages,
 } from "@gridkitjs/forms";
 import { EventList, useEventRecorder } from "./EventLog";
 import {
@@ -37,6 +38,7 @@ export interface SelectHarnessProps {
   readonly required?: boolean;
   readonly loading?: boolean;
   readonly message?: FieldMessageInput;
+  readonly showMessages?: ShowMessages;
   readonly mode?: FieldMode;
   readonly readOnly?: boolean;
   readonly disabled?: boolean;
@@ -202,6 +204,7 @@ export default function SelectHarness({
   required,
   loading,
   message,
+  showMessages,
   mode,
   readOnly,
   disabled,
@@ -312,6 +315,7 @@ export default function SelectHarness({
             placeholder={placeholder}
             loading={loading}
             message={message}
+            showMessages={showMessages}
             mode={mode}
             readOnly={readOnly}
             disabled={disabled}

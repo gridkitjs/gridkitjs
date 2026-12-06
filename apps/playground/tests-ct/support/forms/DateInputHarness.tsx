@@ -10,6 +10,7 @@ import {
   type LabelPosition,
   type PlainDate,
   type PopupOpenChange,
+  type ShowMessages,
   type TimeZoneDisambiguation,
 } from "@gridkitjs/forms";
 import { EventList, useEventRecorder, type AnyFieldEvent } from "./EventLog";
@@ -47,6 +48,7 @@ export interface DateInputHarnessProps {
   readonly dir?: "ltr" | "rtl";
   /** The input's picker button and popup (`calendar`, or `picker` on a time input); on unless `false`. */
   readonly calendar?: boolean;
+  readonly showMessages?: ShowMessages;
 }
 
 /** Keeps focus where it is, as a toolbar button would. */

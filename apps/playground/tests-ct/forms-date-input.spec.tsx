@@ -272,6 +272,24 @@ test.describe("DateInput: value and states", () => {
     );
   });
 
+  test('with showMessages="input" a message shows as the date is typed, before any commit', async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <DateInputHarness min="2026-03-01" showMessages="input" />,
+    );
+    await expect(segment(root, "month")).toHaveAccessibleDescription("");
+    await segment(root, "month").click();
+    await page.keyboard.type("02282026");
+    await expect(segment(root, "month")).toHaveAccessibleDescription(
+      `Error: Enter ${await formatted(page, "2026-03-01")} or later`,
+    );
+    await expect(root.getByRole("list", { name: "Events" })).not.toContainText(
+      "onCommit",
+    );
+  });
+
   test("the clear button empties and commits, firing onClear first", async ({
     mount,
   }) => {

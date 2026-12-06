@@ -41,6 +41,7 @@ import {
   isFocused,
   useControllerLifecycle,
   useFieldReport,
+  ownMessages,
   useInputSettings,
   useShownMessages,
   validatorsOf,
@@ -137,8 +138,6 @@ export interface SegmentedInput<V> {
   readonly hiddenInput: ReactElement | null;
 }
 
-const NO_MESSAGES: readonly FieldMessage[] = [];
-
 // `Array.isArray` does not narrow a readonly array, hence the guard.
 function isMessageList(
   message: FieldMessageInput | readonly FieldMessageInput[],
@@ -216,8 +215,17 @@ export function useSegmentedInput<V, D extends object>(
     readonly picker?: SegmentsPicker | undefined;
   },
 ): SegmentedInput<V> {
-  const { field, form, ownId, readOnly, disabled, mode, locale, messages } =
-    useInputSettings(props);
+  const {
+    field,
+    form,
+    ownId,
+    readOnly,
+    disabled,
+    mode,
+    showMessages,
+    locale,
+    messages,
+  } = useInputSettings(props);
   const valueOf = (value: V | null | undefined): V | null | undefined =>
     value === undefined || value === null || kind.isValue(value) ? value : null;
   const value = valueOf(props.value);
@@ -245,6 +253,7 @@ export function useSegmentedInput<V, D extends object>(
     details: kind.details,
     validators: validatorsOf(props.validate),
     schedule: scheduleTimeout,
+    showMessages,
     locale,
     messages,
     onFocus: props.onFocus,
@@ -367,9 +376,12 @@ export function useSegmentedInput<V, D extends object>(
   );
 
   const text = controller.getText();
-  // A disabled field is not validated, so it shows none of its own messages.
-  const own =
-    state.revealed && !disabled ? controller.getMessages() : NO_MESSAGES;
+  const own = ownMessages(
+    state,
+    controller.getMessages,
+    disabled,
+    showMessages,
+  );
   const note = kind.note?.(state.value) ?? null;
   const { message: appMessage } = props;
   const message = useMemo(() => {

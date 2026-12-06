@@ -1,4 +1,8 @@
-import { mostSevere, type FieldMessageInput } from "@gridkitjs/forms-core";
+import {
+  mostSevere,
+  type FieldMessageInput,
+  type ShowMessages,
+} from "@gridkitjs/forms-core";
 import {
   useEffect,
   useId,
@@ -57,6 +61,8 @@ export interface FieldProps {
   /** The label column's width for `labelPosition="start"`, as a CSS length. */
   readonly labelWidth?: string | undefined;
   readonly necessityIndicator?: NecessityIndicator | undefined;
+  /** When the input's own messages show; the app's `message` always does. */
+  readonly showMessages?: ShowMessages | undefined;
   readonly density?: Density | undefined;
   readonly mode?: FieldMode | undefined;
   readonly readOnly?: boolean | undefined;
@@ -104,6 +110,7 @@ export function Field({
   labelPosition,
   labelWidth,
   necessityIndicator,
+  showMessages,
   density,
   mode,
   readOnly,
@@ -119,6 +126,7 @@ export function Field({
     density,
     labelPosition,
     necessityIndicator,
+    showMessages,
     readOnly,
     disabled,
   });

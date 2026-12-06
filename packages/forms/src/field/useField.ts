@@ -1,4 +1,8 @@
-import { toFieldMessages, type FieldMessageInput } from "@gridkitjs/forms-core";
+import {
+  toFieldMessages,
+  type FieldMessageInput,
+  type ShowMessages,
+} from "@gridkitjs/forms-core";
 import { useCallback, useId, useLayoutEffect, useRef } from "react";
 import { useFormContext } from "../form/formContext";
 import { useFormSettings, type Density, type FieldMode } from "../settings";
@@ -31,6 +35,8 @@ export interface UseFieldResult {
   readonly controlProps: FieldControlProps;
   readonly mode: FieldMode;
   readonly density: Density;
+  /** When the input's own messages should show, as the forms inputs follow it. */
+  readonly showMessages: ShowMessages;
   /** The field is marked required: the input checks for a value itself. */
   readonly required: boolean;
   /**
@@ -103,6 +109,7 @@ export function useField(options: UseFieldOptions = {}): UseFieldResult {
     },
     mode: settings.mode,
     density: settings.density,
+    showMessages: settings.showMessages,
     required: field?.required ?? false,
     reportMessages,
     reportControlState,

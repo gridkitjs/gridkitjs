@@ -1,6 +1,7 @@
 import {
   createFieldController,
   hasError,
+  messagesShown,
   sortFieldMessages,
   type ChangeCause,
   type CommitTrigger,
@@ -156,8 +157,17 @@ export function useChoiceField<V, D extends object>(
   searchText: boolean,
   ref: Ref<HTMLElement> | undefined,
 ): ChoiceField<V, D> {
-  const { field, form, ownId, readOnly, disabled, mode, locale, messages } =
-    useInputSettings(props);
+  const {
+    field,
+    form,
+    ownId,
+    readOnly,
+    disabled,
+    mode,
+    showMessages,
+    locale,
+    messages,
+  } = useInputSettings(props);
   const fieldOptions: FieldOptions<V, D, Event> = {
     value: props.value,
     defaultValue: props.defaultValue,
@@ -168,6 +178,7 @@ export function useChoiceField<V, D extends object>(
     equals: kind.equals,
     details: kind.details,
     validators: props.validators,
+    showMessages,
     locale,
     messages,
     onFocus: props.onFocus,
@@ -247,12 +258,14 @@ export function useChoiceField<V, D extends object>(
     if (disabled) {
       return NO_MESSAGES;
     }
-    const validated = state.revealed ? controller.getMessages() : NO_MESSAGES;
+    const validated = messagesShown(state, showMessages)
+      ? controller.getMessages()
+      : NO_MESSAGES;
     const noticed = notices?.(state.value, messages) ?? NO_MESSAGES;
     return noticed.length === 0
       ? validated
       : sortFieldMessages([...validated, ...noticed]);
-  }, [state, disabled, notices, messages, controller]);
+  }, [state, disabled, showMessages, notices, messages, controller]);
   const { shown, severity } = useShownMessages(
     own,
     props.message,

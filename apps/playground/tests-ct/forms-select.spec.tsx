@@ -529,6 +529,26 @@ test.describe("Select, select-only", () => {
     );
   });
 
+  test("a required select left empty says so", async ({ mount, page }) => {
+    const root = await mount(<SelectHarness required />);
+    await control(root).focus();
+    await page.keyboard.press("Tab");
+    await expect(root.locator(".gridkit-forms-message")).toHaveText([
+      "Error: Choose an option",
+    ]);
+  });
+
+  test('with showMessages="submit" a required select left empty stays quiet', async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<SelectHarness required showMessages="submit" />);
+    await control(root).focus();
+    await page.keyboard.press("Tab");
+    expect(await eventNames(root)).toContain("onBlur");
+    await expect(root.locator(".gridkit-forms-message")).toHaveCount(0);
+  });
+
   test("display mode shows the label as text, with nothing to press", async ({
     mount,
   }) => {
