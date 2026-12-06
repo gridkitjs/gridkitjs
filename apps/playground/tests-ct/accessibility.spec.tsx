@@ -32,6 +32,7 @@ import TagInputHarness from "./support/forms/TagInputHarness";
 import TextInputHarness from "./support/forms/TextInputHarness";
 import ToggleHarness from "./support/forms/ToggleHarness";
 import TransferListHarness from "./support/forms/TransferListHarness";
+import TreeSelectHarness from "./support/forms/TreeSelectHarness";
 import HeaderTextGrid from "./support/HeaderTextGrid";
 import RightToLeft from "./support/RightToLeft";
 import ToolbarGrid from "./support/ToolbarGrid";
@@ -1735,6 +1736,106 @@ for (const palette of ["gridkit-light", "gridkit-dark"]) {
       if (noList !== true) {
         await expect(page.getByRole("listbox", { name: label })).toBeVisible();
       }
+      await expectNoAxeViolations(page, DATE_PICKER_SCOPE);
+    });
+  }
+}
+
+const treeSelectScans: readonly {
+  readonly name: string;
+  readonly field: () => React.JSX.Element;
+  /** What to do once the control has focus, to bring the tree to the state scanned. */
+  readonly open: (page: Page) => Promise<void>;
+}[] = [
+  {
+    name: "a tree select's open tree with its chosen node revealed and a disabled branch",
+    field: () => (
+      <TreeSelectHarness defaultValue="br" defaultExpanded={["ops"]} />
+    ),
+    open: async (page) => {
+      await page.keyboard.press("ArrowDown");
+    },
+  },
+  {
+    name: "a multiple tree select's open tree with ticked, mixed and unticked nodes beside its chips",
+    field: () => (
+      <TreeSelectHarness
+        multiple
+        defaultExpanded="all"
+        defaultValue={["emea", "uk", "de"]}
+      />
+    ),
+    open: async (page) => {
+      await page.keyboard.press("ArrowDown");
+    },
+  },
+  {
+    name: "a searchable tree select's tree filtered three levels down, with matches marked",
+    field: () => <TreeSelectHarness searchable />,
+    open: async (page) => {
+      await page.keyboard.type("team");
+      await expect(
+        page.getByRole("treeitem", { name: "Brazil team" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "a tree select's node whose children are loading",
+    field: () => <TreeSelectHarness sourceDelay={50} childrenDelay={60000} />,
+    open: async (page) => {
+      await page.keyboard.press("ArrowDown");
+      await expect(page.getByRole("treeitem", { name: "Sales" })).toBeVisible();
+      await page.keyboard.press("ArrowRight");
+      await expect(
+        page.locator(".gridkit-forms-tree-item.is-pending"),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "a tree select's node whose children failed to load, offering to try again",
+    field: () => <TreeSelectHarness sourceDelay={50} />,
+    open: async (page) => {
+      await page.getByRole("button", { name: "Fail next request" }).click();
+      await page.getByRole("combobox", { name: "Department" }).focus();
+      await page.keyboard.press("ArrowDown");
+      await expect(page.getByRole("treeitem", { name: "Sales" })).toBeVisible();
+      await page.keyboard.press("ArrowRight");
+      await expect(
+        page.getByRole("treeitem", { name: "Try again" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "a right-to-left multiple tree select's open tree",
+    field: () => <TreeSelectHarness multiple dir="rtl" defaultExpanded="all" />,
+    open: async (page) => {
+      await page.keyboard.press("ArrowDown");
+    },
+  },
+];
+
+for (const palette of ["gridkit-light", "gridkit-dark"]) {
+  for (const { name, field, open } of treeSelectScans) {
+    test(`an axe scan of ${name} finds no violations under .${palette}`, async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(
+        <div
+          className={palette}
+          style={{
+            color: "var(--gridkit-fg)",
+            backgroundColor: "var(--gridkit-surface)",
+          }}
+        >
+          {field()}
+        </div>,
+      );
+      await root.getByRole("combobox", { name: "Department" }).focus();
+      await open(page);
+      await expect(
+        page.getByRole("tree", { name: "Department" }),
+      ).toBeVisible();
       await expectNoAxeViolations(page, DATE_PICKER_SCOPE);
     });
   }

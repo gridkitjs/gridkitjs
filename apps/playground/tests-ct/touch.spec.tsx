@@ -15,6 +15,7 @@ import SelectHarness from "./support/forms/SelectHarness";
 import TextInputHarness from "./support/forms/TextInputHarness";
 import ToggleHarness from "./support/forms/ToggleHarness";
 import TransferListHarness from "./support/forms/TransferListHarness";
+import TreeSelectHarness from "./support/forms/TreeSelectHarness";
 import ToolbarGrid from "./support/ToolbarGrid";
 import { mountGrid } from "./support/mountGrid";
 import {
@@ -642,6 +643,30 @@ test.describe("touch", { tag: "@touch" }, () => {
       ).toBeVisible();
       await expect(root.getByTestId("value")).toHaveText('["date"]');
       await expectTappable(root.getByRole("button", { name: "Move up" }));
+    });
+
+    test("a tap on a tree node's expander opens it, and a tap ticks a node with its children", async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(<TreeSelectHarness multiple />);
+      const values = root.locator('input[type="hidden"][name="department"]');
+
+      await tap(page, root.getByRole("combobox", { name: "Department" }));
+      const sales = page.getByRole("treeitem", { name: "Sales", exact: true });
+      const expander = sales.locator(".gridkit-forms-tree-item-toggle");
+      await expectTappable(sales);
+      await expectTappable(expander);
+      await tap(page, expander);
+      await expect(sales).toHaveAttribute("aria-expanded", "true");
+      await expect(sales).toHaveAttribute("aria-checked", "false");
+
+      const emea = page.getByRole("treeitem", { name: "EMEA sales" });
+      await tap(page, emea);
+      await expect(emea).toHaveAttribute("aria-checked", "true");
+      await expect(sales).toHaveAttribute("aria-checked", "mixed");
+      await expect(page.getByRole("tree")).toBeVisible();
+      await expect(values).toHaveCount(3);
     });
   });
 });
