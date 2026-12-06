@@ -12,6 +12,11 @@ import {
   type OptionColumn,
 } from "@gridkitjs/forms";
 import { EventList, useEventRecorder } from "./EventLog";
+import {
+  fakeSource,
+  type FakeSourceConfig,
+  type FakeSourceControls,
+} from "./fakeSource";
 
 export interface SelectHarnessProps {
   readonly searchable?: boolean;
@@ -37,9 +42,17 @@ export interface SelectHarnessProps {
   readonly disabled?: boolean;
   readonly density?: Density;
   readonly dir?: "ltr" | "rtl";
+  /** The options come from a fake server over them, logged in "Requests". */
+  readonly source?: FakeSourceConfig;
+  readonly allowCustomValue?: boolean;
+  /**
+   * An `onCreate` making an option from the text: at once, after 300ms,
+   * refusing (`null`) or failing after 300ms.
+   */
+  readonly create?: "now" | "later" | "refuse" | "fail";
 }
 
-interface Country {
+export interface Country {
   readonly continent: string;
   readonly capital: string;
   readonly dial: string;
@@ -72,11 +85,11 @@ const COLUMNS: readonly OptionColumn[] = [
 ];
 
 /** Keeps focus where it is, as a toolbar button would. */
-function keepFocus(event: MouseEvent): void {
+export function keepFocus(event: MouseEvent): void {
   event.preventDefault();
 }
 
-function countryOptions(
+export function countryOptions(
   grouped: boolean,
   disabledGermany: boolean,
 ): ChoiceOption<string, Country>[] {
@@ -96,11 +109,72 @@ function countryOptions(
   );
 }
 
-function numberedOptions(count: number): ChoiceOption<string, Country>[] {
+export function numberedOptions(
+  count: number,
+): ChoiceOption<string, Country>[] {
   return Array.from({ length: count }, (_, index) => ({
     value: `n${String(index + 1)}`,
     label: `Option ${String(index + 1)}`,
   }));
+}
+
+/** A request log a fake source writes to, shown as "Requests". */
+export function useRequestLog(): {
+  readonly requests: readonly string[];
+  readonly controls: FakeSourceControls;
+  readonly failNext: () => void;
+} {
+  const [requests, setRequests] = useState<readonly string[]>([]);
+  const [{ controls, failNext }] = useState(() => {
+    let fails = false;
+    return {
+      controls: {
+        takeFailure: () => {
+          const failing = fails;
+          fails = false;
+          return failing;
+        },
+        log: (line: string) => {
+          setRequests((lines) => [...lines, line]);
+        },
+      } satisfies FakeSourceControls,
+      failNext: () => {
+        fails = true;
+      },
+    };
+  });
+  return { requests, controls, failNext };
+}
+
+/** "Fail next request" and "Reload", then the requests a fake source logged. */
+export function SourceControls({
+  requests,
+  failNext,
+  onReload,
+}: {
+  readonly requests: readonly string[];
+  readonly failNext: () => void;
+  readonly onReload: () => void;
+}) {
+  return (
+    <div>
+      <button type="button" onMouseDown={keepFocus} onClick={failNext}>
+        Fail next request
+      </button>
+      <button type="button" onMouseDown={keepFocus} onClick={onReload}>
+        Reload
+      </button>
+      <ol data-testid="requests">
+        {requests.map((line, index) => (
+          <li key={index}>{line}</li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
@@ -133,6 +207,9 @@ export default function SelectHarness({
   disabled,
   density,
   dir,
+  source,
+  allowCustomValue,
+  create,
 }: SelectHarnessProps) {
   const { events, record, clear } = useEventRecorder();
   const [submitted, setSubmitted] = useState("");
@@ -141,6 +218,10 @@ export default function SelectHarness({
     many === undefined
       ? countryOptions(grouped, disabledGermany)
       : numberedOptions(many);
+  const { requests, controls, failNext } = useRequestLog();
+  const [server] = useState(() =>
+    source === undefined ? undefined : fakeSource(options, source, controls),
+  );
 
   return (
     <div dir={dir}>
@@ -166,6 +247,15 @@ export default function SelectHarness({
       <button type="button" onMouseDown={keepFocus} onClick={clear}>
         Clear events
       </button>
+      {server !== undefined && (
+        <SourceControls
+          requests={requests}
+          failNext={failNext}
+          onReload={() => {
+            handle.current?.reload();
+          }}
+        />
+      )}
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -177,7 +267,30 @@ export default function SelectHarness({
         <Field label="Country" required={required}>
           <Select<string, Country>
             name="country"
-            options={options}
+            options={server === undefined ? options : undefined}
+            source={server}
+            allowCustomValue={allowCustomValue}
+            onCreate={
+              create === undefined
+                ? undefined
+                : async (event) => {
+                    record("onCreate")({
+                      value: event.text,
+                      text: event.text,
+                      source: "create",
+                      nativeEvent: event.nativeEvent,
+                    });
+                    if (create === "later" || create === "fail") {
+                      await wait(300);
+                    }
+                    if (create === "fail") {
+                      throw new Error("Could not create");
+                    }
+                    return create === "refuse"
+                      ? null
+                      : { value: event.text.toLowerCase(), label: event.text };
+                  }
+            }
             searchable={searchable}
             clearable={clearable}
             columns={columns ? COLUMNS : undefined}
