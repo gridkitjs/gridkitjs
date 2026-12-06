@@ -34,9 +34,11 @@ export async function floatingLabelPlace(
       throw new Error("The field has no label or no control");
     }
     const box = labelElement.getBoundingClientRect();
-    const padding = parseFloat(
-      getComputedStyle(labelElement).paddingInlineStart,
-    );
+    const style = getComputedStyle(labelElement);
+    // A raised label is scaled, and its padding with it.
+    const scale =
+      style.transform === "none" ? 1 : new DOMMatrix(style.transform).a;
+    const padding = parseFloat(style.paddingInlineStart) * scale;
     const controlBox = control.getBoundingClientRect();
     const rtl = getComputedStyle(element).direction === "rtl";
     return {
