@@ -33,18 +33,35 @@ export interface PickerScope {
   readonly direction: WritingDirection;
 }
 
+/** A list is never narrower than its field, whose options it offers. */
+function matchAnchorWidth(panel: HTMLElement, anchor: HTMLElement): void {
+  panel.style.minWidth = `${String(anchor.getBoundingClientRect().width)}px`;
+}
+
+/**
+ * How a popup takes focus: a dialog moves it in and keeps it there with
+ * Tab; a list (a choice input's options) leaves it in the field, as the
+ * WAI-ARIA combobox does, and its field points into it with
+ * `aria-activedescendant`.
+ */
+export type PickerPopupMode = "dialog" | "list";
+
 /** What `usePickerPopup` reads, on every render. */
 export interface PickerPopupOptions {
+  /** `"dialog"` by default. */
+  readonly mode?: PickerPopupMode | undefined;
   /** Whether the field can show its popup now: drawn, enabled and not read-only. */
   readonly enabled: boolean;
   /** The popup opened or closed, with why. */
   readonly onOpenChange?: ((change: PopupOpenChange) => void) | undefined;
   /**
-   * The element in the field focus goes back to as the popup closes when
-   * focus was not on a control in `anchor` as it opened: the first segment.
+   * A dialog's element in the field focus goes back to as the popup closes
+   * when focus was not on a control in `anchor` as it opened: the first
+   * segment. Focus never leaves the field for a list.
    */
-  readonly returnFocusTo: (anchor: HTMLElement) => HTMLElement | null;
-  /** Where focus goes in the popup as it opens: its chosen day; its first control by default. */
+  readonly returnFocusTo?:
+    ((anchor: HTMLElement) => HTMLElement | null) | undefined;
+  /** Where focus goes in a dialog as it opens: its chosen day; its first control by default. */
   readonly initialFocus?:
     ((panel: HTMLElement) => HTMLElement | null) | undefined;
 }
@@ -89,8 +106,9 @@ export function colorSchemeOf(element: Element): PickerScope["scheme"] {
 /**
  * A field's picker popup: whether it is open (forms-core's
  * `popupReducer`, telling `onOpenChange` each change once), and, while its
- * panel is drawn, forms-dom's `attachOverlay` on it, below the field's box,
- * with focus moved in and kept there by Tab.
+ * panel is drawn, forms-dom's `attachOverlay` on it, below the field's box:
+ * in `"dialog"` mode with focus moved in and kept there by Tab, in
+ * `"list"` mode with focus left in the field and nothing to return.
  *
  * Closing detaches the overlay at once, so after a press outside focus
  * goes back to the field before the browser moves it for the press, and
@@ -148,7 +166,7 @@ export function usePickerPopup(options: PickerPopupOptions): PickerPopup {
         anchor.contains(active) &&
         active.matches("input")
           ? active
-          : latestOptions.current.returnFocusTo(anchor);
+          : (latestOptions.current.returnFocusTo?.(anchor) ?? null);
       closing.current = null;
       setScope({
         scheme: colorSchemeOf(anchor),
@@ -195,18 +213,25 @@ export function usePickerPopup(options: PickerPopupOptions): PickerPopup {
       }
       close(reason);
     };
+    const list = latestOptions.current.mode === "list";
+    if (list) {
+      matchAnchorWidth(panel, anchor);
+    }
     const detach = attachOverlay(anchor, panel, {
       placement: "bottom-start",
       gap: ANCHOR_GAP,
-      trapFocus: true,
-      initialFocus: latestOptions.current.initialFocus?.(panel) ?? "first",
+      trapFocus: !list,
+      initialFocus: list
+        ? "none"
+        : (latestOptions.current.initialFocus?.(panel) ?? "first"),
       returnFocusTo: null,
       // Focus moving out of the panel has gone somewhere, and stays there;
       // the window losing focus leaves it in the panel, to come back to the
-      // field.
+      // field. A list never had focus to give back.
       returnFocusFallback: () =>
-        closing.current === "blur" &&
-        !panel.contains(panel.ownerDocument.activeElement)
+        list ||
+        (closing.current === "blur" &&
+          !panel.contains(panel.ownerDocument.activeElement))
           ? null
           : returnTarget.current,
       onDismiss,
