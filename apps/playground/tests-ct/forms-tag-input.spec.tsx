@@ -329,4 +329,18 @@ test.describe("TagInput", () => {
     await expect(chips(root)).toHaveText(["only"]);
     await expect(box(root)).toHaveValue("more");
   });
+
+  test("a form's reset puts back the default value", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<TagInputHarness defaultValue={["alpha"]} />);
+    await typeInto(box(root), "beta");
+    await page.keyboard.press("Enter");
+    await expect(chips(root)).toHaveText(["alpha", "beta"]);
+
+    await root.getByRole("button", { name: "Reset" }).click();
+    await expect(chips(root)).toHaveText(["alpha"]);
+    await expect(submitted(root)).toHaveValue("alpha");
+  });
 });

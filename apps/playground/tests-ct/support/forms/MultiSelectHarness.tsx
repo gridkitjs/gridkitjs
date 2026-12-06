@@ -44,7 +44,8 @@ export interface MultiSelectHarnessProps {
  * A `Select` with `multiple` of countries in a `Field` labelled
  * "Countries", inside a `<form>` between a "Before" and an "After" field.
  * Every handler call is logged in order in the "Events" list, and a
- * submit writes the form's `FormData` to "submitted". Above the form,
+ * submit writes the form's `FormData` to "submitted", and "Reset" resets
+ * the form. Above the form,
  * "Clear events", "Wider" (which makes the form 600px wide) and
  * "Too many" (which sets five countries from code) take no focus.
  */
@@ -158,6 +159,9 @@ export default function MultiSelectHarness({
         <TextInput label="After" />
         <button type="submit" onMouseDown={keepFocus}>
           Submit
+        </button>
+        <button type="reset" onMouseDown={keepFocus}>
+          Reset
         </button>
       </form>
       <EventList events={events} />

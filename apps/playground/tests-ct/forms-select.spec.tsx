@@ -598,6 +598,20 @@ test.describe("Select, select-only", () => {
     await expect(control(root)).toHaveAttribute("aria-busy", "true");
     await expect(root.locator(".gridkit-forms-spinner")).toHaveCount(1);
   });
+
+  test("a form's reset puts back the default value", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<SelectHarness defaultValue="fr" />);
+    await control(root).click();
+    await option(page, "Germany").click();
+    await expect(hiddenValue(root)).toHaveValue("de");
+
+    await root.getByRole("button", { name: "Reset" }).click();
+    await expect(hiddenValue(root)).toHaveValue("fr");
+    await expect(control(root)).toHaveText("France");
+  });
 });
 
 test.describe("Select, searchable", () => {

@@ -612,4 +612,17 @@ test.describe("TransferList", () => {
       .evaluate((svg) => getComputedStyle(svg).transform);
     expect(turn).not.toBe("none");
   });
+
+  test("a form's reset puts back the default value", async ({ mount }) => {
+    const root = await mount(
+      <TransferListHarness name="fruit" defaultValue={["apple"]} />,
+    );
+    await option(available(root), "Banana").dblclick();
+    await expect(option(chosen(root), "Banana")).toBeVisible();
+
+    await button(root, "Reset").click();
+    await expect(option(chosen(root), "Banana")).toHaveCount(0);
+    await expect(option(chosen(root), "Apple")).toBeVisible();
+    await expect(option(available(root), "Banana")).toBeVisible();
+  });
 });

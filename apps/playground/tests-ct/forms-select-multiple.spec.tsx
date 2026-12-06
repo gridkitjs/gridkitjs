@@ -370,4 +370,19 @@ test.describe("Select, multiple", () => {
     );
     expect(await submittedValues(root)).toEqual(["at", "jp"]);
   });
+
+  test("a form's reset puts back the default value", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<MultiSelectHarness defaultValue={["at"]} />);
+    await control(root).click();
+    await option(page, "Brazil").click();
+    await page.keyboard.press("Escape");
+    expect(await submittedValues(root)).toEqual(["at", "br"]);
+
+    await root.getByRole("button", { name: "Reset" }).click();
+    await expect(chip(root, "Brazil")).toHaveCount(0);
+    expect(await submittedValues(root)).toEqual(["at"]);
+  });
 });

@@ -185,7 +185,7 @@ function wait(ms: number): Promise<void> {
  * logged in order in the "Events" list: `onOpenChange` as its reason then
  * `open` or `close`, `onQueryChange` with its source, `onHighlightChange`
  * with how the highlight moved. A submit the browser allows writes the
- * form's `FormData` to "submitted". Above the form, out of the popup's
+ * form's `FormData` to "submitted", and "Reset" resets the form. Above the form, out of the popup's
  * way, "Open" and "Close" call the handle and "Clear events" empties the
  * log, none of them taking focus; a press on one is outside the popup, so
  * it closes an open one.
@@ -364,6 +364,9 @@ export default function SelectHarness({
         <TextInput label="After" />
         <button type="submit" onMouseDown={keepFocus}>
           Submit
+        </button>
+        <button type="reset" onMouseDown={keepFocus}>
+          Reset
         </button>
       </form>
       <EventList events={events} />
