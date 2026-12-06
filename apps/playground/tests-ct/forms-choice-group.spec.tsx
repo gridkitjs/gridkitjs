@@ -297,7 +297,14 @@ test.describe("ChoiceGroup", () => {
       .evaluate((input) => (input as HTMLInputElement).validationMessage);
     expect(error).not.toBe("");
 
+    // Firefox anchors its validation bubble at the horizontal centre of the
+    // invalid radio, which the theme stretches across the row, so the bubble
+    // sits over the middle of Banana's row: the point Playwright clicks. The
+    // bubble is browser chrome, so Playwright's hit check can't see it and
+    // the click lands on the bubble. Moving focus off Apple closes it.
+    await root.getByRole("textbox", { name: "Before" }).focus();
     await root.getByRole("radio", { name: "Banana" }).click();
+    await expect(root.getByRole("radio", { name: "Banana" })).toBeChecked();
     await root.getByRole("button", { name: "Submit" }).click();
     await expect(root.getByTestId("submitted")).toHaveText(
       /\["fruit","banana"\]/,
