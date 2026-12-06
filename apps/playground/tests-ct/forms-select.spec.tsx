@@ -302,6 +302,25 @@ test.describe("Select, select-only", () => {
     await expectClosed(root, page);
   });
 
+  test("a press on the chevron after the clear button opens the list, focusing the control", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<SelectHarness clearable defaultValue="fr" />);
+    const chevron = root.locator(".gridkit-forms-select-chevron");
+    const clear = root.getByRole("button", { name: "Clear", exact: true });
+    const chevronBox = await chevron.boundingBox();
+    const clearBox = await clear.boundingBox();
+    expect(chevronBox?.x ?? 0).toBeGreaterThan(clearBox?.x ?? 0);
+
+    await chevron.click();
+    await expect(listbox(page)).toBeVisible();
+    await expect(control(root)).toBeFocused();
+    await expectActive(root, page, "France");
+    await chevron.click();
+    await expectClosed(root, page);
+  });
+
   test("the list is at least as wide as the field's box", async ({
     mount,
     page,
