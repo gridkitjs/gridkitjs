@@ -35,6 +35,17 @@ export interface SingleChoiceDetails<
   readonly previousOption: O | null;
 }
 
+/**
+ * What an autocomplete, whose value is its text, adds to every event it
+ * fires.
+ */
+export interface AutocompleteDetails<O extends ChoiceOption = ChoiceOption> {
+  /** The suggestion whose label the text is, `null` when it is no suggestion's. */
+  readonly option: O | null;
+  /** The text typed, without an inline completion after it. */
+  readonly query: string;
+}
+
 /** The search text changed (`onQueryChange`). */
 export interface QueryChangeEvent<N = unknown> {
   readonly query: string;

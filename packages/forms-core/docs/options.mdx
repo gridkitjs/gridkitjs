@@ -273,6 +273,34 @@ A choice input also fires smaller events of its own:
 | `onCreate`          | `CreateEvent`          | `text`, trimmed, and `nativeEvent`.                                                                                                    |
 | `onLoadError`       | `LoadErrorEvent`       | `error` and the `query` that failed.                                                                                                   |
 
+### Text values
+
+Two inputs offer options but hold text. An autocomplete's value is its text, and its events carry `AutocompleteDetails`: `option`, the suggestion whose label the text is (`null` when it is no suggestion's), and `query`, the text typed without an inline completion. A tag input's value is a list of texts, and its events carry `TagDetails`:
+
+| Field     | Type                | Description                                                          |
+| --------- | ------------------- | -------------------------------------------------------------------- |
+| `added`   | `readonly string[]` | Tags in the value now and not before; a tag held twice counts twice. |
+| `removed` | `readonly string[]` | Tags in the value before and not now.                                |
+| `invalid` | `readonly string[]` | Tags of the value the tag check refuses, still in it.                |
+| `pending` | `string`            | The text left in the box, not yet a tag.                             |
+
+A renderer builds them with `tagDetails(value, previous, isInvalid, pending)`. `splitTags(text, separators)` cuts typed or pasted text at each separator and at line breaks, each piece as written, and `hasTagSeparator(text, separators)` says whether there is more than one piece. `tagMessages(tag, validators, context)` checks one tag as text of its own, `isInvalidTag` says whether one of the messages is an error, and `tagsRule(validators)` ([Validation](/docs/forms-core/validation#validators)) makes the whole value invalid while any tag is.
+
+```ts
+import {
+  defaultFormsMessages,
+  emailRule,
+  splitTags,
+  tagsRule,
+} from "@gridkitjs/forms-core";
+
+const tags = splitTags("ada@example.com, x@", [","]).map((tag) => tag.trim());
+const rule = tagsRule([emailRule()]);
+
+// { text: "1 entry is not valid: x@", code: "invalidTags" }
+rule(tags, { text: "", locale: "en", messages: defaultFormsMessages });
+```
+
 ## See also
 
 - [Option sources](/docs/forms-core/option-sources) for options from a server.

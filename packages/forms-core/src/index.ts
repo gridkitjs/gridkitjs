@@ -11,6 +11,7 @@ export {
 export {
   choiceDetails,
   singleChoiceDetails,
+  type AutocompleteDetails,
   type ChoiceDetails,
   type CreateEvent,
   type HighlightChangeEvent,
@@ -108,6 +109,15 @@ export {
   type OptionSourceController,
   type OptionSourceOptions,
 } from "./choice/sourceController";
+export {
+  hasTagSeparator,
+  isInvalidTag,
+  splitTags,
+  tagDetails,
+  tagMessages,
+  tagsRule,
+  type TagDetails,
+} from "./choice/tags";
 export {
   CHILDREN_UNLOADED,
   childrenLoadReducer,
@@ -659,6 +669,7 @@ export {
 export { typeaheadIndex } from "./typeahead";
 export {
   checkedRule,
+  emailRule,
   maxCountRule,
   maxLengthRule,
   minCountRule,

@@ -103,6 +103,21 @@ export function patternRule(
       : null;
 }
 
+/** Something, an `@`, then a domain with a dot in it, and no spaces. */
+const EMAIL_ADDRESS = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/u;
+
+/**
+ * Text that is not one plain e-mail address (`name@example.com`) is
+ * `messages.invalidEmail`. It checks the shape only: no display names
+ * (`Ada <ada@example.com>`), groups or quoted parts. `null` passes.
+ */
+export function emailRule(): Validator<string> {
+  return (value, { messages }) =>
+    value !== null && !EMAIL_ADDRESS.test(value)
+      ? { text: messages.invalidEmail, code: "email" }
+      : null;
+}
+
 /**
  * Anything but `true` is the message `message` picks from the catalogue:
  * a required checkbox (`requiredChecked`) or switch (`requiredOn`).

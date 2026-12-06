@@ -166,6 +166,8 @@ export interface FormsMessages {
   cardNumberInvalid: string;
   /** An IPv4 address has a part above 255, or one with a leading zero. */
   ipv4Invalid: string;
+  /** Text that is not one plain e-mail address. */
+  invalidEmail: string;
   /** The visible character counter. */
   counter: (count: number, max: number) => string;
   /** The counter's description, read with the control. */
@@ -234,6 +236,14 @@ export interface FormsMessages {
   tooFewChoices: (min: number) => string;
   /** Shown and announced once `maxCount` options are chosen. */
   maxChoicesReached: (max: number) => string;
+  /** The name of a tag input's list of entries. */
+  tagEntries: string;
+  /** Announced and shown as a tag input refuses an entry it already holds. */
+  duplicateTag: (tag: string) => string;
+  /** A tag input holding entries its check refuses; `tags` lists them. */
+  invalidTags: (count: number, tags: string) => string;
+  /** Read after an entry its check refuses. */
+  notValid: string;
   /** Read before a message, naming its severity. */
   severityLabel: (severity: Severity) => string;
   /** How many messages of one severity a summary holds. */
@@ -443,6 +453,7 @@ export function createDefaultFormsMessages(
     ibanInvalid: "Enter a valid IBAN",
     cardNumberInvalid: "Enter a valid card number",
     ipv4Invalid: "Enter a valid IPv4 address",
+    invalidEmail: "Enter a valid email address",
     counter: (count, max) => `${n(count)}/${n(max)}`,
     counterLabel: (max) => `Up to ${counted(n, max, characters)}`,
     charactersLeft: (left) => `${counted(n, left, characters)} left`,
@@ -478,6 +489,13 @@ export function createDefaultFormsMessages(
     tooFewChoices: (min) => `Choose at least ${n(min)}`,
     maxChoicesReached: (max) =>
       max === 1 ? "Up to 1 choice" : `Up to ${n(max)} choices`,
+    tagEntries: "Entries",
+    duplicateTag: (tag) => `“${tag}” is already added`,
+    invalidTags: (count, tags) =>
+      count === 1
+        ? `1 entry is not valid: ${tags}`
+        : `${n(count)} entries are not valid: ${tags}`,
+    notValid: "not valid",
     severityLabel: (severity) => SEVERITY_LABELS[severity],
     severityCount: (severity, count) =>
       counted(n, count, SEVERITY_NOUNS[severity]),
