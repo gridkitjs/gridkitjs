@@ -53,10 +53,13 @@ export interface MultipleChoiceProps<
   readonly optionOf: (key: K) => ChoiceOption<K, T> | null;
   readonly lookupOf: (key: K) => KeyLookup<ChoiceOption<K, T>>["kind"];
   readonly announcer: () => ChoiceAnnouncer | null;
-  /** Whether the list shows: a change then waits for it to close to commit. */
+  /** Whether the list shows: a removed chip then waits for it to close to commit. */
   readonly isOpen: () => boolean;
-  /** A change made while the list shows, for it to commit as it closes. */
-  readonly onChangedWhileOpen: () => void;
+  /**
+   * A change made while the list shows: a popup commits it as it closes,
+   * a list always in view at once.
+   */
+  readonly onChanged: (nativeEvent: Event | null) => void;
   /** Every key matching the query, past the loaded pages: the source's `allKeys`. */
   readonly allKeys:
     | ((query: OptionQuery<F>, signal: AbortSignal) => Promise<readonly K[]>)
@@ -80,7 +83,7 @@ export interface OptionChoice<K extends OptionKey, T> {
 
 /** What `useMultipleChoice` gives the input. */
 export interface MultipleChoice<K extends OptionKey, T> {
-  /** The change to `next`, committed as the list closes or the field is left. */
+  /** The change to `next`, then `onChanged`. */
   readonly changeKeys: (
     next: KeyList<K>,
     source: ChangeSource,
@@ -115,8 +118,8 @@ export interface MultipleChoice<K extends OptionKey, T> {
 
 /**
  * The several values of a choice input: ticking and unticking keys while
- * the list shows (committed as it closes), removing chips (committed at
- * once while it is closed), "select all", and the chips drawn for the
+ * the list shows (`onChanged` says when they commit), removing chips
+ * (committed at once while the list is closed), "select all", and the chips drawn for the
  * value. Each change announces the count chosen, or the limit reached.
  */
 export function useMultipleChoice<
@@ -136,7 +139,7 @@ export function useMultipleChoice<
   lookupOf,
   announcer,
   isOpen,
-  onChangedWhileOpen,
+  onChanged,
   allKeys,
   query,
 }: MultipleChoiceProps<K, T, F, V, D>): MultipleChoice<K, T> {
@@ -170,7 +173,7 @@ export function useMultipleChoice<
       nativeEvent,
       input: null,
     });
-    onChangedWhileOpen();
+    onChanged(nativeEvent);
     const count = valueKeys(next).length;
     if (limit !== null && count >= limit && before.length < limit) {
       announcer()?.announce(strings.maxChoicesReached(limit));
@@ -188,7 +191,7 @@ export function useMultipleChoice<
     const kept = shape.fromKeys(valueKeys(next));
     if (isOpen()) {
       controller.change(kept, { source: "remove", nativeEvent, input: null });
-      onChangedWhileOpen();
+      onChanged(nativeEvent);
     } else {
       controller.pick(kept, "remove", "remove", nativeEvent);
     }

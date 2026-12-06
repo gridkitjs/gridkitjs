@@ -48,7 +48,12 @@ own lifecycle is the forms-core controller's. Its listeners share one
 `attachToggle` (`src/toggle/attachToggle.ts`) holds its listeners and the
 Space `keydown` whose `click` is coming, cleared by that click, a pointer
 press or blur; its `detach` removes the listeners. `forms-checkbox.spec.tsx`
-and `forms-switch.spec.tsx` cover it.
+and `forms-switch.spec.tsx` cover it. `attachChoiceGroup`
+(`src/toggle/attachChoiceGroup.ts`) does the same for a group of radios
+or checkboxes, holding its listeners on one `AbortController` and the
+Space `keydown` whose `click` is coming; its `detach` removes the
+listeners and clears every input's custom validity.
+`forms-choice-group.spec.tsx` covers it.
 
 `attachHoldRepeat` holds, while a stepper button is pressed, the
 pointer's capture and the timer of the next step; letting go, cancelling,
@@ -127,12 +132,13 @@ covers it.
 
 `attachRovingFocus` (`src/form/attachRovingFocus.ts`) holds its
 listeners on the root, a `MutationObserver` that keeps one stop the tab
-stop as stops come and go, and the stop focus was last on; `detach`
-releases them. `attachOverflowCount` (`src/layout/attachOverflowCount.ts`)
-holds a `ResizeObserver` on the container, its items and the reserve, a
-`MutationObserver` that watches items come and go, and the last count;
-`detach` disconnects both. `forms-select.spec.tsx` covers them through a
-select's chips.
+stop as stops come and go or are disabled or chosen, and the stop focus
+was last on; `detach` releases them. `attachOverflowCount`
+(`src/layout/attachOverflowCount.ts`) holds a `ResizeObserver` on the
+container, its items and the reserve, a `MutationObserver` that watches
+items come and go, and the last count; `detach` disconnects both.
+`forms-select.spec.tsx` covers them through a select's chips, and
+`forms-toggle-group.spec.tsx` the roving focus of a toggle group.
 
 `attachValidityCarrier` (`src/form/attachValidityCarrier.ts`) holds a
 `focus` listener on the hidden carrier input and its subscription to the

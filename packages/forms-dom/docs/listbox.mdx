@@ -92,9 +92,9 @@ rows.destroy();
 
 ## Rows
 
-`setRows(rows)` describes every row, mounted or not, in order: `{ kind, key, disabled, typeahead }`. `kind` is `"option"`, `"action"` or `"header"`; `key` identifies the row across changes of the list (an option's key as text); `typeahead` is its label folded with forms-core's [`foldText`](/docs/forms-core/options#matching). Call it after each change of the list: the active row is kept by `key`, else it moves to the nearest row it can land on.
+`setRows(rows)` describes every row, mounted or not, in order: `{ kind, key, disabled, typeahead, selected }`. `kind` is `"option"`, `"action"` or `"header"`; `key` identifies the row across changes of the list (an option's key as text); `typeahead` is its label folded with forms-core's [`foldText`](/docs/forms-core/options#matching). Call it after each change of the list: the active row is kept by `key`, else it moves to the nearest row it can land on.
 
-Mounted rows carry `data-gridkit-forms-row="<index>"` and, in a popup, an `id` for `aria-activedescendant`. Headers are never active. The list is the element that scrolls, and it gets `tabindex="-1"`: a browser may make an element that scrolls a tab stop of its own, as Firefox does.
+Mounted rows carry `data-gridkit-forms-row="<index>"` and, in a popup, an `id` for `aria-activedescendant`. Headers are never active. In roving mode the list's tab stop, while no row is active, is the first row marked `selected`, else the first row the keys can land on, and focus given to the list itself goes on to it. The list is the element that scrolls, and it gets `tabindex="-1"`: a browser may make an element that scrolls a tab stop of its own, as Firefox does.
 
 ## What it returns
 

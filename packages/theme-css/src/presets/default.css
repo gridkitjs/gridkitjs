@@ -171,4 +171,16 @@
   --gridkit-forms-match-bg-dark: transparent;
   --gridkit-forms-chip-bg-light: var(--gridkit-surface-muted-light);
   --gridkit-forms-chip-bg-dark: var(--gridkit-surface-muted-dark);
+  --gridkit-forms-list-box-height: 12rem;
+  --gridkit-forms-card-padding: calc(var(--gridkit-spacing) * 3);
+  --gridkit-forms-card-selected-bg-light: var(--gridkit-selected-light);
+  --gridkit-forms-card-selected-bg-dark: var(--gridkit-selected-dark);
+  --gridkit-forms-card-selected-border-light: var(--gridkit-accent-light);
+  --gridkit-forms-card-selected-border-dark: var(--gridkit-accent-dark);
+  --gridkit-forms-toggle-pressed-bg-light: var(--gridkit-selected-strong-light);
+  --gridkit-forms-toggle-pressed-bg-dark: var(--gridkit-selected-strong-dark);
+  --gridkit-forms-toggle-pressed-border-light: var(--gridkit-accent-light);
+  --gridkit-forms-toggle-pressed-border-dark: var(--gridkit-accent-dark);
+  --gridkit-forms-segmented-bg-light: var(--gridkit-surface-muted-light);
+  --gridkit-forms-segmented-bg-dark: var(--gridkit-surface-muted-dark);
 }

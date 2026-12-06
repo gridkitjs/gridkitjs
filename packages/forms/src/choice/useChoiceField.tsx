@@ -87,6 +87,11 @@ export type ChoiceFieldProps<V, D extends object> = Omit<
    * once, whatever `showMessages` says. Memoized.
    */
   readonly replies?: readonly FieldMessage[] | undefined;
+  /**
+   * Whether leaving the field commits it. Default true; false for a list
+   * always in view, whose every change commits at once.
+   */
+  readonly commitOnLeave?: boolean | undefined;
 };
 
 /** What `useChoiceField` gives the input that calls it, to draw. */
@@ -183,6 +188,7 @@ export function useChoiceField<V, D extends object>(
     defaultFormat: kind.defaultFormat,
     equals: kind.equals,
     details: kind.details,
+    commitOnLeave: props.commitOnLeave,
     validators: props.validators,
     showMessages,
     locale,

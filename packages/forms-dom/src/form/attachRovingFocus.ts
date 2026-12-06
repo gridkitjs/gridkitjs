@@ -13,6 +13,12 @@ export interface RovingFocusOptions {
    * stops reached from another control (a combobox's chips). Default true.
    */
   readonly tabStop?: boolean | undefined;
+  /**
+   * The selector of the stop that is the tab stop while focus is outside
+   * the root, such as a radio group's checked radio, so Tab enters there;
+   * the stop focus was last on when none matches.
+   */
+  readonly preferred?: string | undefined;
   /** A key moved focus to `item`: radio behaviour selects it here. */
   readonly onMove?:
     ((item: HTMLElement, nativeEvent: KeyboardEvent) => void) | undefined;
@@ -41,8 +47,11 @@ type Step = "previous" | "next" | "first" | "last";
  * group the arrow keys move focus through, as the WAI-ARIA roving
  * `tabindex` pattern does: the arrows of `orientation` move to the
  * previous or next stop, Home and End to the first and last, each taking
- * focus and, with `tabStop`, `tabindex="0"`. Stops come and go as the page
- * changes; an observer keeps one of them the tab stop.
+ * focus and, with `tabStop`, `tabindex="0"`. Stops come and go, and are
+ * disabled or chosen, as the page changes; an observer keeps one of them
+ * the tab stop, the `preferred` one while focus is outside the root. With `tabStop`,
+ * focus given to the root itself (one with `tabindex="-1"`) goes on to
+ * the tab stop.
  *
  * It holds its listeners on the root, the observer and the stop focus was
  * last on; `detach` releases them.
@@ -75,10 +84,21 @@ export function attachRovingFocus(
     if (current !== null && !all.includes(current)) {
       current = null;
     }
-    const stop = options.tabStop === false ? null : (current ?? all[0]);
+    const stop =
+      options.tabStop === false
+        ? null
+        : (preferredStop(all) ?? current ?? all[0]);
     for (const item of all) {
       item.tabIndex = item === stop ? 0 : -1;
     }
+  }
+
+  function preferredStop(all: readonly HTMLElement[]): HTMLElement | undefined {
+    const { preferred } = options;
+    if (preferred === undefined || root.contains(document.activeElement)) {
+      return undefined;
+    }
+    return all.find((item) => item.matches(preferred));
   }
 
   function focusItem(item: HTMLElement): void {
@@ -149,6 +169,14 @@ export function attachRovingFocus(
   }
 
   function onFocusIn(event: FocusEvent): void {
+    // Focus given to the root itself (a form showing its error) goes on to
+    // the tab stop.
+    if (event.target === root && options.tabStop !== false) {
+      stops()
+        .find((item) => item.tabIndex === 0)
+        ?.focus();
+      return;
+    }
     const item = stopOf(event.target);
     if (item !== null && item !== current) {
       current = item;
@@ -156,10 +184,27 @@ export function attachRovingFocus(
     }
   }
 
+  function onFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget;
+    if (
+      options.preferred !== undefined &&
+      !(next instanceof Node && root.contains(next))
+    ) {
+      queueMicrotask(setTabStops);
+    }
+  }
+
   const observer = new MutationObserver(setTabStops);
-  observer.observe(root, { childList: true, subtree: true });
+  // A stop disabled or chosen moves the tab stop as one added or removed does.
+  observer.observe(root, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["disabled", "aria-checked", "aria-pressed"],
+  });
   root.addEventListener("keydown", onKeyDown, { signal });
   root.addEventListener("focusin", onFocusIn, { signal });
+  root.addEventListener("focusout", onFocusOut, { signal });
   setTabStops();
 
   return {

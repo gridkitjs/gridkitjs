@@ -7,9 +7,11 @@ import {
 } from "./demos/DateInputDemo";
 import { AutocompleteDemo } from "./demos/AutocompleteDemo";
 import { CalendarDemo, RangeCalendarDemo } from "./demos/CalendarDemo";
+import { ChoiceGroupDemo } from "./demos/ChoiceGroupDemo";
 import { DurationInputDemo, PeriodInputDemo } from "./demos/PeriodDurationDemo";
 import { FieldDemo } from "./demos/FieldDemo";
 import { FormStructureDemo } from "./demos/FormStructureDemo";
+import { ListBoxDemo } from "./demos/ListBoxDemo";
 import { MaskedInputDemo } from "./demos/MaskedInputDemo";
 import { NumberInputDemo, PercentInputDemo } from "./demos/NumberInputDemo";
 import { NumberRangeInputDemo } from "./demos/NumberRangeInputDemo";
@@ -18,6 +20,7 @@ import { SelectDemo } from "./demos/SelectDemo";
 import { TagInputDemo } from "./demos/TagInputDemo";
 import { TextInputDemo } from "./demos/TextInputDemo";
 import { CheckboxDemo, SwitchDemo } from "./demos/ToggleDemo";
+import { ToggleGroupDemo } from "./demos/ToggleGroupDemo";
 import { EventLogPanel } from "./EventLogPanel";
 import { EventLogProvider } from "./eventLog";
 import { PageControls } from "./PageControls";
@@ -82,6 +85,9 @@ export function FormsPlayground() {
                 <SelectDemo />
                 <AutocompleteDemo />
                 <TagInputDemo />
+                <ChoiceGroupDemo />
+                <ListBoxDemo />
+                <ToggleGroupDemo />
                 <CheckboxDemo />
                 <SwitchDemo />
                 <FieldDemo />

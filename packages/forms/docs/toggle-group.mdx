@@ -1,0 +1,126 @@
+---
+title: "ToggleGroup"
+description: "ToggleGroup: a row of buttons that press on and off, holding one value or several, with icons and a segmented look."
+---
+
+`ToggleGroup` is a row of buttons that press on and off. Its value is the pressed button's key, `null` while none is pressed; with `multiple`, the pressed keys in the order pressed. A button can show an `icon` before its label, or the icon alone with `iconOnly`, and `appearance="segmented"` joins the buttons into one segmented control. Holding one value and `required`, it is a radio group: the chosen button cannot be pressed off and the arrows choose as they move. Every change fires the same [events](/docs/forms/events) as every input and commits at once.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+For a setting chosen from a few short options, often with icons: text alignment, a calendar's view, the text styles in an editor. A segmented control suits one value out of two to five. For options that need a sentence each, use a [`ChoiceGroup`](/docs/forms/choice-group).
+
+## Example
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { Field, ToggleGroup, type ToggleOption } from "@gridkitjs/forms";
+
+const views: ToggleOption<string>[] = [
+  { value: "day", label: "Day" },
+  { value: "week", label: "Week" },
+  { value: "month", label: "Month" },
+];
+
+const styles: ToggleOption<string>[] = [
+  { value: "bold", label: "Bold" },
+  { value: "italic", label: "Italic" },
+  { value: "underline", label: "Underline" },
+];
+
+export function App() {
+  const [view, setView] = useState<string | null>("week");
+  return (
+    <>
+      <Field label="View">
+        <ToggleGroup
+          options={views}
+          appearance="segmented"
+          required
+          value={view}
+          onChange={(event) => {
+            setView(event.value);
+          }}
+        />
+      </Field>
+      <Field label="Text style">
+        <ToggleGroup multiple name="style" options={styles} />
+      </Field>
+    </>
+  );
+}
+```
+
+## Props
+
+Every prop [`TextInput`](/docs/forms/text-input#props) takes that means something for a choice: `value`, `defaultValue`, the events, `validate`, `required`, `message`, `invalid`, `mode`, `readOnly`, `disabled`, `density`, `id`, `name`, `form`, `description`, the `aria-*` props, `locale`, `messages`, `className`, `style` and `handleRef`. These differ:
+
+| Prop           | Type                                                                 | Default        | Description                                                                                           |
+| -------------- | -------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------- |
+| `options`      | `readonly ToggleOption<K, T>[]`                                      |                | The options, one button each: a `ChoiceOption` with an optional `icon` and `iconOnly`.                |
+| `multiple`     | `boolean`                                                            | `false`        | Several keys pressed, in place of one.                                                                |
+| `value`        | `K \| null`, or `readonly K[] \| null` with `multiple`               |                | The pressed key, or keys, controlled.                                                                 |
+| `defaultValue` | `K \| null`, or `readonly K[] \| null` with `multiple`               | `null`         | The pressed key, or keys, to start with.                                                              |
+| `appearance`   | `"toggle" \| "segmented"`                                            | `"toggle"`     | Separate buttons, or one segmented control.                                                           |
+| `orientation`  | `"horizontal" \| "vertical"`                                         | `"horizontal"` | A row that wraps, or a column.                                                                        |
+| `renderOption` | `(option: ToggleOption<K, T>, state: GroupOptionState) => ReactNode` |                | Draws a button's label your way; `state` holds `selected` and `disabled`. Its icon stays the group's. |
+| `required`     | `boolean`                                                            | `false`        | With one value, a radio group whose chosen button stays pressed; "Choose an option" until one is.     |
+| `ref`          | `Ref<HTMLDivElement>`                                                |                | The group's root.                                                                                     |
+
+`ToggleOption` adds to `ChoiceOption`:
+
+| Field      | Type        | Description                                                              |
+| ---------- | ----------- | ------------------------------------------------------------------------ |
+| `icon`     | `ReactNode` | Drawn before the label, hidden from screen readers.                      |
+| `iconOnly` | `boolean`   | Draws the icon alone; the label names the button and shows as its title. |
+
+## Behaviour
+
+- **Radio group or pressed buttons.** Holding one value and `required`, the group is a `role="radiogroup"` of `role="radio"` buttons: pressing the chosen one changes nothing, and the arrows choose. Otherwise it is a `role="group"` of buttons with `aria-pressed`: a press toggles, so a single value can be pressed off to `null`, and the arrows only move.
+- **The tab stop.** The group is one tab stop. <Kbd>Tab</Kbd> enters at the first pressed button, or the button focus was last on, or the first; the arrows move from button to button, following the writing direction, skipping disabled buttons and wrapping.
+- **Submitting.** With `name`, a hidden input submits each pressed key. A form's reset puts back `defaultValue`.
+- **Required.** The error is held on a hidden input, so a plain `<form>` refuses to submit an empty required group and focus goes to the group.
+- **Read-only.** Presses and arrows choose nothing; the buttons stay focusable.
+- **Display mode.** The pressed labels as text, joined for several, or a dash read as "No value".
+- **Zoomed in.** The buttons, and a segmented control's track, wrap onto new lines rather than overflow.
+
+## Events
+
+A change fires `onBeforeChange`, `onChange`, `onValidate`, `onBeforeCommit` and `onCommit`, each with `source` (and `trigger`) `"toggle"`. `nativeEvent` is the `click` for a press or <Kbd>Space</Kbd> and <Kbd>Enter</Kbd>, or the `keydown` for an arrow in a radio group. The details carry the pressed options. `onFocus` fires as focus enters the group and `onBlur` as it leaves; leaving commits nothing more.
+
+## Keyboard and pointer
+
+| Key                                | Radio group                                                  | Pressed buttons             |
+| ---------------------------------- | ------------------------------------------------------------ | --------------------------- |
+| <Kbd>Tab</Kbd>                     | Enters at the pressed button; leaves the group               | The same                    |
+| <Kbd>→</Kbd>, <Kbd>←</Kbd>         | The next or previous button, chosen (mirrored right to left) | The next or previous button |
+| <Kbd>↓</Kbd>, <Kbd>↑</Kbd>         | The same, when vertical                                      | The same, when vertical     |
+| <Kbd>Home</Kbd>, <Kbd>End</Kbd>    | The first or the last button, chosen                         | The first or the last       |
+| <Kbd>Space</Kbd>, <Kbd>Enter</Kbd> | Chooses the focused button                                   | Presses it on or off        |
+
+Under a coarse pointer each button is at least 24px in both directions.
+
+## Class names
+
+| Class                                | Element     | Description                                                                                                             |
+| ------------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `.gridkit-forms-toggle-group`        | `<div>`     | The group. States: is-segmented, is-multiple, is-vertical, is-disabled, is-readonly, is-display, a density, a severity. |
+| `.gridkit-forms-toggle-group-button` | `<button>`  | A button. States: is-pressed, is-disabled, is-icon-only.                                                                |
+| `.gridkit-forms-toggle-group-icon`   | `<span>`    | Its icon.                                                                                                               |
+| `.gridkit-forms-toggle-group-label`  | `<span>`    | Its label.                                                                                                              |
+| `data-gridkit-forms-key`             | Each button | The option's key as text.                                                                                               |
+
+The theme's tokens `--gridkit-forms-toggle-pressed-bg`, `--gridkit-forms-toggle-pressed-border` and `--gridkit-forms-segmented-bg` style a pressed button and the segmented track; a pressed button's border is doubled by a ring inside it, so the state never rests on colour alone, and pressing never changes a button's width.
+
+## Messages and localization
+
+From `FormsMessages`: `requiredChoice` ("Choose an option") and `emptyValue` ("No value").
+
+## See also
+
+- [ChoiceGroup](/docs/forms/choice-group), for options with descriptions.
+- [Events](/docs/forms/events) for what it fires, and in what order.
+- [Roving focus](/docs/forms-dom/roving-focus) for the browser behaviour under it.

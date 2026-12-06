@@ -135,9 +135,10 @@ holds no lifecycle of its own. `forms-duration-input.spec.tsx` covers it.
 only ever chosen whole. `usePickerField` (`src/calendar/usePickerField.tsx`)
 binds one to a field controller as `useFieldInput` binds a text control,
 with no text to read and no commit on leaving (every pick commits), and
-attaches forms-dom's focus group to the root, so focus entering and
-leaving the whole calendar fires `onFocus` and `onBlur` once; a focused
-day that leaves the page as the months change does not count as leaving.
+attaches forms-dom's focus group to the root through `useRootFocus`, so
+focus entering and leaving the whole calendar fires `onFocus` and
+`onBlur` once; a focused day that leaves the page as the months change
+does not count as leaving.
 `useCalendarNavigation` holds forms-core's `calendarReducer` state (the
 months shown, the focused day, the month view) and follows a controlled
 `month`; `CalendarBody` draws the months and the month view and wires the
@@ -236,6 +237,23 @@ text as a tag, in a layout effect that removes them, before the
 combobox's, so its commit on leaving holds that tag. It holds no
 lifecycle beyond the popup's and the source's. `forms-tag-input.spec.tsx`
 covers it.
+
+`ChoiceGroup`, `ListBox` and `ToggleGroup` (`src/choice/`) hold a choice
+always in view. `useGroupField` (`src/choice/groupField.ts`) binds
+`ChoiceGroup` and `ToggleGroup` to a field controller through
+`useChoiceField`, with no search text and no commit on leaving (every
+change commits), and `useGroupHandle` gives each its handle;
+`ListBox` binds through `useSelectField`, as `Select` does.
+`useRootFocus` (`src/useRootFocus.ts`) attaches forms-dom's focus group
+to each root, so focus entering and leaving the whole group fires
+`onFocus` and `onBlur` once. `ChoiceGroup` attaches forms-dom's
+`attachChoiceGroup` to its native radios or checkboxes, `ToggleGroup`
+`attachRovingFocus` to its buttons, and `ListBox` draws `OptionList` in
+`"roving"` mode, each in a layout effect that detaches it; `ToggleGroup`
+and `ListBox` hold their errors on a hidden validity carrier
+(`ValidityCarrier.tsx`). They hold no lifecycle of their own beyond the
+source's. `forms-choice-group.spec.tsx`, `forms-list-box.spec.tsx` and
+`forms-toggle-group.spec.tsx` cover them.
 
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,
 which calls `useFieldInput` with the `toggle` option: the hook then

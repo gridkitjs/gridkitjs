@@ -132,6 +132,11 @@ says why next to the difference. What the suite already handles:
   `forms-events.spec.tsx` covers it; a forms test about something else
   types with `typeInto` from `support/forms/typeInto.ts`, so every browser
   sees keystrokes.
+- **A refused submit.** Firefox shows a validation bubble under the first
+  invalid field, browser chrome that Playwright's hit check can't see, and
+  a click that lands on it never reaches the page. A test that refuses a
+  submit and then clicks below the field moves focus off it first, which
+  closes the bubble.
 - **Dropping text.** Playwright cannot drag a text selection, and a
   dispatched `drop` inserts nothing, so a forms drop test dispatches the
   `beforeinput` and `input` a drop fires.

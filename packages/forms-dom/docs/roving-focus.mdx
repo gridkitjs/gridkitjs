@@ -43,20 +43,22 @@ roving.detach();
 
 ## Options
 
-| Option        | Type                                                      | Description                                                                                                                                                            |
-| ------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `items`       | `string`                                                  | The selector of the stops inside the root. A disabled one is passed over.                                                                                              |
-| `orientation` | `"horizontal" \| "vertical" \| "both"`                    | Which arrows move: <Kbd>←</Kbd> and <Kbd>→</Kbd> (mirrored right to left), <Kbd>↑</Kbd> and <Kbd>↓</Kbd>, or all four.                                                 |
-| `wrap`        | `boolean`                                                 | Whether a move past the last stop lands on the first, and back.                                                                                                        |
-| `tabStop`     | `boolean`                                                 | Optional, default `true`: the stop focus was last on holds `tabindex="0"`, the others `-1`. `false` leaves every stop at `-1`, for stops reached from another control. |
-| `onMove`      | `(item: HTMLElement, nativeEvent: KeyboardEvent) => void` | Optional. A key moved focus to `item`: a radio group selects it here.                                                                                                  |
-| `onKey`       | `(item: HTMLElement, nativeEvent: KeyboardEvent) => void` | Optional. A key it does not take on the stop holding focus: one that moves nothing, or a move past an end without `wrap`.                                              |
+| Option        | Type                                                      | Description                                                                                                                                                                                                   |
+| ------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`       | `string`                                                  | The selector of the stops inside the root. A disabled one is passed over.                                                                                                                                     |
+| `orientation` | `"horizontal" \| "vertical" \| "both"`                    | Which arrows move: <Kbd>←</Kbd> and <Kbd>→</Kbd> (mirrored right to left), <Kbd>↑</Kbd> and <Kbd>↓</Kbd>, or all four.                                                                                        |
+| `wrap`        | `boolean`                                                 | Whether a move past the last stop lands on the first, and back.                                                                                                                                               |
+| `tabStop`     | `boolean`                                                 | Optional, default `true`: the stop focus was last on holds `tabindex="0"`, the others `-1`. `false` leaves every stop at `-1`, for stops reached from another control.                                        |
+| `preferred`   | `string`                                                  | Optional. The selector of the stop that is the tab stop while focus is outside the root, such as a radio group's checked radio, so <Kbd>Tab</Kbd> enters there; the stop focus was last on when none matches. |
+| `onMove`      | `(item: HTMLElement, nativeEvent: KeyboardEvent) => void` | Optional. A key moved focus to `item`: a radio group selects it here.                                                                                                                                         |
+| `onKey`       | `(item: HTMLElement, nativeEvent: KeyboardEvent) => void` | Optional. A key it does not take on the stop holding focus: one that moves nothing, or a move past an end without `wrap`.                                                                                     |
 
 ## Behaviour
 
 - The arrows of `orientation` move to the previous or next stop, <Kbd>Home</Kbd> and <Kbd>End</Kbd> to the first and last; each move takes focus and prevents the key. A key with <Kbd>Ctrl</Kbd>, <Kbd>Cmd</Kbd> or <Kbd>Alt</Kbd> moves nothing.
 - Right to left, <Kbd>←</Kbd> moves to the next stop and <Kbd>→</Kbd> to the previous one, read from the root's direction at each key.
-- Stops can come and go: a `MutationObserver` keeps one of them the tab stop, the first when the one focus was on has gone.
+- Stops can come and go, and be disabled or chosen (`aria-checked`, `aria-pressed`): a `MutationObserver` keeps one of them the tab stop, the `preferred` one while focus is outside the root, else the one focus was last on, else the first.
+- With `tabStop`, focus given to the root itself, one with `tabindex="-1"` such as a form showing its error, goes on to the tab stop.
 
 ## What it returns
 

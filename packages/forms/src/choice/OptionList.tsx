@@ -16,16 +16,19 @@ import {
   type ListboxActivation,
   type ListboxAlign,
   type ListboxChoice,
+  type ListboxFocus,
   type ListboxOptions,
   type ListboxRow,
   type RowVirtualizer,
 } from "@gridkitjs/forms-dom";
 import {
+  useCallback,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
   type ReactNode,
+  type RefCallback,
   type RefObject,
 } from "react";
 import { classNames } from "../field/parts";
@@ -105,8 +108,24 @@ export interface OptionListProps<O extends ChoiceOption> {
   readonly disabledOptions: DisabledOptions;
   /** Printable keys find an option by its label: off for a search box. */
   readonly typeahead: boolean;
+  /**
+   * Where focus is while the keys move the active row: on a combobox
+   * (`"active-descendant"`, the default, for a popup), or on the row
+   * itself (`"roving"`, for a list always in view).
+   */
+  readonly focus?: ListboxFocus | undefined;
+  /** With one value, a key that moves the active row also chooses it. */
+  readonly selectionFollowsFocus?: boolean | undefined;
+  /** Nothing can be reached or chosen: no listbox is attached. */
+  readonly disabled?: boolean | undefined;
   readonly "aria-label": string | undefined;
   readonly "aria-labelledby": string | undefined;
+  readonly "aria-describedby"?: string | undefined;
+  readonly "aria-required"?: boolean | undefined;
+  readonly "aria-invalid"?: boolean | undefined;
+  readonly "aria-readonly"?: boolean | undefined;
+  /** The list element, as it mounts and goes. Memoized. */
+  readonly listRef?: RefCallback<HTMLElement> | undefined;
   /** The listbox attached as the list mounted, then `null` as it goes. */
   readonly onListbox: (listbox: AttachedListbox | null) => void;
   readonly onActiveChange: (
@@ -249,8 +268,9 @@ function listboxOptions<O extends ChoiceOption>(
 ): ListboxOptions {
   const { typeahead, locale, disabledOptions, multiple } = latest.current;
   return {
-    focus: "active-descendant",
+    focus: latest.current.focus ?? "active-descendant",
     multiple,
+    selectionFollowsFocus: latest.current.selectionFollowsFocus,
     typeahead,
     locale,
     disabledOptions,
@@ -275,14 +295,16 @@ function listboxOptions<O extends ChoiceOption>(
 }
 
 /**
- * The `role="listbox"` of a choice popup: its rows (groups under their
+ * The `role="listbox"` of a choice list: its rows (groups under their
  * headers, multi-column options under a header row, the rows that act
  * such as "Select all" and "Create"), only those in view with
  * `virtualize`, ticked with `aria-checked` when `multiple`, and
- * forms-dom's `attachListbox` on it in
- * `"active-descendant"` mode, handed to the input through `onListbox`. It
- * holds the listbox and the virtualizer while it is drawn, releasing both
- * as it goes.
+ * forms-dom's `attachListbox` on it, handed to the input through
+ * `onListbox`: in `"active-descendant"` mode for a popup, where
+ * `aria-selected` follows the active row, or in `"roving"` mode for a
+ * list always in view, where it marks the chosen option. It holds the
+ * listbox and the virtualizer while it is drawn, releasing both as it
+ * goes.
  */
 export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
   const {
@@ -299,8 +321,19 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
     isDisabled,
     describeAction,
     multiple,
+    focus = "active-descendant",
+    disabled = false,
   } = props;
-  const [list, setList] = useState<HTMLDivElement | null>(null);
+  const roving = focus === "roving";
+  const [list, setListElement] = useState<HTMLDivElement | null>(null);
+  const { listRef } = props;
+  const setList = useCallback(
+    (element: HTMLDivElement | null) => {
+      setListElement(element);
+      listRef?.(element);
+    },
+    [listRef],
+  );
   // The window to draw, with the virtualizer that measures its rows.
   const [view, setView] = useState<{
     readonly range: VisibleRange;
@@ -339,20 +372,27 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
         })
       : null;
     virtualizer.current = windowed;
-    const attached = attachListbox(
-      list,
-      listboxOptions(list, latest, virtualizer),
-    );
+    const attached = disabled
+      ? null
+      : attachListbox(list, listboxOptions(list, latest, virtualizer));
     listbox.current = attached;
     return () => {
-      latest.current.onListbox(null);
+      if (attached !== null) {
+        latest.current.onListbox(null);
+        attached.detach();
+        // The rows keep the tab stops the listbox gave them.
+        for (const row of list.querySelectorAll(
+          "[data-gridkit-forms-row][tabindex]",
+        )) {
+          row.removeAttribute("tabindex");
+        }
+      }
       listbox.current = null;
       virtualizer.current = null;
-      attached.detach();
       windowed?.destroy();
       setView(null);
     };
-  }, [list, virtualize]);
+  }, [list, virtualize, disabled]);
 
   // The rows first, then the listbox to the input, so what it activates
   // as the popup opens is there. Heights measured for other rows say
@@ -361,10 +401,6 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
   const measuredRows = useRef<readonly OptionRow<O>[] | null>(null);
   useLayoutEffect(() => {
     const attached = listbox.current;
-    if (attached === null) {
-      announced.current = null;
-      return;
-    }
     let cache = folded.current;
     if (cache === null || cache.locale !== locale) {
       cache = { locale, texts: new WeakMap() };
@@ -386,27 +422,47 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
             ? isDisabled(row.option)
             : row.kind === "action" && describeAction(row.action).disabled,
         typeahead,
+        selected: row.kind === "option" && isSelected(row.option),
       };
     });
     const windowed = virtualizer.current;
-    if (announced.current === attached && measuredRows.current !== rows) {
+    if (measuredRows.current !== null && measuredRows.current !== rows) {
       windowed?.resetHeights();
     }
     measuredRows.current = rows;
     windowed?.setRowCount(described.length);
-    attached.setRows(described);
+    attached?.setRows(described);
     if (announced.current !== attached) {
       announced.current = attached;
-      latest.current.onListbox(attached);
+      if (attached !== null) {
+        latest.current.onListbox(attached);
+      }
     }
-  }, [rows, locale, list, virtualize, isDisabled, describeAction]);
+  }, [
+    rows,
+    locale,
+    list,
+    virtualize,
+    disabled,
+    isDisabled,
+    isSelected,
+    describeAction,
+  ]);
 
-  const { typeahead, disabledOptions } = props;
+  const { typeahead, disabledOptions, selectionFollowsFocus } = props;
   useLayoutEffect(() => {
     if (list !== null) {
       listbox.current?.setOptions(listboxOptions(list, latest, virtualizer));
     }
-  }, [typeahead, disabledOptions, locale, multiple, list]);
+  }, [
+    typeahead,
+    disabledOptions,
+    locale,
+    multiple,
+    focus,
+    selectionFollowsFocus,
+    list,
+  ]);
 
   const measuring = virtualize ? (view?.rows ?? null) : null;
   const shown = virtualize ? (view?.range ?? null) : ALL_ROWS(rows.length);
@@ -451,7 +507,7 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
             action.disabled && "is-disabled",
           )}
           data-gridkit-forms-row={index}
-          aria-selected={multiple ? undefined : index === active}
+          aria-selected={multiple || roving ? undefined : index === active}
           aria-checked={action.checked ?? undefined}
           aria-disabled={action.disabled || undefined}
           aria-busy={action.busy || undefined}
@@ -532,7 +588,9 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
         )}
         style={tracks}
         data-gridkit-forms-row={index}
-        aria-selected={multiple ? undefined : state.active}
+        aria-selected={
+          multiple ? undefined : roving ? state.selected : state.active
+        }
         aria-checked={multiple ? state.selected : undefined}
         aria-disabled={state.disabled || undefined}
         aria-setsize={positioned ? setSize : undefined}
@@ -601,6 +659,11 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
       role="listbox"
       aria-multiselectable={multiple || undefined}
       aria-busy={props.busy || undefined}
+      aria-disabled={disabled || undefined}
+      aria-describedby={props["aria-describedby"]}
+      aria-required={props["aria-required"]}
+      aria-invalid={props["aria-invalid"]}
+      aria-readonly={props["aria-readonly"]}
       aria-label={props["aria-label"]}
       aria-labelledby={props["aria-labelledby"]}
     >

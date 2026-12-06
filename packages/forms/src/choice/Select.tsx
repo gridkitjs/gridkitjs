@@ -176,7 +176,7 @@ function SelectControl<K extends OptionKey, T, F, V, D extends object>({
     lookupOf,
     announcer,
     isOpen: list.isOpen,
-    onChangedWhileOpen: list.markChanged,
+    onChanged: list.markChanged,
     allKeys: source?.allKeys ?? null,
     query: () => ({ text: currentQuery(), filters: filters as F }),
   });
