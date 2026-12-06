@@ -16,7 +16,7 @@ export function ChoicePopup({
   children,
 }: {
   readonly picker: PickerPopup;
-  /** The popup's own class beside `gridkit-forms-picker-popup`: `gridkit-forms-select-popup`. */
+  /** The popup's own class beside `gridkit-forms-picker-popup`, such as `gridkit-forms-select-popup`. */
   readonly className: string;
   readonly children: ReactNode;
 }) {

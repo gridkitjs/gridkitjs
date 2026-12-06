@@ -181,8 +181,10 @@ the popup, its listbox and active row, `useOptionRows` the rows,
 `useListActivation` where the active option starts, `useMultipleChoice` the
 ticks, chips and "select all", `useCreateOption` a creation, and
 `useCombobox.ts` the combobox and announcer attachments. `SelectTrigger.tsx`
-draws the box and the control, `SelectPopup.tsx` the list and
-`ChoiceStatus.tsx` its status lines; the props are in `selectProps.ts`.
+draws the control in the box every choice input shares (`ChoiceBox.tsx`:
+the chips, the clear button and the chevron), `ChoiceListPopup.tsx` the
+list and `ChoiceStatus.tsx` its status lines; the props are in
+`selectProps.ts`.
 `useChoiceField` (`src/choice/useChoiceField.tsx`) binds it to a field
 controller as `useFieldInput` binds a text control, through a `ChoiceKind`
 (the label as text, the details, the keys a form submits). A searchable

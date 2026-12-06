@@ -4,7 +4,6 @@ import {
   type FormsMessages,
   type KeyLookup,
   type OptionKey,
-  type Severity,
 } from "@gridkitjs/forms-core";
 import type {
   KeyboardEvent as ReactKeyboardEvent,
@@ -16,14 +15,9 @@ import type {
 import { classNames } from "../field/parts";
 import type { PickerPopup } from "../picker/usePickerPopup";
 import type { Density } from "../settings";
-import {
-  ChevronDownIcon,
-  ControlBox,
-  hasNode,
-  joinIds,
-  keepFocus,
-} from "../text/parts";
-import { ChipList, type Chip, type ChipListHandle } from "./ChipList";
+import { hasNode, joinIds } from "../text/parts";
+import { ChoiceBox } from "./ChoiceBox";
+import type { Chip, ChipListHandle } from "./ChipList";
 import type { ChoiceField } from "./useChoiceField";
 
 /** The attributes a select's control has, whether a search box or a button. */
@@ -177,185 +171,6 @@ function ChosenValue<K extends OptionKey, T>({
   );
 }
 
-/**
- * The chevron at the end of a select's box. Beside a search box it is a
- * button of its own that toggles the list; beside a select-only button it
- * only passes a press to the control.
- */
-function SelectChevron({
-  searchable,
-  open,
-  listId,
-  label,
-  interactive,
-  onToggle,
-  onPress,
-}: {
-  readonly searchable: boolean;
-  readonly open: boolean;
-  readonly listId: string;
-  readonly label: string;
-  readonly interactive: boolean;
-  readonly onToggle: () => void;
-  readonly onPress: (event: ReactMouseEvent) => void;
-}) {
-  if (!searchable) {
-    return (
-      <span
-        className="gridkit-forms-select-chevron"
-        aria-hidden="true"
-        onMouseDown={onPress}
-      >
-        <ChevronDownIcon />
-      </span>
-    );
-  }
-  return (
-    <button
-      type="button"
-      className={classNames("gridkit-forms-choice-button", open && "is-open")}
-      tabIndex={-1}
-      aria-label={label}
-      aria-expanded={open}
-      aria-controls={open ? listId : undefined}
-      disabled={!interactive}
-      onMouseDown={keepFocus}
-      onClick={onToggle}
-    >
-      <ChevronDownIcon />
-    </button>
-  );
-}
-
-/** What a select's box draws from. */
-interface SelectBoxProps {
-  readonly popup: PickerPopup;
-  readonly open: boolean;
-  readonly control: HTMLElement | null;
-  readonly searchable: boolean;
-  readonly interactive: boolean;
-  readonly disabled: boolean;
-  readonly readOnly: boolean;
-  readonly severity: Severity | null;
-  readonly loading: boolean;
-  readonly density: Density;
-  readonly prefix: ReactNode;
-  readonly prefixId: string;
-  readonly suffix: ReactNode;
-  readonly suffixId: string;
-  readonly listId: string;
-  readonly strings: FormsMessages;
-  /** Clears the value; `null` while the clear button does not show. */
-  readonly onClear: ((nativeEvent: Event) => void) | null;
-  readonly chips: readonly Chip[];
-  /** The chips keep to one line: focus is outside the select. */
-  readonly collapsed: boolean;
-  readonly maxChips: number | undefined;
-  readonly onRemoveChip: (chip: Chip, nativeEvent: Event) => void;
-  readonly chipList: Ref<ChipListHandle>;
-  /** The control: `SelectSearchBox` or `SelectButton`. */
-  readonly children: ReactNode;
-}
-
-/**
- * A select's box: the chips, then the control, then the clear button and
- * the chevron. The box is what the popup opens beside, and a press on it
- * beside the control is a press on the control.
- */
-function SelectBox({
-  popup,
-  open,
-  control,
-  searchable,
-  interactive,
-  disabled,
-  readOnly,
-  severity,
-  loading,
-  density,
-  prefix,
-  prefixId,
-  suffix,
-  suffixId,
-  listId,
-  strings,
-  onClear,
-  chips,
-  collapsed,
-  maxChips,
-  onRemoveChip,
-  chipList,
-  children,
-}: SelectBoxProps) {
-  /** A press on the box beside the control (the chevron, the chips' gaps): as a press on it. */
-  function pressBox(event: ReactMouseEvent): void {
-    if (event.button !== 0 || disabled) {
-      return;
-    }
-    event.preventDefault();
-    control?.focus();
-    if (interactive && (!searchable || !open)) {
-      popup.toggle();
-    }
-  }
-
-  return (
-    <ControlBox
-      boxRef={popup.setAnchor}
-      severity={severity}
-      disabled={disabled}
-      readOnly={readOnly}
-      loading={loading}
-      density={density}
-      prefix={prefix}
-      prefixId={prefixId}
-      suffix={suffix}
-      suffixId={suffixId}
-      clear={
-        onClear === null
-          ? null
-          : {
-              label: strings.clear,
-              onClear: (event) => {
-                onClear(event.nativeEvent);
-              },
-            }
-      }
-      end={
-        <SelectChevron
-          searchable={searchable}
-          open={open}
-          listId={listId}
-          label={strings.showOptions}
-          interactive={interactive}
-          onToggle={() => {
-            control?.focus();
-            popup.toggle();
-          }}
-          onPress={pressBox}
-        />
-      }
-    >
-      {chips.length > 0 && (
-        <ChipList
-          chips={chips}
-          collapsed={collapsed}
-          maxChips={maxChips}
-          readOnly={!interactive}
-          strings={strings}
-          onRemove={onRemoveChip}
-          onExit={() => {
-            control?.focus();
-          }}
-          onPress={pressBox}
-          handle={chipList}
-        />
-      )}
-      {children}
-    </ControlBox>
-  );
-}
-
 /** What a select's trigger draws from. */
 export interface SelectTriggerProps<
   K extends OptionKey,
@@ -502,11 +317,12 @@ export function SelectTrigger<K extends OptionKey, T, V, D extends object>({
 
   return (
     <>
-      <SelectBox
+      <ChoiceBox
         popup={popup}
         open={open}
         control={control}
-        searchable={searchable}
+        editable={searchable}
+        hasPopup
         interactive={interactive}
         disabled={disabled}
         readOnly={readOnly}
@@ -521,6 +337,7 @@ export function SelectTrigger<K extends OptionKey, T, V, D extends object>({
         strings={strings}
         onClear={clearable && interactive && keys.length > 0 ? onClear : null}
         chips={chips}
+        chipsLabel={strings.chosenList}
         collapsed={collapsed}
         maxChips={maxChips}
         onRemoveChip={onRemoveChip}
@@ -546,7 +363,7 @@ export function SelectTrigger<K extends OptionKey, T, V, D extends object>({
             />
           </SelectButton>
         )}
-      </SelectBox>
+      </ChoiceBox>
       {!searchText && (
         <input
           ref={setCarrier}

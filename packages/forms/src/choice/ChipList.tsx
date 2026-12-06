@@ -50,6 +50,7 @@ const REMOVE = ".gridkit-forms-chip-remove";
  */
 export function ChipList({
   chips,
+  label,
   collapsed,
   maxChips,
   readOnly,
@@ -60,6 +61,8 @@ export function ChipList({
   handle,
 }: {
   readonly chips: readonly Chip[];
+  /** The list's name: "Chosen", or a tag input's "Entries". */
+  readonly label: string;
   readonly collapsed: boolean;
   readonly maxChips: number | undefined;
   readonly readOnly: boolean;
@@ -162,7 +165,7 @@ export function ChipList({
       ref={setList}
       className={classNames("gridkit-forms-chips", collapsed && "is-collapsed")}
       role="list"
-      aria-label={strings.chosenList}
+      aria-label={label}
       onMouseDown={(event) => {
         if (
           !(event.target instanceof Element) ||

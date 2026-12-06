@@ -18,8 +18,8 @@ import type { ChoiceOptions } from "./useChoiceOptions";
 import type { Creation } from "./useCreateOption";
 import type { OptionRows } from "./useOptionRows";
 
-/** What a select's popup draws from: the list's own props, and where its rows and source stand. */
-export type SelectPopupProps<K extends OptionKey, T, F> = Omit<
+/** What a choice input's popup draws from: the list's own props, and where its rows and source stand. */
+export type ChoiceListPopupProps<K extends OptionKey, T, F> = Omit<
   OptionListProps<ChoiceOption<K, T>>,
   | "rows"
   | "matches"
@@ -35,6 +35,8 @@ export type SelectPopupProps<K extends OptionKey, T, F> = Omit<
 > & {
   /** Draws only the rows in view; by default with a source or a long list. */
   readonly virtualize: boolean | undefined;
+  /** Whose popup it is: its class is `gridkit-forms-${kind}-popup`. */
+  readonly kind: "select" | "autocomplete" | "tag-input";
   readonly popup: PickerPopup;
   readonly density: Density;
   readonly optionRows: OptionRows<K, T>;
@@ -54,10 +56,11 @@ export type SelectPopupProps<K extends OptionKey, T, F> = Omit<
 };
 
 /**
- * A select's popup: its option list, the source's next page asked for as
- * the list nears its end, and the status lines under it.
+ * A choice input's popup: its option list, the source's next page asked
+ * for as the list nears its end, and the status lines under it.
  */
-export function SelectPopup<K extends OptionKey, T, F>({
+export function ChoiceListPopup<K extends OptionKey, T, F>({
+  kind,
   popup,
   density,
   optionRows,
@@ -69,7 +72,7 @@ export function SelectPopup<K extends OptionKey, T, F>({
   onActiveChange,
   virtualize,
   ...list
-}: SelectPopupProps<K, T, F>) {
+}: ChoiceListPopupProps<K, T, F>) {
   const { rows, shownOptions } = optionRows;
   const { sourced, loaded, pagedMore, listed } = catalog;
   const allRowCount = useMemo(
@@ -81,7 +84,7 @@ export function SelectPopup<K extends OptionKey, T, F>({
     <ChoicePopup
       picker={popup}
       className={classNames(
-        "gridkit-forms-select-popup",
+        `gridkit-forms-${kind}-popup`,
         densityClass(density),
       )}
     >
