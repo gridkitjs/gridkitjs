@@ -1,0 +1,78 @@
+---
+title: "File drop"
+description: "attachFileDrop and attachFilePaste: take files dropped on an area or pasted into it, and writeInputFiles puts them in a file input for its form."
+---
+
+`attachFileDrop(target, { onDragChange, onFiles, disabled })` takes files dragged over `target`: it says while they are over it, through `onDragChange`, and hands a drop's files to `onFiles`, leaving folders out. `attachFilePaste(root, { onFiles, disabled })` does the same for files pasted while focus is inside `root`, and `writeInputFiles(input, files)` makes an `<input type="file">` hold them, so a plain form submits files that never went through its dialog. A [`FileInput`](/docs/forms/file-input) uses all three.
+
+<Callout type="note" title="First iteration">
+  This API is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+Only to write a forms renderer of your own. A `FileInput` attaches them for you.
+
+## Example
+
+```ts
+import {
+  attachFileDrop,
+  attachFilePaste,
+  writeInputFiles,
+} from "@gridkitjs/forms-dom";
+
+const zone = document.createElement("div");
+zone.textContent = "Drop files here";
+const input = document.createElement("input");
+input.type = "file";
+input.name = "attachments";
+input.multiple = true;
+document.body.append(zone, input);
+
+const chosen: File[] = [];
+function add(files: readonly File[]): void {
+  chosen.push(...files);
+  writeInputFiles(input, chosen);
+}
+
+const drop = attachFileDrop(zone, {
+  onDragChange: (over) => {
+    zone.textContent = over ? "Drop to add" : "Drop files here";
+  },
+  onFiles: add,
+  disabled: false,
+});
+const paste = attachFilePaste(zone, { onFiles: add, disabled: false });
+
+// When the zone leaves the page:
+drop.detach();
+paste.detach();
+```
+
+## Options
+
+| Option         | Type                                                   | Description                                                                                                                 |
+| -------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `onDragChange` | `(over: boolean) => void`                              | `attachFileDrop` only: files are dragged over the target, or no longer.                                                     |
+| `onFiles`      | `(files, how: "drop" \| "paste", nativeEvent) => void` | Files arrived, never an empty list.                                                                                         |
+| `disabled`     | `boolean`                                              | While true, a drag over the target is not taken (the browser shows it can't drop there) and a paste is left to the browser. |
+
+## Behaviour
+
+- Only a drag carrying files is taken: dragged text or a link is left to the browser.
+- The drag counts its `dragenter` and `dragleave` on the target and its children, so moving from the target onto a child inside it does not end it; the state is `FileDragState` (`idle`, `over` with that depth, `detached`).
+- A drop's folders are left out. A paste reads `clipboardData.files`, which browsers fill when files are copied from the system's file manager, and calls `preventDefault` only when it holds files.
+- `writeInputFiles` builds a `DataTransfer` holding the files and sets it as the input's `files`.
+
+## What it returns
+
+| Member                | Description                                                                      |
+| --------------------- | -------------------------------------------------------------------------------- |
+| `setOptions(options)` | Replaces the options, from the next event on. Turning `disabled` on ends a drag. |
+| `detach()`            | Removes the listeners; `attachFileDrop`'s also ends a drag under way.            |
+
+## See also
+
+- [FileInput](/docs/forms/file-input), the file input built on them.
+- [Forms core options](/docs/forms-core/options#files) for the checks a file input runs on each file.

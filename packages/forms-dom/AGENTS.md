@@ -26,16 +26,17 @@ and into the docs as described under [Docs](#docs).
 
 ## State and teardown
 
-| Machine                       | File                               | States                                                            | Tests                                                  |
-| ----------------------------- | ---------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------ |
-| `TextPipelineState`           | `src/text/attachTextInput.ts`      | `ready`, `editing`, `composing`, `rewriting`, `detached`          | `forms-events.spec.tsx`, `forms-field-input.spec.tsx`  |
-| `HoldRepeatState`             | `src/step/attachHoldRepeat.ts`     | `idle`, `waiting`, `repeating`, `detached`                        | `forms-number-input.spec.tsx`                          |
-| `SegmentEntry` (forms-core's) | `src/segments/attachSegments.ts`   | `idle`, `active`, `typing`, `composing`, `text`                   | `forms-segments.spec.tsx`, `forms-date-input.spec.tsx` |
-| `VirtualizerPhase`            | `src/rowVirtualizer.ts`            | `ready`, `awaiting-row`, `destroyed`                              | `row-virtualization.spec.tsx`                          |
-| `ChecklistState`              | `src/listbox/attachChecklist.ts`   | `settled`, `awaiting-item`, `detached`                            | `checklist.spec.tsx`                                   |
-| `ListboxState`                | `src/listbox/attachListbox.ts`     | `inactive`, `active`, `awaiting`, `detached`                      | `forms-listbox.spec.tsx`                               |
-| `ResultAnnouncement`          | `src/listbox/choiceAnnouncer.ts`   | `quiet`, `settling`, `destroyed`                                  | `forms-listbox.spec.tsx`                               |
-| `DragReorderState`            | `src/listbox/attachDragReorder.ts` | `idle`, `pressed`, `dragging` (holds pointer capture), `detached` | `forms-transfer-list.spec.tsx`                         |
+| Machine                       | File                               | States                                                              | Tests                                                  |
+| ----------------------------- | ---------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
+| `TextPipelineState`           | `src/text/attachTextInput.ts`      | `ready`, `editing`, `composing`, `rewriting`, `detached`            | `forms-events.spec.tsx`, `forms-field-input.spec.tsx`  |
+| `HoldRepeatState`             | `src/step/attachHoldRepeat.ts`     | `idle`, `waiting`, `repeating`, `detached`                          | `forms-number-input.spec.tsx`                          |
+| `SegmentEntry` (forms-core's) | `src/segments/attachSegments.ts`   | `idle`, `active`, `typing`, `composing`, `text`                     | `forms-segments.spec.tsx`, `forms-date-input.spec.tsx` |
+| `VirtualizerPhase`            | `src/rowVirtualizer.ts`            | `ready`, `awaiting-row`, `destroyed`                                | `row-virtualization.spec.tsx`                          |
+| `ChecklistState`              | `src/listbox/attachChecklist.ts`   | `settled`, `awaiting-item`, `detached`                              | `checklist.spec.tsx`                                   |
+| `ListboxState`                | `src/listbox/attachListbox.ts`     | `inactive`, `active`, `awaiting`, `detached`                        | `forms-listbox.spec.tsx`                               |
+| `ResultAnnouncement`          | `src/listbox/choiceAnnouncer.ts`   | `quiet`, `settling`, `destroyed`                                    | `forms-listbox.spec.tsx`                               |
+| `DragReorderState`            | `src/listbox/attachDragReorder.ts` | `idle`, `pressed`, `dragging` (holds pointer capture), `detached`   | `forms-transfer-list.spec.tsx`                         |
+| `FileDragState`               | `src/file/attachFileDrop.ts`       | `idle`, `over` (the depth of `dragenter`s not yet left), `detached` | `forms-file-input.spec.tsx`                            |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section. Every behaviour releases what it
@@ -159,6 +160,12 @@ capture, and whether the next `click` follows a drag; letting go,
 Escape, a cancelled pointer, lost capture, turning `enabled` off and
 `detach` each release the capture. `forms-transfer-list.spec.tsx` covers
 it.
+
+`attachFileDrop` (`src/file/attachFileDrop.ts`) holds its listeners on
+one `AbortController` and the `FileDragState`; a drop, turning `disabled`
+on and `detach` each end a drag, telling `onDragChange`.
+`attachFilePaste` holds one `paste` listener, and `writeInputFiles` no
+state. `forms-file-input.spec.tsx` covers them.
 
 ## Commands
 

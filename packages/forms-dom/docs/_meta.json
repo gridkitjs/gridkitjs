@@ -11,6 +11,7 @@
     "toggles",
     "listbox",
     "combobox",
+    "file-drop",
     "form-navigation"
   ]
 }
