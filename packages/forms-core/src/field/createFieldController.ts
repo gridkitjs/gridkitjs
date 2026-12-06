@@ -246,6 +246,9 @@ const COMMIT_SOURCES: Readonly<Record<CommitTrigger, ChangeSource>> = {
   clear: "clear",
   toggle: "toggle",
   autofill: "autofill",
+  remove: "remove",
+  drop: "drop",
+  paste: "paste",
 };
 
 /** Writes a value for what `purpose` says the text is for when it is called. */

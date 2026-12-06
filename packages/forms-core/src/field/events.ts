@@ -15,6 +15,8 @@ import type { FieldMessage, FieldMessageInput } from "../messages/fieldMessage";
  * - `toggle`: a checkbox or switch flipped, by key or pointer.
  * - `revert`: Escape put back the last committed value.
  * - `autofill`: the text changed while the field did not have focus.
+ * - `remove`: a chip's or a file's remove button, or Backspace or Delete
+ *   on a chip.
  */
 export type ChangeSource =
   | "typing"
@@ -28,11 +30,13 @@ export type ChangeSource =
   | "api"
   | "toggle"
   | "revert"
-  | "autofill";
+  | "autofill"
+  | "remove";
 
 /**
  * What ended an edit. A minor release may add a member, so a `switch` over
- * it needs a `default`.
+ * it needs a `default`. Inputs that commit every change commit with the
+ * change's own source: `"remove"`, `"drop"` and `"paste"` among them.
  */
 export type CommitTrigger =
   | "enter"
@@ -42,7 +46,10 @@ export type CommitTrigger =
   | "preset"
   | "clear"
   | "toggle"
-  | "autofill";
+  | "autofill"
+  | "remove"
+  | "drop"
+  | "paste";
 
 /** The browser's report of a text edit. */
 export interface TextInputDetails {
