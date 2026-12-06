@@ -9,6 +9,7 @@
     "dates",
     "date-ranges",
     "periods-durations",
-    "options"
+    "options",
+    "option-sources"
   ]
 }

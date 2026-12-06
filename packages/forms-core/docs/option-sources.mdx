@@ -1,0 +1,139 @@
+---
+title: "Option sources"
+description: "The async source contract GridKit's choice inputs share: search with dependent filters and paging, labels of keys not loaded, aborts and stale answers."
+---
+
+An `OptionSource` is where a choice input's options come from when they are not a local list: usually a server. `search` gets the typed text, the app's dependent `filters`, a page `cursor` and an abort `signal`, and returns a page; `resolve` returns the options of keys not loaded yet, so a form opening with `customerId: 42` shows "ACME Ltd". The input never fetches by itself: it calls the source and shows its states. `createOptionSourceController` is the logic between the two, which every choice input and the lookup inputs share.
+
+## When to use it
+
+To give a choice input options from a server, write an `OptionSource` ([The contract](#the-contract)). The controller and the cache are for writing a choice input of your own; the inputs in `@gridkitjs/forms` drive them for you.
+
+## Example
+
+```ts
+import type { ChoiceOption, OptionSource } from "@gridkitjs/forms-core";
+
+interface Customer {
+  id: number;
+  code: string;
+  name: string;
+}
+
+interface CustomerPage {
+  rows: Customer[];
+  next: string | null;
+  total: number;
+}
+
+const toOption = (customer: Customer): ChoiceOption<number, Customer> => ({
+  value: customer.id,
+  label: customer.name,
+  keywords: [customer.code],
+  data: customer,
+});
+
+export const customers: OptionSource<
+  ChoiceOption<number, Customer>,
+  undefined,
+  AbortSignal
+> = {
+  async search({ text, cursor, pageSize, signal }) {
+    const url = `/api/customers?q=${encodeURIComponent(text)}&after=${String(cursor ?? "")}&limit=${String(pageSize)}`;
+    const page = (await (await fetch(url, { signal })).json()) as CustomerPage;
+    return {
+      options: page.rows.map(toOption),
+      next: page.next,
+      total: page.total,
+    };
+  },
+  async resolve(keys, { signal }) {
+    const url = `/api/customers?ids=${keys.join(",")}`;
+    const rows = (await (await fetch(url, { signal })).json()) as Customer[];
+    return rows.map(toOption);
+  },
+};
+```
+
+## The contract
+
+`OptionSource<O, F, S>` is generic over the option type, the filters' type `F` (`undefined` when there are none) and the signal type `S`: `AbortSignal` in a browser, since forms-core itself has no DOM. `@gridkitjs/forms` names it with `S` as `AbortSignal`, so `signal` goes straight to `fetch`.
+
+| Member           | Type                                                                      | Default    | Description                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search`         | `(request: OptionSearch<F, S>) => Promise<OptionPage<O> \| readonly O[]>` | (required) | One page for a query: `text`, `filters`, `cursor` (`null` for the first page), `pageSize` and `signal`. A bare array is a single, last page.  |
+| `resolve`        | `(keys, { filters, signal }) => Promise<readonly O[]>`                    | none       | The options of keys not loaded. A key missing from the answer no longer exists.                                                               |
+| `allKeys`        | `(query, signal) => Promise<readonly K[]>`                                | none       | Every key matching a query, for "select all" past the loaded pages.                                                                           |
+| `filtering`      | `"source" \| "local"`                                                     | `"source"` | `"source"`: `search` filters by `text` itself. `"local"`: it returns the whole list once per filters value, and the input matches it locally. |
+| `debounce`       | `number`                                                                  | `250`      | Milliseconds typing must pause before `search`.                                                                                               |
+| `pageSize`       | `number`                                                                  | `50`       | Passed to `search`.                                                                                                                           |
+| `minQueryLength` | `number`                                                                  | `0`        | The shortest text that searches; shorter asks nothing.                                                                                        |
+
+An `OptionPage` holds `options`, `next` (passed back as `cursor` for more; absent or `null` on the last page) and `total` (how many match in all, when the server knows). The tuning lives on the source because it describes the server, so every input on one source behaves alike; an input that wants another debounce spreads it: `{ ...cities, debounce: 0 }`.
+
+`filters` are the app's dependent values, such as the country a city list depends on. They go with every `search` and `resolve`, and are part of the cache key. They are compared by value (`sameFilters`: plain data, object keys in any order, `bigint` and `Date` by value), so an inline `{ country }` object is fine.
+
+`TreeSource` adds `children(parent, { filters, signal, cursor })`, which loads one node's children.
+
+## The controller
+
+`createOptionSourceController({ source, filters, abort, schedule, cache?, match, onError? })` holds one input's queries. `abort` is an `AbortFactory<S>`, a function returning a fresh `{ signal, abort }` (forms-dom's `abortSignals` makes `AbortController`s), and `schedule` the debounce's timer. `match` is the input's matcher, used when `filtering` is `"local"`.
+
+| Method                              | Does                                                                                                                                                                                     |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `query(text)`                       | Typing: the query waits for the debounce, then asks. A fresh cached page answers at once.                                                                                                |
+| `queryNow(text)`                    | Opening, <Kbd>Enter</Kbd>, a retry: asks now, or answers at once from a fresh cached page.                                                                                               |
+| `loadMore()`                        | The next page, when the loaded result has `next`; pages append.                                                                                                                          |
+| `retry()`                           | Asks the failed request again: the query, or the next page that failed.                                                                                                                  |
+| `invalidate()`                      | Forgets the cache's pages and, if a list shows, asks again.                                                                                                                              |
+| `close()`                           | The list closed: aborts what is in flight, cancels the debounce and drops the query.                                                                                                     |
+| `resolve(keys)`                     | Labels for keys, through the cache. `lookup(key)` reads what is known.                                                                                                                   |
+| `setOptions(next)`                  | Silent; a renderer passes the latest options on every update. A new `source` object is not a reset. Filters that differ by value drop the query and, if a list shows, ask again at once. |
+| `getState()`, `subscribe(listener)` | The `SourceState`, and its listeners, which also hear every label that arrives.                                                                                                          |
+| `destroy()`                         | Aborts what is in flight, cancels the debounce and ignores every later answer. The controller stays usable.                                                                              |
+
+### States
+
+`SourceState` is one union, and `sourceReducer` its every transition:
+
+| `kind`    | Holds                                        | Means                                                        |
+| --------- | -------------------------------------------- | ------------------------------------------------------------ |
+| `idle`    |                                              | No query: the list is closed, or the text is too short.      |
+| `waiting` | `query`, `shown`                             | Typing; the debounce runs.                                   |
+| `loading` | `query`, `request`, `shown`, `more`          | A request is out: a new query, or its next page with `more`. |
+| `loaded`  | `query`, `result`                            | `result` is every page so far (`options`, `next`, `total`).  |
+| `failed`  | `query`, `request`, `error`, `shown`, `more` | The request failed; nothing retries by itself.               |
+
+`shown` is what the list keeps showing meanwhile, drawn dimmed: the last result for the same filters, never another filter's.
+
+### Behaviour
+
+- **One request per query.** Each request gets the next `request` number and its own signal. When the text or the filters change, the old signal aborts at once. If its answer still comes, because the source ignored the signal, it carries an old number and is ignored: a slow older answer never replaces a newer one.
+- **Debounce.** Each keystroke restarts the timer, so typing "p", "pa", "par" quickly asks once, for "par". `queryNow`, `close` and `destroy` cancel it.
+- **Dependent filters.** A filter change aborts what is in flight, forgets `shown` (French cities never show under Germany), and asks again at once, without the debounce, when a list shows; a closed list asks on its next open. Switching back reuses the earlier filter's cached pages while they are fresh. The input never clears its own value when its filters change: an app that wants that does it in the other field's `onChange`.
+- **Errors.** `failed` keeps its `error` and `shown`, and `onError` hears `(error, query)`. The next query, `retry()` or reopening asks again. A failed load is not the value's fault, so the field is not invalid.
+- **Local filtering.** With `filtering: "local"`, one `search({ text: "" })` per filters value brings the whole list, and typing only matches it again.
+
+## The cache
+
+`createOptionCache({ maxQueries?, maxAge?, now? })` keeps one source's pages and options. Each controller makes its own by default; one made once at module level and passed to every input on a source is shared by them.
+
+- **Pages** are kept by text, filters and cursor, so one filter value never reads another's. It keeps the `maxQueries` (default 50) most recently used queries, and a page stays fresh for `maxAge` milliseconds (default 300 000); a stale page is asked again.
+- **Options by key** gather from every page, from `addOptions` (an input's `options` and `valueOptions`, a created option) and from `resolve`: the table every label is read from.
+- **Batched labels.** Keys asked in one microtask, by any input sharing the cache, go into one `resolve` call per filters value, minus keys already known, asked or missing. A form with ten fields on one shared cache calls `resolve` once. Its signal is never aborted, since other inputs may wait on the same call.
+
+`lookup(key)` returns a `KeyLookup`:
+
+| `kind`       | Means                                          | An input shows                                                     |
+| ------------ | ---------------------------------------------- | ------------------------------------------------------------------ |
+| `known`      | `option` holds it.                             | The label.                                                         |
+| `resolving`  | Asked of `resolve`, not answered yet.          | "Loading…", muted, with `aria-busy`.                               |
+| `missing`    | `resolve` answered without it.                 | The key's text, marked as no longer available, with a warning.     |
+| `unresolved` | No `resolve`, it failed, or nothing asked yet. | The key's text. A failed key is asked again on the next `resolve`. |
+
+The cache's `getVersion()` grows each time a label arrives, for a renderer that reads `lookup` while rendering.
+
+## See also
+
+- [Options](/docs/forms-core/options) for the option type, matching and several values.
+- [Forms core overview](/docs/forms-core/overview) for every export.

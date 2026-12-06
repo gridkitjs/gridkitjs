@@ -66,6 +66,39 @@ export {
   type TreeOption,
 } from "./choice/options";
 export {
+  createOptionCache,
+  type KeyLookup,
+  type OptionCache,
+  type OptionCacheOptions,
+  type PageKey,
+  type ResolveRequest,
+} from "./choice/optionCache";
+export {
+  appendPage,
+  DEFAULT_SOURCE_DEBOUNCE,
+  DEFAULT_SOURCE_PAGE_SIZE,
+  filtersKey,
+  sameFilters,
+  SOURCE_IDLE,
+  sourceReducer,
+  toOptionPage,
+  type AbortFactory,
+  type LoadedOptions,
+  type OptionCursor,
+  type OptionPage,
+  type OptionQuery,
+  type OptionSearch,
+  type OptionSource,
+  type SourceAction,
+  type SourceState,
+  type TreeSource,
+} from "./choice/source";
+export {
+  createOptionSourceController,
+  type OptionSourceController,
+  type OptionSourceOptions,
+} from "./choice/sourceController";
+export {
   CHILDREN_UNLOADED,
   childrenLoadReducer,
   createTreeIndex,

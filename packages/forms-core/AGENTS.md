@@ -42,6 +42,7 @@ and into the docs as described under [Docs](#docs).
 | `CalendarView` | `src/date/calendar.ts` (`calendarReducer`)   | `days`, `months` (the month and year jump), beside the months shown and the focused day                       | `src/date/calendar.test.ts`                                                                           |
 | `RangePick`    | `src/date/rangePick.ts`                      | `idle`, `anchored` (a first day chosen, previewing the other end), `dragging` (a mouse or pen pressed)        | `src/date/rangePick.test.ts`                                                                          |
 | `PopupState`   | `src/popup.ts` (`popupReducer`)              | `closed`, `open` (with what opened it)                                                                        | `src/popup.test.ts`                                                                                   |
+| `SourceState`  | `src/choice/source.ts` (`sourceReducer`)     | `idle`, `waiting` (the debounce), `loading` (a request and its number), `loaded`, `failed` (with its error)   | `src/choice/source.test.ts`                                                                           |
 | `ChildrenLoad` | `src/choice/tree.ts` (`childrenLoadReducer`) | `unloaded`, `loading` (with its request number), `loaded`, `failed` (with its error)                          | `src/choice/tree.test.ts`                                                                             |
 
 The convention is in the root [State](../../AGENTS.md#state) section: a
@@ -68,6 +69,15 @@ pure, and forms-dom holds the `SegmentEntry` and releases its own listeners.
 `calendarReducer`, `rangePickReducer` and `popupReducer` are pure too: the
 calendars and pickers in `forms` hold their states, and the pointer capture
 a drag takes.
+
+`src/choice/sourceController.ts` holds a source's `SourceState` with what
+the reducer must not touch: the debounce timer (on the `Schedule` it is
+handed) and the request in flight with its abort. Every new query, filter
+change, `close` and `destroy` releases both, and an answer whose request
+number is no longer the one in flight is ignored. `src/choice/optionCache.ts`
+batches `resolve` calls in a microtask and holds no timers; a batch is
+never aborted, since several inputs may share it. `childrenLoadReducer` is
+pure: the tree input holds each node's load.
 
 The date tests take their zone and "now" as arguments, so they run the same
 in any process zone; run them also west of UTC and in a zone with daylight
