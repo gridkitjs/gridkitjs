@@ -173,6 +173,16 @@ and the focused place. None holds a lifecycle of its own.
 `forms-period-picker.spec.tsx` cover them.
 
 `Select` (`src/choice/`) is a choice input: its value is an option's key.
+`Select.tsx` composes focused units, which a later choice input reuses:
+`useSelectField` binds the field (the options and their labels through
+`useChoiceOptions`, the search text through `useChoiceQuery`, the
+`ChoiceKind` and validators from `selectModel.ts`), `useChoicePopup` holds
+the popup, its listbox and active row, `useOptionRows` the rows,
+`useListActivation` where the active option starts, `useMultipleChoice` the
+ticks, chips and "select all", `useCreateOption` a creation, and
+`useCombobox.ts` the combobox and announcer attachments. `SelectTrigger.tsx`
+draws the box and the control, `SelectPopup.tsx` the list and
+`ChoiceStatus.tsx` its status lines; the props are in `selectProps.ts`.
 `useChoiceField` (`src/choice/useChoiceField.tsx`) binds it to a field
 controller as `useFieldInput` binds a text control, through a `ChoiceKind`
 (the label as text, the details, the keys a form submits). A searchable
