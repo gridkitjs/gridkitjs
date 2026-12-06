@@ -111,6 +111,12 @@ export {
   type TextInputOptions,
 } from "./text/attachTextInput";
 export {
+  attachChoiceGroup,
+  type AttachedChoiceGroup,
+  type ChoiceGroupAccess,
+  type ChoiceGroupOptions,
+} from "./toggle/attachChoiceGroup";
+export {
   attachToggle,
   type AttachedToggle,
   type ToggleOptions,

@@ -48,7 +48,12 @@ own lifecycle is the forms-core controller's. Its listeners share one
 `attachToggle` (`src/toggle/attachToggle.ts`) holds its listeners and the
 Space `keydown` whose `click` is coming, cleared by that click, a pointer
 press or blur; its `detach` removes the listeners. `forms-checkbox.spec.tsx`
-and `forms-switch.spec.tsx` cover it.
+and `forms-switch.spec.tsx` cover it. `attachChoiceGroup`
+(`src/toggle/attachChoiceGroup.ts`) does the same for a group of radios
+or checkboxes, holding its listeners on one `AbortController` and the
+Space `keydown` whose `click` is coming; its `detach` removes the
+listeners and clears every input's custom validity.
+`forms-choice-group.spec.tsx` covers it.
 
 `attachHoldRepeat` holds, while a stepper button is pressed, the
 pointer's capture and the timer of the next step; letting go, cancelling,
