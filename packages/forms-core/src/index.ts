@@ -9,6 +9,16 @@ export {
   type BooleanWords,
 } from "./boolean";
 export {
+  choiceDetails,
+  singleChoiceDetails,
+  type ChoiceDetails,
+  type CreateEvent,
+  type HighlightChangeEvent,
+  type LoadErrorEvent,
+  type QueryChangeEvent,
+  type SingleChoiceDetails,
+} from "./choice/details";
+export {
   createOptionIndex,
   DEFAULT_MATCH_FIELDS,
   foldText,

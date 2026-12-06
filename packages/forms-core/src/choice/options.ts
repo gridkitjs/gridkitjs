@@ -57,7 +57,9 @@ export function keyText(key: OptionKey): string {
  * The option a renderer shows for a key whose option is not known: its
  * text as the label.
  */
-export function standInOption<K extends OptionKey>(key: K): ChoiceOption<K> {
+export function standInOption<K extends OptionKey, T = unknown>(
+  key: K,
+): ChoiceOption<K, T> {
   return { value: key, label: keyText(key) };
 }
 

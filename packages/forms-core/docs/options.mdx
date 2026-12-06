@@ -207,7 +207,75 @@ Keys the tree does not hold stay in the ticked set and the value, as missing key
 
 `ChildrenLoad` is one node's children loading on demand (`unloaded`, `loading` with its request number, `loaded`, `failed` with its error), and `childrenLoadReducer` its transitions: an answer to a load that is no longer the current one is ignored.
 
+## Events
+
+Every event of a choice input carries the shared [event object](/docs/forms/events#the-event-object), whose `value` holds keys, plus `ChoiceDetails`, so a handler gets full options without looking them up:
+
+| Field             | Type           | Description                                                              |
+| ----------------- | -------------- | ------------------------------------------------------------------------ |
+| `options`         | `readonly O[]` | The options of the value, in its order.                                  |
+| `previousOptions` | `readonly O[]` | The options of the value before.                                         |
+| `added`           | `readonly O[]` | In the value now and not before, in the value's order.                   |
+| `removed`         | `readonly O[]` | In the value before and not now, in the previous value's order.          |
+| `unknownKeys`     | `readonly K[]` | Keys whose options are not known yet (resolving, missing or unresolved). |
+| `query`           | `string`       | The search text when it happened; `""` for a list without a search box.  |
+
+An option not known yet is a stand-in, `{ value, label: keyText(value) }`. With one value, `SingleChoiceDetails` adds `option` and `previousOption` (`null` when empty). A renderer builds them with `choiceDetails(value, previous, optionOf, query)` or `singleChoiceDetails`, from the field controller's `details` option, where `optionOf` returns a key's option or `null`:
+
+```ts
+import {
+  choiceDetails,
+  createFieldController,
+  defaultFormsMessages,
+  parsed,
+  sameKeys,
+  toggleKey,
+  type ChoiceDetails,
+  type ChoiceOption,
+} from "@gridkitjs/forms-core";
+
+const colours: ChoiceOption<string>[] = [
+  { value: "red", label: "Red" },
+  { value: "blue", label: "Blue" },
+];
+const optionOf = (key: string) =>
+  colours.find((option) => option.value === key) ?? null;
+
+const field = createFieldController<
+  readonly string[],
+  ChoiceDetails<ChoiceOption<string>>
+>({
+  defaultValue: ["red"],
+  defaultParse: () => parsed(null),
+  defaultFormat: (value) => (value ?? []).join(", "),
+  equals: sameKeys,
+  details: (current, previous) =>
+    choiceDetails(current.value, previous.value, optionOf, ""),
+  messages: defaultFormsMessages,
+  onChange: ({ added }) => {
+    console.log(added.map((option) => option.label)); // ["Blue"]
+  },
+});
+
+field.change(toggleKey(field.getState().value, "blue"), {
+  source: "picker",
+  nativeEvent: null,
+  input: null,
+});
+```
+
+A choice input also fires smaller events of its own:
+
+| Event               | Type                   | Carries                                                                                                                                |
+| ------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `onQueryChange`     | `QueryChangeEvent`     | `query`, `previousQuery`, `source` (`typing`, `paste`, `drop`, `clear`, `revert` as the popup closes, `picker`, `api`), `nativeEvent`. |
+| `onHighlightChange` | `HighlightChangeEvent` | `option` (`null` when none is highlighted), `previousOption`, `by` (`keyboard`, `pointer`, `typing` or `open`), `nativeEvent`.         |
+| `onCreate`          | `CreateEvent`          | `text`, trimmed, and `nativeEvent`.                                                                                                    |
+| `onLoadError`       | `LoadErrorEvent`       | `error` and the `query` that failed.                                                                                                   |
+
 ## See also
 
+- [Option sources](/docs/forms-core/option-sources) for options from a server.
+- [Forms events](/docs/forms/events) for the event object and its order.
 - [Forms core overview](/docs/forms-core/overview) for every export.
 - [Field state](/docs/forms-core/field-state) for the controller a choice input drives.
