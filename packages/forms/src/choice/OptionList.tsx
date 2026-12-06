@@ -515,7 +515,7 @@ export function OptionList<O extends ChoiceOption>(props: OptionListProps<O>) {
       aria-label={props["aria-label"]}
       aria-labelledby={props["aria-labelledby"]}
     >
-      {columns !== undefined && (
+      {columns !== undefined && rows.length > 0 && (
         <div
           className="gridkit-forms-option-columns"
           style={tracks}

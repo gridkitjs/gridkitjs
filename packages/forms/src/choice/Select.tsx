@@ -712,9 +712,6 @@ function SelectControl<K extends OptionKey, T>({
       ) : (
         <span className="gridkit-forms-select-placeholder">{placeholder}</span>
       )}
-      <span className="gridkit-forms-select-chevron" aria-hidden="true">
-        <ChevronDownIcon />
-      </span>
     </button>
   );
 
@@ -762,7 +759,26 @@ function SelectControl<K extends OptionKey, T>({
             >
               <ChevronDownIcon />
             </button>
-          ) : null
+          ) : (
+            // After the clear button, as a search box's chevron is; the
+            // control is the button, so this only passes a press to it.
+            <span
+              className="gridkit-forms-select-chevron"
+              aria-hidden="true"
+              onMouseDown={(event) => {
+                if (event.button !== 0 || choice.disabled) {
+                  return;
+                }
+                event.preventDefault();
+                control?.focus();
+                if (interactive) {
+                  popup.toggle();
+                }
+              }}
+            >
+              <ChevronDownIcon />
+            </span>
+          )
         }
       >
         {controlElement}
