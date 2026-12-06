@@ -10,7 +10,9 @@ box is) and `ToggleGroup` (`gridkit-forms-toggle-group` and its buttons,
 or one segmented track that wraps when zoomed in), in every density,
 severity and state, in forced colours and under a coarse pointer. A
 pressed toggle's border is doubled by a ring inside it, so its state
-shows beyond colour and it keeps its width.
+shows beyond colour and it keeps its width. A pressed button's
+description takes its label's colour, which keeps its contrast on the
+pressed fill.
 
 New tokens: `--gridkit-forms-list-box-height`,
 `--gridkit-forms-card-padding`, and the colours

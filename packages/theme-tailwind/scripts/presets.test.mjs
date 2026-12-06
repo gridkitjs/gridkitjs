@@ -22,8 +22,9 @@ const SIDES = /** @type {const} */ (["light", "dark"]);
 /**
  * The text and background pairs a preset has to keep readable: the menus'
  * text on their background, a choice list's text on its active option, a
- * calendar's chosen day, and secondary text on every background it sits
- * on, a group row and its hover included.
+ * calendar's chosen day, a chosen card, a pressed toggle and a segmented
+ * control's track, and secondary text on every background it sits on, a
+ * group row and its hover and a chosen card's description included.
  */
 const CONTRAST_PAIRS = [
   ["fg", "surface"],
@@ -32,6 +33,10 @@ const CONTRAST_PAIRS = [
   ["fg-muted", "surface"],
   ["fg-muted", "surface-muted"],
   ["fg-muted", "selected"],
+  ["fg", "forms-card-selected-bg"],
+  ["fg-muted", "forms-card-selected-bg"],
+  ["fg", "forms-toggle-pressed-bg"],
+  ["fg", "forms-segmented-bg"],
 ];
 
 /** WCAG's AA minimum for body text, and AAA's for the presets held to it. */

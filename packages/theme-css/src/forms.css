@@ -3100,6 +3100,13 @@
       var(--gridkit-forms-toggle-pressed-border);
   }
 
+  /* The muted colour falls short of contrast on the pressed fill. */
+  .gridkit-forms-choice-group.is-button
+    .gridkit-forms-choice-group-option.is-checked
+    .gridkit-forms-choice-group-description {
+    color: inherit;
+  }
+
   /*
    * A toggle group: a row of buttons, or a column when vertical, wrapping
    * when the row is too narrow. A pressed button takes
