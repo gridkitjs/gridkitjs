@@ -328,6 +328,33 @@ reorderKeys(["a", "b", "c", "d"], ["c", "d"], "up"); // ["a", "c", "d", "b"]
 placeKeys(["a", "b", "c", "d"], ["d"], "a"); // ["d", "a", "b", "c"]
 ```
 
+### Files
+
+A file input's value holds browser `File`s, so its types live in `@gridkitjs/forms` ([FileInput](/docs/forms/file-input)); forms-core holds the checks it runs on each file, which read only a file's `name`, `size` and `type` (`FileFacts`), so they run in a test or on a server too.
+
+| Function                                               | Returns                                                                                                                                                                                   |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `acceptsFile(accept, file)`                            | Whether the file matches the native `accept` syntax: `.pdf` the end of the name, `image/*` every type under `image/`, anything else the exact type. An empty `accept` matches every file. |
+| `checkFile(file, { accept, maxSize, minSize })`        | The first limit the file breaks, `"type"`, `"empty"` or `"size"`, or `null`. A file of 0 bytes is `"empty"` unless `minSize` is `0`.                                                      |
+| `formatFileSize(bytes, locale)`                        | The size in decimal units, in the locale's digits: "1.2 MB", "350 kB".                                                                                                                    |
+| `fileHint({ accept, maxSize }, { locale, messages })`  | The hint under the button, "PDF or PNG, up to 5 MB", or `null` with neither limit. A wildcard such as `image/*` reads as `messages.fileKind("image")`.                                    |
+| `fileRejectionMessage(file, problem, limits, context)` | Why a file was turned down, naming it and the limit it broke; `"count"` (one file more than `maxFiles`) is `messages.tooManyFiles(maxFiles)`.                                             |
+
+`requiredFileRule()` and `maxFilesRule(max)` ([Validation](/docs/forms-core/validation#validators)) check a file input's whole value.
+
+```ts
+import {
+  checkFile,
+  defaultFormsMessages,
+  fileHint,
+} from "@gridkitjs/forms-core";
+
+const limits = { accept: ".pdf, image/*", maxSize: 5_000_000 };
+
+checkFile({ name: "scan.png", size: 7_000_000, type: "image/png" }, limits); // "size"
+fileHint(limits, { locale: "en", messages: defaultFormsMessages }); // "PDF or image files, up to 5 MB"
+```
+
 ## See also
 
 - [Option sources](/docs/forms-core/option-sources) for options from a server.
