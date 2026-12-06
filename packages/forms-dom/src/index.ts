@@ -13,6 +13,11 @@ export {
   type FocusGroupOptions,
 } from "./form/attachFocusGroup";
 export {
+  attachRovingFocus,
+  type AttachedRovingFocus,
+  type RovingFocusOptions,
+} from "./form/attachRovingFocus";
+export {
   attachValidityCarrier,
   type AttachedValidityCarrier,
   type ValidityController,
@@ -28,6 +33,11 @@ export {
   type AttachedFitCount,
   type FitCountOptions,
 } from "./layout/attachFitCount";
+export {
+  attachOverflowCount,
+  type AttachedOverflowCount,
+  type OverflowCountOptions,
+} from "./layout/attachOverflowCount";
 export {
   attachChecklist,
   type AttachedChecklist,

@@ -4,6 +4,8 @@
     "text-pipeline",
     "auto-grow",
     "fit-count",
+    "overflow-count",
+    "roving-focus",
     "stepping",
     "segments",
     "toggles",
