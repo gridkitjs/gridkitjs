@@ -88,6 +88,10 @@ field.destroy();
 | `setOptions(options)` | Replaces the options: the latest listbox and panel, after each open and close.                             |
 | `detach()`            | Removes every listener and the `aria-controls` and `aria-activedescendant` it wrote. The controller stays. |
 
+## The validity carrier
+
+A `<button>` takes no constraint validation, so a select-only control cannot refuse a plain `<form>`'s submit. `attachValidityCarrier(carrier, control, controller)` makes a visually hidden `<input data-gridkit-forms-validity tabindex="-1" aria-hidden="true">`, drawn beside the button with no `name`, hold the field's first error as its custom validity, shown or not yet. When the browser, or a form, focuses the carrier to report the error, focus moves on to `control`. `detach()` removes its listener and clears the validity. A text box needs none: [`attachTextInput`](/docs/forms-dom/text-pipeline#validity-and-teardown) sets its own.
+
 ## Keyboard and pointer
 
 | Key                                                                    | Closed                                                                                                        | Open                                                                                                                                        |

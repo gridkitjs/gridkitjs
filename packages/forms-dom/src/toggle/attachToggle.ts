@@ -1,8 +1,5 @@
-import {
-  nextCheckedValue,
-  type FieldController,
-  type FieldMessage,
-} from "@gridkitjs/forms-core";
+import { nextCheckedValue, type FieldController } from "@gridkitjs/forms-core";
+import { firstErrorText } from "../form/attachValidityCarrier";
 
 /** What a renderer can change about a toggle while it is attached. */
 export interface ToggleOptions {
@@ -31,10 +28,6 @@ function hasFocus(control: HTMLElement): boolean {
     (root instanceof Document || root instanceof ShadowRoot) &&
     root.activeElement === control
   );
-}
-
-function errorText(messages: readonly FieldMessage[]): string {
-  return messages.find((message) => message.severity === "error")?.text ?? "";
 }
 
 /**
@@ -79,7 +72,7 @@ export function attachToggle<D extends object>(
     const { value } = controller.getState();
     control.checked = value === true;
     control.indeterminate = value === null;
-    const validity = errorText(controller.getMessages());
+    const validity = firstErrorText(controller.getMessages());
     if (validity !== customValidity) {
       customValidity = validity;
       control.setCustomValidity(validity);

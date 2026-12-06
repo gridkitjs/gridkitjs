@@ -13,6 +13,11 @@ export {
   type FocusGroupOptions,
 } from "./form/attachFocusGroup";
 export {
+  attachValidityCarrier,
+  type AttachedValidityCarrier,
+  type ValidityController,
+} from "./form/attachValidityCarrier";
+export {
   attachEnterNavigation,
   compareDocumentOrder,
   findFirstInvalidControl,

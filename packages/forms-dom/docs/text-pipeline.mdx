@@ -51,7 +51,7 @@ field.destroy();
 
 The controller is a forms-core `FieldController`, or one part of a composite input (a `PartController`): a `TextInputController` is the members the pipeline calls, which both have.
 
-`options` is a `TextInputOptions`; `setOptions` on the returned object replaces it while the control is attached.
+`options` is a `TextInputOptions`; `setOptions` on the returned object replaces it while the control is attached. `refresh()` writes the controller's text into the control again, for text that changed while the field did not: a searchable select's label arriving after its key.
 
 | Option          | Type                                                                | Default               | Description                                                                                                         |
 | --------------- | ------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
