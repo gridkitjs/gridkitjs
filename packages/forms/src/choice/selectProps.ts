@@ -29,8 +29,8 @@ export interface ChoiceHandle<V> extends InputHandle<V> {
   reload(): void;
 }
 
-/** The props every `Select` takes, whatever its value. */
-export interface SelectCommonProps<K extends OptionKey, T, F = undefined> {
+/** The props of every input with a list of options: where they come from, how they match and are drawn. */
+export interface OptionsProps<K extends OptionKey, T, F = undefined> {
   /**
    * The options, in the order they are listed; `group` draws them under
    * headers. With a `source`, options known without asking it.
@@ -40,21 +40,38 @@ export interface SelectCommonProps<K extends OptionKey, T, F = undefined> {
   readonly source?: OptionSource<ChoiceOption<K, T>, F> | undefined;
   /** The source's dependent filters (a city list's country), compared by value. */
   readonly filters?: F | undefined;
-  /** The options of the value, when the list does not hold them: their labels show at once. */
-  readonly valueOptions?: readonly ChoiceOption<K, T>[] | undefined;
   /** The source's pages and labels, shared by every input on it. One per input by default. */
   readonly cache?: OptionCache<ChoiceOption<K, T>> | undefined;
   /** How the search text matches: a mode, or a matcher of your own. Default `"contains"`. */
   readonly match?: MatchMode | OptionMatcher<ChoiceOption<K, T>> | undefined;
   /** What the search text is matched against: `"label"`, `"description"`, `"keywords"`, column ids. Default label and keywords. */
   readonly matchFields?: readonly string[] | undefined;
-  /** Draws an option's content your way; the tick stays the select's. */
+  /** Draws an option's content your way; the row and its tick stay the input's. */
   readonly renderOption?:
     ((option: ChoiceOption<K, T>, state: OptionState) => ReactNode) | undefined;
   /** Draws only the options in view. Default: above 100 rows, and always with a source. */
   readonly virtualize?: boolean | undefined;
   /** Whether the keys reach disabled options, announced as unavailable. Default `"skip"`. */
   readonly disabledOptions?: DisabledOptions | undefined;
+  /** The search text changed: typed, or dropped as the popup closed. */
+  readonly onQueryChange?:
+    ((event: QueryChangeEvent<Event>) => void) | undefined;
+  /** The option the keys or the pointer are on changed. */
+  readonly onHighlightChange?:
+    | ((event: HighlightChangeEvent<ChoiceOption<K, T>, Event>) => void)
+    | undefined;
+  /** A request to the source failed. */
+  readonly onLoadError?: ((event: LoadErrorEvent<F>) => void) | undefined;
+}
+
+/** The props every `Select` takes, whatever its value. */
+export interface SelectCommonProps<
+  K extends OptionKey,
+  T,
+  F = undefined,
+> extends OptionsProps<K, T, F> {
+  /** The options of the value, when the list does not hold them: their labels show at once. */
+  readonly valueOptions?: readonly ChoiceOption<K, T>[] | undefined;
   /** A text box that filters the list. Default: a button-like control. */
   readonly searchable?: boolean | undefined;
   /** Shown while nothing is chosen. Never a label. */
@@ -72,15 +89,6 @@ export interface SelectCommonProps<K extends OptionKey, T, F = undefined> {
     ((options: readonly ChoiceOption<K, T>[]) => ReactNode) | undefined;
   /** The popup opened or closed, with why. */
   readonly onOpenChange?: ((change: PopupOpenChange) => void) | undefined;
-  /** The search text changed: typed, or dropped as the popup closed. */
-  readonly onQueryChange?:
-    ((event: QueryChangeEvent<Event>) => void) | undefined;
-  /** The option the keys or the pointer are on changed. */
-  readonly onHighlightChange?:
-    | ((event: HighlightChangeEvent<ChoiceOption<K, T>, Event>) => void)
-    | undefined;
-  /** A request to the source failed. */
-  readonly onLoadError?: ((event: LoadErrorEvent<F>) => void) | undefined;
   /**
    * Adds a "Create" row for search text no option's label matches. The
    * option it returns, at once or awaited, is chosen; `null` creates

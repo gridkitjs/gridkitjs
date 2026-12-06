@@ -31,7 +31,7 @@ import type {
   SelectProps,
   SingleSelectProps,
 } from "./selectProps";
-import { SelectPopup } from "./SelectPopup";
+import { ChoiceListPopup } from "./ChoiceListPopup";
 import { SelectTrigger } from "./SelectTrigger";
 import { useChoiceHandle, useChoicePopup } from "./useChoicePopup";
 import { useChoiceAnnouncer, useChoiceCombobox } from "./useCombobox";
@@ -44,6 +44,7 @@ import { useSelectField } from "./useSelectField";
 export type {
   ChoiceHandle,
   MultipleSelectProps,
+  OptionsProps,
   SelectCommonProps,
   SelectProps,
   SingleSelectProps,
@@ -389,7 +390,8 @@ function SelectControl<K extends OptionKey, T, F, V, D extends object>({
         strings={strings}
         named={ariaLabel !== undefined || ariaLabelledBy !== undefined}
       />
-      <SelectPopup
+      <ChoiceListPopup
+        kind="select"
         popup={popup}
         density={resolvedDensity}
         optionRows={optionRows}

@@ -107,7 +107,7 @@ export function optionFinder<K extends OptionKey, T>(
 /** Formats chosen labels as one text, "Red, Green and Blue", per locale. */
 const listFormats = new Map<string, Intl.ListFormat>();
 
-function listFormat(locale: Intl.LocalesArgument): Intl.ListFormat {
+export function listFormat(locale: Intl.LocalesArgument): Intl.ListFormat {
   const key = locale === undefined ? "" : String(locale);
   let format = listFormats.get(key);
   if (format === undefined) {

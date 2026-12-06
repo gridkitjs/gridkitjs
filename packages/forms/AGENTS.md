@@ -181,8 +181,10 @@ the popup, its listbox and active row, `useOptionRows` the rows,
 `useListActivation` where the active option starts, `useMultipleChoice` the
 ticks, chips and "select all", `useCreateOption` a creation, and
 `useCombobox.ts` the combobox and announcer attachments. `SelectTrigger.tsx`
-draws the box and the control, `SelectPopup.tsx` the list and
-`ChoiceStatus.tsx` its status lines; the props are in `selectProps.ts`.
+draws the control in the box every choice input shares (`ChoiceBox.tsx`:
+the chips, the clear button and the chevron), `ChoiceListPopup.tsx` the
+list and `ChoiceStatus.tsx` its status lines; the props are in
+`selectProps.ts`.
 `useChoiceField` (`src/choice/useChoiceField.tsx`) binds it to a field
 controller as `useFieldInput` binds a text control, through a `ChoiceKind`
 (the label as text, the details, the keys a form submits). A searchable
@@ -212,6 +214,28 @@ all" waiting on the app is cancelled as the list closes and on unmount.
 They hold no lifecycle of their own beyond the popup's and the source's.
 `forms-select.spec.tsx`, `forms-select-multiple.spec.tsx` and
 `forms-select-source.spec.tsx` cover them.
+
+`Autocomplete` (`src/choice/Autocomplete.tsx`) composes the same units
+around a text value: `useAutocompleteField` binds the field (the box's
+text is the field's, through the text pipeline) and holds the query
+through `useAutocompleteQuery`, which keeps the part an inline completion
+wrote (`inlineCompletion.ts`) out of it. The combobox does not drive the
+field, Tab chooses nothing, and closing the list keeps the text. The
+completion is written in a layout effect once the list has settled on
+what was typed. It holds no lifecycle beyond the popup's and the
+source's. `forms-autocomplete.spec.tsx` covers it.
+
+`TagInput` (`src/choice/TagInput.tsx`) holds a list of texts.
+`useTagInputField` binds the field with its errors on the validity
+carrier, keeps the box's text apart from it through `useChoiceQuery`, and
+adds and removes tags as changes (`tagInputModel.ts` holds the kind and
+validators); the combobox drives the field, with a popup only when
+suggestions are given. `useTagTyping` attaches the `beforeinput` listener
+that ends a tag at a separator and the `blur` listener that keeps the
+text as a tag, in a layout effect that removes them, before the
+combobox's, so its commit on leaving holds that tag. It holds no
+lifecycle beyond the popup's and the source's. `forms-tag-input.spec.tsx`
+covers it.
 
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,
 which calls `useFieldInput` with the `toggle` option: the hook then

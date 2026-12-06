@@ -23,15 +23,22 @@ export {
   type RangeCalendarDetails,
   type RangeCalendarProps,
 } from "./calendar/RangeCalendar";
+export { Autocomplete, type AutocompleteProps } from "./choice/Autocomplete";
 export type { OptionColumn, OptionState } from "./choice/OptionList";
 export {
   Select,
   type ChoiceHandle,
   type MultipleSelectProps,
+  type OptionsProps,
   type SelectCommonProps,
   type SelectProps,
   type SingleSelectProps,
 } from "./choice/Select";
+export {
+  TagInput,
+  type InvalidTags,
+  type TagInputProps,
+} from "./choice/TagInput";
 export type { OptionSource } from "./choice/useOptionSource";
 export { DateInput, type DateInputProps } from "./date/DateInput";
 export {
@@ -121,6 +128,7 @@ export {
   parsed,
   textParser,
   unreadable,
+  type AutocompleteDetails,
   type CalendarMonth,
   type ChangeSource,
   type ChoiceDetails,
@@ -197,6 +205,7 @@ export {
   type SingleChoiceDetails,
   type StepDirection,
   type StepSize,
+  type TagDetails,
   type TextInputDetails,
   type TextParseOptions,
   type TextRange,

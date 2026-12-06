@@ -39,23 +39,25 @@ field.getMessages(); // [{ severity: "error", text: "Pick a user name", code: "r
 
 ## Messages
 
-A `FieldMessage` has a `severity` (`"error"`, `"warning"`, `"info"` or `"success"`), its `text`, a `code` (`"required"`, `"tooShort"`, `"tooLong"`, `"pattern"`, `"tooManyChoices"`, `"tooFewChoices"`, `"rangeUnderflow"`, `"rangeOverflow"`, `"stepMismatch"`, `"unreadable"`, `"refused"`, the app's own, or `null`) and a `source` (`"parse"`, `"validate"`, `"commit"` or `"app"`). An app writes a `FieldMessageInput`: a string, which is an error, or `{ text, severity?, code? }`. `toFieldMessages(input, source)` turns one input or several into messages; `sortFieldMessages` puts them in display order (most serious first); `hasError` says whether any blocks.
+A `FieldMessage` has a `severity` (`"error"`, `"warning"`, `"info"` or `"success"`), its `text`, a `code` (`"required"`, `"tooShort"`, `"tooLong"`, `"pattern"`, `"email"`, `"tooManyChoices"`, `"tooFewChoices"`, `"invalidTags"`, `"rangeUnderflow"`, `"rangeOverflow"`, `"stepMismatch"`, `"unreadable"`, `"refused"`, the app's own, or `null`) and a `source` (`"parse"`, `"validate"`, `"commit"` or `"app"`). An app writes a `FieldMessageInput`: a string, which is an error, or `{ text, severity?, code? }`. `toFieldMessages(input, source)` turns one input or several into messages; `sortFieldMessages` puts them in display order (most serious first); `hasError` says whether any blocks.
 
 ## Validators
 
 A `Validator<V>` is `(value, { text, locale, messages }) => ValidationResult`: a message, several, or `null` when the value is fine. It runs with every value, `null` included, so it must be cheap and synchronous; a slow or remote check belongs in `onBeforeCommit`.
 
-| Function                                           | Checks                                                                                                                                      |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requiredRule()`                                   | `null`, or a string of only whitespace, is `messages.required`.                                                                             |
-| `minLengthRule(min)`                               | Fewer than `min` code points is `messages.tooShort(min)`.                                                                                   |
-| `maxLengthRule(max)`                               | More than `max` code points is `messages.tooLong(max)`.                                                                                     |
-| `patternRule(pattern, message?)`                   | The whole value must match, as the HTML `pattern` attribute reads it.                                                                       |
-| `requiredChoiceRule()`                             | `null` is `messages.requiredChoice`: a choice input with nothing chosen.                                                                    |
-| `maxCountRule(max)`, `minCountRule(min)`           | More than `max` keys is `messages.tooManyChoices(max)`, fewer than `min` `messages.tooFewChoices(min)`: a choice input with several values. |
-| `checkedRule(pick)`                                | Anything but `true` is the message `pick` takes from the catalogue (`requiredChecked`, `requiredOn`).                                       |
-| `minRule(min, options?)`, `maxRule(max, options?)` | A number past the limit is `messages.rangeUnderflow` or `rangeOverflow`; see [Numbers](/docs/forms-core/numbers#limits-and-steps).          |
-| `stepRule(step, base?, options?)`                  | A number off the step grid is `messages.stepMismatch`.                                                                                      |
+| Function                                           | Checks                                                                                                                                                                       |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requiredRule()`                                   | `null`, or a string of only whitespace, is `messages.required`.                                                                                                              |
+| `minLengthRule(min)`                               | Fewer than `min` code points is `messages.tooShort(min)`.                                                                                                                    |
+| `maxLengthRule(max)`                               | More than `max` code points is `messages.tooLong(max)`.                                                                                                                      |
+| `patternRule(pattern, message?)`                   | The whole value must match, as the HTML `pattern` attribute reads it.                                                                                                        |
+| `emailRule()`                                      | Text that is not one plain e-mail address (`name@example.com`) is `messages.invalidEmail`. It checks the shape only: no display names, groups or quoted parts.               |
+| `requiredChoiceRule()`                             | `null` is `messages.requiredChoice`: a choice input with nothing chosen.                                                                                                     |
+| `maxCountRule(max)`, `minCountRule(min)`           | More than `max` keys is `messages.tooManyChoices(max)`, fewer than `min` `messages.tooFewChoices(min)`: a choice input with several values.                                  |
+| `tagsRule(validators)`                             | A tag input's value: tags the `validators` refuse, each checked as text of its own, make it `messages.invalidTags(count, tags)`, which names them. A warning refuses no tag. |
+| `checkedRule(pick)`                                | Anything but `true` is the message `pick` takes from the catalogue (`requiredChecked`, `requiredOn`).                                                                        |
+| `minRule(min, options?)`, `maxRule(max, options?)` | A number past the limit is `messages.rangeUnderflow` or `rangeOverflow`; see [Numbers](/docs/forms-core/numbers#limits-and-steps).                                           |
+| `stepRule(step, base?, options?)`                  | A number off the step grid is `messages.stepMismatch`.                                                                                                                       |
 
 Lengths count code points, closer to "characters" than UTF-16 units and how databases count a `VARCHAR`. The rules other than `requiredRule` pass `null`. `countCharacters(text)` counts the same way, for a counter, and `counterAnnouncement(count, max, messages)` gives what the counter announces when typing pauses: `charactersLeft` once a tenth of `max` or fewer remain, `charactersOver` past it, else `null`.
 
@@ -84,6 +86,7 @@ Validators run when the field is created, after every value change, after a cont
 | `notANumber`, `numberGrouping(decimal, group)`, `numberTooPrecise`    | "Enter a number", "Use “{decimal}” for decimals and “{group}” between thousands", "This number has more digits than can be kept exactly" |
 | `rangeUnderflow(min)`, `rangeOverflow(max)`, `stepMismatch(step)`     | "Enter {min} or more", "Enter {max} or less", "Enter a multiple of {step}"                                                               |
 | `maskIncomplete`, `ibanInvalid`, `cardNumberInvalid`, `ipv4Invalid`   | "Complete this field", "Enter a valid IBAN", "Enter a valid card number", "Enter a valid IPv4 address"                                   |
+| `invalidEmail`                                                        | "Enter a valid email address"                                                                                                            |
 | `clear`, `showPassword`, `fieldHelp`                                  | "Clear", "Show password", "More information"                                                                                             |
 | `increase`, `decrease`                                                | "Increase", "Decrease"                                                                                                                   |
 | `counter(count, max)`, `counterLabel(max)`                            | "{count}/{max}", "Up to {max} characters"                                                                                                |
@@ -98,6 +101,8 @@ Validators run when the field is created, after every value change, after a cont
 | `selectAll`, `selectAllLoaded(count)`, `createOption(text)`           | "Select all", "Select all {count} loaded", "Create “{text}”"                                                                             |
 | `optionMissing(label)`                                                | "“{label}” is no longer available"                                                                                                       |
 | `tooManyChoices(max)`, `tooFewChoices(min)`, `maxChoicesReached(max)` | "Choose no more than {max}", "Choose at least {min}", "Up to {max} choices"                                                              |
+| `tagEntries`, `duplicateTag(tag)`, `notValid`                         | "Entries", "“{tag}” is already added", "not valid"                                                                                       |
+| `invalidTags(count, tags)`                                            | "1 entry is not valid: {tags}", "{count} entries are not valid: {tags}"                                                                  |
 | `displayChecked`, `displayUnchecked`, `displayOn`, `displayOff`       | "Yes", "No", "On", "Off"                                                                                                                 |
 | `severityLabel(severity)`                                             | "Error", "Warning", "Information", "Success"                                                                                             |
 | `severityCount(severity, count)`                                      | "1 error", "2 warnings", "1 note", "3 confirmations"                                                                                     |

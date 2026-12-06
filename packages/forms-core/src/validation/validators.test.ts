@@ -4,6 +4,7 @@ import { hasError } from "../messages/fieldMessage";
 import { defaultFormsMessages } from "../messages/formsMessages";
 import {
   checkedRule,
+  emailRule,
   maxCountRule,
   maxLengthRule,
   minCountRule,
@@ -155,6 +156,35 @@ describe("checkedRule", () => {
     expect(mustCheck(false, context)).toEqual(unchecked);
     expect(mustCheck(null, context)).toEqual(unchecked);
     expect(mustCheck(true, context)).toBeNull();
+  });
+});
+
+describe("emailRule", () => {
+  const email = emailRule();
+
+  test("accepts one plain address", () => {
+    expect(email("ada@example.com", context)).toBeNull();
+    expect(email("first.last+tag@mail.example.co.uk", context)).toBeNull();
+  });
+
+  test("refuses text that is not one", () => {
+    const invalid = { text: "Enter a valid email address", code: "email" };
+    for (const text of [
+      "ada",
+      "ada@",
+      "@example.com",
+      "ada@example",
+      "ada@example.",
+      "ada @example.com",
+      "ada@@example.com",
+      "Ada <ada@example.com>",
+    ]) {
+      expect(email(text, context)).toEqual(invalid);
+    }
+  });
+
+  test("passes null", () => {
+    expect(email(null, context)).toBeNull();
   });
 });
 

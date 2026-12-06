@@ -5,6 +5,7 @@ import {
   DateTimeInputDemo,
   TimeInputDemo,
 } from "./demos/DateInputDemo";
+import { AutocompleteDemo } from "./demos/AutocompleteDemo";
 import { CalendarDemo, RangeCalendarDemo } from "./demos/CalendarDemo";
 import { DurationInputDemo, PeriodInputDemo } from "./demos/PeriodDurationDemo";
 import { FieldDemo } from "./demos/FieldDemo";
@@ -14,6 +15,7 @@ import { NumberInputDemo, PercentInputDemo } from "./demos/NumberInputDemo";
 import { NumberRangeInputDemo } from "./demos/NumberRangeInputDemo";
 import { SearchInputDemo } from "./demos/SearchInputDemo";
 import { SelectDemo } from "./demos/SelectDemo";
+import { TagInputDemo } from "./demos/TagInputDemo";
 import { TextInputDemo } from "./demos/TextInputDemo";
 import { CheckboxDemo, SwitchDemo } from "./demos/ToggleDemo";
 import { EventLogPanel } from "./EventLogPanel";
@@ -74,6 +76,8 @@ export function FormsPlayground() {
                 <PeriodInputDemo />
                 <DurationInputDemo />
                 <SelectDemo />
+                <AutocompleteDemo />
+                <TagInputDemo />
                 <CheckboxDemo />
                 <SwitchDemo />
                 <FieldDemo />

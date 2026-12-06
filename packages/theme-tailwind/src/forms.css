@@ -450,6 +450,8 @@
     .gridkit-forms-period-input,
     .gridkit-forms-duration-input,
     .gridkit-forms-select,
+    .gridkit-forms-autocomplete,
+    .gridkit-forms-tag-input,
     .gridkit-forms-calendar,
     .gridkit-forms-range-calendar,
     .gridkit-forms-picker-popup,
@@ -475,6 +477,8 @@
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
+      .gridkit-forms-autocomplete,
+      .gridkit-forms-tag-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
@@ -501,6 +505,8 @@
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
+      .gridkit-forms-autocomplete,
+      .gridkit-forms-tag-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
@@ -527,6 +533,8 @@
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
+      .gridkit-forms-autocomplete,
+      .gridkit-forms-tag-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
@@ -556,6 +564,8 @@
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
+      .gridkit-forms-autocomplete,
+      .gridkit-forms-tag-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
@@ -587,6 +597,8 @@
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
+      .gridkit-forms-autocomplete,
+      .gridkit-forms-tag-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
@@ -974,7 +986,9 @@
   .gridkit-forms-date-time-input,
   .gridkit-forms-period-input,
   .gridkit-forms-duration-input,
-  .gridkit-forms-select {
+  .gridkit-forms-select,
+  .gridkit-forms-autocomplete,
+  .gridkit-forms-tag-input {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;
@@ -1022,7 +1036,9 @@
         .gridkit-forms-number-input-control,
         .gridkit-forms-masked-input-control,
         .gridkit-forms-duration-input-control,
-        .gridkit-forms-select-control
+        .gridkit-forms-select-control,
+        .gridkit-forms-autocomplete-control,
+        .gridkit-forms-tag-input-control
       ):focus
   ),
   .gridkit-forms-control:has(
@@ -1279,13 +1295,15 @@
   }
 
   /*
-   * A select's control fills the box as a text control does: a search box,
-   * or a button showing the chosen option's label on one line, cut with an
-   * ellipsis. The box ends with a chevron, after the clear button, that
-   * takes the accent while the list is open and is not mirrored right to
-   * left.
+   * A choice input's control fills the box as a text control does: a text
+   * box, or a select's button showing the chosen option's label on one
+   * line, cut with an ellipsis. A box with a list ends with a chevron, after
+   * the clear button, that takes the accent while the list is open and is
+   * not mirrored right to left.
    */
-  .gridkit-forms-select-control {
+  .gridkit-forms-select-control,
+  .gridkit-forms-autocomplete-control,
+  .gridkit-forms-tag-input-control {
     flex: 1 1 auto;
     align-self: stretch;
     min-inline-size: 0;
@@ -1300,7 +1318,9 @@
     appearance: none;
   }
 
-  .gridkit-forms-select-control::placeholder {
+  .gridkit-forms-select-control::placeholder,
+  .gridkit-forms-autocomplete-control::placeholder,
+  .gridkit-forms-tag-input-control::placeholder {
     color: var(--gridkit-fg-muted);
     opacity: 1;
   }
@@ -1341,7 +1361,8 @@
     cursor: default;
   }
 
-  .gridkit-forms-select.is-open .gridkit-forms-select-chevron {
+  .gridkit-forms-select.is-open .gridkit-forms-select-chevron,
+  .gridkit-forms-autocomplete.is-open .gridkit-forms-select-chevron {
     color: var(--gridkit-accent);
   }
 
@@ -1384,12 +1405,14 @@
     overflow: hidden;
   }
 
-  .gridkit-forms-chips + input.gridkit-forms-select-control {
+  .gridkit-forms-chips + input.gridkit-forms-select-control,
+  .gridkit-forms-chips + .gridkit-forms-tag-input-control {
     flex: 1 1 4em;
     min-inline-size: 2em;
   }
 
-  .gridkit-forms-chips.is-collapsed + input.gridkit-forms-select-control {
+  .gridkit-forms-chips.is-collapsed + input.gridkit-forms-select-control,
+  .gridkit-forms-chips.is-collapsed + .gridkit-forms-tag-input-control {
     flex: 0 1 4em;
   }
 
@@ -1422,6 +1445,16 @@
 
   .gridkit-forms-chip:is(.is-disabled, .is-resolving, .is-missing) {
     color: var(--gridkit-fg-muted);
+  }
+
+  /*
+   * A tag that fails its check keeps its place, its border dashed in the
+   * error colour, so the mark is not colour alone. The label keeps the text
+   * colour and its contrast, and says so to a screen reader.
+   */
+  .gridkit-forms-chip.is-invalid {
+    border-color: var(--gridkit-error);
+    border-style: dashed;
   }
 
   .gridkit-forms-chip.is-overflow {
@@ -1992,7 +2025,9 @@
    * up to `--gridkit-forms-popup-max-width`, its list scrolling past
    * `--gridkit-forms-popup-max-height`. Its density is its field's.
    */
-  .gridkit-forms-select-popup {
+  .gridkit-forms-select-popup,
+  .gridkit-forms-autocomplete-popup,
+  .gridkit-forms-tag-input-popup {
     display: flex;
     flex-direction: column;
     max-inline-size: min(
@@ -2030,11 +2065,21 @@
     border-radius: var(--gridkit-control-radius);
   }
 
-  .gridkit-forms-select-popup.is-compact .gridkit-forms-option {
+  :is(
+      .gridkit-forms-select-popup,
+      .gridkit-forms-autocomplete-popup,
+      .gridkit-forms-tag-input-popup
+    ).is-compact
+    .gridkit-forms-option {
     padding-block: calc(var(--gridkit-forms-option-padding-y) / 2);
   }
 
-  .gridkit-forms-select-popup.is-comfortable .gridkit-forms-option {
+  :is(
+      .gridkit-forms-select-popup,
+      .gridkit-forms-autocomplete-popup,
+      .gridkit-forms-tag-input-popup
+    ).is-comfortable
+    .gridkit-forms-option {
     padding-block: calc(var(--gridkit-forms-option-padding-y) * 1.5);
   }
 
@@ -2775,6 +2820,8 @@
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
+      .gridkit-forms-autocomplete,
+      .gridkit-forms-tag-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-message-summary
@@ -2794,6 +2841,8 @@
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
+      .gridkit-forms-autocomplete,
+      .gridkit-forms-tag-input,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
       .gridkit-forms-message-summary
@@ -3016,6 +3065,11 @@
 
     .gridkit-forms-chip.is-disabled {
       color: GrayText;
+    }
+
+    /* An invalid tag keeps its dashed edge, thicker, as its mark. */
+    .gridkit-forms-chip.is-invalid {
+      border-width: calc(var(--gridkit-border-width) * 2);
     }
 
     /* A popup keeps its edge where its shadow is gone. */
