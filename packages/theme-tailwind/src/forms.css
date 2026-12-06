@@ -67,6 +67,9 @@
   --gridkit-forms-chip-radius: var(--gridkit-control-radius);
   --gridkit-forms-chip-gap: var(--gridkit-spacing);
   --gridkit-forms-list-box-height: 12rem;
+  --gridkit-forms-tree-indent: calc(
+    var(--gridkit-icon-size) + var(--gridkit-spacing)
+  );
   --gridkit-forms-card-padding: calc(var(--gridkit-spacing) * 3);
 
   --gridkit-surface-light: oklch(1 0 0);
@@ -597,6 +600,7 @@
     .gridkit-forms-choice-group,
     .gridkit-forms-list-box,
     .gridkit-forms-transfer-list,
+    .gridkit-forms-tree-select,
     .gridkit-forms-toggle-group,
     .gridkit-forms-calendar,
     .gridkit-forms-range-calendar,
@@ -628,6 +632,7 @@
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
       .gridkit-forms-transfer-list,
+      .gridkit-forms-tree-select,
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
@@ -660,6 +665,7 @@
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
       .gridkit-forms-transfer-list,
+      .gridkit-forms-tree-select,
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
@@ -692,6 +698,7 @@
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
       .gridkit-forms-transfer-list,
+      .gridkit-forms-tree-select,
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
@@ -727,6 +734,7 @@
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
       .gridkit-forms-transfer-list,
+      .gridkit-forms-tree-select,
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
@@ -764,6 +772,7 @@
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
       .gridkit-forms-transfer-list,
+      .gridkit-forms-tree-select,
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
@@ -1154,7 +1163,8 @@
   .gridkit-forms-duration-input,
   .gridkit-forms-select,
   .gridkit-forms-autocomplete,
-  .gridkit-forms-tag-input {
+  .gridkit-forms-tag-input,
+  .gridkit-forms-tree-select {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;
@@ -1535,7 +1545,8 @@
   }
 
   .gridkit-forms-select.is-open .gridkit-forms-select-chevron,
-  .gridkit-forms-autocomplete.is-open .gridkit-forms-select-chevron {
+  .gridkit-forms-autocomplete.is-open .gridkit-forms-select-chevron,
+  .gridkit-forms-tree-select.is-open .gridkit-forms-select-chevron {
     color: var(--gridkit-accent);
   }
 
@@ -2236,7 +2247,8 @@
    */
   .gridkit-forms-select-popup,
   .gridkit-forms-autocomplete-popup,
-  .gridkit-forms-tag-input-popup {
+  .gridkit-forms-tag-input-popup,
+  .gridkit-forms-tree-select-popup {
     display: flex;
     flex-direction: column;
     max-inline-size: min(
@@ -2413,6 +2425,111 @@
   /* Older options shown while newer ones load are faded. */
   .gridkit-forms-option-list.is-stale .gridkit-forms-option:not(.is-action) {
     opacity: 0.6;
+  }
+
+  /*
+   * A tree select's tree scrolls as an option list does. Each node is
+   * indented by its level (`--gridkit-forms-tree-level`, which the
+   * component sets on the row) times `--gridkit-forms-tree-indent`, with
+   * its expander, its tick and its label. The expander points to the
+   * inline end and turns down as the node opens.
+   */
+  .gridkit-forms-tree {
+    max-block-size: var(--gridkit-forms-popup-max-height);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    outline: none;
+  }
+
+  .gridkit-forms-tree-item {
+    display: flex;
+    gap: var(--gridkit-spacing);
+    align-items: center;
+    padding-block: var(--gridkit-forms-option-padding-y);
+    padding-inline: calc(
+        var(--gridkit-forms-option-padding-x) +
+          (var(--gridkit-forms-tree-level, 1) - 1) *
+          var(--gridkit-forms-tree-indent)
+      )
+      var(--gridkit-forms-option-padding-x);
+    line-height: 1.25;
+    cursor: pointer;
+    user-select: none;
+    border-radius: var(--gridkit-control-radius);
+  }
+
+  .gridkit-forms-tree-select-popup.is-compact .gridkit-forms-tree-item {
+    padding-block: calc(var(--gridkit-forms-option-padding-y) / 2);
+  }
+
+  .gridkit-forms-tree-select-popup.is-comfortable .gridkit-forms-tree-item {
+    padding-block: calc(var(--gridkit-forms-option-padding-y) * 1.5);
+  }
+
+  .gridkit-forms-tree-item.is-active {
+    color: var(--gridkit-fg);
+    background-color: var(--gridkit-forms-option-active-bg);
+  }
+
+  .gridkit-forms-tree-item.is-disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+
+  .gridkit-forms-tree-item-toggle,
+  .gridkit-forms-tree-item-check {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--gridkit-icon-size);
+    block-size: var(--gridkit-icon-size);
+  }
+
+  .gridkit-forms-tree-item-toggle {
+    color: var(--gridkit-fg-muted);
+    transition: rotate var(--gridkit-transition-duration);
+  }
+
+  .gridkit-forms-tree-item-check {
+    color: var(--gridkit-accent);
+  }
+
+  .gridkit-forms-tree-item-toggle svg,
+  .gridkit-forms-tree-item-check svg {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .gridkit-forms-tree-item-toggle:dir(rtl) svg {
+    transform: scaleX(-1);
+  }
+
+  .gridkit-forms-tree-item.is-expanded > .gridkit-forms-tree-item-toggle {
+    rotate: 90deg;
+  }
+
+  .gridkit-forms-tree-item.is-expanded
+    > .gridkit-forms-tree-item-toggle:dir(rtl) {
+    rotate: -90deg;
+  }
+
+  .gridkit-forms-tree-item-label {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* The row under a node whose children load, and the one to try again. */
+  .gridkit-forms-tree-item.is-pending {
+    color: var(--gridkit-fg-muted);
+    cursor: default;
+  }
+
+  .gridkit-forms-tree-item.is-retry {
+    font-weight: var(--gridkit-group-font-weight);
   }
 
   .gridkit-forms-picker-action.is-done {
@@ -3773,6 +3890,7 @@
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
       .gridkit-forms-transfer-list,
+      .gridkit-forms-tree-select,
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
@@ -3798,6 +3916,7 @@
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
       .gridkit-forms-transfer-list,
+      .gridkit-forms-tree-select,
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
@@ -4000,21 +4119,27 @@
      * selection; ticks are the text colour, and options that cannot be
      * chosen the disabled colour.
      */
-    .gridkit-forms-option.is-active {
+    .gridkit-forms-option.is-active,
+    .gridkit-forms-tree-item.is-active {
       color: HighlightText;
       background-color: Highlight;
       forced-color-adjust: none;
     }
 
-    .gridkit-forms-option-check {
+    .gridkit-forms-option-check,
+    .gridkit-forms-tree-item-check,
+    .gridkit-forms-tree-item-toggle {
       color: CanvasText;
     }
 
-    .gridkit-forms-option.is-active .gridkit-forms-option-check {
+    .gridkit-forms-option.is-active .gridkit-forms-option-check,
+    .gridkit-forms-tree-item.is-active .gridkit-forms-tree-item-check,
+    .gridkit-forms-tree-item.is-active .gridkit-forms-tree-item-toggle {
       color: HighlightText;
     }
 
-    .gridkit-forms-option.is-disabled {
+    .gridkit-forms-option.is-disabled,
+    .gridkit-forms-tree-item.is-disabled {
       color: GrayText;
       opacity: 1;
     }
@@ -4180,7 +4305,8 @@
     .gridkit-forms-choice-group-mark,
     .gridkit-forms-choice-group-option,
     .gridkit-forms-toggle-group-button,
-    .gridkit-forms-transfer-list-action {
+    .gridkit-forms-transfer-list-action,
+    .gridkit-forms-tree-item-toggle {
       transition: none;
     }
 
@@ -4213,7 +4339,14 @@
     }
 
     /* A choice list's options never shorter than the minimum target. */
-    .gridkit-forms-option {
+    .gridkit-forms-option,
+    .gridkit-forms-tree-item {
+      min-block-size: var(--gridkit-forms-min-target-size);
+    }
+
+    /* A tree's expander as big as the minimum target. */
+    .gridkit-forms-tree-item-toggle {
+      min-inline-size: var(--gridkit-forms-min-target-size);
       min-block-size: var(--gridkit-forms-min-target-size);
     }
 
