@@ -1,7 +1,7 @@
 /**
  * Checks `next build` prerendered the home page as a static route, and that
- * the HTML it wrote holds the server-rendered grid rather than an empty
- * shell waiting for the client.
+ * the HTML it wrote holds the server-rendered grid and form rather than an
+ * empty shell waiting for the client.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -30,4 +30,18 @@ if (!/class="(?:[^"]*\s)?gridkit-data-grid(?:\s[^"]*)?"/.test(html)) {
 }
 if (!html.includes("Gamma")) {
   fail("The prerendered HTML is missing the grid's rows.");
+}
+if (!/class="(?:[^"]*\s)?gridkit-forms-form(?:\s[^"]*)?"/.test(html)) {
+  fail("The prerendered HTML has no gridkit-forms-form element.");
+}
+if (!/class="(?:[^"]*\s)?gridkit-forms-checkbox(?:\s[^"]*)?"/.test(html)) {
+  fail("The prerendered HTML has no gridkit-forms-checkbox element.");
+}
+const inputs = html.match(/<input\b[^>]*>/g) ?? [];
+if (
+  !inputs.some(
+    (tag) => tag.includes('name="name"') && tag.includes('value="Alpha"'),
+  )
+) {
+  fail("The prerendered HTML is missing the form's name field.");
 }

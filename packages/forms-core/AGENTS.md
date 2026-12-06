@@ -8,9 +8,10 @@ number library), the range model every range input shares
 (`src/range/`), the mask engine with its presets (`src/mask/`), and dates,
 times, zones, segmented typing, date ranges with relative rules, periods
 and durations (`src/date/`, on `Date`'s UTC fields and `Intl`, with no date
-library). Plain TypeScript with no DOM.
-Private until its first release: `"private": true` keeps it out of the
-release, pack and docs tooling. Read the root
+library), plus the helpers the grid shares with the forms (`src/direction.ts`,
+`src/typeahead.ts`, `src/virtualization.ts`), which `@gridkitjs/core`
+imports and re-exports from its renderer entry. Plain TypeScript with no DOM.
+Published. Read the root
 [Structure](../../AGENTS.md#structure) section for how it fits with
 `forms-dom` and `forms`.
 
@@ -95,5 +96,6 @@ website does not show the forms packages yet. The writing rules are in
 
 ## Releasing
 
-Private until its first release, so it takes no changeset yet: nothing
-releases it.
+Published, so a change to what it ships needs a changeset; tests,
+docs and README edits do not. See
+[.claude/rules/versioning.md](../../.claude/rules/versioning.md).

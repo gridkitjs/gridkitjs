@@ -9,6 +9,9 @@
   "dependencies": {
     "@gridkitjs/core": "*",
     "@gridkitjs/dom": "*",
+    "@gridkitjs/forms": "*",
+    "@gridkitjs/forms-core": "*",
+    "@gridkitjs/forms-dom": "*",
     "@gridkitjs/react": "*",
     "@gridkitjs/theme-tailwind": "*",
     "react": "19.2.4",

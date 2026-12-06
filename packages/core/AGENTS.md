@@ -17,6 +17,13 @@ The two halves of that rule live in `tsconfig.json` (`lib` is `ES2025` only)
 and in the `packages/core/**` block of `eslint.config.mjs`. Fix the code
 rather than widening either.
 
+Its one dependency is `@gridkitjs/forms-core`, which holds the helpers the
+grid shares with the forms packages: `WritingDirection`, `inlineStep`,
+`visibleRange` (with `RowHeights` and `VisibleRange`) and `typeaheadIndex`.
+Core imports them from there and the renderer entry re-exports them, so
+`@gridkitjs/core/renderer` keeps every name. A helper both need goes in
+forms-core the same way; one only the grid needs stays here.
+
 ## Public API
 
 The package has two entry points, and anything exported from neither is

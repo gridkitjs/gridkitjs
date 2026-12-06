@@ -1,3 +1,4 @@
+import type { WritingDirection } from "@gridkitjs/forms-core";
 import type {
   ColumnConstraints,
   ColumnDefinition,
@@ -7,7 +8,6 @@ import type {
   ColumnSizingState,
   ResolvedColumn,
 } from "../types";
-import type { WritingDirection } from "./direction";
 import { alignmentForType, getColumnId, resolveColumnLabel } from "./grid";
 import { placePinnedColumns, resolveColumnPin } from "./pinning";
 

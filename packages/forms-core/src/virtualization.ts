@@ -21,14 +21,14 @@ export interface VisibleRange {
  *
  * Walks a cumulative-offset prefix sum built from `heights` (measured height
  * where known, `estimatedHeight` otherwise) rather than assuming a uniform
- * row height — this codebase's rows are not uniform (`.is-wrapped` cells,
- * group header/summary rows), so a fixed-height virtualizer would either
- * break wrapping or force it out of scope.
+ * row height — a grid's rows are not uniform (`.is-wrapped` cells, group
+ * header/summary rows), so a fixed-height virtualizer would either break
+ * wrapping or force it out of scope.
  *
  * `O(n)` in `heights.length`. Deliberately not a Fenwick tree or a
  * binary-searchable prefix-sum structure — that optimization belongs in the
  * mutable height cache that already owns mutability (`createRowVirtualizer`
- * in `@gridkitjs/dom`), not in this pure function's contract, and is not
+ * in `@gridkitjs/forms-dom`), not in this pure function's contract, and is not
  * worth taking on until a profiled scenario actually shows it matters at
  * realistic row counts.
  */

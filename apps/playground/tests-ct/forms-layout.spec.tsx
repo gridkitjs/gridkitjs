@@ -3,6 +3,7 @@
 // file for why.
 import type { MountResult } from "@playwright/experimental-ct-react";
 import { expect, test } from "./support/coverage";
+import FontSizeHarness from "./support/forms/FontSizeHarness";
 import LayoutHarness from "./support/forms/LayoutHarness";
 import SectionHarness from "./support/forms/SectionHarness";
 import { typeInto } from "./support/forms/typeInto";
@@ -176,5 +177,39 @@ test.describe("FormSection", () => {
     const root = await mount(<SectionHarness />);
     const section = root.getByRole("region", { name: "Delivery" });
     await expect(section).toHaveAccessibleDescription("Where the order goes");
+  });
+});
+
+test.describe("Text size", () => {
+  test("takes a relative --gridkit-font-size once, on the outermost forms element", async ({
+    mount,
+  }) => {
+    const root = await mount(<FontSizeHarness />);
+    await expect(root.locator(".gridkit-forms-calendar").first()).toBeVisible();
+    const sizes = await root
+      .locator(
+        [
+          ".gridkit-forms-form",
+          ".gridkit-forms-field",
+          ".gridkit-forms-date-input",
+          ".gridkit-forms-time-input",
+          ".gridkit-forms-date-time-input",
+          ".gridkit-forms-period-input",
+          ".gridkit-forms-duration-input",
+          ".gridkit-forms-calendar",
+          ".gridkit-forms-range-calendar",
+          ".gridkit-forms-section",
+        ].join(", "),
+      )
+      .evaluateAll((elements) => [
+        ...new Set(
+          elements.map((element) => getComputedStyle(element).fontSize),
+        ),
+      ]);
+    expect(sizes).toEqual(["12px"]);
+    await expect(root.locator(".gridkit-forms-section-title")).toHaveCSS(
+      "font-size",
+      "13.5px",
+    );
   });
 });

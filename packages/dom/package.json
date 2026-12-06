@@ -51,7 +51,8 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@gridkitjs/core": "workspace:*"
+    "@gridkitjs/core": "workspace:*",
+    "@gridkitjs/forms-dom": "workspace:^"
   },
   "devDependencies": {
     "tsup": "^8.5.1",

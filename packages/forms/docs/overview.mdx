@@ -5,11 +5,6 @@ description: "React form inputs and form structure for GridKit, styled by the Gr
 
 @gridkitjs/forms draws GridKit's form inputs and the structure around them in React, styled by the GridKit themes so a form beside a grid looks like part of it. @gridkitjs/forms-core decides what a field does, @gridkitjs/forms-dom connects it to the browser, and this package draws the markup and attaches them, with no styles of its own: the themes' forms stylesheet styles it. It works without the grid packages, and beside them.
 
-<Callout type="note" title="First iteration, not yet published">
-  The forms packages are a first iteration, under development and not on npm
-  yet. Their components may change before the first release.
-</Callout>
-
 ## Which package
 
 | Package                 | Holds                                                                                           | Install it when                                       |
@@ -23,6 +18,10 @@ description: "React form inputs and form structure for GridKit, styled by the Gr
 ## Install
 
 Install `@gridkitjs/forms` with a theme: `@gridkitjs/theme-tailwind` for an app on Tailwind CSS 4, or `@gridkitjs/theme-css` for plain CSS. React 19 is a peer dependency.
+
+<PackageInstall pkg="@gridkitjs/forms @gridkitjs/theme-tailwind" />
+
+An app already showing a grid has a theme: add `@gridkitjs/forms` alone.
 
 ## Import the stylesheet
 
@@ -133,9 +132,9 @@ Every export of `@gridkitjs/forms`. Those marked as re-exported come from forms-
 
 ## Stability
 
-The forms packages follow the grid's [stability policy](/docs/react/stability) once they are published, with these packages in place of the grid's:
+The forms packages follow the grid's [stability policy](/docs/react/stability), with these packages in place of the grid's:
 
-- **Covered** from their 1.0: every export of `@gridkitjs/forms`, everything in `@gridkitjs/forms-core` an app writes against (the event and message types, the parse and format contract, the validators), the props and the `handleRef` handle of every component, the `gridkit-forms-*` class names and `is-*` state classes each component page lists, the ARIA roles and attributes those pages describe, and the `--gridkit-*` tokens `forms.css` reads.
+- **Covered** from their 1.0: every export of `@gridkitjs/forms`, `useFieldInput` for an input of your own among them, everything in `@gridkitjs/forms-core` an app writes against (the event and message types, the parse and format contract, the validators), the props and the `handleRef` handle of every component, the `gridkit-forms-*` class names and `is-*` state classes each component page lists, the ARIA roles and attributes those pages describe, and the `--gridkit-*` tokens `forms.css` reads.
 - **Renderer tier**: `@gridkitjs/forms-dom`, and the parts of `@gridkitjs/forms-core` only a renderer calls (`createFieldController`, `fieldReducer`, the field registry). These may change in a minor release, called out in the changelog.
 - **Not covered**: the DOM structure beyond the documented classes and attributes, the default English text of `FormsMessages`, and the exact sizes and colours behind a token's default.
 
@@ -150,7 +149,7 @@ A minor release may add members to these unions, so a `switch` over one needs a 
 
 It may also add keys to `FormsMessages`: `messages` takes a partial set, so a translation without a new key shows its English default.
 
-Until the first release, any change may land: the forms are a first iteration.
+Until their 1.0, as for the grid, a minor release may also change what is covered, and its changelog says so.
 
 ## See also
 
@@ -161,5 +160,6 @@ Until the first release, any change may land: the forms are a first iteration.
 - [Layout](/docs/forms/layout) for columns, sections, fieldsets and groups.
 - [Events](/docs/forms/events) for what every input fires, and in what order.
 - [Stability](/docs/react/stability) for the grid's policy, which the forms follow.
+- [Forms class names](/docs/theme-tailwind/forms-class-names) and [forms tokens](/docs/theme-tailwind/tokens#forms) for restyling them.
 - [Forms core overview](/docs/forms-core/overview) for the logic behind every input.
 - [Forms DOM overview](/docs/forms-dom/overview) for the browser behaviours they attach.

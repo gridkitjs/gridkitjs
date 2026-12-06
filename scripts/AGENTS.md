@@ -142,17 +142,17 @@ The fixtures sit outside the pnpm workspace and ESLint, so nothing resolves
 to source; their own builds type-check them. Each is a private package with
 third-party versions pinned and no lockfile:
 
-| Fixture       | Checks                                                                                                                                    |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `vite-react/` | React, Vite and Tailwind: `tsc --noEmit` (with `skipLibCheck` off), `vite build`, the theme and a preset in the CSS.                      |
-| `vite-css/`   | React and Vite without Tailwind: `tsc --noEmit`, `vite build`, the plain-CSS theme's rules, tokens, dark palette and a preset in the CSS. |
-| `next-app/`   | A server component renders `DataGrid` directly; `next build` must prerender `/` with the grid's HTML.                                     |
-| `node-xlsx/`  | Plain Node, no DOM: `@gridkitjs/export-xlsx` writes a workbook, and a building block from `@gridkitjs/core/renderer` runs.                |
+| Fixture       | Checks                                                                                                                                                                                                                            |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vite-react/` | React, Vite and Tailwind: a grid and a small form; `tsc --noEmit` (with `skipLibCheck` off), `vite build`, the theme, `forms.css` and a preset in the CSS, and forms components the app never imports left out of its JavaScript. |
+| `vite-css/`   | React and Vite without Tailwind: a grid and a small form; `tsc --noEmit`, `vite build`, the plain-CSS theme and `forms.css` rules, tokens, dark palette and a preset in the CSS.                                                  |
+| `next-app/`   | A server component renders `DataGrid` and a small form directly; `next build` must prerender `/` with the grid's and the form's HTML.                                                                                             |
+| `node-xlsx/`  | Plain Node, no DOM: `@gridkitjs/export-xlsx` writes a workbook, and a building block from `@gridkitjs/core/renderer` runs.                                                                                                        |
 
 A fixture lists its `@gridkitjs/*` dependencies at version `*`, and the run
 replaces each with its tarball. List the transitive ones too (`react` needs
-`core` and `dom`): one fetched from the registry instead of a tarball fails
-the run.
+`core`, `dom`, `forms-core` and `forms-dom`; `core` needs `forms-core`): one
+fetched from the registry instead of a tarball fails the run.
 
 ## Release scripts
 

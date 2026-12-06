@@ -13,8 +13,8 @@ change needs a changeset, how to write one, and how a release goes out.
 ## Versioning
 
 Every change that reaches a **published** package — `core`, `dom`, `react`,
-`theme-tailwind`, `theme-css`, `export-xlsx` — needs a changeset, in the same
-commit as the change:
+`theme-tailwind`, `theme-css`, `export-xlsx`, `forms-core`, `forms-dom`,
+`forms` — needs a changeset, in the same commit as the change:
 
 ```bash
 pnpm changeset
@@ -41,10 +41,12 @@ at `0.0.1` is correct — a package with no pending changeset does not move.
 **What counts as breaking.** A change that makes a correct consumer change
 their code, CSS or tests, to any of these, apart from the additions below:
 
-- anything exported from `@gridkitjs/core`, `@gridkitjs/react` or
-  `@gridkitjs/export-xlsx`, including `DataGrid`'s props and `DataGridApi`;
+- anything exported from `@gridkitjs/core`, `@gridkitjs/react`,
+  `@gridkitjs/export-xlsx` or `@gridkitjs/forms`, including `DataGrid`'s
+  props, `DataGridApi` and every forms component's props;
 - the class names, `is-*` state classes and `data-gridkit-*` attributes
-  listed in `packages/theme-tailwind/docs/class-names.mdx`;
+  listed in `packages/theme-tailwind/docs/class-names.mdx` and
+  `forms-class-names.mdx`;
 - the ARIA roles and attributes the grid renders;
 - the `--gridkit-*` theme tokens and the preset file names;
 - the saved-state format;
@@ -52,7 +54,8 @@ their code, CSS or tests, to any of these, apart from the additions below:
 
 A change to any of them is never a `patch`, even when it fixes a bug: a
 markup or attribute change that breaks a consumer's selectors is breaking.
-`@gridkitjs/core/renderer` and `@gridkitjs/dom` are the renderer tier,
+`@gridkitjs/core/renderer`, `@gridkitjs/dom`, `@gridkitjs/forms-dom` and the
+parts of `@gridkitjs/forms-core` only a renderer calls are the renderer tier,
 which may break in a minor; the summary still says so.
 
 Additions ship in a minor and are not breaking: a new optional prop or
@@ -70,7 +73,8 @@ breaking, and waiting for a major from 1.0: renaming or removing anything,
 changing an existing type or documented behaviour, and adding anything a
 consumer must now provide (a new required option, prop, input field or
 callback parameter). The consumer-facing version of this list is
-`packages/react/docs/stability.mdx`; keep the two in step.
+`packages/react/docs/stability.mdx`, and for the forms the Stability section
+of `packages/forms/docs/overview.mdx`; keep them in step.
 
 **What does not need one:** the playground and anything that leaves shipped
 output untouched — tests, CI, README and doc edits, tooling config. When in
@@ -98,10 +102,10 @@ Dependents are bumped automatically — `updateInternalDependencies: "patch"` in
 file under `packages/react` changed too.
 
 The one exception is the theme: `theme-css` is generated from
-`theme-tailwind`'s stylesheet, so a change to what `theme-tailwind` ships in
-`src/styles.css` regenerates `theme-css` too, and its changeset lists
-**both** packages with the same bump. Each one's changelog then tells its own
-consumers about it.
+`theme-tailwind`'s stylesheets, so a change to what `theme-tailwind` ships in
+`src/styles.css` or `src/forms.css` regenerates `theme-css` too, and its
+changeset lists **both** packages with the same bump. Each one's changelog
+then tells its own consumers about it.
 
 A release consumes every pending changeset at once, so several small ones
 across a branch are normal and preferable to one vague entry. They do not

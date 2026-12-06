@@ -6,8 +6,8 @@ validation and messages. Used by
 [`@gridkitjs/forms-dom`](https://www.npmjs.com/package/@gridkitjs/forms-dom) and
 [`@gridkitjs/forms`](https://www.npmjs.com/package/@gridkitjs/forms).
 
-> **Not yet published.** The package is under development in this repository
-> and is not on npm yet.
+> **Early development.** The API is still moving and may break between minor
+> versions.
 
 You only need this package to write a forms renderer of your own.
 `@gridkitjs/forms` depends on it, so installing that is enough to use the

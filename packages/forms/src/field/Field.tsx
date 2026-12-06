@@ -24,6 +24,7 @@ import {
   type FieldContextValue,
   type FieldControlState,
 } from "./fieldContext";
+import { FieldHelp } from "./FieldHelp";
 import { FieldMessages } from "./FieldMessages";
 import {
   classNames,
@@ -42,6 +43,11 @@ export interface FieldProps {
   readonly label?: ReactNode;
   /** Help text under the control, read as part of its description. */
   readonly description?: ReactNode;
+  /**
+   * Longer help behind a button after the label, shown in a small panel
+   * beside it and read out as it opens.
+   */
+  readonly help?: ReactNode;
   /** The app's messages, always shown; a string is an error. */
   readonly message?:
     FieldMessageInput | readonly FieldMessageInput[] | undefined;
@@ -78,10 +84,10 @@ function isRaised(state: FieldControlState | null, mode: FieldMode): boolean {
 }
 
 /**
- * One input with its label, required or optional marker, description and
- * messages, wired to it for assistive technology: the label names the
- * control, the description and messages describe it, and `aria-invalid`
- * and `aria-required` follow the field. The input reads all of it from
+ * One input with its label, required or optional marker, help button,
+ * description and messages, wired to it for assistive technology: the label
+ * names the control, the description and messages describe it, and
+ * `aria-invalid` and `aria-required` follow the field. The input reads all of it from
  * context, so an app's own input gets the same through `useField`.
  *
  * The messages shown are the app's (`message`) and the input's own shown
@@ -92,6 +98,7 @@ function isRaised(state: FieldControlState | null, mode: FieldMode): boolean {
 export function Field({
   label,
   description,
+  help,
   message,
   required = false,
   labelPosition,
@@ -122,6 +129,7 @@ export function Field({
   const messagesId = `${controlId}-messages`;
   const hasLabel = label !== undefined && label !== null;
   const hasDescription = description !== undefined && description !== null;
+  const hasHelp = help !== undefined && help !== null;
 
   const [controlMessages, setControlMessages] = useControlMessages();
   const [controlState, setControlState] = useState<FieldControlState | null>(
@@ -207,6 +215,21 @@ export function Field({
     </label>
   );
   const labelInside = position === "floating" && !display;
+  // The label and its help button on one line. A floating label stays in
+  // the control, leaving the button alone on the row.
+  const heading = hasHelp ? (
+    <div className="gridkit-forms-field-label-row">
+      {!labelInside && labelElement}
+      <FieldHelp
+        id={`${controlId}-help`}
+        label={settings.messages.fieldHelp}
+        describedBy={hasLabel ? labelId : undefined}
+        help={help}
+      />
+    </div>
+  ) : (
+    !labelInside && labelElement
+  );
 
   return (
     <div
@@ -229,7 +252,7 @@ export function Field({
       aria-labelledby={display && hasLabel ? labelId : undefined}
       aria-describedby={display ? describedBy : undefined}
     >
-      {!labelInside && labelElement}
+      {heading}
       <div className="gridkit-forms-field-control">
         {labelInside && labelElement}
         <FormSettingsProvider settings={settings}>

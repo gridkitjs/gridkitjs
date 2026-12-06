@@ -12,6 +12,7 @@ import { FieldTextInput } from "./FieldTextInput";
 export interface FieldHarnessProps {
   readonly label?: string;
   readonly description?: string;
+  readonly help?: string;
   readonly message?: FieldMessageInput | readonly FieldMessageInput[];
   readonly labelPosition?: LabelPosition;
   readonly labelWidth?: string;

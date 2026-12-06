@@ -1,3 +1,4 @@
 @import "tailwindcss";
 @import "@gridkitjs/theme-tailwind/styles.css";
+@import "@gridkitjs/theme-tailwind/forms.css";
 @import "@gridkitjs/theme-tailwind/presets/spreadsheet.css";

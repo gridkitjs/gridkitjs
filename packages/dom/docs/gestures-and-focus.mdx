@@ -195,7 +195,7 @@ grid.addEventListener("keydown", (event) => {
 
 ## Writing direction
 
-`writingDirection(element)` returns `"rtl"` when `element` lays out right to left and `"ltr"` otherwise, from its computed `direction`: what it inherits from a `dir` attribute or the CSS `direction` property. It returns a core [`WritingDirection`](/docs/core/navigation#focus) and is read afresh on every call, so a page that switches direction is followed from the next key press, gesture or overlay on.
+`writingDirection(element)` returns `"rtl"` when `element` lays out right to left and `"ltr"` otherwise, from its computed `direction`: what it inherits from a `dir` attribute or the CSS `direction` property. It returns a core [`WritingDirection`](/docs/core/navigation#focus) and is read afresh on every call, so a page that switches direction is followed from the next key press, gesture or overlay on. It is defined in `@gridkitjs/forms-dom`, which the forms packages share, and re-exported here; both names are the same function.
 
 The behaviours here and on the other pages read it where direction matters, with nothing to pass: the resize gesture and the drop targets read the element under the pointer, `attachMenu` and `attachToolbar` read their own element on every key, and `attachOverlay` reads its panel. `handleKey` is the exception, taking the direction as an argument, because the tab stop it keeps has no element of its own; pass `writingDirection` of the grid.
 
@@ -203,7 +203,7 @@ Set the `dir` attribute rather than only the CSS `direction` property: the theme
 
 ## Checklist
 
-`attachChecklist(list, options)` makes a long multi-select list the renderer has drawn — a filter's distinct values, thousands of them, usually virtualized so only a window is mounted — behave as one with a single tab stop, after the [WAI-ARIA listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/). The keys move focus among its items, and <Kbd>Space</Kbd> or a click asks for an item to be toggled. It decides what each key does; the renderer flips the item in its own state and draws the result. It returns `setCount(count)`, `focusItem(index)` and `detach()`.
+`attachChecklist(list, options)` makes a long multi-select list the renderer has drawn — a filter's distinct values, thousands of them, usually virtualized so only a window is mounted — behave as one with a single tab stop, after the [WAI-ARIA listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/). The keys move focus among its items, and <Kbd>Space</Kbd> or a click asks for an item to be toggled. It decides what each key does; the renderer flips the item in its own state and draws the result. It returns `setCount(count)`, `focusItem(index)` and `detach()`. It is defined in `@gridkitjs/forms-dom`, which the forms packages share, and re-exported here; both names are the same function.
 
 The behaviour sets nothing on the markup but `tabindex`. The roles, the label and the checked state are the renderer's to draw:
 
@@ -266,7 +266,7 @@ A "Select all" box belongs above the list as a native checkbox of its own, with 
 
 ## Live announcer
 
-`createLiveAnnouncer(container?)` adds one visually hidden live region (`role="status"`, `aria-live="polite"`) as the last child of `container` — `document.body` when omitted — and returns `announce(text)` and `destroy()`. The region carries the `gridkit-sr-only` class, which @gridkitjs/theme-tailwind clips to nothing while keeping it in the accessibility tree.
+`createLiveAnnouncer(container?)` adds one visually hidden live region (`role="status"`, `aria-live="polite"`) as the last child of `container` — `document.body` when omitted — and returns `announce(text)` and `destroy()`. The region carries the `gridkit-sr-only` class, which @gridkitjs/theme-tailwind clips to nothing while keeping it in the accessibility tree. It wraps the `createLiveAnnouncer` of `@gridkitjs/forms-dom`, which the forms packages share and which takes the class as an option, defaulting to the forms stylesheet's `gridkit-forms-sr-only`; this one always passes `gridkit-sr-only`. Both return the same `LiveAnnouncer`.
 
 ```ts
 import { createLiveAnnouncer } from "@gridkitjs/dom";

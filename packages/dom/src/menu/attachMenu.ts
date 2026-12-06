@@ -4,7 +4,7 @@ import {
   typeaheadIndex,
   type MenuMove,
 } from "@gridkitjs/core/renderer";
-import { writingDirection } from "../writingDirection";
+import { writingDirection } from "@gridkitjs/forms-dom";
 
 /**
  * Where focus goes when a submenu opens: its first item, or nowhere — it

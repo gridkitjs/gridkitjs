@@ -9,7 +9,7 @@ import {
   resolveDropBefore,
   type DropSide,
 } from "@gridkitjs/core/renderer";
-import { writingDirection } from "./writingDirection";
+import { writingDirection } from "@gridkitjs/forms-dom";
 
 /** A drop into the group-by bar, in front of `beforeColumnId` — `null` to append. */
 export interface GroupByDropTarget {

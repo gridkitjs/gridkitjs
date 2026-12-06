@@ -122,6 +122,10 @@ importers:
         version: 9.0.1(vite@8.2.0(@types/node@24.13.3)(esbuild@0.27.7)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/core:
+    dependencies:
+      '@gridkitjs/forms-core':
+        specifier: workspace:^
+        version: link:../forms-core
     devDependencies:
       tsup:
         specifier: ^8.5.1
@@ -138,6 +142,9 @@ importers:
       '@gridkitjs/core':
         specifier: workspace:*
         version: link:../core
+      '@gridkitjs/forms-dom':
+        specifier: workspace:^
+        version: link:../forms-dom
     devDependencies:
       tsup:
         specifier: ^8.5.1

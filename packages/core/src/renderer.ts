@@ -6,7 +6,7 @@
 export type { ColumnResizeSession, DropSide } from "./types";
 export { hasContextMenu } from "./menu/contextMenu";
 export type { MenuMove } from "./menu/navigation";
-export { nextMenuIndex, typeaheadIndex } from "./menu/navigation";
+export { nextMenuIndex } from "./menu/navigation";
 export type { ToolbarFitInput, ToolbarSplit } from "./toolbar/overflow";
 export {
   fitToolbarItems,
@@ -14,8 +14,6 @@ export {
   splitToolbarItems,
 } from "./toolbar/overflow";
 export { searchTextOf, setSearchText } from "./toolbar/search";
-export type { WritingDirection } from "./util/direction";
-export { inlineStep } from "./util/direction";
 export type { KeyShortcutCapabilities } from "./util/grid";
 export { buildKeyShortcuts } from "./util/grid";
 export { isColumnEditable } from "./util/cellEdit";
@@ -98,8 +96,18 @@ export type {
   FilterChecklistOptions,
 } from "./filterMenu/checklist";
 export { filterChecklist } from "./filterMenu/checklist";
-export type { RowHeights, VisibleRange } from "./util/virtualization";
-export { visibleRange } from "./util/virtualization";
 export type { CopyRequest, CopySource } from "./export/copy";
 export { copyContent } from "./export/copy";
 export { buildPrintDocument } from "./export/print";
+// Defined in forms-core, which the forms packages share; the same functions
+// under the same names.
+export type {
+  RowHeights,
+  VisibleRange,
+  WritingDirection,
+} from "@gridkitjs/forms-core";
+export {
+  inlineStep,
+  typeaheadIndex,
+  visibleRange,
+} from "@gridkitjs/forms-core";

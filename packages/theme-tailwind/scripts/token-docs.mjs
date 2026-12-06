@@ -108,15 +108,22 @@ function replaceTable(page, group, table) {
 }
 
 /**
+ * A group's colours and its other tokens take different columns, so a group
+ * holding both, as `forms` does, gets a colour table and then a value table.
+ *
  * @param {string} page The page's text.
  * @param {Token[]} tokens
- * @returns {string} The page with each group's table rewritten.
+ * @returns {string} The page with each group's tables rewritten.
  */
 export function withTokenTables(page, tokens) {
   return GROUPS.reduce((text, group) => {
     const members = tokens.filter((token) => token.group === group);
-    const table =
-      group === "colors" ? colorTable(members) : valueTable(members);
-    return replaceTable(text, group, table);
+    const colors = members.filter(({ type }) => type === "color");
+    const values = members.filter(({ type }) => type !== "color");
+    const tables = [
+      ...(colors.length > 0 ? [colorTable(colors)] : []),
+      ...(values.length > 0 ? [valueTable(values)] : []),
+    ];
+    return replaceTable(text, group, tables.join("\n\n"));
   }, page);
 }

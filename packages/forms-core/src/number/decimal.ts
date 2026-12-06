@@ -9,10 +9,21 @@ export type DecimalString = string;
 /** A value as a number field holds it: a JS number, or an exact decimal string. */
 export type NumberLike = number | string;
 
-/** Intl's rounding modes, with Intl's meanings. */
-export type RoundingMode = NonNullable<
-  Intl.NumberFormatOptions["roundingMode"]
->;
+/**
+ * Intl's rounding modes, with Intl's meanings. Spelled out rather than read
+ * from `Intl.NumberFormatOptions`, which has them only from TypeScript's
+ * ES2023 lib, so an app type-checking against ES2022 can still read them.
+ */
+export type RoundingMode =
+  | "ceil"
+  | "floor"
+  | "expand"
+  | "trunc"
+  | "halfCeil"
+  | "halfFloor"
+  | "halfExpand"
+  | "halfTrunc"
+  | "halfEven";
 
 /** A decimal as `coefficient × 10^-scale`. */
 interface Decimal {

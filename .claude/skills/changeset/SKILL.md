@@ -1,6 +1,6 @@
 ---
 name: changeset
-description: Write a changeset for a change to a published GridKit package (core, dom, react, theme-tailwind, theme-css, export-xlsx). Use when a change touches packages/*/src or a published package's shipped output, before committing it, or when asked to add or fix a changeset.
+description: Write a changeset for a change to a published GridKit package (core, dom, react, theme-tailwind, theme-css, export-xlsx, forms-core, forms-dom, forms). Use when a change touches packages/*/src or a published package's shipped output, before committing it, or when asked to add or fix a changeset.
 ---
 
 # Write a changeset
@@ -29,8 +29,9 @@ git diff --name-only main...HEAD -- packages
 Don't add a dependent: `react` gets a patch automatically when `core`
 releases. List `react` only when a file under `packages/react` changed too.
 
-A change to `packages/theme-tailwind/src/styles.css` regenerates
-`packages/theme-css/src/styles.css`: list both packages, with the same bump.
+A change to `packages/theme-tailwind/src/styles.css` or `src/forms.css`
+regenerates the same file in `packages/theme-css/src/`: list both packages,
+with the same bump.
 
 ## 3. Pick the bump
 

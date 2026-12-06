@@ -1,9 +1,9 @@
 /**
  * Checks the build kept the theme with no Tailwind in it: Vite resolved
- * `@gridkitjs/theme-css/styles.css` from the installed package and emitted
- * its tokens, its dark palette and its grid rules, and a preset through the
- * package's `presets/*` export, with the app's own token override after the
- * theme's default.
+ * `@gridkitjs/theme-css/styles.css` and `forms.css` from the installed
+ * package and emitted their tokens, the dark palette and the grid and forms
+ * rules, and a preset through the package's `presets/*` export, with the
+ * app's own token override after the theme's default.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -17,6 +17,8 @@ const css = readdirSync(assets)
 /** @type {[string, boolean][]} */
 const checks = [
   ["a .gridkit-data-grid rule", css.includes(".gridkit-data-grid")],
+  ["a .gridkit-forms-field rule", css.includes(".gridkit-forms-field")],
+  ["the forms tokens on :where(:root)", css.includes(":where(:root)")],
   ["the --gridkit-spacing token", css.includes("--gridkit-spacing:")],
   [
     "the dark palette under prefers-color-scheme",

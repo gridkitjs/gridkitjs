@@ -19,7 +19,7 @@ A `GridFocus` names the cell the tab stop is on by its area: `{ area: "header", 
 
 `modifiers` is a `NavigationModifiers`, `{ ctrlKey, metaKey, altKey, shiftKey }` — a `KeyboardEvent` will do. `pageSize` is how many rows <Kbd>PageUp</Kbd> and <Kbd>PageDown</Kbd> move, measured once by the caller. <Kbd>Ctrl</Kbd>+<Kbd>Home</Kbd> and <Kbd>Ctrl</Kbd>+<Kbd>End</Kbd> go to the grid's first and last cells, plain <Kbd>Home</Kbd> and <Kbd>End</Kbd> to the row's.
 
-`direction` is a `WritingDirection`, `"ltr"` or `"rtl"`: the way the grid's rows run, and so the way the left and right arrows move. The arrows point the way they go, so in `"rtl"`, where the first column is at the right edge, <Kbd>ArrowLeft</Kbd> moves to the next column and <Kbd>ArrowRight</Kbd> to the previous one. Both functions default it to `"ltr"`; @gridkitjs/dom's [`writingDirection`](/docs/dom/gestures-and-focus#writing-direction) reads it from the page. `inlineStep` is the same rule for anything else laid out along a row, such as a toolbar or a menu bar.
+`direction` is a `WritingDirection`, `"ltr"` or `"rtl"`: the way the grid's rows run, and so the way the left and right arrows move. The arrows point the way they go, so in `"rtl"`, where the first column is at the right edge, <Kbd>ArrowLeft</Kbd> moves to the next column and <Kbd>ArrowRight</Kbd> to the previous one. Both functions default it to `"ltr"`; @gridkitjs/dom's [`writingDirection`](/docs/dom/gestures-and-focus#writing-direction) reads it from the page. `inlineStep` is the same rule for anything else laid out along a row, such as a toolbar or a menu bar. `inlineStep` and `WritingDirection` are defined in `@gridkitjs/forms-core` and re-exported here; both names are the same function and type.
 
 `isSkippableRow(rowIndex)` names rows the vertical moves step over — a group's summary row under `groupAggregateDisplay: "row"`, which holds a row's place but is no tab stop. A move with nowhere to land stays where it was. The left and right moves can run past the grid's edges, so pass the result through `clampFocus`:
 
@@ -46,7 +46,7 @@ if (next !== null) {
 | ----------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `visibleRange(heights, estimatedHeight, scrollTop, viewportHeight, overscan)` | `VisibleRange` | The rows inside `[scrollTop, scrollTop + viewportHeight)`, padded by `overscan` rows each side and kept within the rows there are. Rows need not be one height. |
 
-`heights` is a `RowHeights`, one entry per row: its measured height once known, `undefined` until then, which counts as `estimatedHeight`. A `VisibleRange` is what to draw and the space to leave around it:
+`heights` is a `RowHeights`, one entry per row: its measured height once known, `undefined` until then, which counts as `estimatedHeight`. `visibleRange`, `RowHeights` and `VisibleRange` are defined in `@gridkitjs/forms-core` and re-exported here; both names are the same function and types. A `VisibleRange` is what to draw and the space to leave around it:
 
 | Field          | Type     | Description                                                      |
 | -------------- | -------- | ---------------------------------------------------------------- |

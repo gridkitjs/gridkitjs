@@ -166,7 +166,10 @@ test.describe("column chooser", () => {
     await expect(option(chooser, "Name")).toBeFocused();
   });
 
-  test("a scroll it did not cause still closes it", async ({ mount, page }) => {
+  test("a scroll it did not cause closes it once that scroll moves the toolbar", async ({
+    mount,
+    page,
+  }) => {
     const root = await mountGrid(mount, narrowGrid, { width: 260 });
     const chooser = await openFromToolbar(root, page);
     await option(chooser, "Notes").click();
@@ -185,8 +188,30 @@ test.describe("column chooser", () => {
         }),
     );
 
+    // The toolbar sits outside the scrolling tables, so this moves nothing
+    // the chooser is placed by.
     await root.locator(".gridkit-data-grid-tables").evaluate((element) => {
       element.scrollLeft = 20;
+    });
+    await expect
+      .poll(() =>
+        root
+          .locator(".gridkit-data-grid-tables")
+          .evaluate((element) => element.scrollLeft),
+      )
+      .toBe(20);
+    // A scroll event fires in the frame after the scroll.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
+    );
+    await expect(chooser).toBeVisible();
+
+    await page.evaluate(() => {
+      document.body.style.minHeight = "200vh";
+      window.scrollTo(0, 20);
     });
 
     await expect(chooser).toHaveCount(0);

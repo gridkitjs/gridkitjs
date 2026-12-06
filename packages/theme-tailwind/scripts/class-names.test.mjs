@@ -5,9 +5,12 @@
  * there is still written somewhere. A name built at run time, such as
  * `is-sorted-${direction}`, shows up in the source as its prefix
  * (`is-sorted-`), which the page covers with any name that starts with it.
+ * The behaviours the grid shares with the forms live in `forms-dom`, so the
+ * `data-gridkit-*` attributes written there count as the grid's too.
  *
  * The forms packages, `forms-core`, `forms-dom` and `forms`, are held to
- * their own prefix instead: every class they write starts with
+ * `docs/forms-class-names.mdx` the same way, shared attributes included,
+ * and to their own prefix: every class they write starts with
  * `gridkit-forms-`, beside `is-*` states and `data-gridkit-*` attributes.
  */
 import assert from "node:assert/strict";
@@ -22,12 +25,13 @@ const sourceDirs = (names) =>
 const SOURCE_DIRS = sourceDirs(["core", "dom", "react"]);
 const FORMS_SOURCE_DIRS = sourceDirs(["forms-core", "forms-dom", "forms"]);
 const FORMS_NAME = /^(?:gridkit-forms-|is-|data-gridkit-)/;
-const DOCS_PAGE = path.resolve(
-  import.meta.dirname,
-  "..",
-  "docs",
-  "class-names.mdx",
-);
+/** An attribute of a shared behaviour, which the grid renders as well. */
+const SHARED_NAME = /^data-gridkit-(?!forms-)/;
+/** @param {string} name */
+const docsPage = (name) =>
+  path.resolve(import.meta.dirname, "..", "docs", name);
+const DOCS_PAGE = docsPage("class-names.mdx");
+const FORMS_DOCS_PAGE = docsPage("forms-class-names.mdx");
 
 /** A class or attribute name, not part of a longer one or a `--` token. */
 const NAME = /(?<![\w$-])(?:gridkit-|is-|data-gridkit-)[\w-]*/g;
@@ -144,12 +148,25 @@ describe("comparing source and page", () => {
   });
 });
 
+/**
+ * Every name written in these source folders.
+ *
+ * @param {string[]} dirs
+ * @returns {string[]}
+ */
+function names(dirs) {
+  return dirs
+    .flatMap(sourceFiles)
+    .flatMap((file) => [...sourceNames(readFileSync(file, "utf8"))]);
+}
+
 describe("docs/class-names.mdx", () => {
-  const source = new Set(
-    SOURCE_DIRS.flatMap(sourceFiles).flatMap((file) => [
-      ...sourceNames(readFileSync(file, "utf8")),
-    ]),
-  );
+  const source = new Set([
+    ...names(SOURCE_DIRS),
+    ...names(sourceDirs(["forms-dom"])).filter((name) =>
+      SHARED_NAME.test(name),
+    ),
+  ]);
   const page = pageNames(readFileSync(DOCS_PAGE, "utf8"));
 
   test("lists every class and data attribute the grid renders, and no other", () => {
@@ -157,13 +174,19 @@ describe("docs/class-names.mdx", () => {
   });
 });
 
+describe("docs/forms-class-names.mdx", () => {
+  const source = new Set(names(FORMS_SOURCE_DIRS));
+  const page = pageNames(readFileSync(FORMS_DOCS_PAGE, "utf8"));
+
+  test("lists every class and data attribute the forms render, and no other", () => {
+    assert.deepEqual(compare(source, page), { missing: [], stale: [] });
+  });
+});
+
 describe("the forms packages", () => {
   test("write no class without the gridkit-forms- prefix", () => {
-    const names = FORMS_SOURCE_DIRS.flatMap(sourceFiles).flatMap((file) => [
-      ...sourceNames(readFileSync(file, "utf8")),
-    ]);
     assert.deepEqual(
-      names.filter((name) => !FORMS_NAME.test(name)),
+      names(FORMS_SOURCE_DIRS).filter((name) => !FORMS_NAME.test(name)),
       [],
     );
   });

@@ -1,3 +1,4 @@
+import { Checkbox, Field, Form, TextInput } from "@gridkitjs/forms";
 import type { ColumnDefinition } from "@gridkitjs/react";
 import { DataGrid } from "@gridkitjs/react";
 
@@ -18,9 +19,10 @@ const columns: ColumnDefinition<Order>[] = [
   { field: "status", header: "Status" },
 ];
 
-// A server component rendering the grid directly, with no client-only
-// wrapper: the package's own "use client" banner has to be enough, and the
-// first render has to work on the server.
+// A server component rendering the grid and a form directly, with no
+// client-only wrapper: each package's own "use client" banner has to be
+// enough, and the first render has to work on the server. Nothing passes a
+// function, which a server component cannot hand to a client one.
 export default function Page() {
   return (
     <main>
@@ -31,6 +33,13 @@ export default function Page() {
         groupBy={[{ columnId: "status" }]}
         paginated
       />
+      <Form aria-label="Customer">
+        <Field label="Name" required>
+          <TextInput name="name" defaultValue="Alpha" />
+        </Field>
+        <Checkbox name="newsletter" label="Send me the newsletter" />
+        <button type="submit">Save</button>
+      </Form>
     </main>
   );
 }

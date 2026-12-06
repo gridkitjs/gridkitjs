@@ -1054,6 +1054,16 @@ const fieldScans: readonly {
     field: () => <FieldHarness labelPosition="floating" />,
   },
   {
+    name: "a field with a help button",
+    field: () => <FieldHarness help="Where we send receipts" required />,
+  },
+  {
+    name: "a field with a floating label and a help button",
+    field: () => (
+      <FieldHarness labelPosition="floating" help="Where we send receipts" />
+    ),
+  },
+  {
     name: "a field with a floating label above the input, at rest",
     field: () => (
       <FieldHarness
@@ -1268,6 +1278,33 @@ for (const palette of ["gridkit-light", "gridkit-dark"]) {
       await expectNoAxeViolations(page, FORMS_SCOPE);
     });
   }
+}
+
+for (const palette of ["gridkit-light", "gridkit-dark"]) {
+  test(`an axe scan of a field's open help finds no violations under .${palette}`, async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <div
+        className={palette}
+        style={{
+          color: "var(--gridkit-fg)",
+          backgroundColor: "var(--gridkit-surface)",
+        }}
+      >
+        <FieldHarness help="Where we send receipts" />
+      </div>,
+    );
+    await root.getByRole("button", { name: "More information" }).click();
+    await expect(page.locator(".gridkit-forms-field-help")).toHaveText(
+      "Where we send receipts",
+    );
+    await expectNoAxeViolations(page, [
+      ...FORMS_SCOPE,
+      ".gridkit-forms-field-help",
+    ]);
+  });
 }
 
 for (const palette of ["gridkit-light", "gridkit-dark"]) {

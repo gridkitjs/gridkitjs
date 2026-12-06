@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 
 import {
   addDecimals,
@@ -92,6 +92,12 @@ describe("adding and subtracting", () => {
 });
 
 describe("roundDecimal", () => {
+  test("takes exactly Intl's rounding modes", () => {
+    expectTypeOf<RoundingMode>().toEqualTypeOf<
+      NonNullable<Intl.NumberFormatOptions["roundingMode"]>
+    >();
+  });
+
   const modes: readonly RoundingMode[] = [
     "halfExpand",
     "halfEven",

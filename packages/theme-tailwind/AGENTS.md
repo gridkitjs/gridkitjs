@@ -154,6 +154,8 @@ pnpm --filter @gridkitjs/theme-tailwind test
 manifest and `styles.css`'s `:root` disagree on which shared tokens exist or on a default, when
 `forms.css`'s `:where(:root)` lacks a forms token, the palette or a shared token
 its rules read, or declares any other, or a default other than the manifest's, when a
+`--gridkit-forms-*` token is outside the `forms` group or another token is in it, when
+`forms.css` reads a `--gridkit-forms-*` property that is no token, when a
 default reads a value the palette swaps, when a colour is missing from a palette block or
 `@theme inline`, when no rule in either stylesheet reads a token, or when the token tables on
 `docs/tokens.mdx` differ from what `tokens.json` generates.
@@ -164,7 +166,9 @@ the manifest's defaults, when a preset is anything but one commented `:root`
 block of tokens or sets a colour by its live name, or when a preset's
 `fg` on `surface`, or `fg-muted` on `surface`, `surface-muted` or
 `selected`, falls under WCAG AA's 4.5:1 in either mode (7:1 for High
-contrast).
+contrast), or when a severity colour on `surface`, a form control's border
+on its background or the muted surface, or a switch's track on `surface`
+falls under 3:1 (4.5:1 for High contrast).
 
 `scripts/selectors.test.mjs` fails when a selector in `styles.css` or
 `forms.css`, other than `:root` and `:where(:root)`, names no `gridkit-`
@@ -172,12 +176,15 @@ class, so every rule stays inside GridKit's elements and none restyles a
 host page's own.
 
 `scripts/class-names.test.mjs` fails when a class or `data-gridkit-*`
-attribute written in `core`, `dom` or `react` source is missing from the
-tables on `docs/class-names.mdx`, or the page lists one no source writes. A
+attribute written in `core`, `dom` or `react` source, or a `data-gridkit-*`
+attribute (not `data-gridkit-forms-*`) of a behaviour the grid shares from
+`forms-dom`, is missing from the tables on `docs/class-names.mdx`, or the
+page lists one no source writes. A
 name built at run time (`is-sorted-${direction}`) is covered by any listed
 name that starts with its prefix. Rename or add a class, and its row on that
-page changes in the same commit. It also fails when `forms-core`,
-`forms-dom` or `forms` writes a class that does not start with
+page changes in the same commit. It holds `docs/forms-class-names.mdx` to
+`forms-core`, `forms-dom` and `forms` the same way, the shared attributes
+included, and fails when the forms write a class that does not start with
 `gridkit-forms-`.
 
 The Playwright suite mounts `DataGrid` against this stylesheet, so measured
@@ -191,8 +198,8 @@ stale-cache gotcha after editing `styles.css`.
 [.claude/rules/docs.md](../../.claude/rules/docs.md). The token tables on
 `tokens.mdx` are generated from `tokens.json`, as
 [adding a token](#theme-tokens) describes. `class-names.mdx` is the reference
-for every class and data attribute the grid renders, held to the source by
-its test.
+for every class and data attribute the grid renders, and
+`forms-class-names.mdx` for the forms', each held to the source by its test.
 
 ## Releasing
 

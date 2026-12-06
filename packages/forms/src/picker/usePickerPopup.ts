@@ -6,12 +6,12 @@ import {
   type PopupOpenChange,
   type PopupOpenReason,
   type PopupState,
+  type WritingDirection,
 } from "@gridkitjs/forms-core";
 import {
   attachOverlay,
   writingDirection,
   type OverlayDismissReason,
-  type WritingDirection,
 } from "@gridkitjs/forms-dom";
 import {
   useCallback,
@@ -81,7 +81,7 @@ export interface PickerPopup {
 const ANCHOR_GAP = 4;
 
 /** The colour scheme `element` is drawn in, when it is exactly one. */
-function colorSchemeOf(element: Element): PickerScope["scheme"] {
+export function colorSchemeOf(element: Element): PickerScope["scheme"] {
   const { colorScheme } = getComputedStyle(element);
   return colorScheme === "light" || colorScheme === "dark" ? colorScheme : null;
 }

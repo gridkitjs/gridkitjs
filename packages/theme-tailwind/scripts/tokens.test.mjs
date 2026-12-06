@@ -281,6 +281,16 @@ describe("tokens.json", () => {
     );
   });
 
+  test("puts every --gridkit-forms-* token, and no other, in the forms group", () => {
+    const misplaced = tokens.filter(
+      ({ name, group }) => FORMS_TOKEN.test(name) !== (group === "forms"),
+    );
+    assert.deepEqual(
+      misplaced.map(({ name }) => name),
+      [],
+    );
+  });
+
   /*
    * A custom property holding `var()` resolves on the element that declares
    * it, so a default on `:root` that read a live colour would keep its light
@@ -327,6 +337,15 @@ describe("forms.css", () => {
 
   testPalette(forms, ":where(:root)", [...copied, ...formsTokens]);
 
+  test("reads no --gridkit-forms-* property that is not a token", () => {
+    const unlisted = readingDeclarations(forms).flatMap(({ value }) =>
+      [...value.matchAll(/var\(\s*(--gridkit-forms-[\w-]+)/g)]
+        .map(([, name = ""]) => name)
+        .filter((name) => tokenOf(name) === undefined),
+    );
+    assert.deepEqual([...new Set(unlisted)], []);
+  });
+
   /*
    * The palette travels with every stylesheet, for the colour utilities;
    * any other shared token is copied only if this sheet reads it, so it
@@ -348,11 +367,14 @@ describe("forms.css", () => {
     assert.deepEqual(copied.map(({ name }) => name).sort(), [...needed].sort());
   });
 
-  test("pins a picker popup as .gridkit-light and .gridkit-dark pin", () => {
+  test("pins a picker popup and a help panel as .gridkit-light and .gridkit-dark pin", () => {
     for (const scheme of ["light", "dark"]) {
       assert.deepEqual(
         customProperties(
-          childBlock(forms, `.gridkit-forms-picker-popup.is-${scheme}`),
+          childBlock(
+            forms,
+            `:is(.gridkit-forms-picker-popup, .gridkit-forms-field-help).is-${scheme}`,
+          ),
         ),
         customProperties(childBlock(forms, `.gridkit-${scheme}`)),
       );

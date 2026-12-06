@@ -5,17 +5,36 @@ themes to match the grid. Built on
 [`@gridkitjs/forms-core`](https://www.npmjs.com/package/@gridkitjs/forms-core)
 and [`@gridkitjs/forms-dom`](https://www.npmjs.com/package/@gridkitjs/forms-dom).
 
-> **Not yet published.** The package is under development in this repository
-> and is not on npm yet.
+> **Early development.** The API is still moving and may break between minor
+> versions.
+
+```bash
+pnpm add @gridkitjs/forms @gridkitjs/theme-tailwind
+```
+
+Import the forms stylesheet from either theme, `@gridkitjs/theme-tailwind`
+after Tailwind or `@gridkitjs/theme-css` without it, beside the grid's
+`styles.css` or alone:
+
+```css
+@import "tailwindcss";
+@import "@gridkitjs/theme-tailwind/forms.css";
+```
+
+```tsx
+import { Checkbox, Field, Form, TextInput } from "@gridkitjs/forms";
+
+<Form aria-label="Customer" onSubmit={save}>
+  <Field label="Name" required>
+    <TextInput name="name" />
+  </Field>
+  <Checkbox name="newsletter" label="Send me the newsletter" />
+  <button type="submit">Save</button>
+</Form>;
+```
 
 The types an app writes against are exported from this package, so an app
-imports from it alone:
-
-```ts
-import type { Severity } from "@gridkitjs/forms";
-
-const severity: Severity = "warning";
-```
+imports from it alone.
 
 Full documentation: [github.com/gridkitjs/gridkitjs](https://github.com/gridkitjs/gridkitjs#readme)
 

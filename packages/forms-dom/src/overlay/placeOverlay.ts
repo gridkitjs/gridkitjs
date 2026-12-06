@@ -1,4 +1,4 @@
-import type { WritingDirection } from "./writingDirection";
+import type { WritingDirection } from "@gridkitjs/forms-core";
 
 /** Which side of its anchor an overlay opens on. */
 export type OverlaySide = "top" | "bottom" | "left" | "right";

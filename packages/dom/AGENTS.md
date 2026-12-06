@@ -14,6 +14,20 @@ ESLint rejects any `react`, `react-dom`, `@gridkitjs/react` or
 owns its listeners and observers and reports through callbacks, so it names
 no framework's types. Logic that does not need the DOM belongs in `core`.
 
+## Shared with the forms
+
+The behaviours a forms input needs as much as the grid live in
+[`@gridkitjs/forms-dom`](../forms-dom/AGENTS.md): `attachOverlay` and
+`placeOverlay` with the overlay stack, `attachChecklist`,
+`createRowVirtualizer`, `writingDirection` and the live announcer. `dom`
+depends on it and re-exports each one from `src/index.ts` under the same
+name, so `@gridkitjs/dom` keeps its whole API and a re-export is the same
+function. `createLiveAnnouncer` is the one wrapper: `src/announcer.ts`
+calls forms-dom's with `className: "gridkit-sr-only"`, so the grid's live
+region keeps its class. A behaviour both need goes in forms-dom the same
+way, with its tests and its machine row there; one only the grid needs
+stays here.
+
 ## Public API
 
 `src/index.ts` is the package's only entry point. A new export goes there,
@@ -21,15 +35,13 @@ and into the docs as described under [Docs](#docs).
 
 ## State and teardown
 
-| Machine            | File                               | States                                     | Tests                                               |
-| ------------------ | ---------------------------------- | ------------------------------------------ | --------------------------------------------------- |
-| `DragPhase`        | `src/dragReorder.ts`               | `pressed`, `dragging`                      | `column-reorder.spec.tsx`, `group-by-drag.spec.tsx` |
-| `DragReorderState` | `src/dragReorder.ts`               | `idle`, `dragging`                         | `column-reorder.spec.tsx`, `group-by-drag.spec.tsx` |
-| `LoadState`        | `src/infiniteScroll.ts`            | `idle`, `requested`, `loading`, `detached` | `infinite-scroll.spec.tsx`                          |
-| `VirtualizerPhase` | `src/rowVirtualizer.ts`            | `ready`, `awaiting-row`, `destroyed`       | `row-virtualization.spec.tsx`                       |
-| `Typeahead`        | `src/menu/attachMenu.ts`           | `idle`, `typing`                           | `menu.spec.tsx`                                     |
-| `Hover`            | `src/menu/attachMenu.ts`           | `away`, `resting`, `rested`                | `menu.spec.tsx`                                     |
-| `ChecklistState`   | `src/checklist/attachChecklist.ts` | `settled`, `awaiting-item`, `detached`     | `checklist.spec.tsx`                                |
+| Machine            | File                     | States                                     | Tests                                               |
+| ------------------ | ------------------------ | ------------------------------------------ | --------------------------------------------------- |
+| `DragPhase`        | `src/dragReorder.ts`     | `pressed`, `dragging`                      | `column-reorder.spec.tsx`, `group-by-drag.spec.tsx` |
+| `DragReorderState` | `src/dragReorder.ts`     | `idle`, `dragging`                         | `column-reorder.spec.tsx`, `group-by-drag.spec.tsx` |
+| `LoadState`        | `src/infiniteScroll.ts`  | `idle`, `requested`, `loading`, `detached` | `infinite-scroll.spec.tsx`                          |
+| `Typeahead`        | `src/menu/attachMenu.ts` | `idle`, `typing`                           | `menu.spec.tsx`                                     |
+| `Hover`            | `src/menu/attachMenu.ts` | `away`, `resting`, `rested`                | `menu.spec.tsx`                                     |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section.
@@ -55,7 +67,7 @@ pnpm --filter @gridkitjs/dom build       # tsup, only for publishing
 
 `dom` still passes `--passWithNoTests`, for good: its behaviours need real
 layout and are tested through Playwright, and Vitest there covers only pure
-helpers such as overlay placement.
+helpers such as the print styles.
 
 The Playwright suite lives in `apps/playground/tests-ct/`; see
 [apps/playground/AGENTS.md](../../apps/playground/AGENTS.md). A new behaviour

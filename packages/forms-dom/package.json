@@ -1,7 +1,6 @@
 {
   "name": "@gridkitjs/forms-dom",
   "version": "0.0.0",
-  "private": true,
   "description": "Framework-free browser behaviours for GridKit form inputs: the text-input pipeline, overlays, list keyboard and announcements.",
   "license": "MIT",
   "author": "Blagoja Blazhevski",
