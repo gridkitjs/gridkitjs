@@ -70,6 +70,13 @@ export interface SelectFieldProps<
     ((event: QueryChangeEvent<Event>) => void) | undefined;
   /** The search text changed, after `onQueryChange` heard it. */
   readonly onQuery: (query: string, source: ChangeSource) => void;
+  /** The component's name, for warnings. Default `"Select"`. */
+  readonly name?: string | undefined;
+  /**
+   * Whether the search box's text is the field's own. Default: with a
+   * search box and one value; a list always in view holds its query apart.
+   */
+  readonly searchText?: boolean | undefined;
 }
 
 /** What `useSelectField` gives the select. */
@@ -114,13 +121,12 @@ export function useSelectField<K extends OptionKey, T, F, V, D extends object>({
   validate,
   onQueryChange,
   onQuery,
+  name = "Select",
+  searchText = searchable && !shape.multiple,
 }: SelectFieldProps<K, T, F, V, D>): SelectField<K, T, F, V, D> {
   const settings = useFormSettings();
   const context = useFieldContext();
   const needsValue = field.required === true || context?.required === true;
-  // The search box's text is the field's own only with one value: chips
-  // hold several, and the box holds only the query.
-  const searchText = searchable && !shape.multiple;
   const customValue = allowCustomValue && searchText;
   // The locale `useChoiceField` settles on, wanted before it is called.
   const locale = field.locale ?? (context?.settings ?? settings).locale;
@@ -129,11 +135,11 @@ export function useSelectField<K extends OptionKey, T, F, V, D extends object>({
     const duplicates = findDuplicateKeys(options);
     if (duplicates.length > 0) {
       warnOnce(
-        `select-duplicates:${duplicates.join(",")}`,
-        `Select was given more than one option with the key ${duplicates.map((key) => `"${key}"`).join(", ")}; the first gives the label.`,
+        `${name}-duplicates:${duplicates.join(",")}`,
+        `${name} was given more than one option with the key ${duplicates.map((key) => `"${key}"`).join(", ")}; the first gives the label.`,
       );
     }
-  }, [options]);
+  }, [name, options]);
   useEffect(() => {
     if (allowCustomValue && !searchText) {
       warnOnce(

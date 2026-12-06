@@ -1,0 +1,124 @@
+---
+title: "ListBox"
+description: "ListBox: a list of options always in view, choosing one or several with the keys, a search box, groups, long lists and a server source."
+---
+
+`ListBox` is a list of options always in view, the WAI-ARIA listbox. Its value is the chosen option's key, `null` while none is chosen; with `multiple`, the chosen keys in the order chosen. With one value the arrows choose as they move (`selectionFollowsFocus`); with several, <Kbd>Space</Kbd> ticks, <Kbd>Shift</Kbd> ticks a range and <Kbd>Ctrl</Kbd>+<Kbd>A</Kbd> ticks every option. `searchable` puts a search box above the list. Options sit under group headers and can be drawn your way, as in a [`Select`](/docs/forms/select); a long list draws only the rows in view, and a `source` loads them page by page. Every change fires the same [events](/docs/forms/events) as every input and commits at once.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+For a choice the user makes while seeing many options at once: the attendees of a meeting, the columns to export, a priority. It takes room a [`Select`](/docs/forms/select) keeps in a popup, so it suits a form or a panel built around the choice. For a handful of options, a [`ChoiceGroup`](/docs/forms/choice-group) reads better.
+
+## Example
+
+```tsx title="App.tsx"
+import { useMemo } from "react";
+import { Field, ListBox, type ChoiceOption } from "@gridkitjs/forms";
+
+const departments = ["Engineering", "Finance", "Sales"];
+
+export function App() {
+  const people = useMemo<ChoiceOption<string>[]>(
+    () =>
+      departments.flatMap((department) =>
+        Array.from({ length: 1000 }, (_, index) => ({
+          value: `${department}-${String(index)}`,
+          label: `${department} person ${String(index + 1)}`,
+          group: department,
+        })),
+      ),
+    [],
+  );
+  return (
+    <Field label="Attendees">
+      <ListBox
+        multiple
+        name="attendees"
+        options={people}
+        searchable
+        selectAll
+        height="18rem"
+      />
+    </Field>
+  );
+}
+```
+
+## Props
+
+Every prop [`TextInput`](/docs/forms/text-input#props) takes that means something for a choice: `value`, `defaultValue`, the events, `validate`, `required`, `message`, `invalid`, `mode`, `readOnly`, `disabled`, `density`, `id`, `name`, `form`, `description`, the `aria-*` props, `locale`, `messages`, `className`, `style` and `handleRef`. The options take every prop a [`Select`'s](/docs/forms/select#props) do: `options`, `source`, `filters`, `cache`, `match`, `matchFields`, `renderOption`, `virtualize`, `disabledOptions`, `valueOptions`, `onQueryChange`, `onHighlightChange` and `onLoadError`. These differ:
+
+| Prop                    | Type                                                   | Default  | Description                                                                               |
+| ----------------------- | ------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------- |
+| `multiple`              | `boolean`                                              | `false`  | Several keys, ticked, in place of one.                                                    |
+| `value`                 | `K \| null`, or `readonly K[] \| null` with `multiple` |          | The chosen key, or keys, controlled.                                                      |
+| `defaultValue`          | `K \| null`, or `readonly K[] \| null` with `multiple` | `null`   | The chosen key, or keys, to start with.                                                   |
+| `selectionFollowsFocus` | `boolean`                                              | `true`   | With one value, the arrows choose the option they move to; off, <Kbd>Space</Kbd> chooses. |
+| `searchable`            | `boolean`                                              | `false`  | A search box above the list that filters it.                                              |
+| `placeholder`           | `string`                                               | "Search" | The search box's placeholder. Never a label.                                              |
+| `height`                | `string`                                               | `12rem`  | The list's height, a CSS length; sets `--gridkit-forms-list-box-height`.                  |
+| `maxCount`              | `number`                                               |          | With `multiple`, the most options chosen; the others are disabled while it is reached.    |
+| `minCount`              | `number`                                               |          | With `multiple`, the fewest options chosen, checked as an error.                          |
+| `selectAll`             | `boolean`                                              | `false`  | With `multiple`, a "Select all" row above the options shown.                              |
+| `ref`                   | `Ref<HTMLElement>`                                     |          | The focusable control: the search box when searchable, the list otherwise.                |
+
+## Behaviour
+
+- **The tab stop.** The list is one tab stop. <Kbd>Tab</Kbd> enters at the chosen option, or the option focus was last on, or the first; each option takes focus as the keys move (a roving `tabindex`).
+- **Searching.** Typing in the search box narrows the list as a searchable `Select` does, matching `matchFields`; <Kbd>↓</Kbd> moves into the list at the active, the chosen or the first option. The search text is never the value.
+- **Long lists.** Above 100 options, and always with a `source`, only the rows in view are drawn, each with `aria-setsize` and `aria-posinset`. A `source` is asked for its first page when the list mounts.
+- **Submitting.** With `name`, a hidden input submits each chosen key. A form's reset puts back `defaultValue`.
+- **Required.** The error is held on a hidden input, so a plain `<form>` refuses to submit an empty required list and focus goes to the list.
+- **Read-only.** The keys move through the list and nothing is chosen.
+- **Disabled.** The list is out of the tab order and greyed out.
+- **Display mode.** The chosen labels as text, joined for several, or a dash read as "No value".
+
+## Events
+
+A change fires `onBeforeChange`, `onChange`, `onValidate`, `onBeforeCommit` and `onCommit`, each with `source` (and `trigger`) `"picker"`. `nativeEvent` is the `click` for a press, or the `keydown` for a key. The details carry the chosen options. `onHighlightChange` tells each option the keys or the pointer move to, and `onQueryChange` the search text. `onFocus` fires as focus enters the list or its search box and `onBlur` as it leaves; leaving commits nothing more.
+
+## Keyboard and pointer
+
+| Key                                                          | Does                                                                            |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| <Kbd>↓</Kbd>, <Kbd>↑</Kbd>                                   | The next or previous option; chosen with one value and `selectionFollowsFocus`. |
+| <Kbd>Home</Kbd>, <Kbd>End</Kbd>                              | The first or the last option.                                                   |
+| <Kbd>PageDown</Kbd>, <Kbd>PageUp</Kbd>                       | A page down or up.                                                              |
+| Letters                                                      | The next option whose label starts with them.                                   |
+| <Kbd>Space</Kbd>                                             | Chooses the focused option; with `multiple`, ticks or unticks it.               |
+| <Kbd>Shift</Kbd>+<Kbd>↓</Kbd>, <Kbd>Shift</Kbd>+<Kbd>↑</Kbd> | With `multiple`, ticks the range from the last ticked option.                   |
+| <Kbd>Shift</Kbd>+<Kbd>Space</Kbd>                            | With `multiple`, ticks the range up to the focused option.                      |
+| <Kbd>Ctrl</Kbd>+<Kbd>A</Kbd>                                 | With `multiple`, ticks every option shown, or unticks them when all are.        |
+| <Kbd>↓</Kbd> in the search box                               | Moves into the list.                                                            |
+
+A press on an option chooses it; with `multiple`, <Kbd>Shift</Kbd> and a press tick a range and <Kbd>Ctrl</Kbd> and a press tick or untick one. Under a coarse pointer each option is at least 24px tall.
+
+## Accessibility
+
+The list is a `role="listbox"` named by the field's label, with `aria-required`, `aria-invalid` and `aria-readonly` as they apply. With one value the chosen option has `aria-selected`; with `multiple` the list has `aria-multiselectable` and each option `aria-checked`. A disabled option has `aria-disabled`. The search box is a `type="search"` input controlling the list. The match count, an empty list, the count chosen and the limit reached are announced through a live region.
+
+## Class names
+
+| Class                                    | Element   | Description                                                                                                |
+| ---------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------- |
+| `.gridkit-forms-list-box`                | `<div>`   | The root. States: is-multiple, is-searchable, is-disabled, is-readonly, is-display, a density, a severity. |
+| `.gridkit-forms-list-box-search`         | `<div>`   | The search box's `.gridkit-forms-control`.                                                                 |
+| `.gridkit-forms-list-box-search-control` | `<input>` | The search box.                                                                                            |
+| `.gridkit-forms-list-box-search-icon`    | `<span>`  | The magnifier.                                                                                             |
+
+The list and its options are an option list's, `.gridkit-forms-option-list` and the rest, as the [class names](/docs/theme-tailwind/forms-class-names#option-lists) list them.
+
+## Messages and localization
+
+From `FormsMessages`: `requiredChoice` ("Choose an option"), `searchPlaceholder` ("Search"), `selectAll` ("Select all"), `maxChoicesReached` ("Up to 5 choices"), `noOptions` ("No options"), `loading` ("Loading") and `emptyValue` ("No value"), with the announcements a `Select` makes.
+
+## See also
+
+- [Select](/docs/forms/select), the same list in a popup.
+- [ChoiceGroup](/docs/forms/choice-group), for a handful of options.
+- [Events](/docs/forms/events) for what it fires, and in what order.
+- [Listbox](/docs/forms-dom/listbox) for the browser behaviour under it.
