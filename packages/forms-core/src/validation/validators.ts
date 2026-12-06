@@ -46,6 +46,28 @@ export function requiredChoiceRule<V>(): Validator<V> {
     value === null ? { text: messages.requiredChoice, code: "required" } : null;
 }
 
+/**
+ * More than `max` keys is `messages.tooManyChoices`: a choice input with
+ * several values, given one over its limit. `null` passes.
+ */
+export function maxCountRule<K>(max: number): Validator<readonly K[]> {
+  return (value, { messages }) =>
+    value !== null && value.length > max
+      ? { text: messages.tooManyChoices(max), code: "tooManyChoices" }
+      : null;
+}
+
+/**
+ * Fewer than `min` keys is `messages.tooFewChoices`. `null` passes, as an
+ * empty text passes `minLengthRule`: `required` asks for a first choice.
+ */
+export function minCountRule<K>(min: number): Validator<readonly K[]> {
+  return (value, { messages }) =>
+    value !== null && value.length < min
+      ? { text: messages.tooFewChoices(min), code: "tooFewChoices" }
+      : null;
+}
+
 /** Fewer than `min` code points is `messages.tooShort`. `null` passes. */
 export function minLengthRule(min: number): Validator<string> {
   return (value, { messages }) =>

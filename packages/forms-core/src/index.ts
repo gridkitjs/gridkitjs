@@ -659,7 +659,9 @@ export {
 export { typeaheadIndex } from "./typeahead";
 export {
   checkedRule,
+  maxCountRule,
   maxLengthRule,
+  minCountRule,
   minLengthRule,
   patternRule,
   requiredChoiceRule,
