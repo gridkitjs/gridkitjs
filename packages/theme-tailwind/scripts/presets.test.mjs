@@ -21,13 +21,14 @@ const SIDES = /** @type {const} */ (["light", "dark"]);
 
 /**
  * The text and background pairs a preset has to keep readable: the menus'
- * text on their background, a choice list's text on its active option, and
- * secondary text on every background it sits on, a group row and its hover
- * included.
+ * text on their background, a choice list's text on its active option, a
+ * calendar's chosen day, and secondary text on every background it sits
+ * on, a group row and its hover included.
  */
 const CONTRAST_PAIRS = [
   ["fg", "surface"],
   ["fg", "forms-option-active-bg"],
+  ["forms-picker-selected-fg", "forms-picker-selected-bg"],
   ["fg-muted", "surface"],
   ["fg-muted", "surface-muted"],
   ["fg-muted", "selected"],
@@ -127,7 +128,8 @@ function contrast(foreground, background) {
 /**
  * A property's value with the preset loaded after the theme, following a
  * value that is only `var()` of another, and working out a colour that
- * turns another's hue, `oklch(from var(--other) l c H)`.
+ * turns another's hue, `oklch(from var(--other) l c H)`, or darkens it,
+ * `oklch(from var(--other) calc(l - N) c h)`.
  *
  * @param {Map<string, string>} values
  * @param {string} name
@@ -143,16 +145,22 @@ function resolve(values, name) {
     return resolve(values, reference[1]);
   }
   const turned = /^oklch\(from var\((--[\w-]+)\) l c ([\d.]+)\)$/.exec(value);
-  if (turned?.[1] === undefined) {
+  const darkened =
+    /^oklch\(\s*from var\((--[\w-]+)\) calc\(l - ([\d.]+)\) c h\s*\)$/.exec(
+      value,
+    );
+  const from = turned?.[1] ?? darkened?.[1];
+  if (from === undefined) {
     return value;
   }
-  const base = resolve(values, turned[1]);
-  const [, lightness, chroma] =
-    /^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s/.exec(base) ?? [];
-  if (lightness === undefined || chroma === undefined) {
-    throw new Error(`Can't turn the hue of ${base}: not oklch(L C H)`);
+  const base = resolve(values, from);
+  const [, lightness, chroma, hue] =
+    /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(base) ?? [];
+  if (lightness === undefined || chroma === undefined || hue === undefined) {
+    throw new Error(`Can't work from ${base}: not oklch(L C H)`);
   }
-  return `oklch(${lightness} ${chroma} ${turned[2] ?? ""})`;
+  const shade = Number(lightness) - Number(darkened?.[2] ?? 0);
+  return `oklch(${String(shade)} ${chroma} ${turned?.[2] ?? hue})`;
 }
 
 describe("presets/index.json", () => {

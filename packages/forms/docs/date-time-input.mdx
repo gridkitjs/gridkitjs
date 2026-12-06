@@ -42,7 +42,7 @@ export function App() {
 
 ## Props
 
-[`DateInput`](/docs/forms/date-input#props)'s (`isDateDisabled`, which checks the date part, `shortcuts`, `displayFormat`, `numberingSystem`, and for the popup `calendar`, `onOpenChange`, `firstDayOfWeek`, `weekNumbers` and `weekNumbering`) and [`TimeInput`](/docs/forms/time-input#props)'s (`hourCycle`, `precision`, `minuteStep`), and:
+[`DateInput`](/docs/forms/date-input#props)'s (`isDateDisabled`, which checks the date part, `shortcuts`, `displayFormat`, `numberingSystem`, and for the popup `picker`, `onOpenChange`, `firstDayOfWeek`, `weekNumbers` and `weekNumbering`) and [`TimeInput`](/docs/forms/time-input#props)'s (`hourCycle`, `precision`, `minuteStep`), and:
 
 | Prop             | Type                                               | Default        | Description                                                                                        |
 | ---------------- | -------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------- |
@@ -65,12 +65,12 @@ export function App() {
 
 The calendar button after the segments, <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> in a segment open a popup named "Choose date and time": a [`Calendar`](/docs/forms/calendar) with [`TimeInput`'s columns](/docs/forms/time-input#time-columns) beside it (below it where the page is too narrow), and "Now" and "Done" buttons. Focus starts on the chosen day, or in a time column when it opened from a time segment. An instant is chosen as the wall clock in its `timeZone`.
 
-- A day chosen by a click, a tap or <Kbd>Space</Kbd> sets the date and keeps the time (the one typed, else `defaultTime`, while the field is empty); the popup stays open for the time. <Kbd>Enter</Kbd> on a day chooses it and closes the popup.
+- A day chosen by a click, a tap or <Kbd>Space</Kbd> sets the date and keeps the time (the one typed, else `defaultTime`, while the field is empty); the popup stays open for the time. <Kbd>Enter</Kbd> on a day chooses it the same way and moves focus on to the first time column.
 - A choice in a column sets that part of the time at once, on the chosen day (today while the field is empty); <Kbd>Enter</Kbd> in a column closes the popup.
 - On `min`'s day the times before it are disabled, on `max`'s the times after it, and a day chosen brings its time within them.
 - "Done" closes the popup; "Now" chooses the date and time it is now (minutes down to the step) and closes it. <Kbd>Escape</Kbd> and a press outside close it too, and <Kbd>Tab</Kbd> stays inside it.
 
-Every choice commits with `source` and `trigger` `"picker"`. `onOpenChange` reports as [DateInput's](/docs/forms/date-input#calendar-popup) does; `calendar={false}` drops the button and the popup.
+Every choice commits with `source` and `trigger` `"picker"`. Closing puts focus back on what opened the popup, and `onOpenChange` reports, as [DateInput's](/docs/forms/date-input#calendar-popup) does; `picker={false}` drops the button and the popup.
 
 ## Events
 

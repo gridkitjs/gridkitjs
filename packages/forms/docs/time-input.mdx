@@ -59,8 +59,9 @@ The clock button after the segments, <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</K
 - A click, a tap or a key that lands on an option sets that part at once, with `source` and `trigger` `"picker"`, and the popup stays open for the next one. An hour keeps AM or PM; AM/PM keeps the hour shown; a time that would leave `min` or `max` is brought to the nearer one. An empty field starts from `min`, else midnight.
 - "Now" chooses the time it is (minutes down to the step, within the limits) and closes the popup.
 - <Kbd>Enter</Kbd> closes it, and <Kbd>Escape</Kbd> closes it with nothing more
-  changed; both put focus back in the segment it came from. A press outside
-  closes it too.
+  changed; both, like "Now", put focus back on what opened it: the clock button,
+  or the segment it came from when a key opened it. A press outside closes it
+  too, leaving focus on the control pressed, else putting it back the same way.
 - <Kbd>Tab</Kbd> moves between the columns and "Now"; past "Now" it closes the
   popup and goes on to the clock button, and <Kbd>Shift</Kbd>+<Kbd>Tab</Kbd>
   before the first column closes it and goes back to the segments (`"blur"`).
@@ -96,6 +97,8 @@ Every event carries `TimeDetails`: `formatted`, `segment` and `reading`, as [Dat
 | `.gridkit-forms-time-option`   | `<div>`    | An option, `role="option"`. States: is-selected, is-disabled.                     |
 | `.gridkit-forms-picker-footer` | `<div>`    | The row of buttons below the columns.                                             |
 | `.gridkit-forms-picker-action` | `<button>` | "Now".                                                                            |
+
+The chosen option is filled with `--gridkit-forms-picker-selected-bg` under `--gridkit-forms-picker-selected-fg`, as a chosen day is.
 
 ## Messages and localization
 

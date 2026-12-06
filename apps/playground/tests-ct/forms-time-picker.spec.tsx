@@ -278,6 +278,38 @@ test.describe("TimeInput: the time columns", () => {
     );
   });
 
+  test("opened by the button, Enter, Escape and Now return focus to the button", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <DateInputHarness input="time" locale="de-DE" defaultValue="09:30" />,
+    );
+    const button = root.getByRole("button", { name: "Choose time" });
+
+    await button.click();
+    await expect(option(page, "hour", 9)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(popup(page, "Choose time")).toHaveCount(0);
+    await expect(button).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await expect(option(page, "hour", 9)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(popup(page, "Choose time")).toHaveCount(0);
+    await expect(button).toBeFocused();
+
+    await button.click();
+    await popup(page, "Choose time")
+      .getByRole("button", { name: "Now" })
+      .click();
+    await expect(popup(page, "Choose time")).toHaveCount(0);
+    await expect(button).toBeFocused();
+    await expect(root.getByTestId("open-changes")).toHaveText(
+      "true:button false:picker true:button false:escape true:button false:picker",
+    );
+  });
+
   test("Tab out of the last stop goes on to the button; Shift+Tab out of the first back to the segment", async ({
     mount,
     page,
@@ -406,9 +438,7 @@ test.describe("TimeInput: the time columns", () => {
     mount,
     page,
   }) => {
-    const root = await mount(
-      <DateInputHarness input="time" calendar={false} />,
-    );
+    const root = await mount(<DateInputHarness input="time" picker={false} />);
     await expect(root.getByRole("button", { name: "Choose time" })).toHaveCount(
       0,
     );
@@ -470,7 +500,7 @@ test.describe("DateTimeInput: the calendar and time columns", () => {
     expect(await eventNames(root)).not.toContain("onBlur");
   });
 
-  test("Enter on a day chooses it and closes the popup", async ({
+  test("Enter on a day chooses it and moves on to the hours, keeping the popup open", async ({
     mount,
     page,
   }) => {
@@ -487,8 +517,43 @@ test.describe("DateTimeInput: the calendar and time columns", () => {
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Enter");
 
-    await expect(popup(page, "Choose date and time")).toHaveCount(0);
+    await expect(popup(page, "Choose date and time")).toBeVisible();
+    await expect(option(page, "hour", 15)).toBeFocused();
     expect(await changes(root)).toEqual(["2026-11-21T15:05"]);
+
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+
+    await expect(popup(page, "Choose date and time")).toHaveCount(0);
+    await expect(segment(root, "day")).toBeFocused();
+    expect(await changes(root)).toEqual([
+      "2026-11-21T15:05",
+      "2026-11-21T16:05",
+    ]);
+  });
+
+  test("Enter on the day already chosen moves on to the hours too", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <DateInputHarness
+        input="dateTime"
+        locale="de-DE"
+        defaultValue="2026-11-20T15:05"
+      />,
+    );
+    await root.getByRole("button", { name: "Choose date and time" }).click();
+    await expect(
+      popup(page, "Choose date and time").locator(
+        '[data-gridkit-forms-date="2026-11-20"]:not(.is-outside)',
+      ),
+    ).toBeFocused();
+
+    await page.keyboard.press("Enter");
+
+    await expect(option(page, "hour", 15)).toBeFocused();
+    expect(await changes(root)).toEqual([]);
   });
 
   test("F4 in a time segment focuses its column", async ({ mount, page }) => {
@@ -570,9 +635,9 @@ test.describe("DateTimeInput: the calendar and time columns", () => {
     expect(await eventNames(root)).toEqual([]);
   });
 
-  test("calendar={false} draws no button", async ({ mount }) => {
+  test("picker={false} draws no button", async ({ mount }) => {
     const root = await mount(
-      <DateInputHarness input="dateTime" calendar={false} />,
+      <DateInputHarness input="dateTime" picker={false} />,
     );
     await expect(segment(root, "day")).toBeVisible();
     await expect(

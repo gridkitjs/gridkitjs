@@ -74,8 +74,9 @@ Incomplete text keeps the last value and says "Complete the date" once committed
 
 The calendar button after the segments, <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> in a segment open a popup named "Choose period": a year's periods as a grid of buttons (months and fiscal months three to a row, quarters two), or for a year granularity twelve years, under the year and its previous and next buttons. A fiscal month shows the calendar month it is below its number (P04 and Jul for an April start). Focus starts on the chosen period, else today's, which is ringed. Periods outside `min` and `max` show disabled, and the year buttons stop where no period on the next page is allowed.
 
-- Choosing a period by click, tap, <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> commits it with `source` and `trigger` `"picker"`, closes the popup and puts focus back in the segment it came from.
-- <Kbd>Escape</Kbd> and a press outside close it with nothing changed;
+- Choosing a period by click, tap, <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> commits it with `source` and `trigger` `"picker"`, closes the popup and puts focus back on what opened it: the calendar button, or the segment it came from when a key opened it.
+- <Kbd>Escape</Kbd> and a press outside close it with nothing changed, and focus
+  goes back the same way unless the press landed on another control;
   <Kbd>Tab</Kbd> stays inside it.
 
 | Key                                    | In the grid                                 |
@@ -114,6 +115,8 @@ As [DateInput](/docs/forms/date-input#keyboard): <Kbd>↑</Kbd> and <Kbd>↓</Kb
 | `.gridkit-forms-period-picker-grid`   | `<div>`    | The periods. States: is-two-columns (quarters).                            |
 | `.gridkit-forms-period-picker-option` | `<button>` | A period. States: is-selected, is-today, is-disabled.                      |
 | `.gridkit-forms-period-picker-hint`   | `<span>`   | A fiscal month's calendar month.                                           |
+
+The chosen period is filled with `--gridkit-forms-picker-selected-bg` under `--gridkit-forms-picker-selected-fg`, as a chosen day is, and today's is ringed in the accent.
 
 ## Messages and localization
 

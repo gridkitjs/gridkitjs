@@ -78,7 +78,7 @@ Each grid is `aria-multiselectable`; every day in the range is `aria-selected`, 
 | ------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.gridkit-forms-range-calendar` | `<div>` | The root, `role="group"`, holding one `.gridkit-forms-calendar.is-range` per month. States: is-picking, is-disabled, is-read-only, is-invalid, is-display. |
 
-A day adds `is-range-start`, `is-range-end`, `is-in-range` (between the ends) and `is-preview` (while the range is still being picked) to [`Calendar`](/docs/forms/calendar#class-names)'s states. The days between the ends take `--gridkit-forms-calendar-range-bg` (the selected colour by default).
+A day adds `is-range-start`, `is-range-end`, `is-in-range` (between the ends) and `is-preview` (while the range is still being picked) to [`Calendar`](/docs/forms/calendar#class-names)'s states. The two ends are filled like a chosen day, with `--gridkit-forms-picker-selected-bg` and `--gridkit-forms-picker-selected-fg`; the days between them take `--gridkit-forms-calendar-range-bg` (the selected colour by default).
 
 ## Messages and localization
 

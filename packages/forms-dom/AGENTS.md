@@ -87,7 +87,10 @@ open, its listeners on the document, the window and the panel, a
 `ResizeObserver` on the panel, the animation frames of
 `ignoreScrollAfterInput` and its place on the overlay stack
 (`src/overlay/overlayStack.ts`); its `detach` releases all of them and
-detaches every overlay above it. The stack, with its one Escape listener
+detaches every overlay above it. With `keepFocusOnBarePress`, a press
+outside on nothing focusable adds two `document` listeners that outlive
+the detach it causes: they hold that press's `mousedown` from moving focus
+and remove themselves on that `mousedown` or the next `pointerdown`. The stack, with its one Escape listener
 on `window`, lives on `globalThis` under
 `Symbol.for("@gridkitjs/overlay-stack")` so that overlays from separately
 bundled packages nest in one stack. `placeOverlay` is pure and tested with

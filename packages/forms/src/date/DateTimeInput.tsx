@@ -72,7 +72,7 @@ interface DateTimeOwnProps<T extends DateTimeValueType>
     CalendarSettings,
     TimeSettings {
   /** The calendar button and its popup of a calendar and time columns; on by default. */
-  readonly calendar?: boolean | undefined;
+  readonly picker?: boolean | undefined;
   /** The popup opened or closed, with why. */
   readonly onOpenChange?: ((change: PopupOpenChange) => void) | undefined;
   /** The earliest moment allowed, inclusive. */
@@ -156,7 +156,7 @@ interface WallClockView<V> {
 
 /**
  * A date-time input's picker: a calendar and time columns working on the
- * wall clock its value shows, unless `calendar` is `false`.
+ * wall clock its value shows, unless `picker` is `false`.
  */
 function dateTimePicker<V>(
   props: LocalProps | InstantProps,
@@ -164,7 +164,7 @@ function dateTimePicker<V>(
   view: WallClockView<V>,
   limits: { readonly min: V | undefined; readonly max: V | undefined },
 ): SegmentedPicker<V> | undefined {
-  if (props.calendar === false) {
+  if (props.picker === false) {
     return undefined;
   }
   const { locale, messages, layout, today, keptTime } = setup;

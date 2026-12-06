@@ -202,6 +202,30 @@ test.describe("Calendar: pointer and buttons", () => {
     ).toMatchObject({ value: "2026-11-10", trigger: "picker" });
   });
 
+  test("the chosen day is filled with the selection colours, in normal weight", async ({
+    mount,
+  }) => {
+    const root = await mount(<CalendarHarness defaultValue="2026-11-10" />);
+
+    const look = await day(root, "2026-11-10").evaluate((cell) => {
+      const style = getComputedStyle(cell);
+      const probe = document.createElement("span");
+      cell.append(probe);
+      probe.style.color = "var(--gridkit-forms-picker-selected-bg)";
+      const fill = getComputedStyle(probe).color;
+      probe.remove();
+      return {
+        background: style.backgroundColor,
+        fill,
+        weight: style.fontWeight,
+      };
+    });
+
+    expect(look.background).toBe(look.fill);
+    expect(look.background).not.toBe("rgba(0, 0, 0, 0)");
+    expect(look.weight).toBe("400");
+  });
+
   test("the month buttons page, and the app's month is followed", async ({
     mount,
   }) => {

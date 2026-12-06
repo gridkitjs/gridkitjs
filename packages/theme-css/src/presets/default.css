@@ -141,6 +141,12 @@
   --gridkit-forms-calendar-cell-size: 2.25rem;
   --gridkit-forms-calendar-range-bg-light: var(--gridkit-selected-light);
   --gridkit-forms-calendar-range-bg-dark: var(--gridkit-selected-dark);
+  --gridkit-forms-picker-selected-bg-light: oklch(
+    from var(--gridkit-accent-light) calc(l - 0.06) c h
+  );
+  --gridkit-forms-picker-selected-bg-dark: var(--gridkit-accent-dark);
+  --gridkit-forms-picker-selected-fg-light: var(--gridkit-accent-fg-light);
+  --gridkit-forms-picker-selected-fg-dark: var(--gridkit-accent-fg-dark);
   --gridkit-forms-check-size: var(--gridkit-icon-size);
   --gridkit-forms-switch-height: calc(var(--gridkit-icon-size) * 1.25);
   --gridkit-forms-switch-track-bg-light: var(--gridkit-fg-muted-light);

@@ -116,11 +116,11 @@ test.describe("DateInput: opening the calendar", () => {
     expect(await eventNames(root)).toEqual([]);
   });
 
-  test("no button and no key open it with calendar={false}", async ({
+  test("no button and no key open it with picker={false}", async ({
     mount,
     page,
   }) => {
-    const root = await mount(<DateInputHarness calendar={false} />);
+    const root = await mount(<DateInputHarness picker={false} />);
     await expect(calendarButton(root)).toHaveCount(0);
     await segment(root, "month").click();
 
@@ -259,29 +259,6 @@ test.describe("DateInput: closing the calendar", () => {
     await expect(popup(page)).toHaveCount(0);
   });
 
-  test("a press outside closes it and blurs the field once", async ({
-    mount,
-    page,
-  }) => {
-    const root = await mount(<DateInputHarness />);
-    await segment(root, "month").click();
-    await page.keyboard.type("03");
-    await clearEvents(root);
-    await page.keyboard.press("F4");
-    await expect(day(page, "2026-11-25")).toBeFocused();
-
-    await root.getByText("Outside").click();
-
-    await expect(popup(page)).toHaveCount(0);
-    await expect(root.getByTestId("open-changes")).toHaveText(
-      "true:keyboard false:outside",
-    );
-    await expect(segment(root, "month")).not.toBeFocused();
-    expect(
-      (await eventNames(root)).filter((name) => name === "onBlur"),
-    ).toHaveLength(1);
-  });
-
   test("a press on another control closes it and leaves focus there", async ({
     mount,
     page,
@@ -370,6 +347,50 @@ test.describe("DateInput: closing the calendar", () => {
 
     await expect(popup(page)).toHaveCount(0);
   });
+});
+
+test.describe("DateInput: focus goes back to what opened the calendar", () => {
+  const openers = {
+    button: {
+      open: (root: MountResult) => calendarButton(root).click(),
+      opener: calendarButton,
+    },
+    keyboard: {
+      open: async (root: MountResult, page: Page) => {
+        await segment(root, "day").click();
+        await page.keyboard.press("F4");
+      },
+      opener: (root: MountResult) => segment(root, "day"),
+    },
+  } as const;
+  const closes = {
+    escape: (_root: MountResult, page: Page) => page.keyboard.press("Escape"),
+    picker: (_root: MountResult, page: Page) => day(page, "2026-11-20").click(),
+    outside: (root: MountResult) => root.getByText("Outside").click(),
+  } as const;
+
+  for (const [openedBy, { open, opener }] of Object.entries(openers)) {
+    for (const [reason, close] of Object.entries(closes)) {
+      test(`opened by the ${openedBy}, closed by ${reason}`, async ({
+        mount,
+        page,
+      }) => {
+        const root = await mount(<DateInputHarness />);
+        await clearEvents(root);
+        await open(root, page);
+        await expect(day(page, "2026-11-25")).toBeFocused();
+
+        await close(root, page);
+
+        await expect(popup(page)).toHaveCount(0);
+        await expect(opener(root)).toBeFocused();
+        await expect(root.getByTestId("open-changes")).toHaveText(
+          `true:${openedBy} false:${reason}`,
+        );
+        expect(await eventNames(root)).not.toContain("onBlur");
+      });
+    }
+  }
 });
 
 test.describe("DateInput: the calendar on touch @touch", () => {
