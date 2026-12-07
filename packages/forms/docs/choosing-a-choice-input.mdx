@@ -27,6 +27,7 @@ The forms package has several inputs for choosing: from a list in a popup, from 
 - **The options form a hierarchy.** A [`TreeSelect`](/docs/forms/tree-select). When one level of grouping is enough, a `Select` with `group` reads better.
 - **Several answers out of many.** A `multiple` [`Select`](/docs/forms/select) keeps the choice in one box with chips. A [`ListBox`](/docs/forms/list-box) keeps every option in view, for a form built around the choice. A [`TransferList`](/docs/forms/transfer-list) keeps the chosen ones in view as well, and lets the user set their order.
 - **The answer is text the user types.** One text with suggestions, an [`Autocomplete`](/docs/forms/autocomplete): any text is a value. Several texts, such as e-mail addresses, a [`TagInput`](/docs/forms/tag-input).
+- **The answer is a record the user knows by its code.** A customer, an article or an account, among thousands, typed by people who know the code and found by name or in a grid by those who don't: a [`Lookup`](/docs/forms-lookup/lookup), from the lookup package, `@gridkitjs/forms-lookup`. It shows the record's name beside the code and can open a dialog with a grid to choose from. A `Select` picks by name from a list.
 - **The answer is a file.** A [`FileInput`](/docs/forms/file-input), for files on the user's device; to pick from files already on your server, a `Select` or a `ListBox` of them.
 
 ## What they share
@@ -41,4 +42,5 @@ The forms package has several inputs for choosing: from a list in a popup, from 
 - [Options](/docs/forms-core/options) for the option type, matching and the files' checks.
 - [Option sources](/docs/forms-core/option-sources) for options loaded as the user types.
 - [Events](/docs/forms/events) for what every input fires, and in what order.
+- [Forms lookup overview](/docs/forms-lookup/overview) for `Lookup`, a record chosen by its code, with a grid to pick from.
 - [Form](/docs/forms/form) and [Layout](/docs/forms/layout) for putting them together.

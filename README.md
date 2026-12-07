@@ -30,6 +30,7 @@ Guides and full API reference live at **[gridkitjs.com](https://gridkitjs.com)**
 - [Theme (plain CSS)](https://gridkitjs.com/en/docs/theme-css/overview) — the same theme without Tailwind
 - [Excel export](https://gridkitjs.com/en/docs/export-xlsx/overview) — the optional xlsx writer
 - [Forms](https://gridkitjs.com/en/docs/forms/overview) — React form inputs and form structure, styled to match the grid
+- [Forms lookup](https://gridkitjs.com/en/docs/forms-lookup/overview) — the lookup input: a typed code resolved to a record, with a grid to pick from
 - [Forms core](https://gridkitjs.com/en/docs/forms-core/overview) and [Forms DOM](https://gridkitjs.com/en/docs/forms-dom/overview) — the logic and browser behaviours under the forms, for writing a renderer
 
 The `.mdx` sources live in this repo under each package's `docs/` folder, but
@@ -38,17 +39,18 @@ this repo has no docs build — they're only rendered by the separate
 
 ## Packages
 
-| Package                     | What it is                                                                               | Docs                                                          |
-| --------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `@gridkitjs/core`           | Framework-agnostic grid logic — column resolution, alignment, sizing.                    | [docs](https://gridkitjs.com/en/docs/core/overview)           |
-| `@gridkitjs/dom`            | Framework-free browser behaviours — gestures, focus, observers, overlays. For renderers. | [docs](https://gridkitjs.com/en/docs/dom/overview)            |
-| `@gridkitjs/react`          | React components consuming `core` and `dom`, rendering semantic class names.             | [docs](https://gridkitjs.com/en/docs/react/overview)          |
-| `@gridkitjs/theme-tailwind` | Tailwind theme layer — palette tokens, dark mode, grid styles.                           | [docs](https://gridkitjs.com/en/docs/theme-tailwind/overview) |
-| `@gridkitjs/export-xlsx`    | Excel export writer — typed cells, frozen header, column widths, groups and totals.      | [docs](https://gridkitjs.com/en/docs/export-xlsx/overview)    |
-| `@gridkitjs/theme-css`      | The same stylesheet as plain CSS, for consumers not using Tailwind.                      | [docs](https://gridkitjs.com/en/docs/theme-css/overview)      |
-| `@gridkitjs/forms`          | React form inputs and form structure, styled by the themes' `forms.css`. Needs no grid.  | [docs](https://gridkitjs.com/en/docs/forms/overview)          |
-| `@gridkitjs/forms-core`     | Framework-free form-input logic — values, events, parsing, validation, messages.         | [docs](https://gridkitjs.com/en/docs/forms-core/overview)     |
-| `@gridkitjs/forms-dom`      | Framework-free browser behaviours for form inputs — typing, toggles, popups, focus.      | [docs](https://gridkitjs.com/en/docs/forms-dom/overview)      |
+| Package                     | What it is                                                                                      | Docs                                                          |
+| --------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `@gridkitjs/core`           | Framework-agnostic grid logic — column resolution, alignment, sizing.                           | [docs](https://gridkitjs.com/en/docs/core/overview)           |
+| `@gridkitjs/dom`            | Framework-free browser behaviours — gestures, focus, observers, overlays. For renderers.        | [docs](https://gridkitjs.com/en/docs/dom/overview)            |
+| `@gridkitjs/react`          | React components consuming `core` and `dom`, rendering semantic class names.                    | [docs](https://gridkitjs.com/en/docs/react/overview)          |
+| `@gridkitjs/theme-tailwind` | Tailwind theme layer — palette tokens, dark mode, grid styles.                                  | [docs](https://gridkitjs.com/en/docs/theme-tailwind/overview) |
+| `@gridkitjs/export-xlsx`    | Excel export writer — typed cells, frozen header, column widths, groups and totals.             | [docs](https://gridkitjs.com/en/docs/export-xlsx/overview)    |
+| `@gridkitjs/theme-css`      | The same stylesheet as plain CSS, for consumers not using Tailwind.                             | [docs](https://gridkitjs.com/en/docs/theme-css/overview)      |
+| `@gridkitjs/forms`          | React form inputs and form structure, styled by the themes' `forms.css`. Needs no grid.         | [docs](https://gridkitjs.com/en/docs/forms/overview)          |
+| `@gridkitjs/forms-lookup`   | The lookup input — a typed code resolved to a record, with suggestions and a grid to pick from. | [docs](https://gridkitjs.com/en/docs/forms-lookup/overview)   |
+| `@gridkitjs/forms-core`     | Framework-free form-input logic — values, events, parsing, validation, messages.                | [docs](https://gridkitjs.com/en/docs/forms-core/overview)     |
+| `@gridkitjs/forms-dom`      | Framework-free browser behaviours for form inputs — typing, toggles, popups, focus.             | [docs](https://gridkitjs.com/en/docs/forms-dom/overview)      |
 
 `apps/playground` is a Vite app used to develop against. Private, never published.
 
@@ -68,6 +70,9 @@ npm install @gridkitjs/export-xlsx
 
 # Form inputs, optionally, with either theme:
 npm install @gridkitjs/forms
+
+# The lookup input, beside the forms and the grid:
+npm install @gridkitjs/forms-lookup
 ```
 
 ## Usage
