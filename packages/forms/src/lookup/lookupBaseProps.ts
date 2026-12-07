@@ -2,6 +2,7 @@ import type {
   ChoiceDetails,
   ChoiceOption,
   CodeMatchKind,
+  FormsMessages,
   LookupOption,
   LookupSource as CoreLookupSource,
   OptionKey,
@@ -38,6 +39,9 @@ export interface LookupDescription<
   readonly text?: ((option: LookupOption<K, R>) => string) | undefined;
 }
 
+/** How a lookup's description fields draw: as text, or as read-only boxes. */
+export type LookupDescriptionAppearance = "text" | "field";
+
 /** What a lookup adds to every event it fires. */
 export interface LookupDetails<K extends OptionKey, R> extends ChoiceDetails<
   LookupOption<K, R>
@@ -61,6 +65,97 @@ export interface SingleLookupDetails<
   readonly previousOption: LookupOption<K, R> | null;
   readonly record: R | null;
   readonly previousRecord: R | null;
+}
+
+/** A search field of a lookup's picker, drawn as a text input in the search row. */
+export interface PickerSearchField {
+  /** The key of its text in the search values. */
+  readonly id: string;
+  readonly label: string;
+  readonly placeholder?: string | undefined;
+}
+
+/** What a picker's own search area is given, in place of the search fields. */
+export interface PickerSearchSlot {
+  /** The search values by field id. */
+  readonly values: Readonly<Record<string, string>>;
+  /** Sets one; the query follows after the debounce. */
+  readonly set: (id: string, text: string) => void;
+  /** Runs the query now: Enter in a search field. */
+  readonly submit: () => void;
+}
+
+/** What the content of a lookup's picker hands back to the dialog. */
+export interface LookupPickerContentHandle {
+  /** Focuses its first row: ↓ in a search field. */
+  readonly focusFirst: () => void;
+}
+
+/**
+ * What the content of a lookup's picker dialog (a grid of records) is
+ * given: the search, the keys chosen so far, and the means to choose.
+ */
+export interface LookupPickerSlot<K extends OptionKey, R, F> {
+  readonly multiple: boolean;
+  /** The search values by field id, as typed. */
+  readonly search: Readonly<Record<string, string>>;
+  /** Grows each time the search is to run now (Enter in a search field), rather than after the debounce. */
+  readonly searchSubmits: number;
+  readonly filters: F;
+  /** The keys chosen so far, to show as selected: the value's on opening. */
+  readonly keys: readonly K[];
+  /**
+   * Records selected in the content: `"replace"` makes them the keys
+   * chosen (one with one value), `"toggle"` ticks each not chosen and
+   * unticks each chosen.
+   */
+  readonly select: (
+    options: readonly LookupOption<K, R>[],
+    intent: "replace" | "toggle",
+  ) => void;
+  /** Records no longer chosen. */
+  readonly remove: (keys: readonly K[]) => void;
+  /**
+   * Commits and closes the dialog: `options` when given (a row
+   * double-clicked, or Enter on it), else the keys chosen so far. With no
+   * `options` it does nothing while the dialog's Choose is disabled.
+   */
+  readonly choose: (
+    options?: readonly LookupOption<K, R>[],
+    nativeEvent?: Event,
+  ) => void;
+  /** The `id` of the dialog's title, which labels the content. */
+  readonly labelId: string;
+  /** The lookup's messages, for the content's own states: a failed load and its Retry. */
+  readonly strings: FormsMessages;
+  /** The lookup's locale, which folds the text the content matches its records against. */
+  readonly locale: Intl.LocalesArgument;
+  /** Where the content hands its handle to the dialog; `null` as it goes. */
+  readonly setHandle: (handle: LookupPickerContentHandle | null) => void;
+}
+
+/**
+ * A lookup's picker dialog, opened by F4 or the button in its box. The
+ * dialog draws its title, its search fields and its buttons;
+ * `renderContent` draws what is chosen from, between the search and the
+ * chosen strip.
+ */
+export interface LookupBasePicker<K extends OptionKey, R, F> {
+  /** The dialog's title. Default: `lookupPickerTitle` with the field's label. */
+  readonly title?: string | undefined;
+  /** The search fields, in one row. Default one field, `{ id: "text", label: lookupSearch }`. */
+  readonly searchFields?: readonly PickerSearchField[] | undefined;
+  /** Draws the search area your way, in place of `searchFields`. */
+  readonly renderSearch?: ((search: PickerSearchSlot) => ReactNode) | undefined;
+  readonly renderContent: (slot: LookupPickerSlot<K, R, F>) => ReactNode;
+}
+
+/** What a lookup does from code, besides what every choice input does. */
+export interface LookupBaseHandle<V> extends ChoiceHandle<V> {
+  /** Opens the picker dialog, if the lookup has one. */
+  openPicker(): void;
+  /** Closes the picker dialog with nothing chosen. */
+  closePicker(): void;
 }
 
 /** The props every lookup takes, whatever its value. */
@@ -91,6 +186,13 @@ export interface LookupCommonProps<
   readonly clearable?: boolean | undefined;
   /** The suggestions opened or closed, with why. */
   readonly onOpenChange?: ((change: PopupOpenChange) => void) | undefined;
+  /**
+   * The dialog F4 and the button in the box open, to choose records from.
+   * Without one, F4 opens the suggestions and the box has no button.
+   */
+  readonly picker?: LookupBasePicker<K, R, F> | undefined;
+  /** The picker dialog opened or closed, with why: `"picker"` once records were chosen, `"cancel"` with none. */
+  readonly onPickerOpenChange?: ((change: PopupOpenChange) => void) | undefined;
   /** The code's `<input>`. */
   readonly ref?: Ref<HTMLInputElement> | undefined;
 }
@@ -114,7 +216,13 @@ export interface SingleLookupBaseProps<
   readonly multiple?: false | undefined;
   /** Read-only fields beside the code showing the chosen record. */
   readonly descriptions?: readonly LookupDescription<K, R>[] | undefined;
-  readonly handleRef?: Ref<ChoiceHandle<K>> | undefined;
+  /**
+   * How the description fields draw: `"text"` (default), a muted label
+   * over plain text, or `"field"`, each a read-only box like the code's,
+   * labelled as the form's fields are.
+   */
+  readonly descriptionAppearance?: LookupDescriptionAppearance | undefined;
+  readonly handleRef?: Ref<LookupBaseHandle<K>> | undefined;
 }
 
 /**
@@ -137,7 +245,7 @@ export interface MultipleLookupBaseProps<
   readonly maxCount?: number | undefined;
   /** At most this many chips while the field is not focused; as many as fit by default. */
   readonly maxChips?: number | undefined;
-  readonly handleRef?: Ref<ChoiceHandle<readonly K[]>> | undefined;
+  readonly handleRef?: Ref<LookupBaseHandle<readonly K[]>> | undefined;
 }
 
 /** The props of a lookup, with one value or with `multiple` several. */
@@ -157,7 +265,8 @@ export type LookupControlProps<
     readonly shape: LookupShape<K, R, V, D>;
     readonly multiple?: boolean | undefined;
     readonly descriptions?: readonly LookupDescription<K, R>[] | undefined;
+    readonly descriptionAppearance?: LookupDescriptionAppearance | undefined;
     readonly maxCount?: number | undefined;
     readonly maxChips?: number | undefined;
-    readonly handleRef?: Ref<ChoiceHandle<V>> | undefined;
+    readonly handleRef?: Ref<LookupBaseHandle<V>> | undefined;
   };

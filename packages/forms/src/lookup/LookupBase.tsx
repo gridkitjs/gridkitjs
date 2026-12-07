@@ -9,7 +9,7 @@ import { DisplayValue } from "../DisplayValue";
 import { ChoiceBox } from "../choice/ChoiceBox";
 import { ChoiceListPopup } from "../choice/ChoiceListPopup";
 import { NO_OPTIONS } from "../choice/selectModel";
-import { useChoiceHandle, useChoicePopup } from "../choice/useChoicePopup";
+import { useChoicePopup } from "../choice/useChoicePopup";
 import { useChoiceAnnouncer } from "../choice/useCombobox";
 import { useChipsFocus, useMultipleChoice } from "../choice/useMultipleChoice";
 import { ValidityCarrier } from "../choice/ValidityCarrier";
@@ -30,7 +30,7 @@ import type {
   SingleLookupBaseProps,
 } from "./lookupBaseProps";
 import {
-  descriptionId,
+  descriptionIds,
   LookupDescriptions,
   lookupChips,
 } from "./LookupDescriptions";
@@ -40,9 +40,11 @@ import {
   multipleLookupShape,
   singleLookupShape,
 } from "./lookupModel";
+import { LookupPickerButton, LookupPickerDialog } from "./LookupPickerDialog";
 import { useLookupField } from "./useLookupField";
 import { useLookupKeys } from "./useLookupKeys";
 import { useLookupList } from "./useLookupList";
+import { useLookupPicker, usePickerInside } from "./useLookupPicker";
 import { useLookupQuery } from "./useLookupQuery";
 
 const NO_DESCRIPTIONS: readonly never[] = [];
@@ -61,6 +63,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
   disabledOptions = "skip",
   columns,
   descriptions = NO_DESCRIPTIONS,
+  descriptionAppearance = "text",
   placeholder,
   prefix,
   suffix,
@@ -68,6 +71,8 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
   maxCount,
   maxChips,
   onOpenChange,
+  picker,
+  onPickerOpenChange,
   onQueryChange,
   onHighlightChange,
   onLoadError,
@@ -88,6 +93,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
   const { multiple } = shape;
   const settings = useFormSettings();
   const limit = multiple ? (maxCount ?? null) : null;
+  const { panelRef, isInside } = usePickerInside();
   const field = useLookupField<K, R, F, V, D>({
     field: props,
     ref,
@@ -113,9 +119,10 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
     onAnswer: (answer) => {
       lookupList.answered(answer);
     },
+    isInside,
   });
   const { choice, catalog, search, chosenKeys, locale } = field;
-  const { controller: sourceController, optionOf, lookupOf } = catalog;
+  const { optionOf, lookupOf } = catalog;
   const { controller, state, control, strings, controlId, setControl } = choice;
 
   const display = choice.mode === "display";
@@ -179,6 +186,8 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
     announcer,
     enterPressed: keys.enterPressed,
     multi,
+    hasPicker: picker !== undefined,
+    isInside,
   });
   const lookupQuery = useLookupQuery<K, R, F, V, D>({
     shape,
@@ -193,7 +202,25 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
     announcer,
   });
 
-  useChoiceHandle(handleRef, control, controller, popup, sourceController);
+  const lookupPicker = useLookupPicker<K, R, F, V, D>({
+    picker,
+    shape,
+    field,
+    enabled: interactive,
+    root,
+    onPickerOpenChange,
+    onOpening: () => {
+      if (list.isOpen()) {
+        popup.close("button");
+      }
+    },
+    panelRef,
+    list: popup,
+    handleRef,
+    ariaLabel,
+  });
+  const { open: openPicker, name } = lookupPicker;
+  const pickerOpen = lookupPicker.state.kind === "open";
 
   const { draft } = state;
   const firstKey = chosenKeys[0];
@@ -216,11 +243,13 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
     "gridkit-forms-lookup",
     multiple && "is-multiple",
     open && "is-open",
+    pickerOpen && "is-picker-open",
     chosenKeys.length === 0 && "is-empty",
     checking && "is-checking",
     pending && "is-pending",
     resolving && "is-resolving",
     display && "is-display",
+    describes && descriptionAppearance === "field" && "is-description-field",
     densityClass(resolvedDensity),
     className,
   );
@@ -262,127 +291,159 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
     (lookupList.activeBy === "keyboard" || lookupList.activeBy === "pointer");
   const prefixId = `${controlId}-prefix`;
   const suffixId = `${controlId}-suffix`;
+  const pickerId = `${controlId}-picker`;
   return (
-    <div
-      ref={setRoot}
-      className={rootClass}
-      style={style}
-      onFocus={focus.onFocus}
-      onBlur={focus.onBlur}
-    >
-      <ChoiceBox
-        popup={popup}
-        open={open}
-        control={control}
-        editable
-        hasPopup={false}
-        interactive={interactive}
-        disabled={choice.disabled}
-        readOnly={choice.readOnly}
-        severity={choice.severity}
-        loading={loading || checking}
-        density={resolvedDensity}
-        prefix={prefix}
-        prefixId={prefixId}
-        suffix={suffix}
-        suffixId={suffixId}
-        listId={listId}
-        strings={strings}
-        onClear={clearable && interactive && hasText ? clearValue : null}
-        chips={chips}
-        chipsLabel={strings.chosenList}
-        collapsed={!focus.focusWithin}
-        maxChips={maxChips}
-        onRemoveChip={multi.removeChip}
-        chipList={multi.chipList}
+    <>
+      <div
+        ref={setRoot}
+        className={rootClass}
+        style={style}
+        onFocus={focus.onFocus}
+        onBlur={focus.onBlur}
       >
-        <input
-          ref={setControl}
-          id={controlId}
-          className="gridkit-forms-lookup-code"
-          role="combobox"
-          // The markup's starting point, before the combobox attaches and
-          // keeps it current; React never writes it again.
-          aria-expanded={false}
-          type="text"
-          aria-autocomplete="list"
-          autoComplete="off"
+        <ChoiceBox
+          popup={popup}
+          open={open}
+          control={control}
+          editable
+          hasPopup={false}
+          interactive={interactive}
           disabled={choice.disabled}
           readOnly={choice.readOnly}
-          autoFocus={autoFocus}
-          placeholder={chips.length > 0 ? undefined : placeholder}
-          defaultValue={multiple ? "" : choice.text}
-          aria-label={ariaLabel}
-          aria-labelledby={ariaLabelledBy}
-          aria-describedby={joinIds(
-            ...(describes
-              ? descriptions.map((_, index) => descriptionId(controlId, index))
-              : []),
-            hasNode(prefix) && prefixId,
-            hasNode(suffix) && suffixId,
-            choice.describedBy,
-            ownMessagesId,
-            ariaDescribedBy,
-          )}
-          aria-required={choice.required || undefined}
-          aria-invalid={choice.invalid || undefined}
-          aria-busy={loading || checking || resolving || undefined}
-          onKeyDownCapture={(event) => {
-            keys.onKeyDownCapture(event);
-            lookupQuery.keyDown(event, listChooses);
-          }}
-          onKeyDown={keys.onKeyDown}
+          severity={choice.severity}
+          loading={loading || checking}
+          density={resolvedDensity}
+          prefix={prefix}
+          prefixId={prefixId}
+          suffix={suffix}
+          suffixId={suffixId}
+          listId={listId}
+          strings={strings}
+          onClear={clearable && interactive && hasText ? clearValue : null}
+          chips={chips}
+          chipsLabel={strings.chosenList}
+          collapsed={!focus.focusWithin}
+          maxChips={maxChips}
+          onRemoveChip={multi.removeChip}
+          chipList={multi.chipList}
+          button={
+            picker !== undefined && (
+              <LookupPickerButton
+                open={pickerOpen}
+                dialogId={pickerId}
+                label={strings.lookupOpenPicker(name)}
+                disabled={!interactive}
+                onOpen={() => {
+                  openPicker("button");
+                }}
+              />
+            )
+          }
+        >
+          <input
+            ref={setControl}
+            id={controlId}
+            className="gridkit-forms-lookup-code"
+            role="combobox"
+            // The markup's starting point, before the combobox attaches and
+            // keeps it current; React never writes it again.
+            aria-expanded={false}
+            type="text"
+            aria-autocomplete="list"
+            autoComplete="off"
+            disabled={choice.disabled}
+            readOnly={choice.readOnly}
+            autoFocus={autoFocus}
+            placeholder={chips.length > 0 ? undefined : placeholder}
+            defaultValue={multiple ? "" : choice.text}
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabelledBy}
+            aria-describedby={joinIds(
+              ...descriptionIds(controlId, describes ? descriptions : []),
+              hasNode(prefix) && prefixId,
+              hasNode(suffix) && suffixId,
+              choice.describedBy,
+              ownMessagesId,
+              ariaDescribedBy,
+            )}
+            aria-required={choice.required || undefined}
+            aria-invalid={choice.invalid || undefined}
+            aria-busy={loading || checking || resolving || undefined}
+            aria-keyshortcuts={picker === undefined ? undefined : "F4"}
+            onKeyDownCapture={(event) => {
+              keys.onKeyDownCapture(event);
+              lookupQuery.keyDown(event, listChooses);
+            }}
+            onKeyDown={(event) => {
+              keys.onKeyDown(event);
+              lookupPicker.keyDown(event);
+            }}
+          />
+        </ChoiceBox>
+        {multiple && (
+          <ValidityCarrier
+            carrierRef={choice.setCarrier}
+            disabled={choice.disabled}
+            readOnly={choice.readOnly}
+          />
+        )}
+        {describes && (
+          <LookupDescriptions
+            descriptions={descriptions}
+            option={pending ? null : chosen}
+            loading={resolving ? `${strings.loading}…` : null}
+            controlId={controlId}
+          />
+        )}
+        {choice.hiddenInputs}
+        <OwnMessages
+          id={`${controlId}-messages`}
+          messages={choice.messages}
+          strings={strings}
+          named={ariaLabel !== undefined || ariaLabelledBy !== undefined}
         />
-      </ChoiceBox>
-      {multiple && (
-        <ValidityCarrier
-          carrierRef={choice.setCarrier}
-          disabled={choice.disabled}
-          readOnly={choice.readOnly}
+        <ChoiceListPopup
+          kind="lookup"
+          popup={popup}
+          density={resolvedDensity}
+          optionRows={lookupList.optionRows}
+          catalog={catalog}
+          minQueryLength={source?.minQueryLength ?? 0}
+          creation={{ kind: "idle" }}
+          limit={limit}
+          strings={strings}
+          id={listId}
+          query={search.query}
+          multiple={multiple}
+          active={active}
+          columns={shownColumns}
+          renderOption={renderOption}
+          virtualize={virtualize}
+          locale={locale}
+          disabledOptions={disabledOptions}
+          typeahead={false}
+          aria-label={choice.fieldLabelId === undefined ? ariaLabel : undefined}
+          aria-labelledby={choice.fieldLabelId ?? ariaLabelledBy}
+          onListbox={list.setListbox}
+          onActiveChange={lookupList.onActiveChange}
+          onChoose={lookupList.onChoose}
+        />
+      </div>
+      {picker !== undefined && (
+        <LookupPickerDialog
+          picker={picker}
+          state={lookupPicker}
+          id={pickerId}
+          title={picker.title ?? strings.lookupPickerTitle(name)}
+          filters={filters as F}
+          density={resolvedDensity}
+          strings={strings}
+          limit={limit}
+          optionOf={optionOf}
+          lookupOf={lookupOf}
         />
       )}
-      {describes && (
-        <LookupDescriptions
-          descriptions={descriptions}
-          option={pending ? null : chosen}
-          loading={resolving ? `${strings.loading}…` : null}
-          controlId={controlId}
-        />
-      )}
-      {choice.hiddenInputs}
-      <OwnMessages
-        id={`${controlId}-messages`}
-        messages={choice.messages}
-        strings={strings}
-        named={ariaLabel !== undefined || ariaLabelledBy !== undefined}
-      />
-      <ChoiceListPopup
-        kind="lookup"
-        popup={popup}
-        density={resolvedDensity}
-        optionRows={lookupList.optionRows}
-        catalog={catalog}
-        minQueryLength={source?.minQueryLength ?? 0}
-        creation={{ kind: "idle" }}
-        limit={limit}
-        strings={strings}
-        id={listId}
-        query={search.query}
-        multiple={multiple}
-        active={active}
-        columns={shownColumns}
-        renderOption={renderOption}
-        virtualize={virtualize}
-        locale={locale}
-        disabledOptions={disabledOptions}
-        typeahead={false}
-        aria-label={choice.fieldLabelId === undefined ? ariaLabel : undefined}
-        aria-labelledby={choice.fieldLabelId ?? ariaLabelledBy}
-        onListbox={list.setListbox}
-        onActiveChange={lookupList.onActiveChange}
-        onChoose={lookupList.onChoose}
-      />
-    </div>
+    </>
   );
 }
 

@@ -1,4 +1,10 @@
-import type { LookupOption, LookupSource } from "@gridkitjs/forms-lookup";
+import { resolveGridView, type ColumnDefinition } from "@gridkitjs/core";
+import type {
+  LookupOption,
+  LookupSource,
+  PickerPage,
+  PickerQuery,
+} from "@gridkitjs/forms-lookup";
 
 /** A customer record, as an app's server would send it. */
 export interface Customer {
@@ -131,6 +137,32 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
+/**
+ * `result()` after `delay` milliseconds, logged as `answer <label>`;
+ * `abort <label>` when `signal` aborts first, and `fail <label>` (with a
+ * rejection) when the harness armed a failure.
+ */
+async function answerAfter<T>(
+  delay: number,
+  controls: RecordSourceControls,
+  label: string,
+  signal: AbortSignal,
+  result: () => T,
+): Promise<T> {
+  try {
+    await wait(delay, signal);
+  } catch (error) {
+    controls.log(`abort ${label}`);
+    throw error;
+  }
+  if (controls.takeFailure()) {
+    controls.log(`fail ${label}`);
+    throw new Error("The server did not answer");
+  }
+  controls.log(`answer ${label}`);
+  return result();
+}
+
 /** The customers whose code starts with `text`, or whose name holds it. */
 function matching(text: string): readonly Customer[] {
   const wanted = text.trim().toLowerCase();
@@ -153,25 +185,8 @@ export function createRecordSource(
   config: RecordSourceConfig,
   controls: RecordSourceControls,
 ): LookupSource<LookupOption<number, Customer>> {
-  const delay = config.delay ?? 150;
-  async function answer<T>(
-    label: string,
-    signal: AbortSignal,
-    result: () => T,
-  ): Promise<T> {
-    try {
-      await wait(delay, signal);
-    } catch (error) {
-      controls.log(`abort ${label}`);
-      throw error;
-    }
-    if (controls.takeFailure()) {
-      controls.log(`fail ${label}`);
-      throw new Error("The server did not answer");
-    }
-    controls.log(`answer ${label}`);
-    return result();
-  }
+  const answer = <T>(label: string, signal: AbortSignal, result: () => T) =>
+    answerAfter(config.delay ?? 150, controls, label, signal, result);
   return {
     debounce: config.debounce ?? 100,
     pageSize: config.pageSize,
@@ -211,5 +226,79 @@ export function createRecordSource(
                 .map(customerOption),
             );
           },
+  };
+}
+
+/** A picker grid's columns for customers. */
+export const customerColumns: readonly ColumnDefinition<Customer>[] = [
+  { field: "code", header: "Code", width: 110 },
+  { field: "name", header: "Name", width: 240 },
+  { field: "city", header: "City", width: 140 },
+  { field: "vat", header: "VAT", width: 150 },
+];
+
+/** Whether `customer` matches one search field: `text` as a suggestion search does, any other field by its own text. */
+function matchesField(customer: Customer, id: string, text: string): boolean {
+  const wanted = text.trim().toLowerCase();
+  if (wanted === "") {
+    return true;
+  }
+  if (id === "text") {
+    return matching(wanted).includes(customer);
+  }
+  const value = id in customer ? customer[id as keyof Customer] : "";
+  return String(value).toLowerCase().includes(wanted);
+}
+
+/** A query as a log line: its search, then its sort and page index. */
+function queryLabel(query: PickerQuery<Customer>): string {
+  const sort = query.sort
+    .map((entry) => `${entry.columnId}:${entry.direction}`)
+    .join(",");
+  return `${JSON.stringify(query.search)} ${sort === "" ? "unsorted" : sort} ${String(query.page.pageIndex)}`;
+}
+
+/**
+ * A picker's `load` over `customers`, answering after `delay` (default
+ * 150) milliseconds and writing each query to `controls.log`:
+ * `load {"text":"acm"} code:desc 0` then `answer …`, `abort …` when the
+ * picker drops it, or `fail …`. It searches, then sorts, filters and
+ * pages with `resolveGridView`, as a grid in client mode would.
+ */
+export function createCustomerLoad(
+  config: { readonly delay?: number },
+  controls: RecordSourceControls,
+): (query: PickerQuery<Customer>) => Promise<PickerPage<Customer>> {
+  return async (query) => {
+    const label = queryLabel(query);
+    controls.log(`load ${label}`);
+    return answerAfter(
+      config.delay ?? 150,
+      controls,
+      label,
+      query.signal,
+      () => {
+        const found = customers.filter((customer) =>
+          Object.entries(query.search).every(([id, text]) =>
+            matchesField(customer, id, text),
+          ),
+        );
+        const view = resolveGridView({
+          rows: found,
+          getRowId: (row) => String(row.id),
+          columns: customerColumns,
+          state: {
+            columnSort: query.sort,
+            filter: query.filter,
+            pagination: query.page,
+          },
+          options: { paginated: true },
+        });
+        return {
+          rows: view.displayDataRows.map(({ row }) => row),
+          total: view.rows.length,
+        };
+      },
+    );
   };
 }

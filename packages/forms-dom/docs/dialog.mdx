@@ -1,0 +1,87 @@
+---
+title: "Dialog"
+description: "attachDialog: a modal dialog on the overlay stack, with focus moved in, kept there and handed back, and popups opened inside it stacked above."
+---
+
+`attachDialog(panel, options)` makes a panel the renderer drew a modal dialog, as the WAI-ARIA dialog pattern describes: focus moves into it, <Kbd>Tab</Kbd> cycles inside it, and focus goes back to what opened it when it closes. It sits on the same overlay stack as [`attachOverlay`](/docs/dom/overlays#overlay)'s popups, so a menu or a list opened from inside it, a grid's column menu say, opens above it and takes <Kbd>Escape</Kbd> first.
+
+<Callout type="note" title="First iteration">
+  This API is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+Only to write a forms renderer of your own: a lookup's picker attaches it for you. A popup placed beside its field, which closes on a press outside, is `attachOverlay`'s.
+
+## Example
+
+A dialog drawn over a backdrop, attached once it is in the page and detached as it closes. The renderer gives it its role, `aria-modal` and its name:
+
+```ts
+import { attachDialog } from "@gridkitjs/forms-dom";
+
+const opener = document.querySelector<HTMLButtonElement>("#choose");
+let close: (() => void) | null = null;
+
+function closeDialog(): void {
+  close?.();
+  close = null;
+  document.querySelector("#backdrop")?.remove();
+  document.querySelector("#dialog")?.remove();
+}
+
+opener?.addEventListener("click", () => {
+  const backdrop = document.createElement("div");
+  backdrop.id = "backdrop";
+  const dialog = document.createElement("div");
+  dialog.id = "dialog";
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "true");
+  dialog.setAttribute("aria-label", "Choose a customer");
+  const cancel = document.createElement("button");
+  cancel.textContent = "Cancel";
+  cancel.addEventListener("click", closeDialog);
+  dialog.append(cancel);
+  document.body.append(backdrop, dialog);
+  close = attachDialog(dialog, {
+    onDismiss: () => {
+      closeDialog();
+    },
+  });
+});
+```
+
+## Options
+
+| Option                | Type                                          | Default                              | Description                                                                                                                                                                                                                                |
+| --------------------- | --------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `onDismiss`           | `(reason: DialogDismissReason) => void`       | required                             | The dialog asks to close: `"escape"` (<Kbd>Escape</Kbd> while it is the topmost overlay) or `"parent"` (the overlay it opened above detached). Close it by detaching, or keep it open by doing nothing; `"parent"` detaches it regardless. |
+| `initialFocus`        | `"first" \| "panel" \| "none" \| HTMLElement` | `"first"`                            | Where focus goes on attaching: its first focusable element, the panel itself, nowhere, or an element.                                                                                                                                      |
+| `returnFocusTo`       | `HTMLElement \| null`                         | the element focused when it attached | Where focus goes as it detaches; `null` leaves focus alone, unless `returnFocusFallback` names somewhere.                                                                                                                                  |
+| `returnFocusFallback` | `() => HTMLElement \| null`                   | none                                 | Where focus goes when `returnFocusTo` is `null` or has left the page, read as it detaches.                                                                                                                                                 |
+
+It returns the function that detaches it.
+
+## Behaviour
+
+### Focus
+
+Focus moves in on attaching, as `initialFocus` says. <Kbd>Tab</Kbd> from the last tabbable element moves to the first, and <Kbd>Shift</Kbd>+<Kbd>Tab</Kbd> from the first to the last; every other <Kbd>Tab</Kbd> is the browser's own. Focus moved outside it by any other route, a script or a screen reader, comes back to where it last was inside.
+
+Detaching hands focus back to `returnFocusTo`, but only when focus is still in the panel, in an overlay above it, or nowhere.
+
+### Presses outside
+
+A press outside it, on the renderer's backdrop say, moves no focus and dismisses nothing: the dialog is modal, and what was chosen in it is not thrown away by a stray press. The renderer's backdrop keeps the press from reaching the page.
+
+### Stacking
+
+It is pushed on the page's one overlay stack, so popups opened from inside it stack above it. <Kbd>Escape</Kbd> goes to the topmost overlay alone: the first closes the menu, and the next asks the dialog to close. A press or focus in an overlay above counts as inside the dialog. Detaching dismisses every overlay still above it with `"parent"` first.
+
+It is not a native `<dialog>`: `showModal()` puts the dialog in the browser's top layer, where popups portalled to the page would draw under it. The renderer gives it a `z-index` below its popups instead.
+
+## See also
+
+- [Overlays](/docs/dom/overlays#overlay) for `attachOverlay` and the overlay stack.
+- [Combobox](/docs/forms-dom/combobox) for the popup a choice input's field opens.
+- [Forms DOM overview](/docs/forms-dom/overview) for every export.

@@ -4,8 +4,16 @@ import type { LookupDescription } from "./lookupBaseProps";
 import { descriptionText } from "./lookupModel";
 
 /** The id of description `index`'s text, which the code field is described by. */
-export function descriptionId(controlId: string, index: number): string {
+function descriptionId(controlId: string, index: number): string {
   return `${controlId}-description-${String(index)}`;
+}
+
+/** The ids of the texts of `descriptions`, in order. */
+export function descriptionIds(
+  controlId: string,
+  descriptions: readonly unknown[],
+): string[] {
+  return descriptions.map((_, index) => descriptionId(controlId, index));
 }
 
 /**

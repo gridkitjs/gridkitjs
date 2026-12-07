@@ -11,6 +11,7 @@ import {
   type OverlayDismissReason,
   type OverlayPlacement,
 } from "@gridkitjs/dom";
+import { attachDialog } from "@gridkitjs/forms-dom";
 
 export interface OverlayHarnessProps {
   /** Where the anchor button sits; it is `position: fixed`, so this places it in the viewport. */
@@ -28,7 +29,22 @@ export interface OverlayHarnessProps {
   trapFocus?: boolean | undefined;
   /** Gives the panel a `returnFocusFallback` naming the "Fallback" button. */
   withFallback?: boolean | undefined;
+  /**
+   * Which overlay is a modal dialog (`attachDialog`) in place of a popup:
+   * the panel, drawn centred over a backdrop, or the child above it.
+   */
+  modal?: "panel" | "child" | undefined;
 }
+
+/** Covers the page behind a modal panel, as a dialog's backdrop does. */
+const BACKDROP_STYLE: CSSProperties = {
+  position: "fixed",
+  inset: 0,
+  background: "rgb(0 0 0 / 0.3)",
+};
+
+/** A modal panel sits where `attachDialog` leaves it: here, the viewport's top right. */
+const DIALOG_STYLE: CSSProperties = { position: "fixed", top: 80, right: 40 };
 
 /**
  * `attachOverlay` wired up the way a renderer would: the anchor toggles a
@@ -49,6 +65,8 @@ export interface OverlayHarnessProps {
  * "Shrink" halves the panel's height, for its re-placement, and "Drop anchor"
  * takes the anchor out of the page while the panel stays open. "Fallback"
  * is where focus goes back to, with `withFallback`, once the anchor is gone.
+ * With `modal`, the panel or the child is an `attachDialog` dialog instead,
+ * the panel over a backdrop that covers the rest of the page.
  *
  * The anchor, "Elsewhere" and "Open child" have `tabIndex={0}`: WebKit, as
  * Safari does, focuses a button on a click only when it has a `tabindex`,
@@ -62,6 +80,7 @@ export default function OverlayHarness({
   initialFocus,
   trapFocus,
   withFallback,
+  modal,
 }: OverlayHarnessProps) {
   const anchorRef = useRef<HTMLButtonElement>(null);
   const fallbackRef = useRef<HTMLButtonElement>(null);
@@ -96,6 +115,19 @@ export default function OverlayHarness({
     if (!open || anchor === null || panel === null || childAnchor === null) {
       return undefined;
     }
+    const onDismiss = (reason: OverlayDismissReason): void => {
+      setDismissed(reason);
+      setOpen(false);
+    };
+    if (modal === "panel") {
+      return attachDialog(panel, {
+        initialFocus:
+          initialFocus === "open-child" ? childAnchor : initialFocus,
+        returnFocusFallback:
+          withFallback === true ? () => fallbackRef.current : undefined,
+        onDismiss,
+      });
+    }
     return attachOverlay(point ?? anchor, panel, {
       placement,
       gap,
@@ -103,12 +135,18 @@ export default function OverlayHarness({
       trapFocus,
       returnFocusFallback:
         withFallback === true ? () => fallbackRef.current : undefined,
-      onDismiss: (reason) => {
-        setDismissed(reason);
-        setOpen(false);
-      },
+      onDismiss,
     });
-  }, [open, point, placement, gap, initialFocus, trapFocus, withFallback]);
+  }, [
+    open,
+    point,
+    placement,
+    gap,
+    initialFocus,
+    trapFocus,
+    withFallback,
+    modal,
+  ]);
 
   useLayoutEffect(() => {
     const anchor = childAnchorRef.current;
@@ -116,15 +154,18 @@ export default function OverlayHarness({
     if (!childOpen || anchor === null || child === null) {
       return undefined;
     }
-    return attachOverlay(anchor, child, {
-      placement: "right-start",
-      trapFocus,
-      onDismiss: (reason) => {
-        setChildDismissed(reason);
-        setChildOpen(false);
-      },
-    });
-  }, [childOpen, trapFocus]);
+    const onDismiss = (reason: OverlayDismissReason): void => {
+      setChildDismissed(reason);
+      setChildOpen(false);
+    };
+    return modal === "child"
+      ? attachDialog(child, { onDismiss })
+      : attachOverlay(anchor, child, {
+          placement: "right-start",
+          trapFocus,
+          onDismiss,
+        });
+  }, [childOpen, trapFocus, modal]);
 
   return (
     // Clear of every place the panel opens, so nothing here sits under it.
@@ -161,12 +202,24 @@ export default function OverlayHarness({
       <output data-testid="child-dismissed">{childDismissed ?? "none"}</output>
       <output data-testid="page-escapes">{pageEscapes}</output>
       {open &&
+        modal === "panel" &&
+        createPortal(
+          <div data-testid="backdrop" style={BACKDROP_STYLE} />,
+          document.body,
+        )}
+      {open &&
         createPortal(
           <div
             ref={panelRef}
             role="dialog"
             aria-label="Panel"
-            style={{ width: 200, height: panelHeight, background: "white" }}
+            aria-modal={modal === "panel" || undefined}
+            style={{
+              width: 200,
+              height: panelHeight,
+              background: "white",
+              ...(modal === "panel" ? DIALOG_STYLE : null),
+            }}
           >
             <button type="button">First</button>
             <div
@@ -210,7 +263,13 @@ export default function OverlayHarness({
             ref={childRef}
             role="dialog"
             aria-label="Child"
-            style={{ width: 150, height: 60, background: "white" }}
+            aria-modal={modal === "child" || undefined}
+            style={{
+              width: 150,
+              height: 60,
+              background: "white",
+              ...(modal === "child" ? DIALOG_STYLE : null),
+            }}
           >
             <button type="button">Child item</button>
             <button

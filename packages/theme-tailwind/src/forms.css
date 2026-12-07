@@ -75,6 +75,8 @@
   --gridkit-forms-file-preview-size: 2.5rem;
   --gridkit-forms-progress-height: var(--gridkit-spacing);
   --gridkit-forms-lookup-description-min-width: 6rem;
+  --gridkit-forms-lookup-dialog-width: 64rem;
+  --gridkit-forms-lookup-dialog-height: 40rem;
 
   --gridkit-surface-light: oklch(1 0 0);
   --gridkit-surface-dark: oklch(0.21 0.01 250);
@@ -154,6 +156,8 @@
   --gridkit-forms-drop-zone-border-dark: var(--gridkit-fg-muted-dark);
   --gridkit-forms-drop-zone-active-bg-light: var(--gridkit-selected-light);
   --gridkit-forms-drop-zone-active-bg-dark: var(--gridkit-selected-dark);
+  --gridkit-forms-lookup-backdrop-light: oklch(0 0 0 / 0.32);
+  --gridkit-forms-lookup-backdrop-dark: oklch(0 0 0 / 0.56);
 
   color-scheme: light;
   --gridkit-surface: var(--gridkit-surface-light);
@@ -212,6 +216,7 @@
   --gridkit-forms-drop-zone-active-bg: var(
     --gridkit-forms-drop-zone-active-bg-light
   );
+  --gridkit-forms-lookup-backdrop: var(--gridkit-forms-lookup-backdrop-light);
 
   @variant dark {
     color-scheme: dark;
@@ -277,6 +282,7 @@
     --gridkit-forms-drop-zone-active-bg: var(
       --gridkit-forms-drop-zone-active-bg-dark
     );
+    --gridkit-forms-lookup-backdrop: var(--gridkit-forms-lookup-backdrop-dark);
   }
 }
 
@@ -356,6 +362,7 @@
   --gridkit-forms-drop-zone-active-bg: var(
     --gridkit-forms-drop-zone-active-bg-light
   );
+  --gridkit-forms-lookup-backdrop: var(--gridkit-forms-lookup-backdrop-light);
 }
 
 .gridkit-dark {
@@ -416,13 +423,19 @@
   --gridkit-forms-drop-zone-active-bg: var(
     --gridkit-forms-drop-zone-active-bg-dark
   );
+  --gridkit-forms-lookup-backdrop: var(--gridkit-forms-lookup-backdrop-dark);
 }
 
 /*
- * A picker popup or a help panel, drawn in the body, pinned to the colour
- * scheme of its field.
+ * A picker popup, a help panel or a lookup's picker dialog, drawn in the
+ * body, pinned to the colour scheme of its field.
  */
-:is(.gridkit-forms-picker-popup, .gridkit-forms-field-help).is-light {
+:is(
+  .gridkit-forms-picker-popup,
+  .gridkit-forms-field-help,
+  .gridkit-forms-lookup-backdrop,
+  .gridkit-forms-lookup-dialog
+).is-light {
   color-scheme: light;
   --gridkit-surface: var(--gridkit-surface-light);
   --gridkit-surface-muted: var(--gridkit-surface-muted-light);
@@ -480,9 +493,15 @@
   --gridkit-forms-drop-zone-active-bg: var(
     --gridkit-forms-drop-zone-active-bg-light
   );
+  --gridkit-forms-lookup-backdrop: var(--gridkit-forms-lookup-backdrop-light);
 }
 
-:is(.gridkit-forms-picker-popup, .gridkit-forms-field-help).is-dark {
+:is(
+  .gridkit-forms-picker-popup,
+  .gridkit-forms-field-help,
+  .gridkit-forms-lookup-backdrop,
+  .gridkit-forms-lookup-dialog
+).is-dark {
   color-scheme: dark;
   --gridkit-surface: var(--gridkit-surface-dark);
   --gridkit-surface-muted: var(--gridkit-surface-muted-dark);
@@ -540,6 +559,7 @@
   --gridkit-forms-drop-zone-active-bg: var(
     --gridkit-forms-drop-zone-active-bg-dark
   );
+  --gridkit-forms-lookup-backdrop: var(--gridkit-forms-lookup-backdrop-dark);
 }
 
 /*
@@ -604,6 +624,7 @@
   --color-gridkit-forms-drop-zone-active-bg: var(
     --gridkit-forms-drop-zone-active-bg
   );
+  --color-gridkit-forms-lookup-backdrop: var(--gridkit-forms-lookup-backdrop);
 }
 
 /*
@@ -653,6 +674,7 @@
     .gridkit-forms-range-calendar,
     .gridkit-forms-picker-popup,
     .gridkit-forms-field-help,
+    .gridkit-forms-lookup-dialog,
     .gridkit-forms-checkbox,
     .gridkit-forms-switch
   ),
@@ -692,6 +714,7 @@
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
       .gridkit-forms-field-help,
+      .gridkit-forms-lookup-dialog,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -732,6 +755,7 @@
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
       .gridkit-forms-field-help,
+      .gridkit-forms-lookup-dialog,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -772,6 +796,7 @@
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
       .gridkit-forms-field-help,
+      .gridkit-forms-lookup-dialog,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -815,6 +840,7 @@
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
       .gridkit-forms-field-help,
+      .gridkit-forms-lookup-dialog,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -860,6 +886,7 @@
       .gridkit-forms-range-calendar,
       .gridkit-forms-picker-popup,
       .gridkit-forms-field-help,
+      .gridkit-forms-lookup-dialog,
       .gridkit-forms-checkbox,
       .gridkit-forms-switch
     )
@@ -2533,6 +2560,284 @@
 
   .gridkit-forms-lookup.is-display .gridkit-forms-lookup-description-value {
     min-block-size: 0;
+  }
+
+  /*
+   * Description fields drawn as fields: each text in a read-only box like
+   * the code's, as tall in every density, on one line cut short with an
+   * ellipsis, its label above it as a field's top label sits. Under a
+   * floating label the label stays raised on the box's top border, or
+   * above the box under `gridkit-forms-floating-above`, as the field's own
+   * raised label sits, so the boxes line up with the code's either way.
+   */
+  .gridkit-forms-lookup.is-description-field:not(.is-display)
+    .gridkit-forms-lookup-description-label {
+    margin-block-end: calc(var(--gridkit-spacing) * 1.5);
+    font-size: inherit;
+    font-weight: 500;
+    line-height: inherit;
+    color: inherit;
+  }
+
+  .gridkit-forms-lookup.is-description-field:not(.is-display)
+    .gridkit-forms-lookup-description-value {
+    display: block;
+    align-content: center;
+    padding-inline: var(--gridkit-forms-control-padding-x);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background-color: var(--gridkit-surface-muted);
+    border: var(--gridkit-border-width) solid
+      var(--gridkit-forms-control-border);
+    border-radius: var(--gridkit-control-radius);
+  }
+
+  .gridkit-forms-field.is-label-floating:not(.is-display)
+    .gridkit-forms-lookup.is-description-field:not(.is-display)
+    .gridkit-forms-lookup-description {
+    position: relative;
+  }
+
+  .gridkit-forms-field.is-label-floating:not(.is-display)
+    .gridkit-forms-lookup.is-description-field:not(.is-display)
+    .gridkit-forms-lookup-description-label {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 0;
+    inset-inline-start: var(--gridkit-spacing);
+    max-inline-size: calc((100% - var(--gridkit-spacing) * 2) / 0.75);
+    margin: 0;
+    padding-inline: var(--gridkit-spacing);
+    overflow: hidden;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background-color: var(--gridkit-surface);
+    pointer-events: none;
+    transform: translateY(-50%) scale(0.75);
+    transform-origin: 0 50%;
+  }
+
+  .gridkit-forms-field.is-label-floating:not(.is-display)
+    .gridkit-forms-lookup.is-description-field:not(.is-display)
+    .gridkit-forms-lookup-description-label:dir(rtl) {
+    transform-origin: 100% 50%;
+  }
+
+  .gridkit-forms-field.is-label-floating:not(.is-display):is(
+      .gridkit-forms-floating-above,
+      .gridkit-forms-floating-above *
+    )
+    .gridkit-forms-lookup.is-description-field:not(.is-display)
+    .gridkit-forms-lookup-description-label {
+    background-color: transparent;
+    transform: translate(
+        calc(var(--gridkit-spacing) * -1.75),
+        calc(-87.5% - var(--gridkit-spacing) * 1.5)
+      )
+      scale(0.75);
+  }
+
+  .gridkit-forms-field.is-label-floating:not(.is-display):is(
+      .gridkit-forms-floating-above,
+      .gridkit-forms-floating-above *
+    )
+    .gridkit-forms-lookup.is-description-field:not(.is-display)
+    .gridkit-forms-lookup-description-label:dir(rtl) {
+    transform: translate(
+        calc(var(--gridkit-spacing) * 1.75),
+        calc(-87.5% - var(--gridkit-spacing) * 1.5)
+      )
+      scale(0.75);
+  }
+
+  /*
+   * A lookup's picker dialog: a modal panel centred in the viewport over
+   * a backdrop covering the page, `--gridkit-forms-lookup-dialog-width`
+   * by `--gridkit-forms-lookup-dialog-height` at most, and the whole
+   * screen on a small one. Both sit at z-index 40, so a forms popup (50)
+   * in its search fields and the grid's own menus (60) open above it.
+   * Its title, its search fields, the grid, the chosen strip and the
+   * footer stack in a column, and the grid takes the height left.
+   */
+  .gridkit-forms-lookup-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background-color: var(--gridkit-forms-lookup-backdrop);
+  }
+
+  .gridkit-forms-lookup-dialog {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--gridkit-spacing) * 3);
+    inline-size: min(
+      var(--gridkit-forms-lookup-dialog-width),
+      calc(100vw - 2rem)
+    );
+    block-size: min(
+      var(--gridkit-forms-lookup-dialog-height),
+      calc(100dvh - 2rem)
+    );
+    margin: auto;
+    padding: calc(var(--gridkit-spacing) * 4);
+    font-size: var(--gridkit-font-size);
+    color: var(--gridkit-fg);
+    background-color: var(--gridkit-surface);
+    border: var(--gridkit-border-width) solid var(--gridkit-line);
+    border-radius: var(--gridkit-radius);
+    box-shadow: var(--gridkit-overlay-shadow)
+      var(--gridkit-overlay-shadow-color);
+  }
+
+  @media (max-width: 40rem) {
+    .gridkit-forms-lookup-dialog {
+      inline-size: 100vw;
+      block-size: 100dvh;
+      border-radius: 0;
+    }
+  }
+
+  .gridkit-forms-lookup-dialog-title {
+    margin: 0;
+    font-size: var(--gridkit-forms-section-title-font-size);
+    font-weight: var(--gridkit-forms-section-title-font-weight);
+    line-height: 1.3;
+  }
+
+  .gridkit-forms-lookup-search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--gridkit-spacing) * 2) calc(var(--gridkit-spacing) * 3);
+  }
+
+  .gridkit-forms-lookup-search > * {
+    flex: 1 1 12rem;
+    min-inline-size: 0;
+  }
+
+  .gridkit-forms-lookup-grid {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-block-size: 8rem;
+  }
+
+  .gridkit-forms-lookup-grid > * {
+    flex: 1 1 auto;
+    min-block-size: 0;
+  }
+
+  /*
+   * The picker's grid fills the area: its root stacks the toolbar, the
+   * scroll area and the pager, and the scroll area takes the height the
+   * other two leave, in place of the height the grid gives it.
+   */
+  .gridkit-forms-lookup-grid > .gridkit-data-grid-viewport {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .gridkit-forms-lookup-grid .gridkit-data-grid-tables {
+    flex: 1 1 0;
+    min-block-size: 0;
+  }
+
+  .gridkit-forms-lookup-grid-retry {
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    background: none;
+    border: 0;
+  }
+
+  .gridkit-forms-lookup-grid-retry:focus-visible {
+    outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* The chosen strip scrolls past three rows of chips. */
+  .gridkit-forms-lookup-chosen {
+    max-block-size: calc(var(--gridkit-forms-control-height) * 3);
+    overflow-y: auto;
+  }
+
+  .gridkit-forms-lookup-dialog-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--gridkit-spacing) * 2) calc(var(--gridkit-spacing) * 3);
+  }
+
+  .gridkit-forms-lookup-dialog-message {
+    flex: 1 1 12rem;
+    margin: 0;
+    font-size: var(--gridkit-hint-font-size);
+    color: var(--gridkit-error);
+  }
+
+  .gridkit-forms-lookup-dialog-actions {
+    display: flex;
+    gap: calc(var(--gridkit-spacing) * 2);
+    margin-inline-start: auto;
+  }
+
+  /*
+   * Cancel and Choose: as tall as a control, Choose filled as a picker's
+   * choice is. While Choose cannot commit it fades and takes no pointer.
+   */
+  .gridkit-forms-lookup-dialog-button {
+    min-block-size: var(--gridkit-forms-control-height);
+    padding-inline: calc(var(--gridkit-spacing) * 4);
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    background: none;
+    border: var(--gridkit-border-width) solid var(--gridkit-line);
+    border-radius: var(--gridkit-control-radius);
+  }
+
+  .gridkit-forms-lookup-dialog.is-compact .gridkit-forms-lookup-dialog-button {
+    min-block-size: var(--gridkit-forms-control-height-compact);
+  }
+
+  .gridkit-forms-lookup-dialog.is-comfortable
+    .gridkit-forms-lookup-dialog-button {
+    min-block-size: var(--gridkit-forms-control-height-comfortable);
+  }
+
+  .gridkit-forms-lookup-dialog-button:hover {
+    background-color: var(--gridkit-surface-muted);
+  }
+
+  .gridkit-forms-lookup-dialog-button.is-primary {
+    color: var(--gridkit-forms-picker-selected-fg);
+    background-color: var(--gridkit-forms-picker-selected-bg);
+    border-color: var(--gridkit-forms-picker-selected-bg);
+  }
+
+  .gridkit-forms-lookup-dialog-button.is-primary:hover {
+    background-color: oklch(
+      from var(--gridkit-forms-picker-selected-bg) calc(l - 0.04) c h
+    );
+  }
+
+  .gridkit-forms-lookup-dialog-button[aria-disabled="true"] {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  .gridkit-forms-lookup-dialog-button:focus-visible {
+    outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
+    outline-offset: 2px;
   }
 
   /*
@@ -4557,6 +4862,7 @@
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
+      .gridkit-forms-lookup-dialog,
       .gridkit-forms-message-summary
     )
     :is(
@@ -4590,6 +4896,7 @@
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
       .gridkit-forms-range-calendar,
+      .gridkit-forms-lookup-dialog,
       .gridkit-forms-message-summary
     ) {
     font-size: inherit;
@@ -4836,10 +5143,27 @@
       border-width: calc(var(--gridkit-border-width) * 2);
     }
 
-    /* A popup keeps its edge where its shadow is gone. */
+    /* A popup or a dialog keeps its edge where its shadow is gone. */
     .gridkit-forms-picker-popup,
-    .gridkit-forms-field-help {
+    .gridkit-forms-field-help,
+    .gridkit-forms-lookup-dialog {
       border-color: CanvasText;
+    }
+
+    /* The page shows through, the dialog's edge marking it. */
+    .gridkit-forms-lookup-backdrop {
+      background-color: transparent;
+    }
+
+    /* A description's box keeps its edge, as a read-only control's. */
+    .gridkit-forms-lookup.is-description-field:not(.is-display)
+      .gridkit-forms-lookup-description-value {
+      border-color: CanvasText;
+    }
+
+    .gridkit-forms-lookup-dialog-button[aria-disabled="true"] {
+      color: GrayText;
+      border-color: GrayText;
     }
 
     /*

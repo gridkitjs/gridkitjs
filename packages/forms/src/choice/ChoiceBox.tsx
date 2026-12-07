@@ -87,13 +87,15 @@ export interface ChoiceBoxProps {
   readonly maxChips: number | undefined;
   readonly onRemoveChip: (chip: Chip, nativeEvent: Event) => void;
   readonly chipList: Ref<ChipListHandle>;
+  /** A button of the input's own after the chevron: a lookup's picker button. */
+  readonly button?: ReactNode;
   /** The control: a text box or a select-only button. */
   readonly children: ReactNode;
 }
 
 /**
- * A choice input's box: the chips, then the control, then the clear button
- * and the chevron. The box is what the popup opens beside, and a press on
+ * A choice input's box: the chips, then the control, then the clear button,
+ * the chevron and the input's own button. The box is what the popup opens beside, and a press on
  * it beside the control is a press on the control.
  */
 export function ChoiceBox({
@@ -121,6 +123,7 @@ export function ChoiceBox({
   maxChips,
   onRemoveChip,
   chipList,
+  button,
   children,
 }: ChoiceBoxProps) {
   /** A press on the box beside the control (the chevron, the chips' gaps): as a press on it. */
@@ -158,20 +161,23 @@ export function ChoiceBox({
             }
       }
       end={
-        hasPopup && (
-          <ChoiceChevron
-            editable={editable}
-            open={open}
-            listId={listId}
-            label={strings.showOptions}
-            interactive={interactive}
-            onToggle={() => {
-              control?.focus();
-              popup.toggle();
-            }}
-            onPress={pressBox}
-          />
-        )
+        <>
+          {hasPopup && (
+            <ChoiceChevron
+              editable={editable}
+              open={open}
+              listId={listId}
+              label={strings.showOptions}
+              interactive={interactive}
+              onToggle={() => {
+                control?.focus();
+                popup.toggle();
+              }}
+              onPress={pressBox}
+            />
+          )}
+          {button}
+        </>
       }
     >
       {chips.length > 0 && (

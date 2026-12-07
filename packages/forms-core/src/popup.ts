@@ -10,7 +10,9 @@ export type PopupOpenReason = "button" | "keyboard" | "typing";
  * the window resizing, which would leave it behind its field; focus or
  * the window leaving it; the overlay it was opened above closing
  * (`"parent"`); its button pressed again; a value chosen in it
- * (`"picker"`); or the field turning disabled, read-only or display-only.
+ * (`"picker"`); a dialog cancelled, by its Cancel button or Escape, with
+ * nothing chosen (`"cancel"`); or the field turning disabled, read-only
+ * or display-only.
  */
 export type PopupCloseReason =
   | "escape"
@@ -21,6 +23,7 @@ export type PopupCloseReason =
   | "parent"
   | "button"
   | "picker"
+  | "cancel"
   | "disabled";
 
 /** What `onOpenChange` is told as a popup opens or closes. */

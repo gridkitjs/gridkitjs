@@ -144,6 +144,12 @@ function rendered(
     lookupCode: messages.lookupCode,
     lookupDescription: messages.lookupDescription,
     lookupChosen: messages.lookupChosen("AB12", "Acme Ltd"),
+    lookupOpenPicker: messages.lookupOpenPicker("Customer"),
+    lookupPickerTitle: messages.lookupPickerTitle("Customer"),
+    lookupSearch: messages.lookupSearch,
+    lookupChoose: messages.lookupChoose,
+    lookupCancel: messages.lookupCancel,
+    lookupChosenRecords: messages.lookupChosenRecords,
     tooManyChoices: messages.tooManyChoices(5),
     tooFewChoices: messages.tooFewChoices(2),
     maxChoicesReached: messages.maxChoicesReached(5),
@@ -306,6 +312,12 @@ describe("defaultFormsMessages", () => {
       lookupCode: "Code",
       lookupDescription: "Description",
       lookupChosen: "AB12, Acme Ltd",
+      lookupOpenPicker: "Search for Customer",
+      lookupPickerTitle: "Choose Customer",
+      lookupSearch: "Search",
+      lookupChoose: "Choose",
+      lookupCancel: "Cancel",
+      lookupChosenRecords: "Chosen records",
       tooManyChoices: "Choose no more than 5",
       tooFewChoices: "Choose at least 2",
       maxChoicesReached: "Up to 5 choices",
@@ -403,6 +415,13 @@ describe("defaultFormsMessages", () => {
       ["Information", "1 note", "3 notes"],
       ["Success", "1 confirmation", "3 confirmations"],
     ]);
+  });
+
+  test("names a lookup's picker without a field label", () => {
+    expect(defaultFormsMessages.lookupOpenPicker("")).toBe(
+      "Search for a record",
+    );
+    expect(defaultFormsMessages.lookupPickerTitle("")).toBe("Choose a record");
   });
 });
 

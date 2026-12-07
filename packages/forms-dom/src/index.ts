@@ -89,12 +89,17 @@ export {
   type ChoiceAnnouncerOptions,
 } from "./listbox/choiceAnnouncer";
 export {
+  attachDialog,
+  type DialogDismissReason,
+  type DialogOptions,
+} from "./overlay/attachDialog";
+export {
   attachOverlay,
   type OverlayAnchor,
   type OverlayDismissReason,
-  type OverlayInitialFocus,
   type OverlayOptions,
 } from "./overlay/attachOverlay";
+export type { OverlayInitialFocus } from "./overlay/overlayFocus";
 export {
   placeOverlay,
   type OverlayAlign,

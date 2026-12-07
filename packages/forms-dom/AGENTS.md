@@ -2,7 +2,7 @@
 
 Framework-free browser behaviours a GridKit forms renderer attaches to its
 own controls: the text-input pipeline, segmented dates, toggles, auto-grow,
-Enter navigation, focus helpers, the choice lists' listbox,
+Enter navigation, focus helpers, the choice lists' listbox, a modal dialog,
 and the behaviours the grid shares: overlays,
 the checklist keyboard, the row virtualizer, `writingDirection` and the live
 announcer, which `@gridkitjs/dom` re-exports under the same names. Plain
@@ -103,6 +103,17 @@ on `window`, lives on `globalThis` under
 bundled packages nest in one stack. `placeOverlay` is pure and tested with
 Vitest; `overlay.spec.tsx` covers the rest through `@gridkitjs/dom`'s
 re-export, and the picker specs through the forms.
+
+`attachDialog` (`src/overlay/attachDialog.ts`) holds, while a modal
+dialog is open, its place on the same overlay stack, a `keydown`
+listener on the panel for the Tab trap, `pointerdown` and `focusin`
+listeners on the document and the element focus last had inside; its
+`detach` releases all of them and detaches every overlay above it. A
+press outside holds that press's `mousedown` from moving focus, as
+`keepFocusOnBarePress` does. It shares its focus helpers with
+`attachOverlay` (`src/overlay/overlayFocus.ts`). `overlay.spec.tsx`
+covers it through `support/OverlayHarness.tsx`'s `modal`, and the lookup
+picker specs through the forms.
 
 `createRowVirtualizer` (`src/rowVirtualizer.ts`) holds the measured
 heights, its scroll listener, a `ResizeObserver` on the scroll element and

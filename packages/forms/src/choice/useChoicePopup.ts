@@ -142,6 +142,39 @@ export function useChoicePopup<O extends ChoiceOption>({
  * A choice input's handle: what every input's does, opening and closing
  * the popup, and reloading the source through `reload`.
  */
+export function choiceHandle<V, D extends object>(
+  control: HTMLElement | null,
+  controller: FieldController<V, D, Event>,
+  popup: Pick<PickerPopup, "open" | "close">,
+  source: { readonly invalidate: () => void },
+): ChoiceHandle<V> {
+  return {
+    element: control,
+    focus: (focusOptions) => {
+      control?.focus(focusOptions);
+    },
+    blur: () => {
+      control?.blur();
+    },
+    getValue: () => controller.getState().value,
+    getText: controller.getText,
+    setValue: controller.setValue,
+    reset: controller.reset,
+    revealMessages: controller.reveal,
+    open: () => {
+      control?.focus();
+      popup.open("button");
+    },
+    close: () => {
+      popup.close("button");
+    },
+    reload: () => {
+      source.invalidate();
+    },
+  };
+}
+
+/** `choiceHandle` as the input's `handleRef`. */
 export function useChoiceHandle<V, D extends object>(
   handleRef: Ref<ChoiceHandle<V>> | undefined,
   control: HTMLElement | null,
@@ -152,30 +185,7 @@ export function useChoiceHandle<V, D extends object>(
   const { open, close } = popup;
   useImperativeHandle(
     handleRef,
-    () => ({
-      element: control,
-      focus: (focusOptions) => {
-        control?.focus(focusOptions);
-      },
-      blur: () => {
-        control?.blur();
-      },
-      getValue: () => controller.getState().value,
-      getText: controller.getText,
-      setValue: controller.setValue,
-      reset: controller.reset,
-      revealMessages: controller.reveal,
-      open: () => {
-        control?.focus();
-        open("button");
-      },
-      close: () => {
-        close("button");
-      },
-      reload: () => {
-        source.invalidate();
-      },
-    }),
+    () => choiceHandle(control, controller, { open, close }, source),
     [control, controller, open, close, source],
   );
 }

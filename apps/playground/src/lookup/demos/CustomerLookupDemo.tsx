@@ -52,6 +52,8 @@ const LOCAL_CUSTOMERS = customers.slice(0, 40).map(customerOption);
 export function CustomerLookupDemo() {
   const [slow, setSlow] = useState(false);
   const [exactCheck, setExactCheck] = useState(true);
+  const [descriptionFields, setDescriptionFields] = useState(false);
+  const descriptionAppearance = descriptionFields ? "field" : "text";
   const [failure] = useState(failureSwitch);
   const report = useEventReporter("source");
   const source = useMemo(
@@ -74,6 +76,7 @@ export function CustomerLookupDemo() {
   const recipientsLog = useLookupLog("Lookup (multiple)");
   const loadingLog = useLookupLog("Lookup (record not loaded)");
   const missingLog = useLookupLog("Lookup (record missing)");
+  const floatingLog = useLookupLog("Lookup (floating label)");
 
   return (
     <DemoSection
@@ -90,6 +93,11 @@ export function CustomerLookupDemo() {
           label="Exact code check (matchCode)"
           checked={exactCheck}
           onChange={setExactCheck}
+        />
+        <Toggle
+          label="Descriptions as fields (descriptionAppearance)"
+          checked={descriptionFields}
+          onChange={setDescriptionFields}
         />
         <button
           type="button"
@@ -120,6 +128,7 @@ export function CustomerLookupDemo() {
                 setCustomer(event.value);
               }}
               valueOptions={CHOSEN_CUSTOMERS}
+              descriptionAppearance={descriptionAppearance}
               descriptions={DESCRIPTIONS}
               columns={[
                 { id: "label", header: "Code", width: "auto" },
@@ -134,11 +143,26 @@ export function CustomerLookupDemo() {
             <Lookup
               {...requiredLog}
               source={source}
+              descriptionAppearance={descriptionAppearance}
               descriptions={[{ id: "description", label: "Name" }]}
             />
           </DemoField>
           <DemoField label="Local records (C-0001 to C-0040)">
             <Lookup {...localLog} options={LOCAL_CUSTOMERS} defaultValue={3} />
+          </DemoField>
+          <DemoField
+            label="Floating label"
+            labelPosition="floating"
+            className="sm:col-span-2"
+          >
+            <Lookup
+              {...floatingLog}
+              source={source}
+              defaultValue={42}
+              valueOptions={CHOSEN_CUSTOMERS}
+              descriptionAppearance={descriptionAppearance}
+              descriptions={DESCRIPTIONS}
+            />
           </DemoField>
         </DemoGroup>
         <DemoGroup title="Several values">
@@ -165,6 +189,7 @@ export function CustomerLookupDemo() {
               {...loadingLog}
               source={source}
               defaultValue={42}
+              descriptionAppearance={descriptionAppearance}
               descriptions={[{ id: "description", label: "Name" }]}
             />
           </DemoField>
@@ -173,6 +198,7 @@ export function CustomerLookupDemo() {
               {...missingLog}
               source={source}
               defaultValue={9999}
+              descriptionAppearance={descriptionAppearance}
               descriptions={[{ id: "description", label: "Name" }]}
             />
           </DemoField>

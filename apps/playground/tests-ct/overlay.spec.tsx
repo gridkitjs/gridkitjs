@@ -650,3 +650,148 @@ test.describe("page stack", () => {
     expect(await stackSize(page)).toBe(0);
   });
 });
+
+test.describe("dialog", () => {
+  test("moves focus in, and Escape asks it to close and hands focus back", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<OverlayHarness modal="panel" />);
+    const panel = await openPanel(root, page);
+    await expect(panel.getByRole("button", { name: "First" })).toBeFocused();
+
+    await page.keyboard.press("Escape");
+
+    await expect(panel).toBeHidden();
+    await expect(root.getByTestId("dismissed")).toHaveText("escape");
+    await expect(root.getByTestId("page-escapes")).toHaveText("0");
+    await expect(root.getByRole("button", { name: "Anchor" })).toBeFocused();
+  });
+
+  test("Tab and Shift+Tab cycle inside it", async ({ mount, page }) => {
+    const root = await mount(<OverlayHarness modal="panel" />);
+    const panel = await openPanel(root, page);
+    const first = panel.getByRole("button", { name: "First" });
+    const last = panel.getByRole("button", { name: "Drop anchor" });
+
+    await page.keyboard.press("Shift+Tab");
+    await expect(last).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(first).toBeFocused();
+    await expect(root.getByTestId("dismissed")).toHaveText("none");
+  });
+
+  test("a press on the backdrop moves no focus and dismisses nothing", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<OverlayHarness modal="panel" />);
+    const panel = await openPanel(root, page);
+    await page.keyboard.press("Shift+Tab");
+    const last = panel.getByRole("button", { name: "Drop anchor" });
+    await expect(last).toBeFocused();
+
+    await page.getByTestId("backdrop").click({ position: { x: 10, y: 300 } });
+
+    await expect(panel).toBeVisible();
+    await expect(last).toBeFocused();
+    await expect(root.getByTestId("dismissed")).toHaveText("none");
+  });
+
+  test("focus moved outside by a script comes back to where it was", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<OverlayHarness modal="panel" />);
+    const panel = await openPanel(root, page);
+    await page.keyboard.press("Shift+Tab");
+
+    await root.getByRole("button", { name: "Elsewhere" }).focus();
+
+    await expect(panel).toBeVisible();
+    await expect(
+      panel.getByRole("button", { name: "Drop anchor" }),
+    ).toBeFocused();
+    await expect(root.getByTestId("dismissed")).toHaveText("none");
+  });
+
+  test("an overlay opened above it takes the first Escape, and the dialog the next", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<OverlayHarness modal="panel" />);
+    const panel = await openPanel(root, page);
+    await panel.getByRole("button", { name: "Open child" }).click();
+    const child = page.getByRole("dialog", { name: "Child" });
+    await expect(
+      child.getByRole("button", { name: "Child item" }),
+    ).toBeFocused();
+
+    // A press in the overlay above counts as inside the dialog.
+    await child.getByRole("button", { name: "Child item" }).click();
+    await expect(child).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(child).toBeHidden();
+    await expect(root.getByTestId("child-dismissed")).toHaveText("escape");
+    await expect(panel).toBeVisible();
+    await expect(
+      panel.getByRole("button", { name: "Open child" }),
+    ).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect(root.getByTestId("dismissed")).toHaveText("escape");
+    await expect(root.getByRole("button", { name: "Anchor" })).toBeFocused();
+  });
+
+  test("closing it takes the overlay above with it", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<OverlayHarness modal="panel" />);
+    const panel = await openPanel(root, page);
+    await panel.getByRole("button", { name: "Open child" }).click();
+    const child = page.getByRole("dialog", { name: "Child" });
+
+    await child.getByRole("button", { name: "Close panel" }).click();
+
+    await expect(panel).toBeHidden();
+    await expect(child).toBeHidden();
+    await expect(root.getByTestId("child-dismissed")).toHaveText("parent");
+  });
+
+  test('a dialog above a popup is dismissed with "parent" as the popup closes', async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<OverlayHarness modal="child" />);
+    const panel = await openPanel(root, page);
+    await panel.getByRole("button", { name: "Open child" }).click();
+    const child = page.getByRole("dialog", { name: "Child" });
+    await expect(
+      child.getByRole("button", { name: "Child item" }),
+    ).toBeFocused();
+
+    await child.getByRole("button", { name: "Close panel" }).click();
+
+    await expect(child).toBeHidden();
+    await expect(panel).toBeHidden();
+    await expect(root.getByTestId("child-dismissed")).toHaveText("parent");
+    await expect(root.getByTestId("dismissed")).toHaveText("none");
+  });
+
+  test("returnFocusFallback takes focus when the opener has left the page", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<OverlayHarness modal="panel" withFallback />);
+    const panel = await openPanel(root, page);
+
+    await panel.getByRole("button", { name: "Drop anchor" }).click();
+    await page.keyboard.press("Escape");
+
+    await expect(panel).toBeHidden();
+    await expect(root.getByRole("button", { name: "Fallback" })).toBeFocused();
+  });
+});

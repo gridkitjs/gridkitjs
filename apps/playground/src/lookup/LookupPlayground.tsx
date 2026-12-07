@@ -8,6 +8,7 @@ import {
   usePlaygroundSettings,
 } from "../forms/settings";
 import { CustomerLookupDemo } from "./demos/CustomerLookupDemo";
+import { CustomerPickerDemo } from "./demos/CustomerPickerDemo";
 
 /** Gives every lookup on the page its locale, density and message timing. */
 function PageFormsProvider({ children }: { readonly children: ReactNode }) {
@@ -59,6 +60,7 @@ export function LookupPlayground() {
             <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
               <main className="flex flex-1 flex-col gap-6 p-6 lg:overflow-y-auto">
                 <CustomerLookupDemo />
+                <CustomerPickerDemo />
               </main>
               <aside className="flex h-96 flex-col border-t border-gridkit-line lg:h-auto lg:w-1/2 lg:border-t-0 xl:w-[46rem] lg:border-s">
                 <EventLogPanel />

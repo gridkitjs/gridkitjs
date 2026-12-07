@@ -2,12 +2,19 @@
 // more of an input builds on. They may change in a minor release.
 export { LookupBase } from "./lookup/LookupBase";
 export type {
+  LookupBaseHandle,
+  LookupBasePicker,
   LookupBaseProps,
   LookupCommonProps,
   LookupDescription,
+  LookupDescriptionAppearance,
   LookupDetails,
+  LookupPickerContentHandle,
+  LookupPickerSlot,
   LookupSource,
   MultipleLookupBaseProps,
+  PickerSearchField,
+  PickerSearchSlot,
   SingleLookupBaseProps,
   SingleLookupDetails,
 } from "./lookup/lookupBaseProps";
