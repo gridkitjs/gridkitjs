@@ -78,6 +78,13 @@ export interface TextInputOptions {
    */
   readonly focus?: "own" | "group" | undefined;
   /**
+   * With `focus` `"own"`, whether focus moving to `node` leaves the edit
+   * going on: a dialog the input opened, which hands focus back. The
+   * field neither commits nor blurs then, and focus coming back goes on
+   * with the same edit.
+   */
+  readonly isInside?: ((node: Node) => boolean) | undefined;
+  /**
    * The control's custom validity while the field's `resolveText` reads
    * its text (the reading is `resolving`), so a submit then is refused:
    * `messages.lookupChecking` in the field's locale. No message shows it.
@@ -212,7 +219,7 @@ function caretFromEnd(
  * browser event as its `nativeEvent`:
  *
  * - `focus` and `blur` start and end the edit; the blur commits it, unless
- *   Tab did. With `options.focus` set to `"group"`, the group around the
+ *   Tab did, or focus moved to a node `options.isInside` accepts. With `options.focus` set to `"group"`, the group around the
  *   control does all three instead.
  * - `beforeinput` asks `onBeforeInput`, then the field's own
  *   `filterInput`, with the text the edit would leave, then lets the edit
@@ -739,7 +746,11 @@ export function attachTextInput<V, D extends object>(
   element.addEventListener(
     "blur",
     (event) => {
-      if (!inGroup()) {
+      const to = event.relatedTarget;
+      if (
+        !inGroup() &&
+        !(to instanceof Node && options.isInside?.(to) === true)
+      ) {
         controller.blur(event);
       }
     },
