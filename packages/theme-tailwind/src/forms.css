@@ -2732,6 +2732,21 @@
     min-block-size: 0;
   }
 
+  /*
+   * The picker's grid fills the area: its root stacks the toolbar, the
+   * scroll area and the pager, and the scroll area takes the height the
+   * other two leave, in place of the height the grid gives it.
+   */
+  .gridkit-forms-lookup-grid > .gridkit-data-grid-viewport {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .gridkit-forms-lookup-grid .gridkit-data-grid-tables {
+    flex: 1 1 0;
+    min-block-size: 0;
+  }
+
   .gridkit-forms-lookup-grid-retry {
     margin: 0;
     padding: 0;
