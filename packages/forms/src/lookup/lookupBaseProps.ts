@@ -2,6 +2,7 @@ import type {
   ChoiceDetails,
   ChoiceOption,
   CodeMatchKind,
+  FormsMessages,
   LookupOption,
   LookupSource as CoreLookupSource,
   OptionKey,
@@ -121,6 +122,10 @@ export interface LookupPickerSlot<K extends OptionKey, R, F> {
   ) => void;
   /** The `id` of the dialog's title, which labels the content. */
   readonly labelId: string;
+  /** The lookup's messages, for the content's own states: a failed load and its Retry. */
+  readonly strings: FormsMessages;
+  /** The lookup's locale, which folds the text the content matches its records against. */
+  readonly locale: Intl.LocalesArgument;
   /** Where the content hands its handle to the dialog; `null` as it goes. */
   readonly setHandle: (handle: LookupPickerContentHandle | null) => void;
 }

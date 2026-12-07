@@ -80,6 +80,8 @@ export interface LookupPickerState<K extends OptionKey, R> {
   readonly submitSearch: () => void;
   /** The field's name, for the button's label and the dialog's title. */
   readonly name: string;
+  /** The field's locale. */
+  readonly locale: Intl.LocalesArgument;
   /** The code field's key handler: F4 opens the picker. */
   readonly keyDown: (event: ReactKeyboardEvent) => void;
   /** The dialog's panel, drawn while it is open. */
@@ -344,6 +346,7 @@ export function useLookupPicker<K extends OptionKey, R, F, V, D extends object>(
     }, []),
     // Read from the page once the control is in it.
     name: fieldName(control, props.ariaLabel),
+    locale: field.locale,
     keyDown: (event) => {
       if (picker !== undefined && isPickerKey(event)) {
         event.preventDefault();

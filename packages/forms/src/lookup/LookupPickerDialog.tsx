@@ -168,6 +168,8 @@ export function LookupPickerDialog<K extends OptionKey, R, F>({
       dispatch({ type: "choose", options }, nativeEvent ?? null);
     },
     labelId: titleId,
+    strings,
+    locale: dialog.locale,
     setHandle: setContentHandle,
   };
 
