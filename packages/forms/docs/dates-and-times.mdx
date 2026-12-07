@@ -1,0 +1,189 @@
+---
+title: "Dates and times"
+description: "What the date and time inputs share: the value types, time zones and daylight saving, reading text in any locale, shortcuts, ranges and presets."
+---
+
+The forms package has ten inputs for dates and times, all built on one date logic with no date library: [`DateInput`](/docs/forms/date-input), [`TimeInput`](/docs/forms/time-input), [`DateTimeInput`](/docs/forms/date-time-input), [`Calendar`](/docs/forms/calendar), [`RangeCalendar`](/docs/forms/range-calendar), [`DateRangeInput`](/docs/forms/date-range-input), [`DateTimeRangeInput`](/docs/forms/date-time-range-input), [`TimeRangeInput`](/docs/forms/time-range-input), [`PeriodInput`](/docs/forms/period-input) and [`DurationInput`](/docs/forms/duration-input). This page covers what they share: which value type to store, how time zones and daylight saving are handled, how text is read in each locale, the typing shortcuts, ranges, relative ranges and presets, and how to change any default.
+
+<Callout type="note" title="First iteration">
+  The date and time inputs are a first iteration and may change before the first
+  release.
+</Callout>
+
+## The values
+
+Every value is an ISO string, or `null` when the field is empty. The strings are JSON as they stand, sort and compare as strings, and are kept apart by their types, so a date-time cannot be passed where a date is expected.
+
+| Type            | Form                         | What it is                                     | Inputs that hold it                                                                       |
+| --------------- | ---------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `PlainDate`     | `"2026-03-14"`               | A day, the same everywhere.                    | `DateInput`, `Calendar`; `DateRangeInput` and `RangeCalendar` hold two.                   |
+| `PlainTime`     | `"15:05"`, `"15:05:09"`      | A time of day, with no day and no zone.        | `TimeInput`; `TimeRangeInput` holds two.                                                  |
+| `PlainDateTime` | `"2026-03-14T15:05"`         | A wall clock: a date and a time, with no zone. | `DateTimeInput`; `DateTimeRangeInput` holds two.                                          |
+| `Instant`       | `"2026-03-14T14:05:00.000Z"` | An exact moment, typed and shown in a zone.    | `DateTimeInput` and `DateTimeRangeInput` with `valueType="instant"` and their `timeZone`. |
+
+`PeriodInput` holds a calendar period (`"2026-03"`, `"2026-Q1"`, `"2026"`) and `DurationInput` a length of time as a number of minutes.
+
+### Which one to use
+
+- **A day** that means the same date wherever it is read: a birthday, a due date, an invoice date. A `PlainDate`. Never store it as midnight in some zone: read in a zone west of it, it becomes the day before.
+- **A time of day**: opening hours, a shift. A `PlainTime`, and a time range when it has an end.
+- **A wall clock**: "the appointment is at 09:00", read as 09:00 by whoever opens it. A `PlainDateTime`.
+- **A moment** the whole world shares: a call starting in Berlin, a deadline, when something happened. An `Instant`, typed in the zone the people who enter it think in.
+
+## Time zones and daylight saving
+
+The zone is the input's, never part of the value. `timeZone` names it, an IANA name such as `"Europe/Berlin"`, and the runtime's zone is the default:
+
+- For a `PlainDate`, `PlainTime` or `PlainDateTime`, the zone only says where "today" is, for the shortcuts, the two-digit year, a step from an empty segment and the calendar's today. The value never moves with it.
+- For an `Instant`, the zone is required: the user types and sees that zone's wall clock, and the input stores the moment. `"2026-03-14T15:05"` typed in Berlin is `"2026-03-14T14:05:00.000Z"`; in Los Angeles it is `"2026-03-14T22:05:00.000Z"`.
+- On a day the clocks go forward, a wall clock in the skipped hour reads as the hour after (02:30 on 29 March 2026 in Berlin is 03:30), and the field says so in an info message. On a day they go back, a wall clock in the repeated hour takes the first of the two, with a message naming the offset. `disambiguation` chooses otherwise, as Temporal does: `"earlier"`, `"later"` or `"reject"`.
+- A date-time range measures its span in its zone, so 29 March in Berlin, picked alone, spans 23 hours and 25 October 25.
+
+Day arithmetic runs on the dates themselves, never on local time, so the process's zone never shifts a day.
+
+## How text is read
+
+A segmented input lays its segments out as `Intl.DateTimeFormat` writes the locale's dates: `03/14/2026` in en-US, `14.03.2026` in de-DE, `2026/03/14` in ja-JP, with the locale's separators, hour cycle and day periods. Nothing is written per locale, so a new locale needs no code. The locale is the input's `locale`, else the `Field`'s, the form's or the `FormsProvider`'s.
+
+- Digits fill a segment and move on once it is full; separators are optional (`3142026` is 14 March in en-US).
+- Digits in any script are read, and the locale's own are shown: an ar-EG field shows Arabic-Indic digits unless `numberingSystem="latn"`.
+- A year typed with one or two digits takes the century within 80 years back and 19 ahead (`26` is 2026, `46` is 1946); past `max`, the century before, so a birthday field reads `36` as 1936.
+- A paste is read whole and leniently: ISO (`2026-03-14`), eight digits, three numbers in the locale's order, or a month name in the locale or in English (`14. März 2026`, `March 14, 2026`).
+- In a right-to-left page the segments keep the locale's order, each run of numbers reads left to right, and the arrow keys move by what is on screen.
+
+The calendar is Gregorian, years 1 to 9999.
+
+## Shortcuts
+
+A letter or a sign in a date segment opens a box for a shortcut, always counted from today in the input's `timeZone`:
+
+| Typed               | Day                                       |
+| ------------------- | ----------------------------------------- |
+| `t`                 | Today.                                    |
+| `+3`, `-3`          | Three days on, or back.                   |
+| `+1w`, `+2m`, `-1y` | Weeks, months, years; months clamp.       |
+| `s`, `e`            | The start or end of this month.           |
+| `+1ms`, `-1me`      | The start of next month, the end of last. |
+
+`t`, `s` and `e` apply at once; anything longer is applied by <Kbd>Enter</Kbd>, <Kbd>Tab</Kbd> or leaving. A date-time shortcut keeps a time already typed. `shortcuts={false}` turns them off.
+
+## Ranges
+
+A range input holds one value, `{ start, end }`, typed as two ends under one label. The [Ranges](/docs/forms/ranges) page covers them in full; in short:
+
+- **Half-open.** A date range stores the first day after it as its end, and shows the last day in it: 1 to 31 March is `{ start: "2026-03-01", end: "2026-04-01" }`. A filter reads every range as `day >= start && day < end`. `bounds="[]"` stores the last day instead.
+- **Open ends.** Either end may be `null`: "from 2 November", "up to 30 November".
+- **Overnight.** A time range's end before its start is the next day when `overnight` is set: 22:00 to 06:00 is `{ start: "22:00", end: "06:00", overnight: true }`, shown "06:00 +1".
+- **Reversed.** An end typed before its start is swapped by default, so `onChange` never carries a reversed range.
+
+## Relative ranges and fixed dates
+
+A date or date-time range's value may be a rule rather than fixed dates: "the last 7 days", "this month", "year to date". The input stores the rule as plain JSON, so a saved filter still means the last 7 days next month, and resolves it against today in its `timeZone` whenever it draws or fires an event: every event carries the rule in `rule` and the days it stands for now in `resolved`.
+
+Store a rule when the range should follow the calendar, as a report's "this quarter" does; store fixed dates when it records what was chosen, as a booking does. An app that wants fixed dates only turns a rule into its days in `onBeforeChange` ([below](#changing-a-default)). A time range holds no rule.
+
+## Presets
+
+`presets` lists ranges to choose whole, in a list beside the range calendar in the popup, or behind a presets button where there is no calendar. None show unless given. `commonDatePresets` holds today, yesterday, this week, the last 7 days, this month, last month, this quarter and year to date, each a rule; `relativePreset(id, rule)` makes another, and a preset with fixed `start` and `end` is stored as it is. See [Ranges](/docs/forms/ranges#presets).
+
+## Changing a default
+
+Every default goes through the events, so an app changes one without replacing the input: `onBeforeChange` rewrites or refuses a value, `parse` reads words of its own, and `format` writes display mode's text. Each receives the input's own behaviour to fall back on.
+
+### Rewriting a value with `onBeforeChange`
+
+`event.setValue(value)` stores another value than the one read, and `event.preventDefault()` keeps the last one. A due date moved to the Monday of its week:
+
+```tsx title="App.tsx"
+import { DateInput, Field, type PlainDate } from "@gridkitjs/forms";
+
+/** The Monday of `date`'s week. */
+function mondayOf(date: PlainDate): PlainDate {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+  return day.toISOString().slice(0, 10) as PlainDate;
+}
+
+export function App() {
+  return (
+    <Field label="Week starting">
+      <DateInput
+        onBeforeChange={(event) => {
+          if (event.value !== null && event.value !== mondayOf(event.value)) {
+            event.setValue(mondayOf(event.value));
+          }
+        }}
+      />
+    </Field>
+  );
+}
+```
+
+The same hook turns a relative range into fixed dates, from the `resolved` days it carries; [Ranges](/docs/forms/ranges#fixed-dates-from-a-rule) shows it.
+
+### Reading words with `parse`
+
+`parse` reads the segments, pastes and the shortcut box, and passes what it does not know to `defaultParse`:
+
+```tsx title="App.tsx"
+import { Field, parsed, TimeInput, type PlainTime } from "@gridkitjs/forms";
+
+const WORDS: Partial<Record<string, PlainTime>> = {
+  noon: "12:00",
+  midnight: "00:00",
+};
+
+export function App() {
+  return (
+    <Field label="Opens at">
+      <TimeInput
+        parse={(text, { defaultParse }) => {
+          const time = WORDS[text.trim().toLowerCase()];
+          return time === undefined ? defaultParse(text) : parsed(time);
+        }}
+      />
+    </Field>
+  );
+}
+```
+
+### Writing display text with `format`
+
+`format` writes the text display mode shows and the events carry; the segments are not free text, so it never changes what is typed. A billing month written out in full:
+
+```tsx title="App.tsx"
+import { Field, PeriodInput } from "@gridkitjs/forms";
+
+export function App() {
+  return (
+    <Field label="Billing month" mode="display">
+      <PeriodInput
+        defaultValue="2026-03"
+        format={(value, { defaultFormat, locale, purpose }) =>
+          value === null || purpose === "edit"
+            ? defaultFormat(value)
+            : new Intl.DateTimeFormat(locale, {
+                month: "long",
+                year: "numeric",
+                timeZone: "UTC",
+              }).format(new Date(`${value}-01T00:00:00Z`))
+        }
+      />
+    </Field>
+  );
+}
+```
+
+`displayFormat` covers the common case on the date, time and date-time inputs without a function: `displayFormat={{ dateStyle: "full" }}`.
+
+## Messages and localization
+
+The order, separators, digits, month and weekday names come from `Intl` in the field's locale; the messages ("Complete the date", "Enter Mar 1, 2026 or later"), segment names and preset labels from `FormsMessages`, English by default. Each component's page lists its keys.
+
+## See also
+
+- [Dates](/docs/forms-core/dates) in forms-core for the value functions, zones, readers and shortcuts underneath.
+- [Date ranges](/docs/forms-core/date-ranges) for the range kinds, relative rules and presets.
+- [Periods and durations](/docs/forms-core/periods-durations).
+- [Ranges](/docs/forms/ranges) for every range input, number ranges included.
+- [Events](/docs/forms/events) for the order the events fire in.
