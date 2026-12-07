@@ -48,6 +48,26 @@ describe("a lookup on the server", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it("renders several values as chips with their descriptions", () => {
+    const error = vi.spyOn(console, "error");
+    const html = renderToString(
+      <Field label="Recipients">
+        <Lookup
+          multiple
+          name="recipients"
+          options={CUSTOMERS}
+          defaultValue={["C-0042"]}
+        />
+      </Field>,
+    );
+    expect(html).toContain('class="gridkit-forms-chip-label">C-0042');
+    expect(html).toContain(
+      'class="gridkit-forms-lookup-chip-description">Acme Ltd',
+    );
+    expect(html).toContain('type="hidden" name="recipients" value="C-0042"');
+    expect(error).not.toHaveBeenCalled();
+  });
+
   it("imports without touching window", async () => {
     expect(typeof window).toBe("undefined");
     const module = await import("./index");
