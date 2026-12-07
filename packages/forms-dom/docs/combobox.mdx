@@ -76,6 +76,7 @@ field.destroy();
 | `isInside`       | `(element: Element) => boolean`                                          | Optional. Focus moving to an element it accepts (a chip's remove button) closes the popup but does not leave the field.                                                                                                                                                         |
 | `popup`          | `boolean`                                                                | Optional, default `true`. `false`: there is no popup (a tag input with no suggestions), so the control is a plain text box. Nothing opens, and no `aria-expanded`, `aria-controls` or `aria-activedescendant` is written; the chip keys, focus, commits and reverts still work. |
 | `onChipKey`      | `(key: "previous" \| "remove-last", nativeEvent: KeyboardEvent) => void` | Optional. The chips before the text: <Kbd>←</Kbd> (<Kbd>→</Kbd> right to left) at the start of the text gives `"previous"`, <Kbd>Backspace</Kbd> with no text `"remove-last"`.                                                                                                  |
+| `openOnF4`       | `boolean`                                                                | Optional, default `true`. `false` leaves <Kbd>F4</Kbd> to the control's own handlers, open or closed, unprevented: a lookup's <Kbd>F4</Kbd> opens its dialog.                                                                                                                   |
 
 ## What it does
 
@@ -110,7 +111,7 @@ No native control holds such a field's value either, so a form's reset would lea
 | <Kbd>Escape</Kbd>                                                      | Select-only: reverts the field                                                                                | Closes (`"escape"`)                                                                                                                         |
 | <Kbd>Tab</Kbd>                                                         | Leaves                                                                                                        | Chooses the active option with `tabChooses`, closes (`"blur"`) and leaves                                                                   |
 
-A press on the control opens the popup (`"button"`); a second press on a select-only control closes it. An overlay from [`attachOverlay`](/docs/dom/overlays#overlay) takes <Kbd>Escape</Kbd> on `window` before the control hears it, and dismisses the popup itself.
+With `openOnF4: false`, <Kbd>F4</Kbd> neither opens nor closes the popup. A press on the control opens the popup (`"button"`); a second press on a select-only control closes it. An overlay from [`attachOverlay`](/docs/dom/overlays#overlay) takes <Kbd>Escape</Kbd> on `window` before the control hears it, and dismisses the popup itself.
 
 ## See also
 
