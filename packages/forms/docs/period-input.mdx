@@ -91,9 +91,13 @@ The calendar button after the segments, <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓
 
 Every event carries `PeriodDetails`: `range` (the days the period covers, half-open: `2026-11` is `{ start: "2026-11-01", end: "2026-12-01" }`), `formatted` (as display mode writes it: "November 2026", "Q3 2026", "FY2026 P04") and `segment` (the segment an edit was in: `"month"`, `"quarter"`, `"period"`, `"year"`; `null` for a paste or a change from code). The order is every input's, as [DateInput](/docs/forms/date-input#events)'s.
 
-## Keyboard and accessibility
+## Keyboard
 
-As [DateInput](/docs/forms/date-input#keyboard): <Kbd>↑</Kbd> and <Kbd>↓</Kbd> step a segment (an empty one starts at today's period), <Kbd>PageUp</Kbd> and <Kbd>PageDown</Kbd> step by 10 years, 3 months or fiscal periods, or 1 quarter, and the field is one Tab stop. Each segment is a spinbutton named by the label and its own name ("Quarter to close, quarter"); the prefixes `Q`, `FY` and `P` are literals, hidden from screen readers.
+As [DateInput](/docs/forms/date-input#keyboard): <Kbd>↑</Kbd> and <Kbd>↓</Kbd> step a segment (an empty one starts at today's period), <Kbd>PageUp</Kbd> and <Kbd>PageDown</Kbd> step by 10 years, 3 months or fiscal periods, or 1 quarter, and the field is one Tab stop.
+
+## Accessibility
+
+Each segment is a spinbutton named by the label and its own name ("Quarter to close, quarter"); the prefixes `Q`, `FY` and `P` are literals, hidden from screen readers.
 
 ## States
 
@@ -124,5 +128,6 @@ From `FormsMessages`: `periodQuarterPrefix` ("Q"), `fiscalYearPrefix` ("FY"), `f
 
 ## See also
 
+- [Dates and times](/docs/forms/dates-and-times) for what the date and time inputs share: value types, zones, reading text, shortcuts and presets.
 - [Periods and durations](/docs/forms-core/periods-durations) for the period values, fiscal years and readers.
 - [DateInput](/docs/forms/date-input) for the segments' keyboard and accessibility, which are the same.

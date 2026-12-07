@@ -36,14 +36,14 @@ at the top level.
 
 ## State and teardown
 
-| Machine                       | File                                    | States                                                                                                       | Tests                                                                                                                                              |
-| ----------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture)                                                       | `forms-range-calendar.spec.tsx`                                                                                                                    |
-| `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                                                                             | `forms-calendar.spec.tsx`                                                                                                                          |
-| `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                                                                         | `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx`, `forms-period-picker.spec.tsx`, `forms-select.spec.tsx`, `forms-amount-input.spec.tsx` |
-| `SourceState` (forms-core's)  | `src/choice/useOptionSource.ts`         | `idle`, `waiting`, `loading` (hold the debounce timer and the request's abort), `loaded`, `failed`           | `forms-select-source.spec.tsx`                                                                                                                     |
-| `ChildrenLoad` (forms-core's) | `src/choice/useTreeChildren.ts`         | `unloaded`, `loading` (holds the request's abort), `loaded`, `failed`, one per tree node                     | `forms-tree-select.spec.tsx`                                                                                                                       |
-| `HelpState`                   | `src/field/FieldHelp.tsx`               | `closed`, `opening` (holds the overlay and the frame that fills the live region), `open` (holds the overlay) | `forms-field.spec.tsx`                                                                                                                             |
+| Machine                       | File                                    | States                                                                                                       | Tests                                                                                                                                                                                                                       |
+| ----------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture)                                                       | `forms-range-calendar.spec.tsx`                                                                                                                                                                                             |
+| `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                                                                             | `forms-calendar.spec.tsx`                                                                                                                                                                                                   |
+| `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                                                                         | `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx`, `forms-period-picker.spec.tsx`, `forms-date-range-input.spec.tsx`, `forms-range-input-presets.spec.tsx`, `forms-select.spec.tsx`, `forms-amount-input.spec.tsx` |
+| `SourceState` (forms-core's)  | `src/choice/useOptionSource.ts`         | `idle`, `waiting`, `loading` (hold the debounce timer and the request's abort), `loaded`, `failed`           | `forms-select-source.spec.tsx`                                                                                                                                                                                              |
+| `ChildrenLoad` (forms-core's) | `src/choice/useTreeChildren.ts`         | `unloaded`, `loading` (holds the request's abort), `loaded`, `failed`, one per tree node                     | `forms-tree-select.spec.tsx`                                                                                                                                                                                                |
+| `HelpState`                   | `src/field/FieldHelp.tsx`               | `closed`, `opening` (holds the overlay and the frame that fills the live region), `open` (holds the overlay) | `forms-field.spec.tsx`                                                                                                                                                                                                      |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section.
@@ -120,6 +120,24 @@ malformed one. forms-dom lays composed text into the mask at
 `compositionend` and keeps a clicked caret before the first empty slot
 (`lastCaret`). It holds no lifecycle of its own.
 `forms-masked-input.spec.tsx` covers it.
+
+The date and time inputs are ten components, each with its own docs page;
+`docs/dates-and-times.mdx` explains what they share.
+`forms-dates-locales.spec.tsx` types into every one of them in five
+locales, two of them right to left, and in two time zones.
+
+| Component            | Folder           | Value                                  | Popup                             | Spec                                                                    |
+| -------------------- | ---------------- | -------------------------------------- | --------------------------------- | ----------------------------------------------------------------------- |
+| `DateInput`          | `src/date/`      | `PlainDate`                            | calendar (`PopupCalendar`)        | `forms-date-input.spec.tsx`, `forms-date-picker.spec.tsx`               |
+| `TimeInput`          | `src/date/`      | `PlainTime`                            | time columns (`TimePicker`)       | `forms-time-input.spec.tsx`, `forms-time-picker.spec.tsx`               |
+| `DateTimeInput`      | `src/date/`      | `PlainDateTime` or `Instant`           | calendar and time columns         | `forms-date-time-input.spec.tsx`, `forms-time-picker.spec.tsx`          |
+| `Calendar`           | `src/calendar/`  | `PlainDate`                            | none: it is the calendar          | `forms-calendar.spec.tsx`                                               |
+| `RangeCalendar`      | `src/calendar/`  | `DateRange`                            | none                              | `forms-range-calendar.spec.tsx`                                         |
+| `DateRangeInput`     | `src/dateRange/` | a `DateRange` or a relative rule       | range calendar, presets beside it | `forms-date-range-input.spec.tsx`, `forms-range-input-presets.spec.tsx` |
+| `DateTimeRangeInput` | `src/dateRange/` | a date-time range or a relative rule   | range calendar, presets beside it | `forms-date-time-range-input.spec.tsx`                                  |
+| `TimeRangeInput`     | `src/dateRange/` | `TimeRange` (`overnight` flag)         | presets only                      | `forms-time-range-input.spec.tsx`                                       |
+| `PeriodInput`        | `src/period/`    | `Period` (`"2026-03"`, `"2026-Q1"`, …) | period page (`PeriodPicker`)      | `forms-period-input.spec.tsx`, `forms-period-picker.spec.tsx`           |
+| `DurationInput`      | `src/duration/`  | minutes, or `valueUnit`                | none                              | `forms-duration-input.spec.tsx`                                         |
 
 `DateInput`, `TimeInput` and `DateTimeInput` (`src/date/`) share one
 internal `SegmentedControl`, which draws the segments from forms-core's

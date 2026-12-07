@@ -244,3 +244,57 @@ test.describe("RangeCalendar", () => {
     await expect(day(root, "2026-12-25")).toHaveAttribute("tabindex", "0");
   });
 });
+
+test.describe("calendars under forced colours", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: NOW });
+    await page.emulateMedia({ forcedColors: "active" });
+  });
+
+  /** A cell's colours, and the system's Highlight and HighlightText to compare them with. */
+  function colours(cell: Locator) {
+    return cell.evaluate((element) => {
+      const probe = document.createElement("span");
+      probe.style.color = "HighlightText";
+      probe.style.backgroundColor = "Highlight";
+      document.body.append(probe);
+      const system = getComputedStyle(probe);
+      const own = getComputedStyle(element);
+      const result = {
+        matches:
+          own.color === system.color &&
+          own.backgroundColor === system.backgroundColor,
+        boxShadow: own.boxShadow,
+      };
+      probe.remove();
+      return result;
+    });
+  }
+
+  test("a range's ends and middle take the system's selection colours", async ({
+    mount,
+  }) => {
+    const root = await mount(
+      <CalendarHarness
+        range
+        defaultValue={{ start: "2026-11-02", end: "2026-11-06" }}
+      />,
+    );
+    for (const date of ["2026-11-02", "2026-11-03", "2026-11-05"]) {
+      expect([date, await colours(day(root, date))]).toEqual([
+        date,
+        { matches: true, boxShadow: "none" },
+      ]);
+    }
+  });
+
+  test("a chosen day, today among them, takes them without the accent's rings", async ({
+    mount,
+  }) => {
+    const root = await mount(<CalendarHarness defaultValue="2026-11-25" />);
+    expect(await colours(day(root, "2026-11-25"))).toEqual({
+      matches: true,
+      boxShadow: "none",
+    });
+  });
+});

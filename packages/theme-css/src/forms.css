@@ -106,7 +106,9 @@
   --gridkit-forms-control-border-dark: var(--gridkit-fg-muted-dark);
   --gridkit-forms-affix-color-light: var(--gridkit-fg-muted-light);
   --gridkit-forms-affix-color-dark: var(--gridkit-fg-muted-dark);
-  --gridkit-forms-segment-active-bg-light: var(--gridkit-accent-light);
+  --gridkit-forms-segment-active-bg-light: oklch(
+    from var(--gridkit-accent-light) calc(l - 0.06) c h
+  );
   --gridkit-forms-segment-active-bg-dark: var(--gridkit-accent-dark);
   --gridkit-forms-segment-active-fg-light: var(--gridkit-accent-fg-light);
   --gridkit-forms-segment-active-fg-dark: var(--gridkit-accent-fg-dark);
@@ -4578,7 +4580,7 @@
      * marks its selection; today is outlined, and days that cannot be
      * chosen are the disabled colour.
      */
-    .gridkit-forms-calendar-day:is(.is-selected, .is-in-range),
+    .gridkit-forms-calendar-day:is(.is-selected, .is-in-range):not(.is-outside),
     :is(
       .gridkit-forms-calendar-month,
       .gridkit-forms-calendar-year,
@@ -4588,6 +4590,12 @@
       color: HighlightText;
       background-color: Highlight;
       forced-color-adjust: none;
+    }
+
+    /* The accent rings a chosen today draws; the outline below marks it. */
+    .gridkit-forms-calendar-day.is-today.is-selected:not(.is-outside),
+    .gridkit-forms-period-picker-option.is-today.is-selected {
+      box-shadow: none;
     }
 
     .gridkit-forms-calendar-day.is-outside.is-selected {
