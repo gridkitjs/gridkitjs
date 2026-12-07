@@ -323,9 +323,16 @@ a pointer leaving the box from a `blur` listener in the capture phase,
 so the code is read before the combobox commits; an exact code adds its
 key, and anything else is the error a validator reports while the query
 holds it. `LookupShape` in `lookupModel.ts` holds what differs between
-one value and several (keys, details, equality). `LookupDescriptions.tsx`
-draws the description fields and the chips' descriptions; `lookupModel.ts`
-holds the readings, details and default columns. With `picker`,
+one value and several (keys, details, equality). `LookupCodeBox.tsx`
+draws the code `<input>` in the shared choice box with the picker button;
+`LookupDescriptions.tsx` draws the description fields, the chips'
+descriptions and display mode; `lookupModel.ts` holds the readings,
+details and default columns. With `onCreate`, `useLookupList` adds the
+"Create" row through `useCreateOption`, whose awaited record outlives the
+list closing (the app may be showing a form of its own), and the dialog's
+New button has a `useCreateOption` of its own in `useLookupPicker`,
+dropped as the dialog closes. `LookupRecordLink.tsx` draws the
+open-record link or button after the box. With `picker`,
 `useLookupPicker` holds forms-core's `PickerState` through
 `pickerReducer`: it attaches forms-dom's `attachDialog` while open, and
 detaches it inside the transition that closes the dialog, not in an effect
