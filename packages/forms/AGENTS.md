@@ -36,14 +36,14 @@ at the top level.
 
 ## State and teardown
 
-| Machine                       | File                                    | States                                                                                                       | Tests                                                                                                               |
-| ----------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture)                                                       | `forms-range-calendar.spec.tsx`                                                                                     |
-| `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                                                                             | `forms-calendar.spec.tsx`                                                                                           |
-| `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                                                                         | `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx`, `forms-period-picker.spec.tsx`, `forms-select.spec.tsx` |
-| `SourceState` (forms-core's)  | `src/choice/useOptionSource.ts`         | `idle`, `waiting`, `loading` (hold the debounce timer and the request's abort), `loaded`, `failed`           | `forms-select-source.spec.tsx`                                                                                      |
-| `ChildrenLoad` (forms-core's) | `src/choice/useTreeChildren.ts`         | `unloaded`, `loading` (holds the request's abort), `loaded`, `failed`, one per tree node                     | `forms-tree-select.spec.tsx`                                                                                        |
-| `HelpState`                   | `src/field/FieldHelp.tsx`               | `closed`, `opening` (holds the overlay and the frame that fills the live region), `open` (holds the overlay) | `forms-field.spec.tsx`                                                                                              |
+| Machine                       | File                                    | States                                                                                                       | Tests                                                                                                                                              |
+| ----------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture)                                                       | `forms-range-calendar.spec.tsx`                                                                                                                    |
+| `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                                                                             | `forms-calendar.spec.tsx`                                                                                                                          |
+| `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                                                                         | `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx`, `forms-period-picker.spec.tsx`, `forms-select.spec.tsx`, `forms-amount-input.spec.tsx` |
+| `SourceState` (forms-core's)  | `src/choice/useOptionSource.ts`         | `idle`, `waiting`, `loading` (hold the debounce timer and the request's abort), `loaded`, `failed`           | `forms-select-source.spec.tsx`                                                                                                                     |
+| `ChildrenLoad` (forms-core's) | `src/choice/useTreeChildren.ts`         | `unloaded`, `loading` (holds the request's abort), `loaded`, `failed`, one per tree node                     | `forms-tree-select.spec.tsx`                                                                                                                       |
+| `HelpState`                   | `src/field/FieldHelp.tsx`               | `closed`, `opening` (holds the overlay and the frame that fills the live region), `open` (holds the overlay) | `forms-field.spec.tsx`                                                                                                                             |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section.
@@ -92,6 +92,25 @@ that detaches it. Each end attaches the text pipeline to its part through
 detaches it. The number kind both share with `NumberControl` is in
 `src/number/numberKind.ts`. It holds no lifecycle of its own.
 `forms-number-range-input.spec.tsx` covers it.
+
+`AmountInput` and `QuantityInput` (`src/number/`) share one internal
+`MeasuredControl`, a composite of two parts on `useCompositeInput`: the
+number (`MeasuredNumber`, with the number kind and step keys) and the code,
+a currency or a unit, read together by forms-core's `readMeasured`, which
+rounds the number to the code's decimals. The number part is listed in
+forms-core's `followValue`, so a new code's rounding reaches its text in
+the same change. The code the number is typed in is React state, adopted
+during render from the composite's code part, since the number part's
+format depends on it. A chosen code is `CodePicker`, a select-only button
+inside the box built from the choice units `Select` uses (the options and
+source through `useChoiceOptions`, `useChoicePopup`, `useOptionRows`,
+`useListActivation`, the combobox and announcer from `useCombobox.ts`),
+with the code part as its controller in place of a field. Each variant
+(`AmountInput.tsx`, `QuantityInput.tsx`) gives the control its value shape,
+its codes' formats and options as a `MeasuredVariant` (`measuredProps.ts`).
+They hold no lifecycle beyond the popup's and the source's.
+`forms-amount-input.spec.tsx` and `forms-quantity-input.spec.tsx` cover
+them.
 
 `MaskedInput` (`src/mask/`) calls `useFieldInput` with a mask `kind`
 (forms-core's mask parser, formatter and `filterMaskEdit` as its

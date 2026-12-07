@@ -1,0 +1,156 @@
+---
+title: "AmountInput"
+description: "AmountInput: an amount of money with its currency, fixed or chosen in a picker inside the box, its decimals following the currency."
+---
+
+`AmountInput` is an amount of money and its currency in one field. Its value is `{ amount, currency }`, `null` while the amount is empty. The currency is fixed with `currency`, its sign drawn where the locale puts it, or chosen with `currencies` or `currencySource` in a compact picker inside the same box. The amount types, pastes and steps as a [`NumberInput`](/docs/forms/number-input)'s, with the currency's minor units as its decimals, and choosing a currency with fewer rounds the amount in the same change. It fires one set of forms [events](/docs/forms/events), each saying which part changed.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+For money whose currency is part of the value: an invoice line, a price in a multi-currency catalogue, an expense claimed abroad. When every amount is in one currency, a `NumberInput` with `currency` is enough; `AmountInput` with `currency` gives the same box with the `{ amount, currency }` value, for a form whose other amounts carry their currency. Put it in a [`Field`](/docs/forms/field) for its label, help text and messages.
+
+## Example
+
+The currencies load from a server, here a stand-in that answers after a moment:
+
+```tsx title="App.tsx"
+import {
+  AmountInput,
+  Field,
+  Form,
+  type ChoiceOption,
+  type OptionSource,
+} from "@gridkitjs/forms";
+
+const currencySource: OptionSource<ChoiceOption<string>> = {
+  search: async () => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return ["EUR", "USD", "GBP", "JPY", "KWD"].map((code) => ({
+      value: code,
+      label: code,
+    }));
+  },
+};
+
+export function App() {
+  return (
+    <Form locale="en-US">
+      <Field label="Line total">
+        <AmountInput
+          name="total"
+          currencySource={currencySource}
+          defaultValue={{ amount: 1250, currency: "EUR" }}
+          min={0}
+          onChange={({ value, changedPart }) => {
+            console.log(changedPart, value);
+          }}
+        />
+      </Field>
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+```
+
+## Props
+
+Besides the props every input takes (see [TextInput](/docs/forms/text-input#props): `value`, `defaultValue`, `validate`, `required`, `name`, `message`, `invalid`, `mode`, `readOnly`, `disabled`, `clearable`, `loading`, `density`, the handlers and `handleRef`), the number props a `NumberInput` takes (`valueType`, `roundingMode`, `limitFractionDigits`, `decimalEntry`, `useGrouping`, `negative`, `numberingSystem`, `min`, `max`, `step`, `largeStep`, `stepping`, `stepper`, `cleanInput`, `align`, `selectOnFocus`, `inputMode`, `revertOnEscape`), and:
+
+| Prop                                             | Type                                              | Default    | Description                                                                                            |
+| ------------------------------------------------ | ------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| `currency`                                       | `string`                                          |            | The one currency every amount is in, an ISO 4217 code. Its sign is drawn beside the amount; no picker. |
+| `currencies`                                     | `string[]`                                        |            | The codes the picker lists, each with its sign and name below it.                                      |
+| `currencySource`                                 | `OptionSource<ChoiceOption<string>>`              |            | Or a [source](/docs/forms-core/option-sources) the currencies load from, each option's `value` a code. |
+| `defaultCurrency`                                | `string`                                          |            | The picker's currency before any value.                                                                |
+| `currencyDisplay`                                | `"symbol" \| "narrowSymbol" \| "code" \| "name"`  | `"symbol"` | How display mode, `formatted` and the screen reader write the currency.                                |
+| `fractionDigits`                                 | `number`                                          |            | Overrides the currency's minor units, as the minimum and the maximum.                                  |
+| `minimumFractionDigits`, `maximumFractionDigits` | `number`                                          |            | Overrides one side.                                                                                    |
+| `disabledOptions`                                | `"skip" \| "focusable"`                           | `"skip"`   | Whether the picker's keys skip a disabled currency.                                                    |
+| `onOpenChange`                                   | `(change: PopupOpenChange) => void`               |            | The picker's list opened or closed, with why.                                                          |
+| `ref`, `pickerRef`                               | `Ref<HTMLInputElement>`, `Ref<HTMLButtonElement>` |            | The amount's native control, and the picker's button.                                                  |
+
+It takes no `prefix`, `suffix`, `parse` or `format`: the currency is the affix, and the currency decides how the amount reads and writes.
+
+## Behaviour
+
+### Decimals follow the currency
+
+The amount keeps the currency's minor units, as Intl knows them: two for EUR and USD, none for JPY, three for KWD. A currency Intl does not know keeps two. Choosing a currency with fewer rounds the amount at once, in the same change that sets the currency, so `onChange` carries `{ amount: 1235, currency: "JPY" }` straight after `{ amount: 1234.56, currency: "EUR" }`, and the amount's text shows the rounded number. Choosing one with more keeps the number and writes its decimals: 12 JPY becomes 12.000 KWD. The rounding is `roundingMode`'s, half away from zero by default.
+
+The amount types with the locale's separators: in German, "1234,5" is 1234.5, written "1.234,50" once the field commits.
+
+### The empty amount keeps its currency
+
+The value is `null` while the amount is empty, but the picker keeps its currency for the next amount typed, and a plain form still submits it. An amount typed with no currency chosen (no `defaultCurrency` and no value yet) shows "Choose a currency" on the picker.
+
+### A source
+
+With `currencySource`, the list loads as it opens, showing the source's loading, empty and failed states as a [`Select`](/docs/forms/select)'s does. The button shows the currency's code; while a source with `resolve` looks up the option of a value the form opened with, it says "Loading…".
+
+### Submitting
+
+With `name`, the amount submits under `name.amount`, as an exact decimal in the same form in every locale (`""` while empty), and the currency under `name.currency`.
+
+## Events
+
+The forms events, once for the whole input: `onInput` for each keystroke in the amount and each currency chosen (with `source: "picker"`), `onChange` when the value changes, `onCommit` once when focus leaves the input, or on <Kbd>Enter</Kbd> in the amount, and `onFocus` and `onBlur` as focus enters and leaves it. Moving between the amount and the picker fires neither. Every event carries `AmountDetails`, the amount's [number details](/docs/forms/number-input#events) plus:
+
+| Field         | Type                                      | Description                                                                                                                                                                                                   |
+| ------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `changedPart` | `"amount" \| "currency" \| "all" \| null` | The part typed in, stepped or chosen; `"all"` for a value set whole (a revert, a clear, `setValue`); on a commit, the part that differs from the last commit, `"all"` when both do, `null` when neither does. |
+| `decimal`     | `string \| null`                          | The amount as an exact decimal string.                                                                                                                                                                        |
+| `formatted`   | `string`                                  | The amount with its currency, as display mode writes it: "€1,234.50".                                                                                                                                         |
+
+Typing a digit fires `onInput`, `onBeforeChange`, `onChange` and `onValidate`, in that order; choosing a currency the same, with `source: "picker"`; leaving fires `onBeforeCommit`, `onCommit` and `onBlur`.
+
+## Keyboard
+
+| Key                                                                            | In the amount                         | On the picker                                                     |
+| ------------------------------------------------------------------------------ | ------------------------------------- | ----------------------------------------------------------------- |
+| <Kbd>↑</Kbd>, <Kbd>↓</Kbd>                                                     | Step the amount, as a `NumberInput`'s | Open the list on the chosen currency; in the list, move           |
+| <Kbd>PageUp</Kbd>, <Kbd>PageDown</Kbd>, <Kbd>Home</Kbd>, <Kbd>End</Kbd>        | A large step, or `min` and `max`      | Open the list; in it, a page or the first and last currency       |
+| <Kbd>Alt</Kbd>+<Kbd>↓</Kbd>, <Kbd>F4</Kbd>, <Kbd>Enter</Kbd>, <Kbd>Space</Kbd> | <Kbd>Enter</Kbd> commits              | Open the list                                                     |
+| Letters                                                                        | Type                                  | Type-ahead to a currency                                          |
+| <Kbd>Enter</Kbd>, <Kbd>Space</Kbd>, <Kbd>Alt</Kbd>+<Kbd>↑</Kbd>                |                                       | In the list, choose the active currency and close                 |
+| <Kbd>Tab</Kbd>                                                                 | To the picker, with no commit         | Commit and move on; in the list, choose the active one first      |
+| <Kbd>Shift</Kbd>+<Kbd>Tab</Kbd>                                                | Commit and move back                  | Back to the amount, with no commit                                |
+| <Kbd>Escape</Kbd>                                                              | Put back the last committed value     | Close the list; with it closed, put back the last committed value |
+
+A click on the picker opens it without moving focus out of the field, so it fires no `onBlur`.
+
+## Accessibility
+
+The root is a `role="group"` named by the field's label. The amount is a spinbutton named by the label and "Amount", and the picker a `combobox` button with `aria-haspopup="listbox"`, named by the label and "Currency", so a screen reader says "Price, Amount" and "Price, Currency". The spinbutton's value text is the amount with its currency. A fixed currency's sign is hidden from the spinbutton, whose value text says it, and describes a plain text box (`stepping="none"`). A message about the missing currency sets `aria-invalid` on the picker; any other on the amount.
+
+## States
+
+- **Display mode** shows the amount with its currency as one text, "€1,234.50", or the empty dash.
+- **Read-only**: the amount's text can be selected; the keys do not step and the picker does not open.
+- **Disabled** disables both parts. **Invalid** with its severity, **loading** and the densities: as [TextInput](/docs/forms/text-input#behaviour), on the one box, the picker drawn inside it.
+
+## Class names
+
+| Class                                  | Element   | Description                                                                                  |
+| -------------------------------------- | --------- | -------------------------------------------------------------------------------------------- |
+| `.gridkit-forms-amount-input`          | `<div>`   | The root, beside `gridkit-forms-number-input`, whose states and styles it takes.             |
+| `.gridkit-forms-number-input-control`  | `<input>` | The amount.                                                                                  |
+| `.gridkit-forms-number-input-affix`    | `<span>`  | A fixed currency's sign. States: is-start, is-end.                                           |
+| `.gridkit-forms-amount-input-currency` | `<span>`  | The picker inside the box, holding a `gridkit-forms-select-control` button. States: is-open. |
+| `.gridkit-forms-select-popup`          | `<div>`   | The currency list, as a [Select](/docs/forms/select#class-names)'s.                          |
+
+The picker's least width reads [`--gridkit-forms-unit-picker-min-width`](/docs/theme-tailwind/tokens#forms). It sits at the box's inline end, divided from the amount by a line, with a stepper before it.
+
+## Messages and localization
+
+From `FormsMessages`: `amountLabel` ("Amount") and `currencyLabel` ("Currency"), each part's name, and `currencyRequired` ("Choose a currency"); the amount's number messages as [NumberInput](/docs/forms/number-input#messages-and-localization)'s, and the list's as a [Select](/docs/forms/select)'s. A currency's sign and name come from Intl in the locale, which is the prop's, the `Field`'s, the form's or the [`FormsProvider`](/docs/forms/overview)'s.
+
+## See also
+
+- [QuantityInput](/docs/forms/quantity-input), the same field for a quantity and its unit.
+- [Amounts and quantities](/docs/forms-core/numbers#amounts-and-quantities) for how the number and its currency are read and rounded.
+- [NumberInput](/docs/forms/number-input) for how the amount types and steps, and [Select](/docs/forms/select) for the list.
+- [Events](/docs/forms/events) for what it fires, and in what order.
