@@ -1,8 +1,8 @@
 /**
  * Checks the build kept the theme: Tailwind resolved
  * `@gridkitjs/theme-tailwind/styles.css` and `forms.css` from the installed
- * package and emitted their rules, and a preset through the package's
- * `presets/*` export.
+ * package and emitted their rules, the lookup's among them, and a preset
+ * through the package's `presets/*` export.
  *
  * Also checks the forms bundle tree-shakes: the app draws a text input and
  * a checkbox, so the components it never imports, the calendar and the
@@ -32,10 +32,15 @@ const checks = [
     css.includes(".gridkit-forms-field"),
   ],
   [
+    "a .gridkit-forms-lookup rule in the CSS",
+    css.includes(".gridkit-forms-lookup"),
+  ],
+  [
     "the spreadsheet preset in the CSS",
     /--gridkit-font-variant-numeric:\s*tabular-nums/.test(css),
   ],
   ["the text input in the JavaScript", js.includes("gridkit-forms-text-input")],
+  ["the lookup in the JavaScript", js.includes("gridkit-forms-lookup")],
   ["no calendar in the JavaScript", !js.includes("gridkit-forms-calendar")],
   [
     "no duration input in the JavaScript",

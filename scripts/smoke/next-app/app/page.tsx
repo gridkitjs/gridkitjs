@@ -1,6 +1,7 @@
 import { Checkbox, Field, Form, TextInput } from "@gridkitjs/forms";
 import type { ColumnDefinition } from "@gridkitjs/react";
 import { DataGrid } from "@gridkitjs/react";
+import { LookupDemo } from "./LookupDemo";
 
 interface Order {
   id: number;
@@ -37,6 +38,7 @@ export default function Page() {
         <Field label="Name" required>
           <TextInput name="name" defaultValue="Alpha" />
         </Field>
+        <LookupDemo />
         <Checkbox name="newsletter" label="Send me the newsletter" />
         <button type="submit">Save</button>
       </Form>

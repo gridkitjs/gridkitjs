@@ -1,7 +1,7 @@
 /**
  * Checks `next build` prerendered the home page as a static route, and that
- * the HTML it wrote holds the server-rendered grid and form rather than an
- * empty shell waiting for the client.
+ * the HTML it wrote holds the server-rendered grid and form, the lookup's
+ * code field among them, rather than an empty shell waiting for the client.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -44,4 +44,14 @@ if (
   )
 ) {
   fail("The prerendered HTML is missing the form's name field.");
+}
+if (!/class="(?:[^"]*\s)?gridkit-forms-lookup(?:\s[^"]*)?"/.test(html)) {
+  fail("The prerendered HTML has no gridkit-forms-lookup element.");
+}
+if (
+  !inputs.some(
+    (tag) => tag.includes('role="combobox"') && tag.includes('value="C-0001"'),
+  )
+) {
+  fail("The prerendered HTML is missing the lookup's code field.");
 }
