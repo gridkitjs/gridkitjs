@@ -93,7 +93,8 @@ export interface CompositeInput<
  * `Field` and form around it; and forms-dom's focus group on `setRoot`, so
  * focus leaving every part commits the field. Each part's control is
  * attached with `usePartControl`. `focusTarget` is the control
- * `handleRef`'s `focus` moves to.
+ * `handleRef`'s `focus` moves to; `isInside` names nodes outside the
+ * root that count as inside it, such as the input's popup.
  */
 export function useCompositeInput<
   V,
@@ -103,6 +104,7 @@ export function useCompositeInput<
   props: CompositeInputProps<V, D>,
   spec: CompositeInputSpec<V, P, D>,
   focusTarget: HTMLInputElement | null,
+  isInside?: (node: Node) => boolean,
 ): CompositeInput<V, P, D> {
   const {
     field,
@@ -144,6 +146,10 @@ export function useCompositeInput<
   useControllerLifecycle(controller, props.value, form);
 
   const [root, setRoot] = useState<HTMLElement | null>(null);
+  const latestIsInside = useRef(isInside);
+  useLayoutEffect(() => {
+    latestIsInside.current = isInside;
+  });
   useLayoutEffect(() => {
     if (root === null) {
       return undefined;
@@ -152,6 +158,7 @@ export function useCompositeInput<
       onLeave: (by, nativeEvent) => {
         composite.leave(by, nativeEvent);
       },
+      isInside: (node) => latestIsInside.current?.(node) === true,
     });
     return () => {
       group.detach();

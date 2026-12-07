@@ -1,0 +1,145 @@
+---
+title: "DateRangeInput"
+description: "DateRangeInput: two dates typed segment by segment under one label, or picked on a range calendar, stored half-open, with open ends and span limits."
+---
+
+`DateRangeInput` holds a range of days typed as two [`DateInput`](/docs/forms/date-input)s in one box, a start and an end, or picked on a [`RangeCalendar`](/docs/forms/range-calendar) in a popup. The value is a `DateRange`, stored half-open as every date range is: 2 to 9 November shows `11/02/2026` – `11/09/2026` and stores `{ start: "2026-11-02", end: "2026-11-10" }`. Either end can be left open (`null`). An end typed before its start is swapped or refused (`reversed`), `min`, `max` and `isDateDisabled` bound both ends, and `minSpan` and `maxSpan` the span, which `showSpan` writes after the end. It fires one set of forms [events](/docs/forms/events), each saying which end it is about.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+For a span of days: a stay, a leave request, a reporting period. For times on both ends use [`DateTimeRangeInput`](/docs/forms/date-time-range-input); to pick on the calendar alone, with no typing, [`RangeCalendar`](/docs/forms/range-calendar). [Ranges](/docs/forms/ranges) explains how every range input stores its ends.
+
+## Example
+
+```tsx title="App.tsx"
+import { DateRangeInput, Field, Form } from "@gridkitjs/forms";
+
+export function App() {
+  return (
+    <Form>
+      <Field label="Stay" description="Leave the end empty for an open stay">
+        <DateRangeInput
+          name="stay"
+          min="2026-01-01"
+          maxSpan={{ days: 30 }}
+          showSpan
+          onChange={({ value, changedEnd }) => {
+            console.log(changedEnd, value);
+          }}
+        />
+      </Field>
+      <button type="submit">Book</button>
+    </Form>
+  );
+}
+```
+
+## Props
+
+Besides the props every input takes (see [TextInput](/docs/forms/text-input#props): `value`, `defaultValue`, `validate`, `required`, `name`, `message`, `invalid`, `mode`, `readOnly`, `disabled`, `prefix`, `suffix`, `clearable`, `loading`, `density`, the handlers and `handleRef`), the day props a `DateInput` takes, each applying to both ends (`min`, `max`, `isDateDisabled`, `shortcuts`, `timeZone`, `displayFormat`, `numberingSystem`, `revertOnEscape`, `picker`, `onOpenChange`, `firstDayOfWeek`, `weekNumbers`, `weekNumbering`), and:
+
+| Prop                 | Type                    | Default  | Description                                                                                        |
+| -------------------- | ----------------------- | -------- | -------------------------------------------------------------------------------------------------- |
+| `bounds`             | `"[)" \| "[]"`          | `"[)"`   | Whether the stored end belongs to the range. With `"[)"` it is the day after the last day shown.   |
+| `reversed`           | `"swap" \| "error"`     | `"swap"` | An end typed before its start: the ends are swapped, or the field shows an error.                  |
+| `allowEmpty`         | `boolean`               | `false`  | Allows a range whose start is its stored end, which holds no day.                                  |
+| `minSpan`, `maxSpan` | `DurationLike`          |          | The shortest and longest span: `{ days: 30 }`, `{ weeks: 2 }`. Outside them the field says so.     |
+| `showSpan`           | `boolean`               | `false`  | Writes the span after the end ("8 days"), read with the end.                                       |
+| `fiscalYearStart`    | `number`                | `1`      | The month a fiscal year starts in, for a value that is a rule counted in fiscal quarters or years. |
+| `startRef`, `endRef` | `Ref<HTMLInputElement>` |          | Each end's first segment. `handleRef`'s `focus` moves to the start.                                |
+
+It takes no `parse`, `format` or `placeholder`: each end reads as a `DateInput` does, and each segment shows its own placeholder.
+
+## The value
+
+The ends are shown inclusive and stored half-open (`bounds="[)"`), so a filter reads `day >= start && day < end` with no special case for the last day, and a stay of one night is `{ start, end }` one day apart. Picking or typing 14 March alone stores `{ start: "2026-03-14", end: "2026-03-15" }`, one day, not an empty range.
+
+- **Open ends.** An end left empty is `null`: `{ start: "2026-11-02", end: null }` is "from 2 November", shown so in display mode. Both empty is `null`.
+- **Reversed.** With `reversed="swap"` an end typed before its start swaps at once in the value, so `onChange` never carries a reversed range; the texts change places when the range commits. With `reversed="error"` the field shows "The end comes before the start" and marks both ends.
+- **Limits.** `min` and `max` are days, inclusive, checked against each end as shown: an end before `min` is marked alone. `minSpan` and `maxSpan` measure from the start to the stored end, so 2 to 9 November spans 8 days.
+- **Rules.** A value may also be a rule such as the last 7 days (`RelativeRange`); the input resolves it against today in `timeZone` and shows the days it stands for, and every event carries both in `rule` and `resolved`. See [Date ranges](/docs/forms-core/date-ranges#relative-rules).
+
+With `name`, each end submits under `name.start` and `name.end` as an ISO date, the end as stored, `""` for an open end.
+
+### An inclusive stored end
+
+An app that stores the last day itself sets `bounds="[]"`: 2 to 9 November is then `{ start: "2026-11-02", end: "2026-11-09" }`, shown the same way. Rewriting a half-open end by hand in `onBeforeChange` does not do this: the input shows a half-open end as the day before it, so an end moved back a day would show as one day earlier still. To rewrite an end whose time matters, see [DateTimeRangeInput](/docs/forms/date-time-range-input#an-inclusive-end), whose ends are shown as stored.
+
+## Calendar popup
+
+The calendar button after the end, <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> in a segment open a range calendar in a popup below the box, named "Choose dates", with the value's days marked and focus on the start or today. Two months show side by side where the window is at least 40rem wide, one where it is narrower. A first day chosen anchors the range and the pointer or focus previews it; a second day finishes it. A mouse or pen press dragged across days picks the range in one gesture. The popup's keys are [RangeCalendar](/docs/forms/range-calendar#keyboard-and-pointer)'s.
+
+- Finishing the range commits it with `source` and `trigger` `"picker"`, closes the popup and puts focus back on what opened it: the calendar button, or the segment it was opened from.
+- <Kbd>Escape</Kbd> after the first day drops it; another <Kbd>Escape</Kbd>
+  closes the popup with nothing changed.
+- A press outside closes it with nothing changed, as [DateInput](/docs/forms/date-input#calendar-popup)'s does.
+- Focus in the popup counts as in the field: opening it neither commits nor fires `onBlur`.
+
+`onOpenChange` hears each change once as `{ open, reason }`, with DateInput's reasons.
+
+## Events
+
+The forms events, once for the whole input: `onInput` for each keystroke in either end (`text` is both ends' texts joined by the separator), `onChange` when the range changes, `onCommit` once when focus leaves the input, on <Kbd>Enter</Kbd> or on a pick, and `onFocus` and `onBlur` as focus enters and leaves the input, popup included. Moving from one end to the other fires neither. Every event carries `DateRangeDetails`:
+
+| Field                        | Type                                 | Description                                                                                                                                                  |
+| ---------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `changedEnd`                 | `"start" \| "end" \| "both" \| null` | The end typed in; `"both"` for a value set whole (a pick, a revert, a clear, `setValue`); on a commit, the end that differs from the last commit, or `null`. |
+| `resolved`                   | `DateRange \| null`                  | The days the value stands for: the value, or its rule resolved.                                                                                              |
+| `rule`                       | `RelativeDateRule \| null`           | The rule, when the value is one.                                                                                                                             |
+| `span`                       | `number \| null`                     | Days from the start to the stored end; `null` while an end is open.                                                                                          |
+| `bounds`                     | `"[)" \| "[]"`                       | The bounds.                                                                                                                                                  |
+| `startText`, `endText`       | `string`                             | Each end's text as shown.                                                                                                                                    |
+| `startDetails`, `endDetails` | `DateDetails`                        | Each end's [date details](/docs/forms/date-input#events), for the day shown.                                                                                 |
+
+## Keyboard
+
+| Key                                        | Does                                                                                            |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Digits, letters                            | Type into the segment, or a shortcut, as in [DateInput](/docs/forms/date-input#keyboard).       |
+| <Kbd>←</Kbd>, <Kbd>→</Kbd>                 | The segment beside it, within an end.                                                           |
+| <Kbd>↑</Kbd>, <Kbd>↓</Kbd>                 | Step the segment.                                                                               |
+| <Kbd>Tab</Kbd>                             | From the start to the end, then the calendar button, with no commit; leaving the input commits. |
+| <Kbd>Shift</Kbd>+<Kbd>Tab</Kbd>            | Back from the end to the start.                                                                 |
+| <Kbd>F4</Kbd>, <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> | Open the calendar popup.                                                                        |
+| <Kbd>Enter</Kbd>                           | Commit the range.                                                                               |
+| <Kbd>Escape</Kbd>                          | Put back the last committed range in both ends.                                                 |
+
+A click in the box beside the ends focuses the start's first empty segment, or the end's once the start is filled.
+
+## Accessibility
+
+The root is a `role="group"` named by the field's label. Each segment is a spinbutton named by the label, its end's "From" or "To" and its own name, so a screen reader says "Stay, From, month". The span describes the end. A message about one end (a date that cannot be read, a day outside `min` and `max`) sets `aria-invalid` on that end's segments; a message about the range (reversed, empty, a span limit, required) on both. The calendar button is named "Choose dates", with `aria-haspopup="dialog"` and `aria-expanded`, and the popup is a modal `role="dialog"` with the same name.
+
+## States
+
+- **Display mode** shows the range as one text, "Nov 2 – 9, 2026", an open range as "from Nov 2, 2026" or "up to Nov 9, 2026", or the empty dash.
+- **Read-only**: the segments take focus but neither typing nor steps; no calendar button.
+- **Disabled**, **invalid** with its severity, **loading** and the densities: as [TextInput](/docs/forms/text-input#behaviour), on the one box.
+
+## Class names
+
+| Class                                                    | Element  | Description                                                                                                              |
+| -------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `.gridkit-forms-date-range-input`                        | `<div>`  | The root, `role="group"`. States: is-compact, is-comfortable.                                                            |
+| `.gridkit-forms-range-control`                           | `<div>`  | The box holding both ends, beside `gridkit-forms-control`.                                                               |
+| `.gridkit-forms-range-start`, `.gridkit-forms-range-end` | `<span>` | Each end, holding its `.gridkit-forms-segments` with [DateInput](/docs/forms/date-input#class-names)'s segment classes.  |
+| `.gridkit-forms-range-separator`                         | `<span>` | The separator between the ends.                                                                                          |
+| `.gridkit-forms-range-span`                              | `<span>` | The span, with `showSpan`.                                                                                               |
+| `.gridkit-forms-date-range-popup`                        | `<div>`  | The popup, beside `gridkit-forms-picker-popup`. It holds a `.gridkit-forms-range-calendar` with RangeCalendar's classes. |
+
+The `gridkit-forms-range-*` classes are [NumberRangeInput](/docs/forms/number-range-input#class-names)'s, shared by every range input.
+
+## Messages and localization
+
+From `FormsMessages`: `rangeStart` and `rangeEnd` (each end's name), `rangeSeparator`, `rangeReversed`, `rangeEmpty`, `rangeTooShort`, `rangeTooLong`, `rangeFrom` and `rangeUpTo` for an open range in display mode, `chooseDateRange` for the calendar button and popup, and each end's date messages as [DateInput](/docs/forms/date-input#messages-and-localization)'s. The span is written by `Intl.NumberFormat` in days ("8 days", "8 Tage"). The locale is the prop's, the `Field`'s, the form's or the [`FormsProvider`](/docs/forms/overview)'s.
+
+## See also
+
+- [Ranges](/docs/forms/ranges) for half-open storage, open ends and overriding the end.
+- [Date ranges](/docs/forms-core/date-ranges) for the date range kind, rules and spans in forms-core.
+- [DateInput](/docs/forms/date-input) for how each end types, and [RangeCalendar](/docs/forms/range-calendar) for the popup's calendar.
+- [Events](/docs/forms/events) for what it fires, and in what order.

@@ -1,0 +1,43 @@
+---
+title: "Ranges"
+description: "How the range inputs store a range: half-open date ends shown inclusive, open ends, reversed entry, and rewriting the stored end in onBeforeChange."
+---
+
+Every range input holds one value, a range `{ start, end }`, typed as two ends under one label: [`NumberRangeInput`](/docs/forms/number-range-input), [`DateRangeInput`](/docs/forms/date-range-input) and [`DateTimeRangeInput`](/docs/forms/date-time-range-input). This page covers what they share: how an end is stored, an end left open, a range typed backwards, and how an app stores a different end than the input does.
+
+<Callout type="note" title="First iteration">
+  The range inputs are a first iteration and may change before the first
+  release.
+</Callout>
+
+## Half-open storage
+
+A date range stores its end half-open (`bounds="[)"`): the stored end is the first day after the range, while the ends shown are the first and last days in it. 1 to 31 March shows `03/01/2026` – `03/31/2026` and stores:
+
+```ts
+const march = { start: "2026-03-01", end: "2026-04-01" };
+```
+
+So a range of one day is `{ start, end }` one day apart, February needs no special case in a leap year, and a filter reads every range the same way, `day >= start && day < end`. A date-time range is half-open too, but its ends are moments, so the end it shows is the end it stores: 2 November 09:00 to 17:00 is `{ start: "2026-11-02T09:00", end: "2026-11-02T17:00" }`. A number range stores the end typed, and belongs to the range by default (`bounds="[]"`).
+
+The span is the stored end minus the start: 31 days for March, 8 hours for the working day. On a day the clocks change, a date-time range's span counts the hours that really pass in its zone, so 29 March in Berlin, picked alone, spans 23 hours.
+
+## Open ends
+
+Either end may be left empty, as `null`: `{ start: "2026-11-02", end: null }` is "from 2 November", `{ start: null, end: "2026-12-01" }` "up to 30 November". Display mode writes them so, and a range with an open end has no span (`span: null` in every event). Both ends empty is `null`, not `{ start: null, end: null }`. A form submits an open end as `""` under `name.start` or `name.end`.
+
+## Reversed entry
+
+An end typed before its start is swapped by default (`reversed="swap"`): the value is ordered at once, so `onChange` never carries a reversed range, and the texts change places when the range commits. `reversed="error"` keeps the last value and shows "The end comes before the start" on both ends instead. A half-open range whose end equals its start holds nothing, so it says "The range is empty" unless `allowEmpty` is set.
+
+## Overriding the end
+
+To store a different range than the input reads, rewrite it in `onBeforeChange` with `event.setValue(...)`. The rewritten range is the value: it reaches `onChange`, `onCommit` and a controlled `value`, and the ends show it.
+
+How the ends show it depends on the input. A date-time or number range shows the end it stores, so a rewritten end shows as written: storing an inclusive last minute, 23:59 on the last day, is a few lines on [DateTimeRangeInput](/docs/forms/date-time-range-input#an-inclusive-end). A date range shows a half-open end as the day before it, so rewriting it by hand would show one day too early; set `bounds="[]"` to store the last day itself.
+
+## See also
+
+- [Ranges](/docs/forms-core/ranges) in forms-core for the range model, bounds and the composite controller.
+- [Date ranges](/docs/forms-core/date-ranges) for the date and date-time range kinds and their spans.
+- [Events](/docs/forms/events) for `onBeforeChange` and the order the events fire in.

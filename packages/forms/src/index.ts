@@ -96,6 +96,17 @@ export type {
   TimeSettings,
 } from "./date/segmentedProps";
 export { TimeInput, type TimeInputProps } from "./date/TimeInput";
+export {
+  DateRangeInput,
+  type DateRangeDetails,
+  type DateRangeInputProps,
+  type DateRangeValue,
+} from "./dateRange/DateRangeInput";
+export type {
+  RangeShape,
+  SegmentedRangeDetails,
+  SegmentedRangeProps,
+} from "./dateRange/rangeProps";
 export { Field, type FieldProps } from "./field/Field";
 export type { FieldControlState } from "./field/fieldContext";
 export { FieldGroup, type FieldGroupProps } from "./field/FieldGroup";
@@ -198,6 +209,7 @@ export {
   type DateSegmentType,
   type DateTimeDetails,
   type DecimalString,
+  type DurationLike,
   type DisabledOptions,
   type DurationDetails,
   type DurationNotation,
@@ -258,6 +270,9 @@ export {
   type RangeBounds,
   type RangeDetails,
   type RangeEnd,
+  type RangeValue,
+  type RelativeDateRule,
+  type RelativeRange,
   type RoundingMode,
   type Severity,
   type ShowMessages,

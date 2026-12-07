@@ -107,28 +107,28 @@ Every text, number, masked, date, time, period and duration input draws its cont
 
 ## Number inputs
 
-| Class                                                     | Element    | Description                                                                                                                                      |
-| --------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `.gridkit-forms-number-input`                             | `<div>`    | A `NumberInput`, or a `PercentInput` beside `.gridkit-forms-percent-input`. States: is-align-start, is-stepper-end, is-stepper-split, a density. |
-| `.gridkit-forms-percent-input`                            | `<div>`    | A `PercentInput`'s root, beside `.gridkit-forms-number-input`.                                                                                   |
-| `.gridkit-forms-number-input-control`                     | `<input>`  | The control, and each end of a range.                                                                                                            |
-| `.gridkit-forms-number-input-affix`                       | `<span>`   | The currency sign, percent sign or unit. States: is-start, is-end.                                                                               |
-| `.gridkit-forms-stepper`                                  | `<span>`   | The stacked stepper buttons.                                                                                                                     |
-| `.gridkit-forms-stepper-button`                           | `<button>` | A stepper button. States: is-increment, is-decrement, is-disabled.                                                                               |
-| `.gridkit-forms-stepper-icon`                             | `<svg>`    | Its chevron.                                                                                                                                     |
-| `.gridkit-forms-number-range-input`                       | `<div>`    | A `NumberRangeInput`. States: is-align-start, a density.                                                                                         |
-| `.gridkit-forms-range-control`                            | `<div>`    | The box holding both ends, beside `.gridkit-forms-control`.                                                                                      |
-| `.gridkit-forms-range-start` / `.gridkit-forms-range-end` | `<input>`  | Each end, beside `.gridkit-forms-number-input-control`.                                                                                          |
-| `.gridkit-forms-range-separator`                          | `<span>`   | The separator between the ends.                                                                                                                  |
-| `.gridkit-forms-range-span`                               | `<span>`   | The span between the ends, with `showSpan`.                                                                                                      |
-| `.gridkit-forms-amount-input`                             | `<div>`    | An `AmountInput`'s root, beside `.gridkit-forms-number-input`.                                                                                   |
-| `.gridkit-forms-amount-input-currency`                    | `<span>`   | The currency picker inside the box, holding a `.gridkit-forms-select-control` button. States: is-open.                                           |
-| `.gridkit-forms-quantity-input`                           | `<div>`    | A `QuantityInput`'s root, beside `.gridkit-forms-number-input`.                                                                                  |
-| `.gridkit-forms-quantity-input-unit`                      | `<span>`   | The unit picker inside the box, holding a `.gridkit-forms-select-control` button. States: is-open.                                               |
+| Class                                                     | Element             | Description                                                                                                                                             |
+| --------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.gridkit-forms-number-input`                             | `<div>`             | A `NumberInput`, or a `PercentInput` beside `.gridkit-forms-percent-input`. States: is-align-start, is-stepper-end, is-stepper-split, a density.        |
+| `.gridkit-forms-percent-input`                            | `<div>`             | A `PercentInput`'s root, beside `.gridkit-forms-number-input`.                                                                                          |
+| `.gridkit-forms-number-input-control`                     | `<input>`           | The control, and each end of a range.                                                                                                                   |
+| `.gridkit-forms-number-input-affix`                       | `<span>`            | The currency sign, percent sign or unit. States: is-start, is-end.                                                                                      |
+| `.gridkit-forms-stepper`                                  | `<span>`            | The stacked stepper buttons.                                                                                                                            |
+| `.gridkit-forms-stepper-button`                           | `<button>`          | A stepper button. States: is-increment, is-decrement, is-disabled.                                                                                      |
+| `.gridkit-forms-stepper-icon`                             | `<svg>`             | Its chevron.                                                                                                                                            |
+| `.gridkit-forms-number-range-input`                       | `<div>`             | A `NumberRangeInput`. States: is-align-start, a density.                                                                                                |
+| `.gridkit-forms-range-control`                            | `<div>`             | The box holding both ends, beside `.gridkit-forms-control`.                                                                                             |
+| `.gridkit-forms-range-start` / `.gridkit-forms-range-end` | `<input>`, `<span>` | Each end: a number range's input, beside `.gridkit-forms-number-input-control`; a date range's span, holding its [parts](#date-time-and-period-inputs). |
+| `.gridkit-forms-range-separator`                          | `<span>`            | The separator between the ends.                                                                                                                         |
+| `.gridkit-forms-range-span`                               | `<span>`            | The span between the ends, with `showSpan`.                                                                                                             |
+| `.gridkit-forms-amount-input`                             | `<div>`             | An `AmountInput`'s root, beside `.gridkit-forms-number-input`.                                                                                          |
+| `.gridkit-forms-amount-input-currency`                    | `<span>`            | The currency picker inside the box, holding a `.gridkit-forms-select-control` button. States: is-open.                                                  |
+| `.gridkit-forms-quantity-input`                           | `<div>`             | A `QuantityInput`'s root, beside `.gridkit-forms-number-input`.                                                                                         |
+| `.gridkit-forms-quantity-input-unit`                      | `<span>`            | The unit picker inside the box, holding a `.gridkit-forms-select-control` button. States: is-open.                                                      |
 
 ## Date, time and period inputs
 
-`DateInput`, `TimeInput`, `DateTimeInput` and `PeriodInput` type into one input per part (the day, the month, the hour, the quarter):
+`DateInput`, `TimeInput`, `DateTimeInput`, `PeriodInput` and each end of `DateRangeInput` type into one input per part (the day, the month, the hour, the quarter):
 
 | Class                             | Element                    | Description                                                                                                                      |
 | --------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -136,6 +136,7 @@ Every text, number, masked, date, time, period and duration input draws its cont
 | `.gridkit-forms-time-input`       | `<div>`                    | A `TimeInput`. States: a density.                                                                                                |
 | `.gridkit-forms-date-time-input`  | `<div>`                    | A `DateTimeInput`. States: a density.                                                                                            |
 | `.gridkit-forms-period-input`     | `<div>`                    | A `PeriodInput`. States: a density.                                                                                              |
+| `.gridkit-forms-date-range-input` | `<div>`                    | A `DateRangeInput`, `role="group"`, with a [range](#number-inputs)'s box, ends, separator and span. States: a density.           |
 | `.gridkit-forms-segments`         | `<span>`                   | The parts, in a row. Carries `data-gridkit-forms-segments`.                                                                      |
 | `.gridkit-forms-segment-run`      | `<span>`                   | Number parts that read left to right, `dir="ltr"`.                                                                               |
 | `.gridkit-forms-segment`          | `<input>`                  | One part. States: is-year, is-month, is-day, is-hour, is-minute, is-second, is-day-period, is-quarter, is-period.                |
@@ -147,35 +148,36 @@ Every text, number, masked, date, time, period and duration input draws its cont
 
 ## Picker popups
 
-The date, time, date-time and period inputs open a popup from a button in their box:
+The date, time, date-time, period and date range inputs open a popup from a button in their box:
 
-| Class                                 | Element                               | Description                                                                                  |
-| ------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `.gridkit-forms-picker-button`        | `<button>`                            | The button that opens the popup. States: is-open.                                            |
-| `.gridkit-forms-calendar-button`      | `<button>`                            | A date or date-time input's button, beside `.gridkit-forms-picker-button`.                   |
-| `.gridkit-forms-time-button`          | `<button>`                            | A time input's button, beside `.gridkit-forms-picker-button`.                                |
-| `.gridkit-forms-period-button`        | `<button>`                            | A period input's button, beside `.gridkit-forms-picker-button`.                              |
-| `.gridkit-forms-picker-popup`         | `<div>`                               | The popup, `role="dialog"`, in the document's body. States: is-light, is-dark.               |
-| `.gridkit-forms-calendar-popup`       | `<div>`                               | A date input's popup, beside `.gridkit-forms-picker-popup`, holding a [calendar](#calendar). |
-| `.gridkit-forms-time-popup`           | `<div>`                               | A time input's popup, beside `.gridkit-forms-picker-popup`.                                  |
-| `.gridkit-forms-date-time-popup`      | `<div>`                               | A date-time input's popup, beside `.gridkit-forms-picker-popup`.                             |
-| `.gridkit-forms-period-popup`         | `<div>`                               | A period input's popup, beside `.gridkit-forms-picker-popup`.                                |
-| `.gridkit-forms-date-time-picker`     | `<div>`                               | In a date-time popup, the calendar beside the time columns.                                  |
-| `.gridkit-forms-time-columns`         | `<div>`                               | The time columns, side by side.                                                              |
-| `.gridkit-forms-time-column`          | `<div>`                               | A column, `role="listbox"`. States: is-hour, is-minute, is-second, is-day-period.            |
-| `.gridkit-forms-time-option`          | `<div>`                               | An option, `role="option"`. States: is-selected, is-disabled.                                |
-| `.gridkit-forms-period-picker`        | `<div>`                               | A period popup's picker, `role="group"` named by its title.                                  |
-| `.gridkit-forms-period-picker-header` | `<div>`                               | The year and its buttons.                                                                    |
-| `.gridkit-forms-period-picker-nav`    | `<button>`                            | The previous or next year. States: is-previous, is-next.                                     |
-| `.gridkit-forms-period-picker-title`  | `<span>`                              | The year, or the first and last of twelve.                                                   |
-| `.gridkit-forms-period-picker-grid`   | `<div>`                               | The periods. States: is-two-columns (quarters).                                              |
-| `.gridkit-forms-period-picker-option` | `<button>`                            | A period. States: is-selected, is-today, is-disabled.                                        |
-| `.gridkit-forms-period-picker-hint`   | `<span>`                              | A fiscal month's calendar month.                                                             |
-| `.gridkit-forms-picker-footer`        | `<div>`                               | The row of buttons under a time or date-time picker.                                         |
-| `.gridkit-forms-picker-action`        | `<button>`                            | One of them, "Now" or "Done". States: is-done.                                               |
-| `data-gridkit-forms-time-column`      | `.gridkit-forms-time-column`          | The column's part, such as `"hour"`.                                                         |
-| `data-gridkit-forms-time-value`       | `.gridkit-forms-time-option`          | The option's value in its column, such as `"9"`.                                             |
-| `data-gridkit-forms-period`           | `.gridkit-forms-period-picker-option` | The period, such as `"2026-Q3"`.                                                             |
+| Class                                 | Element                               | Description                                                                                              |
+| ------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `.gridkit-forms-picker-button`        | `<button>`                            | The button that opens the popup. States: is-open.                                                        |
+| `.gridkit-forms-calendar-button`      | `<button>`                            | A date or date-time input's button, beside `.gridkit-forms-picker-button`.                               |
+| `.gridkit-forms-time-button`          | `<button>`                            | A time input's button, beside `.gridkit-forms-picker-button`.                                            |
+| `.gridkit-forms-period-button`        | `<button>`                            | A period input's button, beside `.gridkit-forms-picker-button`.                                          |
+| `.gridkit-forms-picker-popup`         | `<div>`                               | The popup, `role="dialog"`, in the document's body. States: is-light, is-dark.                           |
+| `.gridkit-forms-calendar-popup`       | `<div>`                               | A date input's popup, beside `.gridkit-forms-picker-popup`, holding a [calendar](#calendar).             |
+| `.gridkit-forms-time-popup`           | `<div>`                               | A time input's popup, beside `.gridkit-forms-picker-popup`.                                              |
+| `.gridkit-forms-date-time-popup`      | `<div>`                               | A date-time input's popup, beside `.gridkit-forms-picker-popup`.                                         |
+| `.gridkit-forms-period-popup`         | `<div>`                               | A period input's popup, beside `.gridkit-forms-picker-popup`.                                            |
+| `.gridkit-forms-date-range-popup`     | `<div>`                               | A date range input's popup, beside `.gridkit-forms-picker-popup`, holding a [range calendar](#calendar). |
+| `.gridkit-forms-date-time-picker`     | `<div>`                               | In a date-time popup, the calendar beside the time columns.                                              |
+| `.gridkit-forms-time-columns`         | `<div>`                               | The time columns, side by side.                                                                          |
+| `.gridkit-forms-time-column`          | `<div>`                               | A column, `role="listbox"`. States: is-hour, is-minute, is-second, is-day-period.                        |
+| `.gridkit-forms-time-option`          | `<div>`                               | An option, `role="option"`. States: is-selected, is-disabled.                                            |
+| `.gridkit-forms-period-picker`        | `<div>`                               | A period popup's picker, `role="group"` named by its title.                                              |
+| `.gridkit-forms-period-picker-header` | `<div>`                               | The year and its buttons.                                                                                |
+| `.gridkit-forms-period-picker-nav`    | `<button>`                            | The previous or next year. States: is-previous, is-next.                                                 |
+| `.gridkit-forms-period-picker-title`  | `<span>`                              | The year, or the first and last of twelve.                                                               |
+| `.gridkit-forms-period-picker-grid`   | `<div>`                               | The periods. States: is-two-columns (quarters).                                                          |
+| `.gridkit-forms-period-picker-option` | `<button>`                            | A period. States: is-selected, is-today, is-disabled.                                                    |
+| `.gridkit-forms-period-picker-hint`   | `<span>`                              | A fiscal month's calendar month.                                                                         |
+| `.gridkit-forms-picker-footer`        | `<div>`                               | The row of buttons under a time or date-time picker.                                                     |
+| `.gridkit-forms-picker-action`        | `<button>`                            | One of them, "Now" or "Done". States: is-done.                                                           |
+| `data-gridkit-forms-time-column`      | `.gridkit-forms-time-column`          | The column's part, such as `"hour"`.                                                                     |
+| `data-gridkit-forms-time-value`       | `.gridkit-forms-time-option`          | The option's value in its column, such as `"9"`.                                                         |
+| `data-gridkit-forms-period`           | `.gridkit-forms-period-picker-option` | The period, such as `"2026-Q3"`.                                                                         |
 
 ## Calendar
 

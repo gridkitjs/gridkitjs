@@ -193,6 +193,24 @@ and the focused place. None holds a lifecycle of its own.
 `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx` and
 `forms-period-picker.spec.tsx` cover them.
 
+`DateRangeInput` (`src/dateRange/`) is a range typed in segments. It
+draws the internal `SegmentedRangeControl`, a composite of two parts on
+`useCompositeInput` as `NumberRangeInput` is, whose ends each draw their
+segments (`SegmentFields` from `src/date/segmentParts.tsx`) and attach
+forms-dom's `attachSegments` to their part through `useAttachedSegments`,
+in a layout effect that detaches it. The input gives the control a
+`SegmentedRangeKind`: forms-core's range kind, each end's typing (the
+`SegmentTyping` a single date input uses), its details and texts; the
+rules on the ends and the span are `rangeRules` (`rangeRules.ts`). The
+popup is a `SegmentedPicker` from `dateRangePicker` (`rangePicker.tsx`),
+whose `presets` slot draws before the calendar, through the
+`useFieldPicker` units `SegmentedControl` shares; its content is
+`PopupRangeCalendar` (`src/calendar/`), which shares its picking with
+`RangeCalendar` through `useRangePicking`. The composite's focus group
+counts the popup as inside, so opening it neither commits nor blurs the
+input. It holds no lifecycle beyond the popup's and the pick's.
+`forms-date-range-input.spec.tsx` covers it.
+
 `Select` (`src/choice/`) is a choice input: its value is an option's key.
 `Select.tsx` composes focused units, which a later choice input reuses:
 `useSelectField` binds the field (the options and their labels through
