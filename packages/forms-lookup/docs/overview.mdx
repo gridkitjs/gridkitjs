@@ -1,11 +1,264 @@
 ---
 title: "Overview"
-description: "The lookup input of GridKit forms: a typed code resolved to a record, with suggestions, description fields and a picker grid."
+description: "The lookup input of GridKit forms: a typed code resolved to a record, with suggestions, description fields and a grid to pick from."
 ---
 
-@gridkitjs/forms-lookup holds `Lookup`, the input where the user types a record's code (a customer, an article, an account) and gets the record: its key as the value, its name and other fields shown beside the code. It is built on [@gridkitjs/forms](/docs/forms/overview), whose inputs, `Field`, `Form`, messages and stylesheet it shares, and it is the one forms package that may use the grid, for the picker dialog that chooses records from a grid and the dropdown grid that can show the suggestions.
+@gridkitjs/forms-lookup holds `Lookup`, the input where the user types a record's code (a customer, an article, an account) and gets the record: its key as the value, its name and other fields shown beside the code. People who know the code type it and move on; people who don't choose from suggestions as they type, or press <Kbd>F4</Kbd> for a dialog that searches the records in a grid. It is built on [@gridkitjs/forms](/docs/forms/overview), whose `Field`, `Form`, events, messages and stylesheet it shares, and it is the one forms package that uses the grid, for the picker dialog and the dropdown grid.
+
+## Install
 
 <PackageInstall pkg="@gridkitjs/forms-lookup" />
+
+`@gridkitjs/forms` and `@gridkitjs/react` are peer dependencies, so the app's one copy of each serves the lookup too; install them beside it, with a theme, as the [forms overview](/docs/forms/overview#install) shows. React 19 is a peer dependency. A lookup needs no stylesheet of its own: the theme's `forms.css` styles it, and its grids need the theme's `styles.css` too.
+
+```css title="src/index.css"
+@import "tailwindcss";
+@import "@gridkitjs/theme-tailwind/styles.css";
+@import "@gridkitjs/theme-tailwind/forms.css";
+```
+
+## When to use it
+
+A lookup is for a reference to a record out of many that people know by its code: a customer number, an article code, a ledger account. Its value is the record's key, the box shows the code, and the record's name shows beside it, so a form reads as the paper one it replaces.
+
+Use a [`Select`](/docs/forms/select) when the user picks by name from a list, however long: a country, a status, a category. A `Select` shows the name and has no code to type, no description fields and no picker dialog. Both take the same [option source](/docs/forms-core/option-sources), so a list that grows into a register of records can move from one to the other. [Choosing a choice input](/docs/forms/choosing-a-choice-input) compares every choice input.
+
+## The parts
+
+| Part          | What it is                                                                                                                                                             | Turned on by                      |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Code          | The box. The code typed is read on <Kbd>Enter</Kbd>, <Kbd>Tab</Kbd> or leaving: an exact code becomes the record, anything else stays with a message.                  | always                            |
+| Descriptions  | Read-only fields beside the code showing the chosen record: its name, its city, any text of it.                                                                        | `descriptions`                    |
+| Suggestions   | A list in columns under the box as the code is typed, matched on the code, the name and keywords, from `options` or a `source`.                                        | `options` or `source`             |
+| Picker        | A dialog opened by <Kbd>F4</Kbd> or the search button, with search fields and a [`DataGrid`](/docs/react/data-grid) of the records, from the browser or from a server. | `picker`                          |
+| Dropdown grid | The suggestions as a compact grid with the picker's columns, sortable for a local list.                                                                                | `dropdown="grid"` with a `picker` |
+
+`multiple` makes the value a list of records, shown as chips before the box. [Lookup](/docs/forms-lookup/lookup) describes the code, the descriptions, the suggestions and the dropdown grid, and [Picker](/docs/forms-lookup/picker) the dialog.
+
+## Example
+
+A customer field on a server: `source` answers the suggestions and the codes typed, the picker's `load` answers its grid a page at a time, and `descriptions` shows the customer's name and city.
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { Field, Form } from "@gridkitjs/forms";
+import {
+  Lookup,
+  type LookupOption,
+  type LookupPicker,
+  type LookupSource,
+  type PickerQuery,
+} from "@gridkitjs/forms-lookup";
+
+interface Customer {
+  readonly id: number;
+  readonly code: string;
+  readonly name: string;
+  readonly city: string;
+}
+
+interface CustomerPage {
+  readonly rows: Customer[];
+  readonly next: string | null;
+  readonly total: number;
+}
+
+function toOption(customer: Customer): LookupOption<number, Customer> {
+  return {
+    value: customer.id,
+    label: customer.code,
+    description: customer.name,
+    columns: { city: customer.city },
+    data: customer,
+  };
+}
+
+async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
+  const response = await fetch(url, { signal });
+  return (await response.json()) as T;
+}
+
+const customers: LookupSource<LookupOption<number, Customer>> = {
+  async search({ text, cursor, pageSize, signal }) {
+    const params = new URLSearchParams({
+      q: text,
+      after: String(cursor ?? ""),
+      limit: String(pageSize),
+    });
+    const page = await getJson<CustomerPage>(
+      `/api/customers?${params.toString()}`,
+      signal,
+    );
+    return {
+      options: page.rows.map(toOption),
+      next: page.next,
+      total: page.total,
+    };
+  },
+  async resolve(keys, { signal }) {
+    const rows = await getJson<Customer[]>(
+      `/api/customers?ids=${keys.join(",")}`,
+      signal,
+    );
+    return rows.map(toOption);
+  },
+};
+
+const picker: LookupPicker<number, Customer> = {
+  async load(query: PickerQuery<Customer>) {
+    const params = new URLSearchParams({
+      name: query.search.name ?? "",
+      city: query.search.city ?? "",
+      sort: query.sort
+        .map((entry) => `${entry.columnId}:${entry.direction}`)
+        .join(","),
+      page: String(query.page.pageIndex),
+      size: String(query.page.pageSize),
+    });
+    return getJson<{ rows: Customer[]; total: number }>(
+      `/api/customers/table?${params.toString()}`,
+      query.signal,
+    );
+  },
+  columns: [
+    { field: "code", header: "Code", width: 110 },
+    { field: "name", header: "Name", width: 240 },
+    { field: "city", header: "City", width: 140 },
+  ],
+  toOption,
+  searchFields: [
+    { id: "name", label: "Name" },
+    { id: "city", label: "City" },
+  ],
+  gridProps: { sortableColumns: true },
+};
+
+export function App() {
+  const [customer, setCustomer] = useState<number | null>(42);
+  return (
+    <Form aria-label="Order">
+      <Field label="Customer" required>
+        <Lookup
+          name="customer"
+          source={customers}
+          picker={picker}
+          value={customer}
+          descriptions={[
+            { id: "description", label: "Name" },
+            { id: "city", label: "City", width: "8rem" },
+          ]}
+          onChange={(event) => {
+            setCustomer(event.value);
+          }}
+        />
+      </Field>
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+```
+
+The form opens on customer 42, whose record `resolve` loads, so its code and name show. Typing `C-00` lists the customers it matches; typing `C-0042` and <Kbd>Tab</Kbd> chooses that customer; <Kbd>F4</Kbd> searches by name and city in the grid. A code that is no customer stays in the box with "No record has the code …", and the form refuses to submit until it is fixed.
+
+## Dependent lookups
+
+A lookup that depends on another field, a city on the country chosen, takes that field's value as `filters`. The app computes them from its own state, and they are compared by value, so an inline `{ country }` is fine. They reach the source's `search`, `resolve` and `matchCode`, and a server picker's `load` as `query.filters`. When they change, the value is checked again under them: a record they no longer admit is flagged with "“SKP” is not available with the current choices" and blocks a submit, or with `clearOnFiltersChange` the value is cleared. [Filters from other fields](/docs/forms-lookup/lookup#filters-from-other-fields) has a complete country and city form.
+
+## Events
+
+A lookup fires the [events every input fires](/docs/forms/events), in the same order, and its own as a [`Select`](/docs/forms/select#events) does:
+
+| Event                                                | When                                                                                                                      |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `onInput`                                            | Each keystroke in the box, `source` `"typing"`. The value is not read yet.                                                |
+| `onBeforeChange`, `onChange`, `onValidate`           | A code read as a record (`source` `"typing"`), a suggestion or a picker row chosen (`"picker"`), a chip removed, a clear. |
+| `onBeforeCommit`, `onCommit`                         | The user is done: <Kbd>Enter</Kbd>, <Kbd>Tab</Kbd>, leaving, a choice. `trigger` says which.                              |
+| `onOpenChange`, `onQueryChange`, `onHighlightChange` | The suggestions opened or closed, the text they are filtered by changed, the suggestion the keys are on changed.          |
+| `onPickerOpenChange`                                 | The picker dialog opened or closed, with why.                                                                             |
+| `onCreate`, `onOpenRecord`                           | "Create new" and the open-record button. See [Create new](/docs/forms-lookup/lookup#create-new).                          |
+
+Every value event carries the records as well as the keys: `option` and `record` (the record's `data`) for the value, `previousOption` and `previousRecord` for the one before, and `match`, how the typed code matched (`"exact"`, `"several"`, `"partial"`, `"none"`, or `null` for a pick). With `multiple`, `options`, `records`, `added` and `removed` take their place. [Lookup's events](/docs/forms-lookup/lookup#events) list them all.
+
+## Changing a default
+
+What the lookup does by default can be changed in three places:
+
+- **Which record a code is: `matchCode`.** A lookup decides a code by comparing it with the records' `label`, trimmed and folded for case and accents. A source's `matchCode(code, { filters, signal })` hands that decision to the server: the records it returns are the ones that have the code, so a server can accept `42` for `C-0042`, or compare codes case for case. It is asked for a code that what is loaded does not answer already.
+- **Whether a record may be chosen: `onBeforeChange`.** It sees the record proposed in `event.record`. `event.preventDefault()` keeps the value held and puts the typed text back; `event.setValue(key)` chooses another record instead.
+- **Whether the user may move on: `onBeforeCommit`.** `event.preventDefault(message)` refuses the commit and shows `message` as an error on the field. It may return a promise, for a check the server makes, and the commit waits for it.
+
+```tsx title="App.tsx"
+import { Field } from "@gridkitjs/forms";
+import {
+  Lookup,
+  type LookupOption,
+  type LookupSource,
+} from "@gridkitjs/forms-lookup";
+
+interface Customer {
+  readonly id: number;
+  readonly code: string;
+  readonly name: string;
+  readonly blocked: boolean;
+}
+
+function toOption(customer: Customer): LookupOption<number, Customer> {
+  return {
+    value: customer.id,
+    label: customer.code,
+    description: customer.name,
+    data: customer,
+  };
+}
+
+async function getCustomers(
+  url: string,
+  signal: AbortSignal,
+): Promise<LookupOption<number, Customer>[]> {
+  const response = await fetch(url, { signal });
+  const rows = (await response.json()) as Customer[];
+  return rows.map(toOption);
+}
+
+const customers: LookupSource<LookupOption<number, Customer>> = {
+  search: ({ text, signal }) =>
+    getCustomers(`/api/customers?q=${encodeURIComponent(text)}`, signal),
+  resolve: (keys, { signal }) =>
+    getCustomers(`/api/customers?ids=${keys.join(",")}`, signal),
+  // The server reads "42" as "C-0042".
+  matchCode: (code, { signal }) =>
+    getCustomers(`/api/customers/by-code/${encodeURIComponent(code)}`, signal),
+};
+
+async function hasOpenInvoices(customerId: number): Promise<boolean> {
+  const response = await fetch(`/api/customers/${String(customerId)}/open`);
+  return (await response.json()) as boolean;
+}
+
+export function App() {
+  return (
+    <Field label="Customer">
+      <Lookup
+        name="customer"
+        source={customers}
+        descriptions={[{ id: "description", label: "Name" }]}
+        onBeforeChange={(event) => {
+          if (event.record?.blocked === true) {
+            event.preventDefault();
+          }
+        }}
+        onBeforeCommit={async (event) => {
+          if (event.value !== null && (await hasOpenInvoices(event.value))) {
+            event.preventDefault("This customer has overdue invoices");
+          }
+        }}
+      />
+    </Field>
+  );
+}
+```
+
+A blocked customer typed or picked is never chosen: the record held before stays. A customer with overdue invoices is chosen, but committing it shows the error, and <Kbd>Enter</Kbd> keeps focus in the box.
 
 ## Which package
 
@@ -13,9 +266,8 @@ description: "The lookup input of GridKit forms: a typed code resolved to a reco
 | ------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `@gridkitjs/forms-lookup` | `Lookup`, and the types an app writes against it, re-exported so an app imports a lookup from here alone. |
 | `@gridkitjs/forms`        | Every other input and the form structure. A peer dependency, so the app's one copy serves both.           |
+| `@gridkitjs/react`        | The grid the picker and the dropdown grid draw. A peer dependency, so the app's one copy serves both.     |
 | `@gridkitjs/forms-core`   | The records (`LookupOption`), the source contract (`LookupSource`) and the code resolver.                 |
-
-A lookup needs no stylesheet of its own: the forms stylesheet of either theme styles it, as it styles every forms input.
 
 ## Exports
 
@@ -24,14 +276,22 @@ A lookup needs no stylesheet of its own: the forms stylesheet of either theme st
 | `Lookup`, `LookupProps`, `LookupHandle`                                                 | [Lookup](/docs/forms-lookup/lookup)                          |
 | `SingleLookupProps`, `MultipleLookupProps`                                              | [Lookup](/docs/forms-lookup/lookup#props)                    |
 | `LookupDescription`, `LookupDescriptionAppearance`                                      | [Lookup](/docs/forms-lookup/lookup#descriptions)             |
+| `CreateEvent`                                                                           | [Lookup](/docs/forms-lookup/lookup#create-new)               |
+| `LookupOpenRecordEvent`                                                                 | [Lookup](/docs/forms-lookup/lookup#open-record)              |
 | `LookupPicker`, `ClientLookupPicker`, `ServerLookupPicker`, `LookupPickerBase`          | [Picker](/docs/forms-lookup/picker#props)                    |
 | `PickerQuery`, `PickerSearchField`, `PickerGridProps`, `PickerPage`, `PickerSearchSlot` | [Picker](/docs/forms-lookup/picker#props)                    |
 | `LookupDetails`, `SingleLookupDetails`                                                  | [Lookup](/docs/forms-lookup/lookup#events)                   |
 | `LookupOption`, `LookupSource`, `CodeMatchKind`                                         | [Lookup codes](/docs/forms-core/option-sources#lookup-codes) |
 
+## Stability
+
+The lookup follows the [forms stability policy](/docs/forms/overview#stability): every export above, `Lookup`'s props and handle, the `gridkit-forms-lookup*` class names and the ARIA its pages describe are covered from its 1.0, and until then a minor release may change them, its changelog saying so. `LookupBase`, which `Lookup` is drawn with, is in the renderer tier of `@gridkitjs/forms/renderer`.
+
 ## See also
 
 - [Lookup](/docs/forms-lookup/lookup), the input.
 - [Picker](/docs/forms-lookup/picker), its dialog with a grid.
-- [Forms overview](/docs/forms/overview), for installing the forms packages and their stylesheet.
+- [Forms overview](/docs/forms/overview), for the forms packages, their stylesheet and a first form.
+- [Choosing a choice input](/docs/forms/choosing-a-choice-input), when a `Select` fits better.
+- [Events](/docs/forms/events), what every input fires, and in what order.
 - [Lookup codes](/docs/forms-core/option-sources#lookup-codes), for the records, the source contract and how a code matches.
