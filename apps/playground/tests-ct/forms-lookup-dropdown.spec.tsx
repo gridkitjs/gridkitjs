@@ -284,31 +284,34 @@ test.describe("Lookup, dropdown grid", () => {
     await expect(cell(page, "C-0001")).toHaveCount(0);
   });
 
-  test("10,000 records open within 500 ms of the answer, and a row moves within 50 ms", async ({
+  test("10,000 records open within 500 ms of ↓, and a row moves within 50 ms", async ({
     mount,
     page,
   }) => {
     const root = await mount(<LookupDropdownHarness records="large" />);
-    await control(root).focus();
-    // The time from the source's answer to the grid's first row, measured
-    // in the page as the row appears.
-    const opening = page.evaluate(
-      () =>
+    // The time from ↓ to the grid's first row, measured in the page. The
+    // source answers at once, so this holds its answer and the drawing of
+    // the rows after it.
+    const opened = await control(root).evaluate(
+      (input) =>
         new Promise<number>((resolve) => {
+          const start = performance.now();
           const observer = new MutationObserver(() => {
             const row = document.querySelector(
               '.gridkit-forms-lookup-dropdown [role="gridcell"]',
             );
-            if (row !== null && window.lookupAnsweredAt !== undefined) {
+            if (row !== null) {
               observer.disconnect();
-              resolve(performance.now() - window.lookupAnsweredAt);
+              resolve(performance.now() - start);
             }
           });
           observer.observe(document.body, { childList: true, subtree: true });
+          input.focus();
+          input.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+          );
         }),
     );
-    await page.keyboard.press("ArrowDown");
-    const opened = await opening;
     await expect(grid(page)).toBeVisible();
 
     await page.keyboard.press("ArrowDown");
@@ -329,8 +332,8 @@ test.describe("Lookup, dropdown grid", () => {
     test
       .info()
       .annotations.push(
-        { type: "timing", description: `open: ${opened.toFixed(0)} ms` },
-        { type: "timing", description: `row move: ${moved.toFixed(0)} ms` },
+        { type: "timing", description: `open: ${opened.toFixed(1)} ms` },
+        { type: "timing", description: `row move: ${moved.toFixed(1)} ms` },
       );
     await expect(cell(page, "R-00002")).toBeFocused();
     // Shared CI runners are slower than a desktop, so they get headroom.

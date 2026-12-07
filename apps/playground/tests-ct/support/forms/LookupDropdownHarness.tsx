@@ -32,13 +32,6 @@ export interface LookupDropdownHarnessProps {
   readonly bareOption?: boolean;
 }
 
-declare global {
-  interface Window {
-    /** `performance.now()` as the large source last answered. */
-    lookupAnsweredAt?: number;
-  }
-}
-
 const LOCAL_ROWS = customers.slice(0, 40);
 
 /** 10,000 records, `R-00001` to `R-10000`, named after the customers. */
@@ -57,13 +50,12 @@ const LARGE_ROWS: readonly Customer[] = Array.from(
   },
 );
 
-/** Every record, at once, matched in the browser; notes when it answered. */
+/** Every record, at once, matched in the browser. */
 const largeSource: LookupSource<LookupOption<number, Customer>> = {
   filtering: "local",
   debounce: 0,
   search: () => {
     const options = LARGE_ROWS.map(customerOption);
-    window.lookupAnsweredAt = performance.now();
     return Promise.resolve({ options, next: null, total: options.length });
   },
   resolve: (keys) =>

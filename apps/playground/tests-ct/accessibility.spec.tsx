@@ -25,6 +25,7 @@ import FormHarness from "./support/forms/FormHarness";
 import GroupHarness from "./support/forms/GroupHarness";
 import LayoutHarness from "./support/forms/LayoutHarness";
 import LookupActionsHarness from "./support/forms/LookupActionsHarness";
+import LookupDropdownHarness from "./support/forms/LookupDropdownHarness";
 import LookupGridHarness from "./support/forms/LookupGridHarness";
 import LookupHarness from "./support/forms/LookupHarness";
 import LookupRecentHarness from "./support/forms/LookupRecentHarness";
@@ -2494,6 +2495,68 @@ for (const palette of ["gridkit-light", "gridkit-dark"]) {
       );
       await expect(root.locator(".gridkit-forms-field")).toBeVisible();
       await expectNoAxeViolations(page, FORMS_SCOPE);
+    });
+  }
+}
+
+const lookupDropdownScans: readonly {
+  readonly name: string;
+  readonly field: () => React.JSX.Element;
+  /** Focus moves into the grid before the scan. */
+  readonly intoGrid: boolean;
+}[] = [
+  {
+    name: "a lookup's dropdown grid open under its field",
+    field: () => <LookupDropdownHarness />,
+    intoGrid: false,
+  },
+  {
+    name: "a lookup's dropdown grid over a server, focus on a row, the value's row selected",
+    field: () => <LookupDropdownHarness records="server" defaultValue={2} />,
+    intoGrid: true,
+  },
+];
+
+// The palette goes on the page's root, as for the picker dialog: the grid
+// in the dropdown takes the grid's palette from there.
+for (const palette of ["gridkit-light", "gridkit-dark"]) {
+  for (const { name, field, intoGrid } of lookupDropdownScans) {
+    test(`an axe scan of ${name} finds no violations under .${palette}`, async ({
+      mount,
+      page,
+    }) => {
+      await page.evaluate((name) => {
+        document.documentElement.classList.add(name);
+      }, palette);
+      const root = await mount(
+        <div
+          className={palette}
+          style={{
+            color: "var(--gridkit-fg)",
+            backgroundColor: "var(--gridkit-surface)",
+          }}
+        >
+          {field()}
+        </div>,
+      );
+      await root.getByRole("combobox", { name: "Customer" }).focus();
+      await page.keyboard.press("ArrowDown");
+      const grid = page
+        .locator(".gridkit-forms-lookup-dropdown")
+        .getByRole("grid", { name: "Customer" });
+      await expect(
+        grid.getByRole("gridcell", { name: "C-0002", exact: true }),
+      ).toBeVisible();
+      if (intoGrid) {
+        await page.keyboard.press("ArrowDown");
+        await expect(
+          grid.getByRole("gridcell", { name: "C-0001", exact: true }),
+        ).toBeFocused();
+      }
+      await expectNoAxeViolations(page, [
+        ...DATE_PICKER_SCOPE,
+        ".gridkit-overlay",
+      ]);
     });
   }
 }
