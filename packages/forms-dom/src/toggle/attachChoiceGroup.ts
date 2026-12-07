@@ -5,7 +5,7 @@ import {
   type FieldController,
   type OptionKey,
 } from "@gridkitjs/forms-core";
-import { firstErrorText } from "../form/attachValidityCarrier";
+import { customValidityOf } from "../form/attachValidityCarrier";
 import { writingDirection } from "../writingDirection";
 
 /** What a renderer can change about a choice group while it is attached. */
@@ -97,7 +97,7 @@ export function attachChoiceGroup<K extends OptionKey, V, D extends object>(
       return;
     }
     const held = access.keys(controller.getState().value);
-    const validity = firstErrorText(controller.getMessages());
+    const validity = customValidityOf(controller);
     inputs().forEach((input, index) => {
       const key = access.keyOf(input);
       input.checked = key !== null && hasKey(held, key);

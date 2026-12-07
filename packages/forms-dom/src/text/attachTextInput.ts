@@ -6,7 +6,7 @@ import {
   type TextEdit,
   type TextInputDetails,
 } from "@gridkitjs/forms-core";
-import { firstErrorText } from "../form/attachValidityCarrier";
+import { customValidityOf } from "../form/attachValidityCarrier";
 import { applyEdit, type TextRange } from "./applyEdit";
 
 /** The native controls a text input draws. */
@@ -342,10 +342,10 @@ export function attachTextInput<V, D extends object>(
 
   /** The control's custom validity: text still being resolved, else the field's first error. */
   function validityNow(): string {
-    const { draft } = controller.getState();
-    return draft.kind === "text" && draft.reading.kind === "resolving"
-      ? (options.resolvingValidity ?? defaultFormsMessages.lookupChecking)
-      : firstErrorText(controller.getMessages());
+    return customValidityOf(
+      controller,
+      options.resolvingValidity ?? defaultFormsMessages.lookupChecking,
+    );
   }
 
   /** Shows what the controller holds: its text, and its custom validity. */

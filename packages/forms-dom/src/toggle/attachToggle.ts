@@ -1,5 +1,5 @@
 import { nextCheckedValue, type FieldController } from "@gridkitjs/forms-core";
-import { firstErrorText } from "../form/attachValidityCarrier";
+import { customValidityOf } from "../form/attachValidityCarrier";
 
 /** What a renderer can change about a toggle while it is attached. */
 export interface ToggleOptions {
@@ -72,7 +72,7 @@ export function attachToggle<D extends object>(
     const { value } = controller.getState();
     control.checked = value === true;
     control.indeterminate = value === null;
-    const validity = firstErrorText(controller.getMessages());
+    const validity = customValidityOf(controller);
     if (validity !== customValidity) {
       customValidity = validity;
       control.setCustomValidity(validity);
