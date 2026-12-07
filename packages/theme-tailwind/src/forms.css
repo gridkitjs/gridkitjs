@@ -3002,8 +3002,8 @@
     color: inherit;
   }
 
+  /* The body text's colour: the accent falls short of contrast as text. */
   a.gridkit-forms-file-name {
-    color: var(--gridkit-accent);
     text-decoration: underline;
     border-radius: 2px;
     outline-color: var(--gridkit-focus-ring);
@@ -3021,8 +3021,12 @@
     color: var(--gridkit-fg-muted);
   }
 
+  /*
+   * A failure's message in the body text's colour, beside the error border:
+   * the severity colours are held to 3:1, short of small text's 4.5:1.
+   */
   .gridkit-forms-file-item.is-failed .gridkit-forms-file-status {
-    color: var(--gridkit-error);
+    color: var(--gridkit-fg);
   }
 
   .gridkit-forms-file-progress {
@@ -3075,7 +3079,7 @@
   .gridkit-forms-file-retry {
     padding-inline: var(--gridkit-spacing);
     font-size: 0.875em;
-    color: var(--gridkit-accent);
+    color: var(--gridkit-fg);
     text-decoration: underline;
   }
 
