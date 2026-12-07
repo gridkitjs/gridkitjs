@@ -27,7 +27,10 @@ dependencies.
 
 Every class it renders starts with `gridkit-forms-`, listed on
 `packages/theme-tailwind/docs/forms-class-names.mdx`, whose test reads this
-package's sources too.
+package's sources too. The one exception is the grid's palette class,
+`gridkit-light` or `gridkit-dark`, which it puts around its grids for the
+scheme the dialog or dropdown is pinned to; that test allows those two from
+this package alone.
 
 ## Public API
 
@@ -46,9 +49,10 @@ search fields as they are, and `renderContent` drawing `PickerGrid`
 `dropdown="grid"` and a picker it also passes `renderDropdown`, drawing
 `DropdownGrid` (`src/DropdownGrid.tsx`): the suggestions' options as a
 compact `DataGrid` under the picker's columns. What both grids share (the
-fill height, the `keydown` listener on the grid's element, Enter and ↑
-read from the focused cell, focusing the first row, the failed-load
-message) is in `src/gridParts.tsx`.
+frame around the grid, carrying the grid's palette class for the slot's
+`scheme`, the fill height, the `keydown` listener on the grid's element,
+Enter and ↑ read from the focused cell, focusing the first row, the
+failed-load message) is in `src/gridParts.tsx`.
 
 ## State and teardown
 

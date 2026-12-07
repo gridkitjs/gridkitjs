@@ -12,6 +12,7 @@ import {
   FILL_HEIGHT,
   focusedRow,
   focusFirstRow,
+  GridFrame,
   LoadFailed,
   useGridKeyDown,
 } from "./gridParts";
@@ -125,29 +126,31 @@ function PickerDataGrid<K extends OptionKey, R, F>({
   }
 
   return (
-    <DataGrid<R>
-      labelledBy={gridProps?.label === undefined ? slot.labelId : undefined}
-      {...gridProps}
-      {...mode}
-      height={FILL_HEIGHT}
-      ref={api}
-      columns={picker.columns}
-      dataSource={rows}
-      getRowId={(row) => keyText(toOption(row).value)}
-      selectable={
-        slot.multiple
-          ? { rows: "multiple", toggleOnClick: true }
-          : { rows: "single" }
-      }
-      rowSelection={rowSelection}
-      onRowSelectionChange={onRowSelectionChange}
-      onRowDoubleClick={(event) => {
-        if (!slot.multiple) {
-          slot.choose([toOption(event.row.row)]);
+    <GridFrame scheme={slot.scheme}>
+      <DataGrid<R>
+        labelledBy={gridProps?.label === undefined ? slot.labelId : undefined}
+        {...gridProps}
+        {...mode}
+        height={FILL_HEIGHT}
+        ref={api}
+        columns={picker.columns}
+        dataSource={rows}
+        getRowId={(row) => keyText(toOption(row).value)}
+        selectable={
+          slot.multiple
+            ? { rows: "multiple", toggleOnClick: true }
+            : { rows: "single" }
         }
-        gridProps?.onRowDoubleClick?.(event);
-      }}
-    />
+        rowSelection={rowSelection}
+        onRowSelectionChange={onRowSelectionChange}
+        onRowDoubleClick={(event) => {
+          if (!slot.multiple) {
+            slot.choose([toOption(event.row.row)]);
+          }
+          gridProps?.onRowDoubleClick?.(event);
+        }}
+      />
+    </GridFrame>
   );
 }
 

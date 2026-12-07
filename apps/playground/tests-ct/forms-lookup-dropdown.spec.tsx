@@ -5,6 +5,7 @@ import type { MountResult } from "@playwright/experimental-ct-react";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./support/coverage";
 import LookupDropdownHarness from "./support/forms/LookupDropdownHarness";
+import { backgroundIn } from "./support/forms/palette";
 import { loggedEvents } from "./support/forms/loggedEvents";
 import { typeInto } from "./support/forms/typeInto";
 
@@ -341,4 +342,33 @@ test.describe("Lookup, dropdown grid", () => {
     expect(opened).toBeLessThan(500 * slack);
     expect(moved).toBeLessThan(50 * slack);
   });
+});
+
+test.describe("Lookup, dropdown grid in a wrapper's colour scheme", () => {
+  for (const { page: pageScheme, wrapper, other } of [
+    { page: "light", wrapper: "gridkit-dark", other: "gridkit-light" },
+    { page: "dark", wrapper: "gridkit-light", other: "gridkit-dark" },
+  ] as const) {
+    test(`on a ${pageScheme} page, the grid draws the palette of a .${wrapper} wrapper`, async ({
+      mount,
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: pageScheme });
+      const root = await mount(
+        <div className={wrapper}>
+          <LookupDropdownHarness />
+        </div>,
+      );
+      await typeInto(control(root), "C-002");
+      await expect(grid(page)).toBeVisible();
+
+      const header = dropdown(page).locator(".gridkit-grid-header");
+      expect(await backgroundIn(header, "--gridkit-header-bg", wrapper)).toBe(
+        true,
+      );
+      expect(await backgroundIn(header, "--gridkit-header-bg", other)).toBe(
+        false,
+      );
+    });
+  }
 });

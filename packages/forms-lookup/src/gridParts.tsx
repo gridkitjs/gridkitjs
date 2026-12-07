@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useRef,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
   type RefObject,
 } from "react";
 
@@ -147,5 +148,33 @@ export function LoadFailed({
         {strings.retry}
       </button>
     </span>
+  );
+}
+
+/**
+ * The element around a lookup's grid, which the forms stylesheet fills
+ * the dialog or the dropdown with. The dialog and the dropdown pin only
+ * the forms' palette to the field's colour scheme, so the frame carries
+ * the grid's own palette class, `gridkit-light` or `gridkit-dark`, for
+ * the same scheme; the grid's menus, portalled into the body, copy it from
+ * here. With no scheme the grid follows the page.
+ */
+export function GridFrame({
+  scheme,
+  children,
+}: {
+  readonly scheme: "light" | "dark" | null;
+  readonly children: ReactNode;
+}) {
+  const palette =
+    scheme === "dark"
+      ? " gridkit-dark"
+      : scheme === "light"
+        ? " gridkit-light"
+        : "";
+  return (
+    <div className={`gridkit-forms-lookup-grid-frame${palette}`}>
+      {children}
+    </div>
   );
 }
