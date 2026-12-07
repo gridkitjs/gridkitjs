@@ -2563,6 +2563,96 @@
   }
 
   /*
+   * Description fields drawn as fields: each text in a read-only box like
+   * the code's, as tall in every density, on one line cut short with an
+   * ellipsis, its label above it as a field's top label sits. Under a
+   * floating label the label stays raised on the box's top border, or
+   * above the box under `gridkit-forms-floating-above`, as the field's own
+   * raised label sits, so the boxes line up with the code's either way.
+   */
+  .gridkit-forms-lookup.is-description-field:not(.is-display)
+    .gridkit-forms-lookup-description-label {
+    margin-block-end: calc(var(--gridkit-spacing) * 1.5);
+    font-size: inherit;
+    font-weight: 500;
+    line-height: inherit;
+    color: inherit;
+  }
+
+  .gridkit-forms-lookup.is-description-field:not(.is-display)
+    .gridkit-forms-lookup-description-value {
+    display: block;
+    align-content: center;
+    padding-inline: var(--gridkit-forms-control-padding-x);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background-color: var(--gridkit-surface-muted);
+    border: var(--gridkit-border-width) solid
+      var(--gridkit-forms-control-border);
+    border-radius: var(--gridkit-control-radius);
+  }
+
+  .gridkit-forms-field.is-label-floating:not(.is-display)
+    .gridkit-forms-lookup.is-description-field:not(.is-display)
+    .gridkit-forms-lookup-description {
+    position: relative;
+  }
+
+  .gridkit-forms-field.is-label-floating:not(.is-display)
+    .gridkit-forms-lookup.is-description-field:not(.is-display)
+    .gridkit-forms-lookup-description-label {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 0;
+    inset-inline-start: var(--gridkit-spacing);
+    max-inline-size: calc((100% - var(--gridkit-spacing) * 2) / 0.75);
+    margin: 0;
+    padding-inline: var(--gridkit-spacing);
+    overflow: hidden;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background-color: var(--gridkit-surface);
+    pointer-events: none;
+    transform: translateY(-50%) scale(0.75);
+    transform-origin: 0 50%;
+  }
+
+  .gridkit-forms-field.is-label-floating:not(.is-display)
+    .gridkit-forms-lookup.is-description-field:not(.is-display)
+    .gridkit-forms-lookup-description-label:dir(rtl) {
+    transform-origin: 100% 50%;
+  }
+
+  .gridkit-forms-field.is-label-floating:not(.is-display):is(
+      .gridkit-forms-floating-above,
+      .gridkit-forms-floating-above *
+    )
+    .gridkit-forms-lookup.is-description-field:not(.is-display)
+    .gridkit-forms-lookup-description-label {
+    background-color: transparent;
+    transform: translate(
+        calc(var(--gridkit-spacing) * -1.75),
+        calc(-87.5% - var(--gridkit-spacing) * 1.5)
+      )
+      scale(0.75);
+  }
+
+  .gridkit-forms-field.is-label-floating:not(.is-display):is(
+      .gridkit-forms-floating-above,
+      .gridkit-forms-floating-above *
+    )
+    .gridkit-forms-lookup.is-description-field:not(.is-display)
+    .gridkit-forms-lookup-description-label:dir(rtl) {
+    transform: translate(
+        calc(var(--gridkit-spacing) * 1.75),
+        calc(-87.5% - var(--gridkit-spacing) * 1.5)
+      )
+      scale(0.75);
+  }
+
+  /*
    * A lookup's picker dialog: a modal panel centred in the viewport over
    * a backdrop covering the page, `--gridkit-forms-lookup-dialog-width`
    * by `--gridkit-forms-lookup-dialog-height` at most, and the whole
@@ -5048,6 +5138,12 @@
     /* The page shows through, the dialog's edge marking it. */
     .gridkit-forms-lookup-backdrop {
       background-color: transparent;
+    }
+
+    /* A description's box keeps its edge, as a read-only control's. */
+    .gridkit-forms-lookup.is-description-field:not(.is-display)
+      .gridkit-forms-lookup-description-value {
+      border-color: CanvasText;
     }
 
     .gridkit-forms-lookup-dialog-button[aria-disabled="true"] {
