@@ -95,10 +95,58 @@ export interface PickerSearchSlot {
   readonly submit: () => void;
 }
 
-/** What the content of a lookup's picker hands back to the dialog. */
+/** What the content of a lookup's picker or dropdown hands back to the lookup. */
 export interface LookupPickerContentHandle {
-  /** Focuses its first row: ↓ in a search field. */
+  /** Focuses its first row: ↓ in a picker's search field, or in the code field over a dropdown. */
   readonly focusFirst: () => void;
+}
+
+/**
+ * What the content of a lookup's dropdown (a grid of records, drawn in
+ * place of the suggestion list) is given: the records the typed code
+ * matches, where their source stands, and the means to choose one and to
+ * hand focus back to the code field.
+ */
+export interface LookupDropdownSlot<K extends OptionKey, R> {
+  /** The records the suggestions would list for the typed code, in order. */
+  readonly options: readonly LookupOption<K, R>[];
+  /** The value's keys, to show as selected. */
+  readonly keys: readonly K[];
+  /**
+   * The records are matched in the browser (a local list, or a source
+   * whose `filtering` is `"local"`), so sorting them sorts every match;
+   * a source's pages cannot be sorted whole.
+   */
+  readonly local: boolean;
+  /** A request for records is waiting or running. */
+  readonly busy: boolean;
+  /** The last request for records failed. */
+  readonly failed: boolean;
+  /** The source has another page of records. */
+  readonly hasMore: boolean;
+  /** Asks the source for its next page. */
+  readonly loadMore: () => void;
+  /** Asks the source again after a failure. */
+  readonly retry: () => void;
+  /**
+   * Chooses `option` as a pick (`source` and `trigger` `"picker"`): it
+   * becomes the value, or joins it with several, the dropdown closes and
+   * focus goes back to the code field.
+   */
+  readonly choose: (
+    option: LookupOption<K, R>,
+    nativeEvent: Event | null,
+  ) => void;
+  /** Focuses the code field, leaving the dropdown open: ↑ on the first row. */
+  readonly returnFocus: () => void;
+  /** The field's `aria-label`, for the content's own name. */
+  readonly label: string | undefined;
+  /** The `id` of the field's label, which names the content when there is one. */
+  readonly labelledBy: string | undefined;
+  /** The lookup's messages, for the content's own states: a failed load and its Retry. */
+  readonly strings: FormsMessages;
+  /** Where the content hands its handle to the lookup; `null` as it goes. */
+  readonly setHandle: (handle: LookupPickerContentHandle | null) => void;
 }
 
 /**
@@ -219,6 +267,13 @@ export interface LookupCommonProps<
    * Without one, F4 opens the suggestions and the box has no button.
    */
   readonly picker?: LookupBasePicker<K, R, F> | undefined;
+  /**
+   * Draws the dropdown's content in place of the suggestion list: a grid
+   * of the records the typed code matches. ↓ in the code field moves focus
+   * to its first row, through the handle it gives the slot.
+   */
+  readonly renderDropdown?:
+    ((slot: LookupDropdownSlot<K, R>) => ReactNode) | undefined;
   /** The picker dialog opened or closed, with why: `"picker"` once records were chosen, `"cancel"` with none. */
   readonly onPickerOpenChange?: ((change: PopupOpenChange) => void) | undefined;
   /**

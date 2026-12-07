@@ -28,6 +28,8 @@ export interface LookupCodeBoxProps<V, D extends object> {
   readonly controlRef: RefCallback<HTMLElement>;
   readonly popup: PickerPopup;
   readonly open: boolean;
+  /** What the suggestions are: a list, or a grid in the dropdown. */
+  readonly hasPopup: "listbox" | "grid";
   readonly multiple: boolean;
   readonly interactive: boolean;
   /** A code is checked or the app says it loads: the box shows its spinner. */
@@ -72,6 +74,7 @@ export function LookupCodeBox<V, D extends object>({
   controlRef,
   popup,
   open,
+  hasPopup,
   multiple,
   interactive,
   loading,
@@ -148,6 +151,7 @@ export function LookupCodeBox<V, D extends object>({
         aria-expanded={false}
         type="text"
         aria-autocomplete="list"
+        aria-haspopup={hasPopup}
         autoComplete="off"
         disabled={choice.disabled}
         readOnly={choice.readOnly}

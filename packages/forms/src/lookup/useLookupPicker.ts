@@ -168,20 +168,29 @@ function fieldName(
 }
 
 /**
- * Where a lookup's picker dialog will draw its panel, and whether a node is
- * in it, which counts as inside the field. Made before the field, which
- * the picker needs; `isInside` is stable.
+ * Where a lookup's picker dialog will draw its panel, and its dropdown's
+ * content, and whether a node is in either, which counts as inside the
+ * field. Made before the field, which the picker needs; `isInside` is
+ * stable.
  */
 export function usePickerInside(): {
   readonly panelRef: RefObject<HTMLElement | null>;
+  /** Where the dropdown's content goes; `null` as it goes. */
+  readonly setDropdown: (element: HTMLElement | null) => void;
   readonly isInside: (node: Node) => boolean;
 } {
   const panelRef = useRef<HTMLElement | null>(null);
+  const dropdownRef = useRef<HTMLElement | null>(null);
   const isInside = useCallback(
-    (node: Node) => panelRef.current?.contains(node) === true,
+    (node: Node) =>
+      panelRef.current?.contains(node) === true ||
+      dropdownRef.current?.contains(node) === true,
     [],
   );
-  return { panelRef, isInside };
+  const setDropdown = useCallback((element: HTMLElement | null) => {
+    dropdownRef.current = element;
+  }, []);
+  return { panelRef, setDropdown, isInside };
 }
 
 /**

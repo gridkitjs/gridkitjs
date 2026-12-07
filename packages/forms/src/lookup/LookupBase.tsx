@@ -6,7 +6,6 @@ import {
   type OptionKey,
 } from "@gridkitjs/forms-core";
 import { useMemo, useState } from "react";
-import { ChoiceListPopup } from "../choice/ChoiceListPopup";
 import { NO_OPTIONS } from "../choice/selectModel";
 import { useChoicePopup } from "../choice/useChoicePopup";
 import { useChoiceAnnouncer } from "../choice/useCombobox";
@@ -39,10 +38,12 @@ import {
   multipleLookupShape,
   singleLookupShape,
 } from "./lookupModel";
+import { LookupPopup } from "./LookupDropdown";
 import { LookupPickerDialog } from "./LookupPickerDialog";
 import { LookupRecordLink } from "./LookupRecordLink";
 import { useLookupField } from "./useLookupField";
 import { useLookupKeys } from "./useLookupKeys";
+import { useLookupDropdown } from "./useLookupDropdown";
 import { useLookupList } from "./useLookupList";
 import { useLookupPicker, usePickerInside } from "./useLookupPicker";
 import { useLookupQuery } from "./useLookupQuery";
@@ -75,6 +76,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
   maxChips,
   onOpenChange,
   picker,
+  renderDropdown,
   onPickerOpenChange,
   onCreate,
   onOpenRecord,
@@ -99,7 +101,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
   const { multiple } = shape;
   const settings = useFormSettings();
   const limit = multiple ? (maxCount ?? null) : null;
-  const { panelRef, isInside } = usePickerInside();
+  const { panelRef, setDropdown, isInside } = usePickerInside();
   const field = useLookupField<K, R, F, V, D>({
     field: props,
     ref,
@@ -162,6 +164,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
     },
     onClosed: (reason, changed) => {
       lookupList.closed(reason, changed);
+      dropdown.closed();
     },
   });
   const { popup, open, active } = list;
@@ -196,8 +199,23 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
     enterPressed: keys.enterPressed,
     multi,
     hasPicker: picker !== undefined,
+    listsRecent: renderDropdown === undefined,
     isInside,
     onCreate,
+  });
+  const dropdown = useLookupDropdown<K, R, F>({
+    enabled: renderDropdown !== undefined,
+    control,
+    list,
+    setDropdown,
+    options: lookupList.optionRows.shownOptions,
+    keys: chosenKeys,
+    catalog,
+    local: source === undefined || source.filtering === "local",
+    addRecord: lookupList.addRecord,
+    label: ariaLabel,
+    labelledBy: choice.fieldLabelId ?? ariaLabelledBy,
+    strings,
   });
   const lookupQuery = useLookupQuery<K, R, F, V, D>({
     shape,
@@ -320,6 +338,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
           controlRef={choice.setControl}
           popup={popup}
           open={open}
+          hasPopup={renderDropdown === undefined ? "listbox" : "grid"}
           multiple={multiple}
           interactive={interactive}
           loading={loading || checking}
@@ -395,8 +414,9 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
           strings={strings}
           named={ariaLabel !== undefined || ariaLabelledBy !== undefined}
         />
-        <ChoiceListPopup
-          kind="lookup"
+        <LookupPopup
+          dropdown={dropdown}
+          renderDropdown={renderDropdown}
           popup={popup}
           density={resolvedDensity}
           optionRows={lookupList.optionRows}
