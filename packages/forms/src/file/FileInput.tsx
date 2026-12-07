@@ -175,9 +175,14 @@ function FileInputControl({
             className="gridkit-forms-file-input-drop-zone"
             disabled={disabled}
             aria-label={ariaLabel}
-            aria-labelledby={joinIds(labelledBy, buttonTextId)}
-            aria-describedby={joinIds(
+            // The hint is part of the name: text shown inside a button that
+            // its name leaves out fails WCAG's label in name (2.5.3).
+            aria-labelledby={joinIds(
+              labelledBy,
+              buttonTextId,
               hintText != null && hintId,
+            )}
+            aria-describedby={joinIds(
               choice.describedBy,
               ownMessagesId,
               ariaDescribedBy,
@@ -198,6 +203,8 @@ function FileInputControl({
             <span className="gridkit-forms-file-input-button" id={buttonTextId}>
               {dragging ? strings.dropFiles : strings.chooseFiles(multiple)}
             </span>
+            {/* Keeps the text and the hint apart in the button's text. */}
+            {hintText != null && " "}
             {hintText != null && (
               <span className="gridkit-forms-file-input-hint" id={hintId}>
                 {hintText}
