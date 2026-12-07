@@ -51,6 +51,14 @@ type ModeProps<R> = Pick<
 >;
 
 /**
+ * The rows' height that leaves the grid's scroll area as tall as its box:
+ * `height` bounds the rows alone, and the area adds the header and footer
+ * to it. The forms stylesheet sizes that box to the space the dialog leaves.
+ */
+const FILL_HEIGHT =
+  "calc(100% - var(--gridkit-header-height, 0px) - var(--gridkit-footer-height, 0px))";
+
+/**
  * Whether `event` is a plain Enter on a body cell of `grid` itself, not
  * on a control a template drew in it.
  */
@@ -195,7 +203,7 @@ function PickerDataGrid<K extends OptionKey, R, F>({
 
   return (
     <DataGrid<R>
-      height="100%"
+      height={FILL_HEIGHT}
       labelledBy={gridProps?.label === undefined ? slot.labelId : undefined}
       {...gridProps}
       {...mode}
