@@ -115,7 +115,7 @@ function FileInputControl({
     [ref, setRoot],
   );
   useRootFocus(root, controller);
-  useGroupHandle(handleRef, controller, root, fileFocusTarget);
+  useGroupHandle(handleRef, choice, root, fileFocusTarget);
   const focusAfterRemoval = useFocusAfterRemoval(root);
   const dragging = useFileArrivals(
     root,

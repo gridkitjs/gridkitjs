@@ -21,6 +21,7 @@ import {
   type RefCallback,
 } from "react";
 import { warnOnce } from "../dev";
+import { useHandleBasics } from "../inputHandle";
 import type { FieldMode } from "../settings";
 import {
   isFocused,
@@ -168,6 +169,7 @@ export function usePickerField<V, D extends object>(
   const [root, setRoot] = useState<HTMLElement | null>(null);
   useRootFocus(root, controller);
 
+  const basics = useHandleBasics(controller, disabled, messages.lookupChecking);
   useImperativeHandle(
     props.handleRef,
     () => ({
@@ -176,7 +178,7 @@ export function usePickerField<V, D extends object>(
       },
       focus: (focusOptions) => {
         if (root !== null) {
-          focusTarget(root)?.focus(focusOptions);
+          basics.focus(focusTarget(root), focusOptions);
         }
       },
       blur: () => {
@@ -190,8 +192,10 @@ export function usePickerField<V, D extends object>(
       setValue: controller.setValue,
       reset: controller.reset,
       revealMessages: controller.reveal,
+      getError: basics.getError,
+      restart: basics.restart,
     }),
-    [root, controller, focusTarget],
+    [root, controller, focusTarget, basics],
   );
 
   const own = ownMessages(

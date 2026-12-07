@@ -57,6 +57,7 @@ import {
   type FieldControlState,
 } from "./field/fieldContext";
 import { useFormContext, type FormContextValue } from "./form/formContext";
+import { useHandleBasics } from "./inputHandle";
 import { setRef } from "./refs";
 import { useFormSettings, type FieldMode } from "./settings";
 
@@ -64,6 +65,7 @@ import { useFormSettings, type FieldMode } from "./settings";
 export interface InputHandle<V> {
   /** The focusable element, while it is in the page. */
   readonly element: HTMLElement | null;
+  /** Inside a `Form`, opens a collapsed `FormSection` around the input first. */
   focus(options?: FocusOptions): void;
   blur(): void;
   getValue(): V | null;
@@ -74,6 +76,19 @@ export interface InputHandle<V> {
   reset(): void;
   /** Shows the field's messages from now on, whatever `showMessages` says. */
   revealMessages(): void;
+  /**
+   * The error the input holds now, shown or not yet, which refuses a
+   * submit: text it cannot read, a code still being checked, a refused
+   * commit, its own rules. `null` when it holds none or is disabled. The
+   * control's custom validity holds the same text.
+   */
+  getError(): string | null;
+  /**
+   * Starts the input over holding `value`, untouched, with no event: typed
+   * text is dropped and the messages hide until something reveals them
+   * again. A form library calls it on its reset.
+   */
+  restart(value: V | null): void;
 }
 
 /** How an input reads, writes and submits its value. */
@@ -571,12 +586,13 @@ export function useFieldInput<
     }
   });
 
+  const basics = useHandleBasics(controller, disabled, messages.lookupChecking);
   useImperativeHandle(
     props.handleRef,
     () => ({
       element: control,
       focus: (focusOptions) => {
-        control?.focus(focusOptions);
+        basics.focus(control, focusOptions);
       },
       blur: () => {
         control?.blur();
@@ -586,8 +602,10 @@ export function useFieldInput<
       setValue: controller.setValue,
       reset: controller.reset,
       revealMessages: controller.reveal,
+      getError: basics.getError,
+      restart: basics.restart,
     }),
-    [control, controller],
+    [control, controller, basics],
   );
 
   const text = controller.getText();

@@ -331,7 +331,7 @@ function TreeSelectControl<K extends OptionKey, T, F, V, D extends object>({
     }),
     [forget, sourceController],
   );
-  useChoiceHandle(handleRef, control, controller, popup, reloader);
+  useChoiceHandle(handleRef, choice, popup, reloader);
 
   const rootClass = classNames(
     "gridkit-forms-tree-select",

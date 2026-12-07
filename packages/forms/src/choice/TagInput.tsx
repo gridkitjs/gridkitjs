@@ -260,7 +260,7 @@ function TagInputControl<T, F>({
         : undefined,
   });
 
-  useChoiceHandle(handleRef, control, controller, popup, sourceController);
+  useChoiceHandle(handleRef, choice, popup, sourceController);
 
   const rootClass = classNames(
     "gridkit-forms-tag-input",

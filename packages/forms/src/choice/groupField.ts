@@ -2,7 +2,6 @@ import {
   findDuplicateKeys,
   keyText,
   type ChoiceOption,
-  type FieldController,
   type OptionKey,
   type Validator,
 } from "@gridkitjs/forms-core";
@@ -10,6 +9,7 @@ import { useEffect, useImperativeHandle, useMemo, type Ref } from "react";
 import { warnOnce } from "../dev";
 import { useFieldContext } from "../field/fieldContext";
 import type { InputBaseProps } from "../text/textInputProps";
+import { useHandleBasics } from "../inputHandle";
 import type { InputHandle } from "../useFieldInput";
 import {
   optionFinder,
@@ -146,10 +146,15 @@ export function useGroupField<K extends OptionKey, T, V, D extends object>({
  */
 export function useGroupHandle<V, D extends object>(
   handleRef: Ref<InputHandle<V>> | undefined,
-  controller: FieldController<V, D, Event>,
+  {
+    controller,
+    disabled,
+    strings,
+  }: Pick<ChoiceField<V, D>, "controller" | "disabled" | "strings">,
   root: HTMLElement | null,
   focusTarget: (root: HTMLElement) => HTMLElement | null,
 ): void {
+  const basics = useHandleBasics(controller, disabled, strings.lookupChecking);
   useImperativeHandle(
     handleRef,
     () => ({
@@ -158,7 +163,7 @@ export function useGroupHandle<V, D extends object>(
       },
       focus: (focusOptions) => {
         if (root !== null) {
-          focusTarget(root)?.focus(focusOptions);
+          basics.focus(focusTarget(root), focusOptions);
         }
       },
       blur: () => {
@@ -172,7 +177,9 @@ export function useGroupHandle<V, D extends object>(
       setValue: controller.setValue,
       reset: controller.reset,
       revealMessages: controller.reveal,
+      getError: basics.getError,
+      restart: basics.restart,
     }),
-    [root, controller, focusTarget],
+    [root, controller, focusTarget, basics],
   );
 }

@@ -140,7 +140,7 @@ function ListBoxControl<K extends OptionKey, T, F, V, D extends object>({
   const [listbox, setListbox] = useState<AttachedListbox | null>(null);
   const [active, setActive] = useState<number | null>(null);
   useRootFocus(root, controller);
-  useGroupHandle(handleRef, controller, root, listBoxFocusTarget);
+  useGroupHandle(handleRef, choice, root, listBoxFocusTarget);
   const announcer = useChoiceAnnouncer(
     root,
     strings,

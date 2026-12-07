@@ -20,6 +20,7 @@ import {
 import {
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -28,6 +29,7 @@ import {
   type RefCallback,
 } from "react";
 import { ValidityCarrier } from "./choice/ValidityCarrier";
+import { useHandleBasics } from "./inputHandle";
 import { useControlElement } from "./text/parts";
 import type { FieldMode } from "./settings";
 import {
@@ -181,12 +183,25 @@ export function useCompositeInput<
     return attachValidityCarrier(carrier, focusTarget, controller).detach;
   }, [carrier, focusTarget, controller]);
 
+  const restartable = useMemo(
+    () => ({
+      getState: controller.getState,
+      getMessages: controller.getMessages,
+      restart: composite.restart,
+    }),
+    [controller, composite],
+  );
+  const basics = useHandleBasics(
+    restartable,
+    disabled,
+    messages.lookupChecking,
+  );
   useImperativeHandle(
     props.handleRef,
     () => ({
       element: focusTarget,
       focus: (focusOptions) => {
-        focusTarget?.focus(focusOptions);
+        basics.focus(focusTarget, focusOptions);
       },
       blur: () => {
         const active = focusTarget?.ownerDocument.activeElement;
@@ -199,8 +214,10 @@ export function useCompositeInput<
       setValue: controller.setValue,
       reset: controller.reset,
       revealMessages: controller.reveal,
+      getError: basics.getError,
+      restart: basics.restart,
     }),
-    [focusTarget, root, controller],
+    [focusTarget, root, controller, basics],
   );
 
   const text = controller.getText();

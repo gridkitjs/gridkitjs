@@ -313,7 +313,7 @@ function AutocompleteControl<K extends OptionKey, T, F>({
     onChipKey: undefined,
   });
 
-  useChoiceHandle(handleRef, control, controller, popup, sourceController);
+  useChoiceHandle(handleRef, choice, popup, sourceController);
 
   const rootClass = classNames(
     "gridkit-forms-autocomplete",

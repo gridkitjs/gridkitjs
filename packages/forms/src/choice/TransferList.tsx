@@ -140,7 +140,7 @@ function TransferListControl<K extends OptionKey, T>({
     [ref],
   );
   useRootFocus(root, controller);
-  useGroupHandle(handleRef, controller, root, transferFocusTarget);
+  useGroupHandle(handleRef, choice, root, transferFocusTarget);
   const announcer = useChoiceAnnouncer(root, strings, null);
 
   const [ticks, setTicks] = useState<Record<TransferSide, KeyList<K>>>({

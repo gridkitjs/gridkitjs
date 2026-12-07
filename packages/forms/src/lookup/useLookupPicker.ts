@@ -22,6 +22,7 @@ import {
   type RefObject,
 } from "react";
 import { choiceHandle } from "../choice/useChoicePopup";
+import { useHandleBasics } from "../inputHandle";
 import {
   useCreateOption,
   type CreateHandler,
@@ -357,12 +358,18 @@ export function useLookupPicker<K extends OptionKey, R, F, V, D extends object>(
   const { controller } = field.choice;
   const sourceController = field.catalog.controller;
   const { open: openList, close: closeList } = list;
+  const basics = useHandleBasics(
+    controller,
+    field.choice.disabled,
+    field.choice.strings.lookupChecking,
+  );
   useImperativeHandle(
     handleRef,
     () => ({
       ...choiceHandle(
         control,
         controller,
+        basics,
         { open: openList, close: closeList },
         sourceController,
       ),
@@ -376,6 +383,7 @@ export function useLookupPicker<K extends OptionKey, R, F, V, D extends object>(
     [
       control,
       controller,
+      basics,
       openList,
       closeList,
       sourceController,

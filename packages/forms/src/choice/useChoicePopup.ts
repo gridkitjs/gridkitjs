@@ -15,8 +15,10 @@ import {
   useState,
   type Ref,
 } from "react";
+import { useHandleBasics, type HandleBasics } from "../inputHandle";
 import { usePickerPopup, type PickerPopup } from "../picker/usePickerPopup";
 import type { ChoiceHandle } from "./selectProps";
+import type { ChoiceField } from "./useChoiceField";
 
 /** What `useChoicePopup` reads, on every render. */
 export interface ChoicePopupOptions<O extends ChoiceOption> {
@@ -145,13 +147,14 @@ export function useChoicePopup<O extends ChoiceOption>({
 export function choiceHandle<V, D extends object>(
   control: HTMLElement | null,
   controller: FieldController<V, D, Event>,
+  basics: HandleBasics<V>,
   popup: Pick<PickerPopup, "open" | "close">,
   source: { readonly invalidate: () => void },
 ): ChoiceHandle<V> {
   return {
     element: control,
     focus: (focusOptions) => {
-      control?.focus(focusOptions);
+      basics.focus(control, focusOptions);
     },
     blur: () => {
       control?.blur();
@@ -161,6 +164,8 @@ export function choiceHandle<V, D extends object>(
     setValue: controller.setValue,
     reset: controller.reset,
     revealMessages: controller.reveal,
+    getError: basics.getError,
+    restart: basics.restart,
     open: () => {
       control?.focus();
       popup.open("button");
@@ -174,18 +179,24 @@ export function choiceHandle<V, D extends object>(
   };
 }
 
+/** What a choice input's handle reads of its field. */
+export type HandleField<V, D extends object> = Pick<
+  ChoiceField<V, D>,
+  "control" | "controller" | "disabled" | "strings"
+>;
+
 /** `choiceHandle` as the input's `handleRef`. */
 export function useChoiceHandle<V, D extends object>(
   handleRef: Ref<ChoiceHandle<V>> | undefined,
-  control: HTMLElement | null,
-  controller: FieldController<V, D, Event>,
+  { control, controller, disabled, strings }: HandleField<V, D>,
   popup: PickerPopup,
   source: { readonly invalidate: () => void },
 ): void {
   const { open, close } = popup;
+  const basics = useHandleBasics(controller, disabled, strings.lookupChecking);
   useImperativeHandle(
     handleRef,
-    () => choiceHandle(control, controller, { open, close }, source),
-    [control, controller, open, close, source],
+    () => choiceHandle(control, controller, basics, { open, close }, source),
+    [control, controller, basics, open, close, source],
   );
 }
