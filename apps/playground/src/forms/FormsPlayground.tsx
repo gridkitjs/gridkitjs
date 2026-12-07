@@ -8,6 +8,10 @@ import {
 import { AmountInputDemo, QuantityInputDemo } from "./demos/AmountQuantityDemo";
 import { AutocompleteDemo } from "./demos/AutocompleteDemo";
 import { CalendarDemo, RangeCalendarDemo } from "./demos/CalendarDemo";
+import {
+  DateRangeInputDemo,
+  DateTimeRangeInputDemo,
+} from "./demos/DateRangeInputDemo";
 import { ChoiceGroupDemo } from "./demos/ChoiceGroupDemo";
 import { DurationInputDemo, PeriodInputDemo } from "./demos/PeriodDurationDemo";
 import { FieldDemo } from "./demos/FieldDemo";
@@ -112,6 +116,8 @@ function PageContent() {
       <DateTimeInputDemo />
       <CalendarDemo />
       <RangeCalendarDemo />
+      <DateRangeInputDemo />
+      <DateTimeRangeInputDemo />
       <PeriodInputDemo />
       <DurationInputDemo />
       <SelectDemo />
