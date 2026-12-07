@@ -36,7 +36,8 @@ the union of `SingleLookupProps` and `MultipleLookupProps`) and handle,
 the picker's types (`LookupPicker`, its client and server forms,
 `PickerQuery`, `PickerSearchField`, `PickerGridProps`), and the types an
 app writes against (`LookupOption`, `LookupSource`, `LookupDescription`,
-the details, `CodeMatchKind`, `PickerPage`, `PickerSearchSlot`),
+the details, `CodeMatchKind`, `PickerPage`, `PickerSearchSlot`,
+`CreateEvent`, `LookupOpenRecordEvent`),
 re-exported so an app imports a lookup from this package alone.
 
 `Lookup` maps its `picker` onto `LookupBase`'s: the dialog's title and

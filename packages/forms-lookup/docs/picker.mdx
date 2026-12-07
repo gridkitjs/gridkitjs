@@ -176,9 +176,13 @@ The grid does not move to the page holding the value's record on opening: the re
 
 The lookup's `filters` reach `load` as `query.filters`, compared by value: a change asks again at once. In client mode, narrow `rows` by them yourself.
 
+### New
+
+With the lookup's [`onCreate`](/docs/forms-lookup/lookup#create-new), the footer starts with a New button, which asks `onCreate` for a record made from the first search field's text, trimmed (`""` when it is empty). The record returned, at once or awaited, is chosen as a row would be: with one value it becomes the value, with `multiple` it joins the records ticked, and the dialog closes with `"picker"`, putting focus back in the box. While a promise waits, New shows a spinner and is `aria-busy` and `aria-disabled`, keeping focus; `null` creates nothing, and a rejection shows "Couldn't create “…”" as an alert in the footer, the dialog staying open. Closing the dialog drops a record still awaited. The rows are not asked again: give the record to `rows`, or answer it from `load`, to list it the next time the dialog opens.
+
 ## Events
 
-Choosing commits through the lookup's events with `source` and `trigger` `"picker"`, and `records` holds the rows' `data`, as [Lookup's events](/docs/forms-lookup/lookup#events) describe. `onPickerOpenChange` hears the dialog open and close, with why.
+Choosing, and a record New made, commit through the lookup's events with `source` and `trigger` `"picker"`, and `records` holds the rows' `data`, as [Lookup's events](/docs/forms-lookup/lookup#events) describe. `onPickerOpenChange` hears the dialog open and close, with why.
 
 ## Keyboard and pointer
 

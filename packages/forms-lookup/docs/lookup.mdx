@@ -63,38 +63,41 @@ export function App() {
 
 Every prop of [`TextInput`](/docs/forms/text-input#props) that is not about reading or writing the text (`value`, `defaultValue`, `name`, the events, `required`, `validate`, `mode`, `readOnly`, `disabled`, `loading`, `density`, `locale`), with a key for a value (with `multiple`, a list of keys), and these:
 
-| Prop                    | Type                                        | Default                              | Description                                                                                                        |
-| ----------------------- | ------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `options`               | `readonly LookupOption<K, R>[]`             | `[]`                                 | The records, when they are a local list.                                                                           |
-| `source`                | `LookupSource<LookupOption<K, R>, F>`       |                                      | Where the records come from otherwise: a server, asked for the typed text, and for a code through `matchCode`.     |
-| `filters`               | `F`                                         |                                      | The source's dependent filters, compared by value. See [Filters from other fields](#filters-from-other-fields).    |
-| `clearOnFiltersChange`  | `boolean`                                   | `false`                              | A change of `filters` clears the value rather than checking it.                                                    |
-| `recentKey`             | `string`                                    |                                      | Turns on recent values, kept in `localStorage` under this key. See [Recent values](#recent-values).                |
-| `recentCount`           | `number`                                    | `5`                                  | The most recent values kept and listed.                                                                            |
-| `cache`                 | `OptionCache<LookupOption<K, R>>`           | one per input                        | The source's pages, shared by every input on it.                                                                   |
-| `valueOptions`          | `readonly LookupOption<K, R>[]`             |                                      | The records of the value, when the list does not hold them, so its code and descriptions show at once.             |
-| `multiple`              | `boolean`                                   | `false`                              | Holds several records, shown as chips. See [Several values](#several-values).                                      |
-| `maxCount`              | `number`                                    |                                      | With `multiple`: the most records that can be chosen.                                                              |
-| `maxChips`              | `number`                                    | as many as fit                       | With `multiple`: at most this many chips while the field is not focused.                                           |
-| `descriptions`          | `readonly LookupDescription<K, R>[]`        |                                      | Without `multiple`: read-only fields beside the code showing the chosen record. See [Descriptions](#descriptions). |
-| `descriptionAppearance` | `"text"                                     | "field"`                             | `"text"`                                                                                                           | How the descriptions draw: as text under their labels, or as read-only boxes like the code's. |
-| `columns`               | `readonly OptionColumn[]`                   | the code and the description         | The suggestions' columns, under a header row.                                                                      |
-| `match`                 | `MatchMode \| OptionMatcher`                | `"contains"`                         | How the typed text matches a record in a local list.                                                               |
-| `matchFields`           | `readonly string[]`                         | the code, the description, keywords  | What the typed text is matched against in a local list.                                                            |
-| `renderOption`          | `(option, state: OptionState) => ReactNode` |                                      | Draws a suggestion's content your way; the row stays the input's.                                                  |
-| `virtualize`            | `boolean`                                   | above 100 records, and with a source | Draws only the suggestions in view.                                                                                |
-| `disabledOptions`       | `"skip" \| "focus"`                         | `"skip"`                             | Whether the keys reach a disabled record, announced as unavailable. It is never chosen.                            |
-| `placeholder`           | `string`                                    |                                      | Shown while the code is empty. Never a label.                                                                      |
-| `clearable`             | `boolean`                                   | `false`                              | A button in the box that empties the field, shown while it has text.                                               |
-| `prefix`, `suffix`      | `ReactNode`                                 |                                      | Inside the box, at either end, read with the control.                                                              |
-| `picker`                | `LookupPicker<K, R, F>`                     |                                      | Gives the lookup a picker dialog with a grid. See [The picker dialog](#the-picker-dialog).                         |
-| `onPickerOpenChange`    | `(change: { open, reason }) => void`        |                                      | The picker dialog opened or closed, with why.                                                                      |
-| `onLoadError`           | `(event: { error, query }) => void`         |                                      | A request to the source failed.                                                                                    |
-| `onOpenChange`          | `(change: { open, reason }) => void`        |                                      | The suggestions opened or closed, with why.                                                                        |
-| `onQueryChange`         | `(event: QueryChangeEvent) => void`         |                                      | The text the suggestions are filtered by changed.                                                                  |
-| `onHighlightChange`     | `(event: HighlightChangeEvent) => void`     |                                      | The suggestion the keys or the pointer are on changed.                                                             |
-| `ref`                   | `Ref<HTMLInputElement>`                     |                                      | The code's `<input>`.                                                                                              |
-| `handleRef`             | `Ref<LookupHandle<V>>`                      |                                      | The [handle](#the-handle).                                                                                         |
+| Prop                    | Type                                                         | Default                              | Description                                                                                                        |
+| ----------------------- | ------------------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `options`               | `readonly LookupOption<K, R>[]`                              | `[]`                                 | The records, when they are a local list.                                                                           |
+| `source`                | `LookupSource<LookupOption<K, R>, F>`                        |                                      | Where the records come from otherwise: a server, asked for the typed text, and for a code through `matchCode`.     |
+| `filters`               | `F`                                                          |                                      | The source's dependent filters, compared by value. See [Filters from other fields](#filters-from-other-fields).    |
+| `clearOnFiltersChange`  | `boolean`                                                    | `false`                              | A change of `filters` clears the value rather than checking it.                                                    |
+| `recentKey`             | `string`                                                     |                                      | Turns on recent values, kept in `localStorage` under this key. See [Recent values](#recent-values).                |
+| `recentCount`           | `number`                                                     | `5`                                  | The most recent values kept and listed.                                                                            |
+| `cache`                 | `OptionCache<LookupOption<K, R>>`                            | one per input                        | The source's pages, shared by every input on it.                                                                   |
+| `valueOptions`          | `readonly LookupOption<K, R>[]`                              |                                      | The records of the value, when the list does not hold them, so its code and descriptions show at once.             |
+| `multiple`              | `boolean`                                                    | `false`                              | Holds several records, shown as chips. See [Several values](#several-values).                                      |
+| `maxCount`              | `number`                                                     |                                      | With `multiple`: the most records that can be chosen.                                                              |
+| `maxChips`              | `number`                                                     | as many as fit                       | With `multiple`: at most this many chips while the field is not focused.                                           |
+| `descriptions`          | `readonly LookupDescription<K, R>[]`                         |                                      | Without `multiple`: read-only fields beside the code showing the chosen record. See [Descriptions](#descriptions). |
+| `descriptionAppearance` | `"text" \| "field"`                                          | `"text"`                             | How the descriptions draw: as text under their labels, or as read-only boxes like the code's.                      |
+| `columns`               | `readonly OptionColumn[]`                                    | the code and the description         | The suggestions' columns, under a header row.                                                                      |
+| `match`                 | `MatchMode \| OptionMatcher`                                 | `"contains"`                         | How the typed text matches a record in a local list.                                                               |
+| `matchFields`           | `readonly string[]`                                          | the code, the description, keywords  | What the typed text is matched against in a local list.                                                            |
+| `renderOption`          | `(option, state: OptionState) => ReactNode`                  |                                      | Draws a suggestion's content your way; the row stays the input's.                                                  |
+| `virtualize`            | `boolean`                                                    | above 100 records, and with a source | Draws only the suggestions in view.                                                                                |
+| `disabledOptions`       | `"skip" \| "focus"`                                          | `"skip"`                             | Whether the keys reach a disabled record, announced as unavailable. It is never chosen.                            |
+| `placeholder`           | `string`                                                     |                                      | Shown while the code is empty. Never a label.                                                                      |
+| `clearable`             | `boolean`                                                    | `false`                              | A button in the box that empties the field, shown while it has text.                                               |
+| `prefix`, `suffix`      | `ReactNode`                                                  |                                      | Inside the box, at either end, read with the control.                                                              |
+| `picker`                | `LookupPicker<K, R, F>`                                      |                                      | Gives the lookup a picker dialog with a grid. See [The picker dialog](#the-picker-dialog).                         |
+| `onPickerOpenChange`    | `(change: { open, reason }) => void`                         |                                      | The picker dialog opened or closed, with why.                                                                      |
+| `onCreate`              | `(event: CreateEvent) => LookupOption \| null \| Promise<…>` |                                      | Creates a record from the typed text or the picker's search. See [Create new](#create-new).                        |
+| `onOpenRecord`          | `(event: LookupOpenRecordEvent<K, R>) => void`               |                                      | Without `multiple`: a button after the code opens the chosen record. See [Open record](#open-record).              |
+| `recordHref`            | `(option: LookupOption<K, R>) => string \| null`             |                                      | Without `multiple`: a link after the code to the chosen record's page.                                             |
+| `onLoadError`           | `(event: { error, query }) => void`                          |                                      | A request to the source failed.                                                                                    |
+| `onOpenChange`          | `(change: { open, reason }) => void`                         |                                      | The suggestions opened or closed, with why.                                                                        |
+| `onQueryChange`         | `(event: QueryChangeEvent) => void`                          |                                      | The text the suggestions are filtered by changed.                                                                  |
+| `onHighlightChange`     | `(event: HighlightChangeEvent) => void`                      |                                      | The suggestion the keys or the pointer are on changed.                                                             |
+| `ref`                   | `Ref<HTMLInputElement>`                                      |                                      | The code's `<input>`.                                                                                              |
+| `handleRef`             | `Ref<LookupHandle<V>>`                                       |                                      | The [handle](#the-handle).                                                                                         |
 
 `K` is the records' key type, `R` the type of their `data`, `F` the type of `filters`, and `V` the value: `K`, or `readonly K[]` with `multiple`. The props types are `SingleLookupProps` and `MultipleLookupProps`. A record is a [`LookupOption`](/docs/forms-core/option-sources#lookup-codes): `label` is its code, `description` its name, `columns` the other texts the suggestions and the descriptions show, `data` the record itself.
 
@@ -226,6 +229,69 @@ With `recentKey`, the lookup remembers the records chosen by typing or picking (
 
 They are kept in `localStorage` under `"gridkit-forms-lookup:<recentKey>"`, so they last across visits and are shared by the lookups given the same key; use a key per kind of record (`"customer"`, `"city"`). Each entry keeps the key, the code, the description and the `columns`, and the filters it was chosen under; the record's `data` is never kept. Without `recentKey` nothing is stored and nothing is listed. A storage the browser blocks or that is full means no recent values, and the lookup works as without them. On the server nothing is read.
 
+### Create new
+
+With `onCreate`, the suggestions end with a "Create “…”" row while the typed text is not the code of a record loaded, and the [picker dialog](#the-picker-dialog) gains a New button at the start of its footer. Either asks `onCreate` for a record, as [Select](/docs/forms/select)'s does: `event.text` is the typed text, or the picker's first search field, trimmed. Return the record, or a promise of it, to choose it.
+
+- **The record made** joins the lookup's records, so its code and descriptions show at once, and is chosen with `source` and `trigger` `"picker"`; from the picker, the dialog closes as Choose closes it. With `multiple` it joins the records chosen.
+- **`null`** creates nothing.
+- **While a promise waits,** the row, or the New button, is `aria-busy` with a spinner, and does nothing more until it settles. The app may show a form of its own for the new record meanwhile and settle the promise once it is saved: the wait outlives the suggestions closing, though not the picker closing.
+- **A rejection** shows "Couldn't create “…”": in the suggestions' status line, until they close, or as an alert in the dialog's footer.
+
+A code the source has but has not loaded still offers the row; check it in `onCreate` if that matters.
+
+```tsx title="App.tsx"
+import { Field } from "@gridkitjs/forms";
+import { Lookup, type LookupOption } from "@gridkitjs/forms-lookup";
+
+interface Customer {
+  readonly id: number;
+  readonly code: string;
+  readonly name: string;
+}
+
+const toOption = (customer: Customer): LookupOption<number, Customer> => ({
+  value: customer.id,
+  label: customer.code,
+  description: customer.name,
+  data: customer,
+});
+
+const customers: readonly Customer[] = [
+  { id: 1, code: "C-0001", name: "Acme Trading Ltd" },
+  { id: 2, code: "C-0002", name: "Balkan Foods LLC" },
+];
+
+async function saveCustomer(code: string): Promise<Customer> {
+  const response = await fetch("/api/customers", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+  return (await response.json()) as Customer;
+}
+
+export function CustomerField() {
+  return (
+    <Field label="Customer">
+      <Lookup<number, Customer>
+        options={customers.map(toOption)}
+        descriptions={[{ id: "description", label: "Name" }]}
+        onCreate={async (event) =>
+          event.text === "" ? null : toOption(await saveCustomer(event.text))
+        }
+        recordHref={(option) => `/customers/${String(option.value)}`}
+      />
+    </Field>
+  );
+}
+```
+
+### Open record
+
+Without `multiple`, `recordHref` and `onOpenRecord` add a control after the box, before the description fields, that opens the chosen record. With `recordHref` it is a link to the address it returns, and `onOpenRecord`, if given too, runs on its click, where `event.nativeEvent.preventDefault()` keeps the link from being followed (to open the record in a panel of your own, say). With `onOpenRecord` alone it is a button. A record for which `recordHref` returns `null` gets the button when there is an `onOpenRecord`, and nothing otherwise.
+
+`onOpenRecord` receives a `LookupOpenRecordEvent<K, R>`: the `option`, its `record` (the option's `data`, or `null`) and the `nativeEvent`, the click. The control shows only while a record is chosen and its code is in the box: not while the box is empty, holds other text, or the record is still loading, and not in display mode or while disabled. Read-only keeps it, since opening changes nothing. Its name is "Open …" with the record's code, and unlike the search button it is in the <Kbd>Tab</Kbd> order. With several values none is offered.
+
 ### Descriptions
 
 Each `LookupDescription` is a read-only field beside the code: `label` names it, `id` is `"description"` or a key of the record's `columns`, and `text(option)` gives its text another way. `width`, a CSS length, sets its width; without one, the fields share the room left and wrap under the code when it runs out. They are blank while nothing is chosen and while the box holds text that is not the chosen record's code, and the box's accessible description reads them.
@@ -248,7 +314,7 @@ With `multiple`, the chosen records show as chips before the box, in the order c
 
 ### The picker dialog
 
-With `picker`, the box ends with a search button, and <Kbd>F4</Kbd> or a press on it opens a modal dialog to choose records from a grid; without one, <Kbd>F4</Kbd> opens the suggestions. The dialog is titled "Choose …" with the field's label and holds search fields, a [`DataGrid`](/docs/react/data-grid) of the records, with `multiple` the records chosen as chips, and Cancel and Choose. The rows are all in the page or come from a server a page at a time. Choose sets the value (`source` and `trigger` `"picker"`) and puts focus back in the box; Cancel, <Kbd>Escape</Kbd> or a press on the backdrop changes nothing. The typed text is kept while the dialog is open. [Picker](/docs/forms-lookup/picker) describes it in full.
+With `picker`, the box ends with a search button, and <Kbd>F4</Kbd> or a press on it opens a modal dialog to choose records from a grid; without one, <Kbd>F4</Kbd> opens the suggestions. The dialog is titled "Choose …" with the field's label and holds search fields, a [`DataGrid`](/docs/react/data-grid) of the records, with `multiple` the records chosen as chips, and Cancel and Choose (with `onCreate`, New too). The rows are all in the page or come from a server a page at a time. Choose sets the value (`source` and `trigger` `"picker"`) and puts focus back in the box; Cancel, <Kbd>Escape</Kbd> or a press on the backdrop changes nothing. The typed text is kept while the dialog is open. [Picker](/docs/forms-lookup/picker) describes it in full.
 
 ### A record not yet loaded
 
@@ -264,7 +330,7 @@ In a right-to-left page the box, the chips and the description fields follow the
 
 ## Events
 
-Typing fires `onInput` per keystroke, `source` `"typing"`. Reading a code that is a record fires `onBeforeChange`, `onChange` and `onValidate` once, `source` `"typing"`, then `onBeforeCommit` and `onCommit` with the commit's `trigger`. A suggestion chosen is `source` and `trigger` `"picker"`, and commits at once.
+Typing fires `onInput` per keystroke, `source` `"typing"`. Reading a code that is a record fires `onBeforeChange`, `onChange` and `onValidate` once, `source` `"typing"`, then `onBeforeCommit` and `onCommit` with the commit's `trigger`. A suggestion chosen is `source` and `trigger` `"picker"`, and commits at once, as does a record `onCreate` made.
 
 With `multiple`, a code that adds a record fires `onChange` with `source` `"typing"`, then commits with the key's `trigger`. A suggestion ticked is an `onChange` with `source` `"picker"` and no commit; the value commits once, `trigger` `"picker"`, as the list closes or the field is left. Removing a chip is `source` and `trigger` `"remove"`. On a <Kbd>Tab</Kbd> the source has to answer, the commit of the value as it stood comes first, then `onBlur`, then `onChange` and a commit with `trigger` `"blur"` once the record arrives.
 
@@ -317,7 +383,9 @@ as [Several values](#several-values) describes.
 
 The box is a `role="combobox"` named by the label, with `aria-autocomplete="list"`, `aria-expanded` and, while open, `aria-controls` naming the list and `aria-activedescendant` naming the active suggestion; `aria-busy` while a code is checked or the list loads. Its accessible description reads the description fields, then the messages. The suggestions are a `role="listbox"` named by the label, each a `role="option"`. With `multiple`, the chips are a list before the box, each remove button named for its record, and each change announces the count chosen or the limit reached. A record chosen is announced as its code and name, and the match count, an empty list and a failed load through a live region.
 
-With `picker`, the box carries `aria-keyshortcuts="F4"`, and the search button, named "Search for …" with the field's label, is out of the <Kbd>Tab</Kbd> order, with `aria-haspopup="dialog"` and `aria-expanded`. The dialog is a `role="dialog"` with `aria-modal`, named by its title; its chosen records are a list named "Chosen records", and the reason Choose is off is an alert.
+With `picker`, the box carries `aria-keyshortcuts="F4"`, and the search button, named "Search for …" with the field's label, is out of the <Kbd>Tab</Kbd> order, with `aria-haspopup="dialog"` and `aria-expanded`. The dialog is a `role="dialog"` with `aria-modal`, named by its title; its chosen records are a list named "Chosen records", and the reason Choose is off, or that New failed, is an alert. While New waits for its record it is `aria-busy` and `aria-disabled`, keeping focus.
+
+The "Create" row is an option of the list, `aria-busy` while its record is awaited. The open-record control is a link, or a button without `recordHref`, named "Open …" with the record's code.
 
 ## The handle
 
@@ -325,11 +393,11 @@ With `picker`, the box carries `aria-keyshortcuts="F4"`, and the search button, 
 
 ## Class names
 
-The lookup's classes are `.gridkit-forms-lookup`, with `is-open`, `is-empty`, `is-multiple`, `is-display`, `is-checking` while a code is checked, `is-resolving` while a record of the value is asked for and `is-pending` while the box holds text that is not the chosen record's code, `.gridkit-forms-lookup-code` on the box, `.gridkit-forms-lookup-descriptions` and each `.gridkit-forms-lookup-description` with its `-label` and `-value`, `is-description-field` on the root with `descriptionAppearance="field"`, `.gridkit-forms-lookup-chip-description` in each chip, and `.gridkit-forms-lookup-popup`. With `picker`, the root is `is-picker-open` while the dialog shows, `.gridkit-forms-lookup-button` is the search button, and the dialog is `.gridkit-forms-lookup-dialog` over `.gridkit-forms-lookup-backdrop`, with its `-header`, `-title`, `.gridkit-forms-lookup-search`, `.gridkit-forms-lookup-grid` around the grid, `.gridkit-forms-lookup-grid-failed` and `-retry` for a failed load, `.gridkit-forms-lookup-chosen`, and its `-footer`, `-message`, `-actions` and `-button`, Choose being `is-primary`. The list and the chips are [Select](/docs/forms/select#class-names)'s, and the box [TextInput](/docs/forms/text-input#class-names)'s. The token `--gridkit-forms-lookup-description-min-width` sets how narrow a description gets before the fields wrap, `--gridkit-forms-lookup-dialog-width` and `-height` bound the dialog, and `--gridkit-forms-lookup-backdrop` colours its backdrop.
+The lookup's classes are `.gridkit-forms-lookup`, with `is-open`, `is-empty`, `is-multiple`, `is-display`, `is-checking` while a code is checked, `is-resolving` while a record of the value is asked for and `is-pending` while the box holds text that is not the chosen record's code, `.gridkit-forms-lookup-code` on the box, `.gridkit-forms-lookup-record-link` on the open-record link or button, `.gridkit-forms-lookup-descriptions` and each `.gridkit-forms-lookup-description` with its `-label` and `-value`, `is-description-field` on the root with `descriptionAppearance="field"`, `.gridkit-forms-lookup-chip-description` in each chip, and `.gridkit-forms-lookup-popup`. With `picker`, the root is `is-picker-open` while the dialog shows, `.gridkit-forms-lookup-button` is the search button, and the dialog is `.gridkit-forms-lookup-dialog` over `.gridkit-forms-lookup-backdrop`, with its `-header`, `-title`, `.gridkit-forms-lookup-search`, `.gridkit-forms-lookup-grid` around the grid, `.gridkit-forms-lookup-grid-failed` and `-retry` for a failed load, `.gridkit-forms-lookup-chosen`, and its `-footer`, `-message`, `-actions` and `-button` (New, Cancel and Choose), Choose being `is-primary`. The "Create" row is the list's `is-create` action row. The list and the chips are [Select](/docs/forms/select#class-names)'s, and the box [TextInput](/docs/forms/text-input#class-names)'s. The token `--gridkit-forms-lookup-description-min-width` sets how narrow a description gets before the fields wrap, `--gridkit-forms-lookup-dialog-width` and `-height` bound the dialog, and `--gridkit-forms-lookup-backdrop` colours its backdrop.
 
 ## Messages and localization
 
-From `FormsMessages`: `lookupNoMatch(code)`, `lookupSeveral(code)`, `lookupChecking` and `lookupFailed` word a code that is not a record, `lookupCode` and `lookupDescription` head the default columns, and `lookupChosen(code, description)` announces a record chosen; `required`, `clear`, `optionMissing(label)` for a key no record has, `loading` for a record asked for, and with a source `optionsFailed` and `retry`, as every choice input's. With `multiple`, `maxChoicesReached(max)`, `tooManyChoices(max)`, and the chips' `chosenList`, `removeChoice(label)`, `choiceRemoved(label)` and `moreChosenLabel(count)`, as Select's. With `picker`, `lookupOpenPicker(label)` names the search button, `lookupPickerTitle(label)` titles the dialog, `lookupSearch` labels the default search field, `lookupChoose` and `lookupCancel` the footer's buttons, and `lookupChosenRecords` the chosen records. `lookupFilteredOut(code)` words a value its filters no longer admit, and `lookupRecent` heads the recent values. Codes and matching fold case and accents in the locale.
+From `FormsMessages`: `lookupNoMatch(code)`, `lookupSeveral(code)`, `lookupChecking` and `lookupFailed` word a code that is not a record, `lookupCode` and `lookupDescription` head the default columns, and `lookupChosen(code, description)` announces a record chosen; `required`, `clear`, `optionMissing(label)` for a key no record has, `loading` for a record asked for, and with a source `optionsFailed` and `retry`, as every choice input's. With `multiple`, `maxChoicesReached(max)`, `tooManyChoices(max)`, and the chips' `chosenList`, `removeChoice(label)`, `choiceRemoved(label)` and `moreChosenLabel(count)`, as Select's. With `picker`, `lookupOpenPicker(label)` names the search button, `lookupPickerTitle(label)` titles the dialog, `lookupSearch` labels the default search field, `lookupChoose` and `lookupCancel` the footer's buttons, and `lookupChosenRecords` the chosen records. `lookupFilteredOut(code)` words a value its filters no longer admit, and `lookupRecent` heads the recent values. With `onCreate`, `createOption(text)` labels the "Create" row, `lookupNew` the picker's New button, and `createFailed(text)` words a rejection, as Select's; `lookupOpenRecord(code)` names the open-record control. Codes and matching fold case and accents in the locale.
 
 ## See also
 
