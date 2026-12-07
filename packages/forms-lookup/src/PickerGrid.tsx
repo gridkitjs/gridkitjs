@@ -217,10 +217,10 @@ function PickerDataGrid<K extends OptionKey, R, F>({
 
   return (
     <DataGrid<R>
-      height={FILL_HEIGHT}
       labelledBy={gridProps?.label === undefined ? slot.labelId : undefined}
       {...gridProps}
       {...mode}
+      height={FILL_HEIGHT}
       ref={api}
       columns={picker.columns}
       dataSource={rows}

@@ -45,7 +45,7 @@ export interface PickerQuery<R, F = undefined> {
 /**
  * The `DataGrid` props a picker's grid takes from the app: every prop but
  * those the lookup sets itself (the rows, the columns, row ids, selection,
- * the data mode and the `ref`). In server mode the lookup also holds the
+ * the data mode, the height, which fills the dialog, and the `ref`). In server mode the lookup also holds the
  * sort, the column filters and the pagination; their `default*` props
  * start the query, and their callbacks are still called.
  */
@@ -61,6 +61,7 @@ export type PickerGridProps<R> = Omit<
   | "dataMode"
   | "rowCount"
   | "loading"
+  | "height"
   | "ref"
 >;
 
