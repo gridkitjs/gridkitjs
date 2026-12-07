@@ -268,6 +268,7 @@ test.describe("Relative ranges", () => {
       <DateRangeInputHarness defaultValue={RULE_VALUE} />,
     );
 
+    await expect(root.locator(".gridkit-forms-range-rule")).toBeVisible();
     expect(await segmentTexts(root)).toEqual([
       "12",
       "19",

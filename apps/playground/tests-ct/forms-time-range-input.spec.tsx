@@ -14,12 +14,15 @@ function segment(root: MountResult, end: "From" | "To", name: string): Locator {
   });
 }
 
-/** Every segment's text, the start's then the end's. */
-async function segmentTexts(root: MountResult): Promise<string[]> {
+/**
+ * Every segment's number, the start's then the end's. Read as numbers,
+ * since engines differ on padding an en-GB hour.
+ */
+async function segmentNumbers(root: MountResult): Promise<number[]> {
   return root
     .locator("input[data-gridkit-forms-segment]")
     .evaluateAll((inputs) =>
-      inputs.map((input) => (input as HTMLInputElement).value),
+      inputs.map((input) => Number((input as HTMLInputElement).value)),
     );
 }
 
@@ -102,7 +105,7 @@ test.describe("TimeRangeInput: across midnight", () => {
     expect((await eventsOf(root, "onCommit")).at(-1)).toMatchObject({
       value: { start: "06:00", end: "22:00", overnight: false },
     });
-    expect(await segmentTexts(root)).toEqual(["6", "00", "22", "00"]);
+    expect(await segmentNumbers(root)).toEqual([6, 0, 22, 0]);
     await expect(root.locator(".gridkit-forms-range-next-day")).toHaveCount(0);
   });
 
@@ -197,7 +200,7 @@ test.describe("TimeRangeInput: limits", () => {
     await segment(root, "To", "minute").click();
     await page.keyboard.press("ArrowUp");
 
-    expect(await segmentTexts(root)).toEqual(["9", "00", "17", "15"]);
+    expect(await segmentNumbers(root)).toEqual([9, 0, 17, 15]);
   });
 });
 
