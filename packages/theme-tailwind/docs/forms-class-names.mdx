@@ -128,23 +128,24 @@ Every text, number, masked, date, time, period and duration input draws its cont
 
 ## Date, time and period inputs
 
-`DateInput`, `TimeInput`, `DateTimeInput`, `PeriodInput` and each end of `DateRangeInput` type into one input per part (the day, the month, the hour, the quarter):
+`DateInput`, `TimeInput`, `DateTimeInput`, `PeriodInput` and each end of `DateRangeInput` and `DateTimeRangeInput` type into one input per part (the day, the month, the hour, the quarter):
 
-| Class                             | Element                    | Description                                                                                                                      |
-| --------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `.gridkit-forms-date-input`       | `<div>`                    | A `DateInput`, `role="group"`. States: a density.                                                                                |
-| `.gridkit-forms-time-input`       | `<div>`                    | A `TimeInput`. States: a density.                                                                                                |
-| `.gridkit-forms-date-time-input`  | `<div>`                    | A `DateTimeInput`. States: a density.                                                                                            |
-| `.gridkit-forms-period-input`     | `<div>`                    | A `PeriodInput`. States: a density.                                                                                              |
-| `.gridkit-forms-date-range-input` | `<div>`                    | A `DateRangeInput`, `role="group"`, with a [range](#number-inputs)'s box, ends, separator and span. States: a density.           |
-| `.gridkit-forms-segments`         | `<span>`                   | The parts, in a row. Carries `data-gridkit-forms-segments`.                                                                      |
-| `.gridkit-forms-segment-run`      | `<span>`                   | Number parts that read left to right, `dir="ltr"`.                                                                               |
-| `.gridkit-forms-segment`          | `<input>`                  | One part. States: is-year, is-month, is-day, is-hour, is-minute, is-second, is-day-period, is-quarter, is-period.                |
-| `.gridkit-forms-segment-literal`  | `<span>`                   | The text between parts.                                                                                                          |
-| `.gridkit-forms-date-text`        | `<input>`                  | The box a shortcut such as "today" is typed into, in the parts' place while it shows. Carries `data-gridkit-forms-segment-text`. |
-| `data-gridkit-forms-segments`     | `.gridkit-forms-segments`  | Nothing: it marks the parts' row.                                                                                                |
-| `data-gridkit-forms-segment`      | `.gridkit-forms-segment`   | The part's type, such as `"day"` or `"hour"`.                                                                                    |
-| `data-gridkit-forms-segment-text` | `.gridkit-forms-date-text` | Nothing: it marks the shortcut box.                                                                                              |
+| Class                                  | Element                    | Description                                                                                                                      |
+| -------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `.gridkit-forms-date-input`            | `<div>`                    | A `DateInput`, `role="group"`. States: a density.                                                                                |
+| `.gridkit-forms-time-input`            | `<div>`                    | A `TimeInput`. States: a density.                                                                                                |
+| `.gridkit-forms-date-time-input`       | `<div>`                    | A `DateTimeInput`. States: a density.                                                                                            |
+| `.gridkit-forms-period-input`          | `<div>`                    | A `PeriodInput`. States: a density.                                                                                              |
+| `.gridkit-forms-date-range-input`      | `<div>`                    | A `DateRangeInput`, `role="group"`, with a [range](#number-inputs)'s box, ends, separator and span. States: a density.           |
+| `.gridkit-forms-date-time-range-input` | `<div>`                    | A `DateTimeRangeInput`, `role="group"`, with the same parts as a `DateRangeInput`. States: a density.                            |
+| `.gridkit-forms-segments`              | `<span>`                   | The parts, in a row. Carries `data-gridkit-forms-segments`.                                                                      |
+| `.gridkit-forms-segment-run`           | `<span>`                   | Number parts that read left to right, `dir="ltr"`.                                                                               |
+| `.gridkit-forms-segment`               | `<input>`                  | One part. States: is-year, is-month, is-day, is-hour, is-minute, is-second, is-day-period, is-quarter, is-period.                |
+| `.gridkit-forms-segment-literal`       | `<span>`                   | The text between parts.                                                                                                          |
+| `.gridkit-forms-date-text`             | `<input>`                  | The box a shortcut such as "today" is typed into, in the parts' place while it shows. Carries `data-gridkit-forms-segment-text`. |
+| `data-gridkit-forms-segments`          | `.gridkit-forms-segments`  | Nothing: it marks the parts' row.                                                                                                |
+| `data-gridkit-forms-segment`           | `.gridkit-forms-segment`   | The part's type, such as `"day"` or `"hour"`.                                                                                    |
+| `data-gridkit-forms-segment-text`      | `.gridkit-forms-date-text` | Nothing: it marks the shortcut box.                                                                                              |
 
 ## Picker popups
 

@@ -102,6 +102,12 @@ export {
   type DateRangeInputProps,
   type DateRangeValue,
 } from "./dateRange/DateRangeInput";
+export {
+  DateTimeRangeInput,
+  type DateTimeRangeDetails,
+  type DateTimeRangeInputProps,
+  type DateTimeRangeValue,
+} from "./dateRange/DateTimeRangeInput";
 export type {
   RangeShape,
   SegmentedRangeDetails,
@@ -209,6 +215,7 @@ export {
   type DateSegmentType,
   type DateTimeDetails,
   type DecimalString,
+  type DefaultTimes,
   type DurationLike,
   type DisabledOptions,
   type DurationDetails,

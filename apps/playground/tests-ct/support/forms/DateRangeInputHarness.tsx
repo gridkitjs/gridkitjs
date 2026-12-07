@@ -1,15 +1,22 @@
 import { useState, type MouseEvent } from "react";
 import {
   DateRangeInput,
+  DateTimeRangeInput,
   Field,
+  type DateTimeRangeDetails,
+  type DateTimeRangeValue,
   type DurationLike,
+  type FieldBeforeChangeEvent,
   type FieldMode,
   type PlainDate,
+  type PlainDateTime,
   type PopupOpenChange,
 } from "@gridkitjs/forms";
 import { EventList, useEventRecorder, type AnyFieldEvent } from "./EventLog";
 
 export interface DateRangeInputHarnessProps {
+  /** Which input: `DateRangeInput` (default), or `DateTimeRangeInput` local or instant. */
+  readonly input?: "date" | "dateTime" | "instant";
   /** Draws the input bare, with its own `label`, not in a `Field`. */
   readonly bare?: boolean;
   readonly locale?: string;
@@ -26,6 +33,7 @@ export interface DateRangeInputHarnessProps {
   readonly minSpan?: DurationLike;
   readonly maxSpan?: DurationLike;
   readonly showSpan?: boolean;
+  readonly defaultTimes?: { readonly start: string; readonly end: string };
   readonly clearable?: boolean;
   readonly required?: boolean;
   readonly name?: string;
@@ -35,6 +43,12 @@ export interface DateRangeInputHarnessProps {
   readonly dir?: "ltr" | "rtl";
   /** The picker button and popup; on unless `false`. */
   readonly picker?: boolean;
+  /**
+   * `onBeforeChange` stores a date-time range's end at 23:59 of the day
+   * before when it falls at midnight, as an app keeping inclusive ends
+   * would.
+   */
+  readonly inclusiveEnd?: boolean;
 }
 
 /** Keeps focus where it is, as a toolbar button would. */
@@ -42,8 +56,18 @@ function keepFocus(event: MouseEvent): void {
   event.preventDefault();
 }
 
+/** The last minute of the day before a wall clock at midnight; other wall clocks as they are. */
+function inclusiveEndOf(end: PlainDateTime): PlainDateTime {
+  if (!end.endsWith("T00:00")) {
+    return end;
+  }
+  const day = new Date(`${end.slice(0, 10)}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - 1);
+  return `${day.toISOString().slice(0, 10) as PlainDate}T23:59`;
+}
+
 /**
- * A date range input in a `Field` labelled "Trip" (or drawn
+ * A date or date-time range input in a `Field` labelled "Trip" (or drawn
  * bare), inside a `<form>`, with a "Before" field above it and a "Next"
  * field after it. Every handler call is logged in order in the "Events"
  * list with the range's details; "Clear events" empties it without
@@ -51,6 +75,7 @@ function keepFocus(event: MouseEvent): void {
  * each `onOpenChange` call is written to "open changes" as `open:reason`.
  */
 export default function DateRangeInputHarness({
+  input = "date",
   bare = false,
   disabledDays,
   dir,
@@ -60,7 +85,9 @@ export default function DateRangeInputHarness({
   min,
   max,
   defaultValue,
+  defaultTimes,
   timeZone,
+  inclusiveEnd = false,
   ...props
 }: DateRangeInputHarnessProps) {
   const { events, record, clear } = useEventRecorder();
@@ -93,17 +120,56 @@ export default function DateRangeInputHarness({
     disabledDays === undefined
       ? undefined
       : (date: PlainDate) => disabledDays.includes(Number(date.slice(8, 10)));
-  // The harness hands the input its ISO strings as they come from a spec.
-  const element = (
-    <DateRangeInput
-      {...shared}
-      defaultValue={defaultValue as never}
-      min={min as never}
-      max={max as never}
-      isDateDisabled={isDateDisabled}
-      timeZone={timeZone}
-    />
-  );
+  const onInclusiveEnd = (
+    event: FieldBeforeChangeEvent<DateTimeRangeValue, DateTimeRangeDetails>,
+  ) => {
+    record("onBeforeChange")(event);
+    const { value } = event;
+    if (value !== null && "end" in value && value.end !== null) {
+      event.setValue({ start: value.start, end: inclusiveEndOf(value.end) });
+    }
+  };
+  // The harness hands every input its ISO strings as they come from a spec.
+  const element = (() => {
+    switch (input) {
+      case "dateTime":
+        return (
+          <DateTimeRangeInput
+            {...shared}
+            {...(inclusiveEnd ? { onBeforeChange: onInclusiveEnd } : {})}
+            defaultValue={defaultValue as never}
+            min={min as never}
+            max={max as never}
+            isDateDisabled={isDateDisabled}
+            defaultTimes={defaultTimes as never}
+            timeZone={timeZone}
+          />
+        );
+      case "instant":
+        return (
+          <DateTimeRangeInput
+            {...shared}
+            valueType="instant"
+            timeZone={timeZone ?? "Europe/Berlin"}
+            defaultValue={defaultValue as never}
+            min={min as never}
+            max={max as never}
+            defaultTimes={defaultTimes as never}
+          />
+        );
+      default:
+        return (
+          <DateRangeInput
+            {...shared}
+            defaultValue={defaultValue as never}
+            min={min as never}
+            max={max as never}
+            isDateDisabled={isDateDisabled}
+            timeZone={timeZone}
+          />
+        );
+    }
+  })();
 
   return (
     <div dir={dir}>
