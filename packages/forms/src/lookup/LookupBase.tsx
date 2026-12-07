@@ -54,6 +54,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
   options = NO_OPTIONS,
   source,
   filters,
+  clearOnFiltersChange = false,
   valueOptions = NO_OPTIONS,
   cache,
   match = "contains",
@@ -120,6 +121,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
       lookupList.answered(answer);
     },
     isInside,
+    clearOnFiltersChange,
   });
   const { choice, catalog, search, chosenKeys, locale } = field;
   const { optionOf, lookupOf } = catalog;

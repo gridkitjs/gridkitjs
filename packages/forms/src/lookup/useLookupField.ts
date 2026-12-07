@@ -59,7 +59,16 @@ import {
   type ChoiceQuery,
 } from "../choice/useChoiceQuery";
 import type { LookupSource } from "./lookupBaseProps";
-import { codeProblem, lookupReading, type LookupShape } from "./lookupModel";
+import {
+  answersDraft,
+  lookupReading,
+  queryRule,
+  readOf,
+  waitsOn,
+  type LastRead,
+  type LookupShape,
+} from "./lookupModel";
+import { useLookupFilters } from "./useLookupFilters";
 
 /** What `useLookupField` reads, on every render. */
 export interface LookupFieldProps<
@@ -98,6 +107,8 @@ export interface LookupFieldProps<
   readonly onAnswer: (answer: CodeAnswer<LookupOption<K, R>> | null) => void;
   /** Nodes outside the code box that focus may move to without ending the edit: the picker dialog. Stable. */
   readonly isInside: (node: Node) => boolean;
+  /** New filters clear the value rather than check it. */
+  readonly clearOnFiltersChange: boolean;
 }
 
 /** What `useLookupField` gives the lookup. */
@@ -141,67 +152,6 @@ function useCodeResolver<K extends OptionKey, R, F>(
   return resolver;
 }
 
-/** Whether `state` is still reading `text` with the resolver: a commit waits on it. */
-function waitsOn<V>(state: FieldState<V>, text: string): boolean {
-  const { draft } = state;
-  return (
-    draft.kind === "text" &&
-    draft.reading.kind === "resolving" &&
-    draft.text === text
-  );
-}
-
-/** Whether the resolver's answer is about `state`'s text: typed text being or already read. */
-function answersDraft<V>(state: FieldState<V>): boolean {
-  const { draft } = state;
-  return (
-    draft.kind === "text" &&
-    (draft.reading.kind === "resolving" || draft.reading.kind === "unreadable")
-  );
-}
-
-/** A code read, and how it matched: `key` is the exact match's. */
-interface LastRead<K> {
-  readonly text: string;
-  readonly match: CodeMatchKind | null;
-  readonly key: K | null;
-}
-
-function readOf<K extends OptionKey, R>(
-  text: string,
-  answer: CodeAnswer<LookupOption<K, R>>,
-): LastRead<K> {
-  if (answer.kind === "failed") {
-    return { text, match: null, key: null };
-  }
-  const { match } = answer;
-  return {
-    text,
-    match: match.kind,
-    key: match.kind === "exact" ? match.option.value : null,
-  };
-}
-
-/**
- * The error of a typed query the resolver answered with no single
- * record, while the query is still the text it answered: several
- * values keep such a query out of the value and flag it.
- */
-function queryRule<K extends OptionKey, R, F, V>(
-  resolver: CodeResolver<LookupOption<K, R>, F, AbortSignal>,
-  query: () => string,
-): Validator<V> {
-  return (_value, { messages }) => {
-    const answer = resolver.getState();
-    const text = query();
-    return text !== "" &&
-      (answer.kind === "resolved" || answer.kind === "failed") &&
-      answer.code === text
-      ? codeProblem(answer, messages)
-      : null;
-  };
-}
-
 /**
  * A lookup bound to its field: its records and their codes through
  * `useChoiceOptions`, and forms-core's code resolver, which answers a
@@ -232,6 +182,7 @@ export function useLookupField<K extends OptionKey, R, F, V, D extends object>({
   onQuery,
   onAnswer,
   isInside,
+  clearOnFiltersChange,
 }: LookupFieldProps<K, R, F, V, D>): LookupField<K, R, F, V, D> {
   const { multiple } = shape;
   const settings = useFormSettings();
@@ -273,6 +224,19 @@ export function useLookupField<K extends OptionKey, R, F, V, D extends object>({
     readonly controller: FieldController<V, D, Event>;
     readonly strings: FormsMessages;
   } | null>(null);
+  const boundController = useCallback(
+    () => fieldRef.current?.controller ?? null,
+    [],
+  );
+  const filtersRule = useLookupFilters<K, R, F, V, D>({
+    keys: shape.keys,
+    source,
+    filters,
+    clearOnFiltersChange,
+    value: field.value,
+    optionOf,
+    controller: boundController,
+  });
   const latestAnswer = useRef(onAnswer);
   useLayoutEffect(() => {
     latestAnswer.current = onAnswer;
@@ -401,9 +365,19 @@ export function useLookupField<K extends OptionKey, R, F, V, D extends object>({
           ]
         : []),
       ...(multiple ? [queryRule<K, R, F, V>(resolver, readQuery)] : []),
+      filtersRule,
       ...validatorsOf(validate),
     ],
-    [needsValue, multiple, maxCount, shape, resolver, readQuery, validate],
+    [
+      needsValue,
+      multiple,
+      maxCount,
+      shape,
+      resolver,
+      readQuery,
+      filtersRule,
+      validate,
+    ],
   );
   const notices = useCallback(
     (value: V | null, messages: FormsMessages) =>

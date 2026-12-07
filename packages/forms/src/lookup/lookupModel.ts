@@ -8,11 +8,14 @@ import {
   valueKeys,
   type CodeAnswer,
   type CodeMatchKind,
+  type CodeResolver,
+  type FieldState,
   type FormsMessages,
   type KeyList,
   type LookupOption,
   type OptionKey,
   type ParseResult,
+  type Validator,
 } from "@gridkitjs/forms-core";
 import type { OptionColumn } from "../choice/OptionList";
 import type {
@@ -173,5 +176,66 @@ export function multipleLookupShape<K extends OptionKey, R>(): LookupShape<
     fromKeys: toKeyList,
     details: multipleLookupDetails,
     equals: sameKeys,
+  };
+}
+
+/** Whether `state` is still reading `text` with the resolver: a commit waits on it. */
+export function waitsOn<V>(state: FieldState<V>, text: string): boolean {
+  const { draft } = state;
+  return (
+    draft.kind === "text" &&
+    draft.reading.kind === "resolving" &&
+    draft.text === text
+  );
+}
+
+/** Whether the resolver's answer is about `state`'s text: typed text being or already read. */
+export function answersDraft<V>(state: FieldState<V>): boolean {
+  const { draft } = state;
+  return (
+    draft.kind === "text" &&
+    (draft.reading.kind === "resolving" || draft.reading.kind === "unreadable")
+  );
+}
+
+/** A code read, and how it matched: `key` is the exact match's. */
+export interface LastRead<K> {
+  readonly text: string;
+  readonly match: CodeMatchKind | null;
+  readonly key: K | null;
+}
+
+export function readOf<K extends OptionKey, R>(
+  text: string,
+  answer: CodeAnswer<LookupOption<K, R>>,
+): LastRead<K> {
+  if (answer.kind === "failed") {
+    return { text, match: null, key: null };
+  }
+  const { match } = answer;
+  return {
+    text,
+    match: match.kind,
+    key: match.kind === "exact" ? match.option.value : null,
+  };
+}
+
+/**
+ * The error of a typed query the resolver answered with no single
+ * record, while the query is still the text it answered: several
+ * values keep such a query out of the value and flag it.
+ */
+export function queryRule<K extends OptionKey, R, F, V>(
+  resolver: CodeResolver<LookupOption<K, R>, F, AbortSignal>,
+  query: () => string,
+): Validator<V> {
+  return (_value, { messages }) => {
+    const answer = resolver.getState();
+    const text = query();
+    return text !== "" &&
+      (answer.kind === "resolved" || answer.kind === "failed") &&
+      answer.code === text
+      ? codeProblem(answer, messages)
+      : null;
   };
 }

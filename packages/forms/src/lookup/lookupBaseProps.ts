@@ -172,6 +172,14 @@ export interface LookupCommonProps<
   readonly source?: LookupSource<LookupOption<K, R>, F> | undefined;
   /** What the typed text is matched against in a local list. Default the code, the description and the keywords. */
   readonly matchFields?: readonly string[] | undefined;
+  /**
+   * When `filters` change by value, clear the value (`onChange` with
+   * `source: "api"`), unless the app changes `value` in the same render.
+   * By default the value stays: the source's `resolve` is asked for its
+   * keys under the new filters, and a key missing from the answer is
+   * flagged with `lookupFilteredOut`, an error that blocks submit.
+   */
+  readonly clearOnFiltersChange?: boolean | undefined;
   /** The options of the value, when the list does not hold them: their codes and descriptions show at once. */
   readonly valueOptions?: readonly LookupOption<K, R>[] | undefined;
   /** The suggestions' columns, under a header row. Default the code and the description. */
