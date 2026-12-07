@@ -40,6 +40,7 @@ import {
   singleLookupShape,
 } from "./lookupModel";
 import { LookupPickerDialog } from "./LookupPickerDialog";
+import { LookupRecordLink } from "./LookupRecordLink";
 import { useLookupField } from "./useLookupField";
 import { useLookupKeys } from "./useLookupKeys";
 import { useLookupList } from "./useLookupList";
@@ -75,6 +76,9 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
   onOpenChange,
   picker,
   onPickerOpenChange,
+  onCreate,
+  onOpenRecord,
+  recordHref,
   onQueryChange,
   onHighlightChange,
   onLoadError,
@@ -193,6 +197,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
     multi,
     hasPicker: picker !== undefined,
     isInside,
+    onCreate,
   });
   const lookupQuery = useLookupQuery<K, R, F, V, D>({
     shape,
@@ -223,6 +228,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
     list: popup,
     handleRef,
     ariaLabel,
+    onCreate,
   });
   const { open: openPicker, name } = lookupPicker;
   const pickerOpen = lookupPicker.state.kind === "open";
@@ -243,6 +249,13 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
   );
   const chips = lookupChips(multi.chips, chosenKeys, optionOf);
   const describes = !multiple && descriptions.length > 0;
+  // One known record, its code not typed over, opens by a link or a button.
+  const recordLink = chosen === null ? null : (recordHref?.(chosen) ?? null);
+  const opensRecord =
+    chosen !== null &&
+    !pending &&
+    !choice.disabled &&
+    (recordLink !== null || onOpenRecord !== undefined);
 
   const rootClass = classNames(
     "gridkit-forms-lookup",
@@ -359,6 +372,14 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
             readOnly={choice.readOnly}
           />
         )}
+        {opensRecord && (
+          <LookupRecordLink
+            option={chosen}
+            href={recordLink}
+            onOpenRecord={onOpenRecord}
+            label={strings.lookupOpenRecord(chosen.label)}
+          />
+        )}
         {describes && (
           <LookupDescriptions
             descriptions={descriptions}
@@ -381,7 +402,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
           optionRows={lookupList.optionRows}
           catalog={catalog}
           minQueryLength={source?.minQueryLength ?? 0}
-          creation={{ kind: "idle" }}
+          creation={lookupList.creation}
           limit={limit}
           strings={strings}
           id={listId}

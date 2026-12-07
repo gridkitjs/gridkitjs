@@ -106,7 +106,8 @@ export interface LookupPickerDialogProps<K extends OptionKey, R, F> {
  * backdrop while it is open, in the field's colour scheme and `dir`: its
  * title, the search fields (or the app's own search area), the content
  * the app draws to choose from, with several values the strip of records
- * chosen, and Cancel and Choose. `useLookupPicker` attaches it.
+ * chosen, and New (with `onCreate`), Cancel and Choose. `useLookupPicker`
+ * attaches it.
  *
  * It sits outside the field's `Form` and `Field`, so its search fields
  * are neither part of the form nor taken for the field's control.
@@ -134,6 +135,8 @@ export function LookupPickerDialog<K extends OptionKey, R, F>({
     submitSearch,
     setContentHandle,
     focusContent,
+    creation,
+    create,
   } = dialog;
   if (state.kind !== "open" || scope === null) {
     return null;
@@ -144,6 +147,13 @@ export function LookupPickerDialog<K extends OptionKey, R, F>({
     state.options.find((option) => sameKey(option.value, key)) ?? optionOf(key);
   const tooMany = limit !== null && keys.length > limit;
   const canChoose = multiple ? !tooMany : keys.length > 0;
+  const creating = creation.kind === "waiting";
+  const message =
+    creation.kind === "failed"
+      ? strings.createFailed(creation.text)
+      : tooMany
+        ? strings.tooManyChoices(limit)
+        : null;
 
   const searchSlot: PickerSearchSlot = {
     values: search,
@@ -299,9 +309,29 @@ export function LookupPickerDialog<K extends OptionKey, R, F>({
             </div>
           )}
           <div className="gridkit-forms-lookup-dialog-footer">
-            {tooMany && (
+            {create !== null && (
+              <button
+                type="button"
+                className="gridkit-forms-lookup-dialog-button"
+                // Disabled only to the reader while it waits, so it keeps focus.
+                aria-disabled={creating || undefined}
+                aria-busy={creating || undefined}
+                onMouseDown={pressButton}
+                onClick={(event) => {
+                  if (!creating) {
+                    create(event.nativeEvent);
+                  }
+                }}
+              >
+                {creating && (
+                  <span className="gridkit-forms-spinner" aria-hidden="true" />
+                )}
+                {strings.lookupNew}
+              </button>
+            )}
+            {message !== null && (
               <p className="gridkit-forms-lookup-dialog-message" role="alert">
-                {strings.tooManyChoices(limit)}
+                {message}
               </p>
             )}
             <div className="gridkit-forms-lookup-dialog-actions">

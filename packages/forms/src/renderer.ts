@@ -9,6 +9,7 @@ export type {
   LookupDescription,
   LookupDescriptionAppearance,
   LookupDetails,
+  LookupOpenRecordEvent,
   LookupPickerContentHandle,
   LookupPickerSlot,
   LookupSource,

@@ -1,6 +1,7 @@
 import {
   PICKER_CLOSED,
   pickerReducer,
+  sameKey,
   type LookupOption,
   type OptionKey,
   type PickerAction,
@@ -21,6 +22,11 @@ import {
   type RefObject,
 } from "react";
 import { choiceHandle } from "../choice/useChoicePopup";
+import {
+  useCreateOption,
+  type CreateHandler,
+  type Creation,
+} from "../choice/useCreateOption";
 import {
   colorSchemeOf,
   type PickerPopup,
@@ -60,6 +66,8 @@ export interface LookupPickerProps<
   readonly list: Pick<PickerPopup, "open" | "close">;
   readonly handleRef: Ref<LookupBaseHandle<V>> | undefined;
   readonly ariaLabel: string | undefined;
+  /** The app's `onCreate`, which the dialog's New button asks for a record. */
+  readonly onCreate: CreateHandler<LookupOption<K, R>> | undefined;
 }
 
 /** What `useLookupPicker` gives the lookup. */
@@ -89,6 +97,13 @@ export interface LookupPickerState<K extends OptionKey, R> {
   readonly setContentHandle: (handle: LookupPickerContentHandle | null) => void;
   /** Focuses the content's first row, else the first thing in `content` that takes focus. */
   readonly focusContent: (content: HTMLElement | null) => void;
+  /** The New button's record, asked of `onCreate`: awaited, or failed. */
+  readonly creation: Creation;
+  /**
+   * Asks `onCreate` for a record from the first search field's text,
+   * or `null` without an `onCreate`.
+   */
+  readonly create: ((nativeEvent: Event) => void) | null;
 }
 
 /** The search field a picker has when the app defines none. */
@@ -180,7 +195,8 @@ export function usePickerInside(): {
  * and picks them (`source` and `trigger` `"picker"`); every way of
  * closing detaches the dialog at once, so focus is back in the code
  * field before React redraws. A field that stops being `enabled` closes
- * it with `"disabled"`. It also makes the lookup's handle, and answers F4
+ * it with `"disabled"`. With `onCreate`, the New button's record is
+ * chosen the same way. It also makes the lookup's handle, and answers F4
  * in the code field.
  */
 export function useLookupPicker<K extends OptionKey, R, F, V, D extends object>(
@@ -196,6 +212,7 @@ export function useLookupPicker<K extends OptionKey, R, F, V, D extends object>(
   const latest = useRef(props);
   const detachDialog = useRef<(() => void) | null>(null);
   const contentHandle = useRef<LookupPickerContentHandle | null>(null);
+  const cancelCreation = useRef<() => void>(() => undefined);
   useLayoutEffect(() => {
     latest.current = props;
     panelRef.current = panel;
@@ -230,6 +247,7 @@ export function useLookupPicker<K extends OptionKey, R, F, V, D extends object>(
       if (step.change?.open === false) {
         detachDialog.current?.();
         detachDialog.current = null;
+        cancelCreation.current();
         setScope(null);
         // Focus could not go back to the code field (it turned disabled,
         // or the dialog closed with the overlay below it): the field is left.
@@ -247,6 +265,29 @@ export function useLookupPicker<K extends OptionKey, R, F, V, D extends object>(
     },
     [],
   );
+
+  /**
+   * A record the app made from the search text: chosen, with the records
+   * ticked so far when there are several, and the dialog closes. Closing
+   * first drops it.
+   */
+  const creator = useCreateOption<O>(props.onCreate, (option, nativeEvent) => {
+    const current = latestState.current;
+    if (current.kind !== "open") {
+      return;
+    }
+    if (!current.multiple) {
+      dispatch({ type: "choose", options: [option] }, nativeEvent);
+      return;
+    }
+    if (!current.keys.some((key) => sameKey(key, option.value))) {
+      dispatch({ type: "toggle", options: [option] });
+    }
+    dispatch({ type: "choose" }, nativeEvent);
+  });
+  useLayoutEffect(() => {
+    cancelCreation.current = creator.cancel;
+  });
 
   const open = useCallback(
     (reason: PopupOpenReason): void => {
@@ -367,5 +408,17 @@ export function useLookupPicker<K extends OptionKey, R, F, V, D extends object>(
       }
       content?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
     }, []),
+    creation: creator.creation,
+    create:
+      props.onCreate === undefined
+        ? null
+        : (nativeEvent) => {
+            const firstField = searchFields[0];
+            const text =
+              state.kind === "open" && firstField !== undefined
+                ? (state.search[firstField.id] ?? "")
+                : "";
+            creator.create(text.trim(), nativeEvent);
+          },
   };
 }
