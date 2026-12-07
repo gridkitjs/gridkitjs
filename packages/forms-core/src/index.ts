@@ -189,6 +189,16 @@ export {
   type PickerStep,
 } from "./lookup/picker";
 export {
+  DEFAULT_RECENT_COUNT,
+  readRecent,
+  recentOptions,
+  recentStorageKey,
+  rememberRecent,
+  writeRecent,
+  type RecentStorage,
+  type RecentValue,
+} from "./lookup/recentValues";
+export {
   createPickerLoader,
   PICKER_LOAD_IDLE,
   pickerLoadReducer,
