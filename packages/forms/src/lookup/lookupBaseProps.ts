@@ -39,6 +39,9 @@ export interface LookupDescription<
   readonly text?: ((option: LookupOption<K, R>) => string) | undefined;
 }
 
+/** How a lookup's description fields draw: as text, or as read-only boxes. */
+export type LookupDescriptionAppearance = "text" | "field";
+
 /** What a lookup adds to every event it fires. */
 export interface LookupDetails<K extends OptionKey, R> extends ChoiceDetails<
   LookupOption<K, R>
@@ -212,6 +215,12 @@ export interface SingleLookupBaseProps<
   readonly multiple?: false | undefined;
   /** Read-only fields beside the code showing the chosen record. */
   readonly descriptions?: readonly LookupDescription<K, R>[] | undefined;
+  /**
+   * How the description fields draw: `"text"` (default), a muted label
+   * over plain text, or `"field"`, each a read-only box like the code's,
+   * labelled as the form's fields are.
+   */
+  readonly descriptionAppearance?: LookupDescriptionAppearance | undefined;
   readonly handleRef?: Ref<LookupBaseHandle<K>> | undefined;
 }
 
@@ -255,6 +264,7 @@ export type LookupControlProps<
     readonly shape: LookupShape<K, R, V, D>;
     readonly multiple?: boolean | undefined;
     readonly descriptions?: readonly LookupDescription<K, R>[] | undefined;
+    readonly descriptionAppearance?: LookupDescriptionAppearance | undefined;
     readonly maxCount?: number | undefined;
     readonly maxChips?: number | undefined;
     readonly handleRef?: Ref<LookupBaseHandle<V>> | undefined;

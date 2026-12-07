@@ -7,6 +7,7 @@ export type {
   LookupBaseProps,
   LookupCommonProps,
   LookupDescription,
+  LookupDescriptionAppearance,
   LookupDetails,
   LookupPickerContentHandle,
   LookupPickerSlot,

@@ -30,7 +30,7 @@ import type {
   SingleLookupBaseProps,
 } from "./lookupBaseProps";
 import {
-  descriptionId,
+  descriptionIds,
   LookupDescriptions,
   lookupChips,
 } from "./LookupDescriptions";
@@ -63,6 +63,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
   disabledOptions = "skip",
   columns,
   descriptions = NO_DESCRIPTIONS,
+  descriptionAppearance = "text",
   placeholder,
   prefix,
   suffix,
@@ -248,6 +249,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
     pending && "is-pending",
     resolving && "is-resolving",
     display && "is-display",
+    describes && descriptionAppearance === "field" && "is-description-field",
     densityClass(resolvedDensity),
     className,
   );
@@ -357,11 +359,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy}
             aria-describedby={joinIds(
-              ...(describes
-                ? descriptions.map((_, index) =>
-                    descriptionId(controlId, index),
-                  )
-                : []),
+              ...descriptionIds(controlId, describes ? descriptions : []),
               hasNode(prefix) && prefixId,
               hasNode(suffix) && suffixId,
               choice.describedBy,
