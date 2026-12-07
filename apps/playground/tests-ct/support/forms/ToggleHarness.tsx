@@ -109,7 +109,7 @@ export default function ToggleHarness({
         showStateLabel={showStateLabel}
         {...(controlled === undefined
           ? { defaultValue: defaultValue ?? undefined }
-          : { value: value ?? false })}
+          : { value })}
       />
     );
 

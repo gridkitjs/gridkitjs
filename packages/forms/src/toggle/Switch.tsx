@@ -5,8 +5,11 @@ export interface SwitchProps extends Omit<
   ToggleBaseProps<boolean>,
   "value" | "defaultValue"
 > {
-  /** Present means controlled. A switch is on or off, never empty. */
-  readonly value?: boolean | undefined;
+  /**
+   * Present means controlled. A switch is on or off, never empty: `null`,
+   * a form library's empty value, shows it off.
+   */
+  readonly value?: boolean | null | undefined;
   /** Off unless given. */
   readonly defaultValue?: boolean | undefined;
   /**
@@ -25,5 +28,12 @@ export interface SwitchProps extends Omit<
  * "Off". The thumb moves to the reading end when on.
  */
 export function Switch(props: SwitchProps) {
-  return <ToggleInput {...props} variant={SWITCH} />;
+  const { value } = props;
+  return (
+    <ToggleInput
+      {...props}
+      value={value === null ? false : value}
+      variant={SWITCH}
+    />
+  );
 }
