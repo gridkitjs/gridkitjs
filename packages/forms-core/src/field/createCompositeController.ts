@@ -159,7 +159,7 @@ export interface CompositeController<
   N = unknown,
 > {
   /** The field the app sees: its events, value and messages. */
-  readonly field: Omit<FieldController<V, D, N>, "setOptions">;
+  readonly field: Omit<FieldController<V, D, N>, "setOptions" | "restart">;
   /** One controller per part, for a renderer to attach a control to. */
   readonly parts: { readonly [K in keyof P]: PartController<P[K], N> };
   readonly getState: () => CompositeState<V, P>;
@@ -172,6 +172,11 @@ export interface CompositeController<
    * commits with `trigger` `"tab"` or `"blur"`, then `onBlur`.
    */
   readonly leave: (by: "tab" | "blur", nativeEvent: N | null) => void;
+  /**
+   * The field and every part start over holding `value` and its parts,
+   * with no event, as `FieldController.restart` does for one field.
+   */
+  readonly restart: (value: V | null) => void;
   /** Cancels what the field and its parts wait for. */
   readonly destroy: () => void;
 }
@@ -581,6 +586,15 @@ export function createCompositeController<
         }
         field.blur(nativeEvent);
       });
+    },
+    restart: (value) => {
+      // The parts first, so the field's restart finds them holding its
+      // value and pushes nothing into them.
+      const values = options.split(value);
+      for (const name of names) {
+        parts[name].restart(values[name]);
+      }
+      field.restart(value);
     },
     destroy: () => {
       field.destroy();

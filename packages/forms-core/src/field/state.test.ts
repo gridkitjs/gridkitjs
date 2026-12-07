@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import type { FieldMessage } from "../messages/fieldMessage";
 import {
   createFieldState,
+  fieldError,
   fieldMessages,
   fieldText,
   formatPurpose,
@@ -135,5 +136,50 @@ describe("revealsMessages", () => {
 
   test.each(cases)("under %s, a %s moment reveals: %s", (show, moment, out) => {
     expect(revealsMessages(show, moment)).toBe(out);
+  });
+});
+
+describe("fieldError", () => {
+  const checking = "Checking…";
+  const held = (draft: FieldState<number>["draft"]): FieldState<number> => ({
+    ...createFieldState(12, []),
+    draft,
+  });
+
+  test("is the checking text while the draft's text is being resolved", () => {
+    const state = held({
+      kind: "text",
+      text: "ab",
+      reading: { kind: "resolving", attempt: 1 },
+    });
+    expect(fieldError(state, [tooLong], checking)).toBe(checking);
+  });
+
+  test("is why unreadable text cannot be read", () => {
+    const state = held({
+      kind: "text",
+      text: "1,2,3",
+      reading: { kind: "unreadable", message: "Enter a number" },
+    });
+    expect(fieldError(state, fieldMessages(state), checking)).toBe(
+      "Enter a number",
+    );
+  });
+
+  test("is a refusal", () => {
+    const state = { ...createFieldState(12, []), refusal };
+    expect(fieldError(state, fieldMessages(state), checking)).toBe("Taken");
+  });
+
+  test("is a validator's error, the first one in display order", () => {
+    const state = createFieldState(12, [warning, tooLong]);
+    expect(fieldError(state, fieldMessages(state), checking)).toBe("Too long");
+  });
+
+  test("is null for warnings alone, and for no messages", () => {
+    expect(
+      fieldError(createFieldState(12, []), [warning], checking),
+    ).toBeNull();
+    expect(fieldError(createFieldState(12, []), [], checking)).toBeNull();
   });
 });

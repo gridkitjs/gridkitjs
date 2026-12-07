@@ -157,6 +157,25 @@ export function fieldMessages<V>(state: FieldState<V>): FieldMessage[] {
 }
 
 /**
+ * The error that refuses a submit now, whether it shows yet or not:
+ * `checkingText` while the field's `resolveText` reads the draft's text,
+ * else the first error among `messages` (the field's, from `getMessages`),
+ * else `null`. Warnings and info never refuse one. A control's custom
+ * validity and an input handle's `getError` both read it, so they agree.
+ */
+export function fieldError<V>(
+  state: FieldState<V>,
+  messages: readonly FieldMessage[],
+  checkingText: string,
+): string | null {
+  const { draft } = state;
+  if (draft.kind === "text" && draft.reading.kind === "resolving") {
+    return checkingText;
+  }
+  return messages.find((message) => message.severity === "error")?.text ?? null;
+}
+
+/**
  * When a field's own messages show (an app's own always do). A minor
  * release may add a member, so a `switch` over it needs a `default`.
  *

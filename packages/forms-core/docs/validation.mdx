@@ -77,6 +77,10 @@ The controller's `showMessages` option, a `ShowMessages`, decides what reveals t
 
 `revealed` in the state records the reveal; `messagesShown(state, showMessages)` says whether the messages show, which under `"always"` is from the start, and `shownMessages(state, showMessages)` returns them. `revealsMessages(showMessages, moment)` is the rule itself, for a `RevealMoment` (`"input"`, `"commit"` or `"submit"`). `ShowMessages` may gain a member in a minor release.
 
+## The error that refuses a submit
+
+`fieldError(state, messages, checkingText)` is the error a field holds now, shown or not yet: `checkingText` while its `resolveText` is reading the typed text (a lookup's code being checked, worded by `messages.lookupChecking`), else the first error among `messages` (from the controller's `getMessages()`: text that cannot be read, a refused commit, a validator's error), else `null`. Warnings and info never count. forms-dom sets it as the control's custom validity, so a plain `<form>` refuses the submit, and an input handle's `getError()` returns it, so a form library refuses the same submit.
+
 ## A form's messages
 
 `createFieldRegistry(order?)` holds the fields of one form for a renderer: each field `register`s `{ id, messages, ... }` while it shows messages (the function returned unregisters it), and each input `addRevealer`s its controller's `reveal`, which `revealAll()` calls on a submit. `getFields()` lists the fields in `order` (a renderer passes their place in the page), as the same array until one changes, and `subscribe` tells a listener of each change, so only the summary that reads it re-renders.

@@ -616,3 +616,34 @@ describe("createCompositeController: state", () => {
     expect(heard).toBe(before);
   });
 });
+
+describe("createCompositeController: restart", () => {
+  test("starts the field and both parts over with the value, with no event", () => {
+    const { start, end, composite, names, clear } = numberRange();
+    start.focus("focus");
+    type(start, "4");
+    type(end, "x");
+    clear();
+
+    composite.restart({ start: 10, end: 20 });
+    expect(names()).toEqual([]);
+    expect(composite.field.getState()).toMatchObject({
+      value: { start: 10, end: 20 },
+      draft: { kind: "current" },
+      revealed: false,
+    });
+    expect(start.getText()).toBe("10");
+    expect(end.getText()).toBe("20");
+    expect(end.getState().draft).toEqual({ kind: "current" });
+    expect(composite.field.getMessages()).toEqual([]);
+  });
+
+  test("empties both parts for null", () => {
+    const { end, composite } = numberRange();
+    end.focus("focus");
+    type(end, "7");
+    composite.restart(null);
+    expect(composite.field.getState().value).toBeNull();
+    expect(end.getText()).toBe("");
+  });
+});

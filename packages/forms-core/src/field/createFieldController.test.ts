@@ -1404,6 +1404,120 @@ describe("resolveText", () => {
   });
 });
 
+describe("restart", () => {
+  test("starts the field over with the value, dropping text and hiding messages, with no event", () => {
+    const field = textField({
+      defaultValue: "ab",
+      validators: [requiredRule()],
+    });
+    const { controller } = field;
+    const listened: string[] = [];
+    controller.subscribe(() => {
+      listened.push("state");
+    });
+    controller.focus(null);
+    controller.input(typed(""));
+    controller.blur(null);
+    expect(shownMessages(controller.getState())).not.toEqual([]);
+    field.clear();
+    listened.length = 0;
+
+    controller.restart("cd");
+    expect(field.names()).toEqual([]);
+    expect(listened).toEqual(["state"]);
+    expect(controller.getState()).toMatchObject({
+      value: "cd",
+      draft: { kind: "current" },
+      revealed: false,
+      phase: { kind: "idle" },
+    });
+    expect(controller.getText()).toBe("cd");
+    expect(shownMessages(controller.getState())).toEqual([]);
+  });
+
+  test("asks the validators about the new value, keeping their messages hidden", () => {
+    const field = textField({
+      defaultValue: "ab",
+      validators: [requiredRule()],
+    });
+    field.controller.restart(null);
+    expect(field.controller.getMessages()).toMatchObject([
+      { severity: "error", text: defaultFormsMessages.required },
+    ]);
+    expect(field.controller.getState().revealed).toBe(false);
+  });
+
+  test("keeps a focused field editing, both its values the new one", () => {
+    const field = textField({ defaultValue: "ab" });
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("abc"));
+    controller.restart("x");
+    expect(controller.getState().phase).toEqual({
+      kind: "editing",
+      initialValue: "x",
+      committedValue: "x",
+    });
+  });
+
+  test("drops a pending check, whose late answer commits nothing and fires nothing", async () => {
+    const gate = Promise.withResolvers<undefined>();
+    const field = textField({ onBeforeCommit: () => gate.promise });
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("a"));
+    expect(controller.commit("enter", null)).toEqual({ kind: "checking" });
+    field.clear();
+
+    controller.restart("b");
+    expect(controller.getState().phase.kind).toBe("editing");
+    gate.resolve(undefined);
+    await settle();
+    expect(field.names()).toEqual([]);
+    expect(controller.getState().value).toBe("b");
+  });
+
+  test("drops a resolveText reading, whose late answer changes nothing", async () => {
+    const asked: PromiseWithResolvers<ParseResult<string>>[] = [];
+    const field = textField({
+      readOn: "commit",
+      resolveText: () => {
+        const answer = Promise.withResolvers<ParseResult<string>>();
+        asked.push(answer);
+        return answer.promise;
+      },
+    });
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("ab12"));
+    controller.commit("enter", null);
+    expect(controller.getState().draft).toMatchObject({
+      reading: { kind: "resolving" },
+    });
+    field.clear();
+
+    controller.restart(null);
+    asked[0]?.resolve(parsed("AB12"));
+    await settle();
+    expect(field.names()).toEqual([]);
+    expect(controller.getState()).toMatchObject({
+      value: null,
+      draft: { kind: "current" },
+    });
+  });
+
+  test("cancels a reading the change delay holds", () => {
+    const timers = fakeSchedule();
+    const field = textField({ changeDelay: 300, schedule: timers.schedule });
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("a"));
+    expect(timers.live()).toHaveLength(1);
+    controller.restart(null);
+    expect(timers.live()).toEqual([]);
+  });
+});
+
 describe("revalidate", () => {
   test("asks the validators again and fires onValidate, with no change", () => {
     const outside = { taken: false };

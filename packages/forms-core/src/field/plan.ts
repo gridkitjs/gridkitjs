@@ -1058,6 +1058,23 @@ export function runRevalidate<V, D extends object, N>(
   );
 }
 
+/**
+ * The field starts over holding `value`, untouched, as a form library's
+ * reset leaves it: typed text and a refusal dropped, messages hidden until
+ * something reveals them again, the validators asked about `value`. No
+ * handler is called.
+ */
+export function runRestart<V, D extends object, N>(
+  env: FieldEnv<V, D, N>,
+  value: V | null,
+): void {
+  const next = env.dispatch({ type: "restart", value, validation: [] });
+  env.dispatch({
+    type: "validated",
+    messages: env.validate(value, fieldText(next, env.format)),
+  });
+}
+
 /** Messages show from now on, whatever `ShowMessages` says, the validators asked again. */
 export function runReveal<V, D extends object, N>(
   env: FieldEnv<V, D, N>,

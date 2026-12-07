@@ -30,6 +30,7 @@ import {
   runPick,
   runRead,
   runResolved,
+  runRestart,
   runRevalidate,
   runReveal,
   runRevert,
@@ -235,6 +236,14 @@ export interface FieldController<V, D extends object = NoDetails, N = unknown> {
    * with no change: for validators that read state outside the value.
    */
   readonly revalidate: () => void;
+  /**
+   * Starts the field over holding `value`, untouched, with no event: typed
+   * text and a refusal are dropped, the messages hide until something
+   * reveals them again, and a pending check or reading is dropped, its
+   * answer ignored. A focused field keeps its focus. A form library's
+   * reset calls it.
+   */
+  readonly restart: (value: V | null) => void;
   /** Cancels a scheduled reading and ignores a pending check's or reading's answer. */
   readonly destroy: () => void;
 }
@@ -710,6 +719,11 @@ export function createFieldController<
     revalidate: () => {
       perform(() => {
         runRevalidate(env());
+      });
+    },
+    restart: (value) => {
+      perform(() => {
+        runRestart(env(), value);
       });
     },
     destroy: () => {

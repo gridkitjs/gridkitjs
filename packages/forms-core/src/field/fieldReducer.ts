@@ -35,6 +35,8 @@ import {
  *   field's value.
  * - `reveal`: `moment` happened, which shows the messages from now on if
  *   the field's `ShowMessages` says so.
+ * - `restart`: the field starts over holding `value`, untouched, with what
+ *   the validators say about it (a form library's reset).
  *
  * A commit attempt (`accept`, `refuse`, a `blur` that ends an edit) is a
  * `commit` moment and an `edit` an `input` one, with no `reveal` needed.
@@ -70,7 +72,12 @@ export type FieldAction<V> =
     }
   | { readonly type: "blur" }
   | { readonly type: "sync"; readonly value: V | null; readonly equal: boolean }
-  | { readonly type: "reveal"; readonly moment: RevealMoment };
+  | { readonly type: "reveal"; readonly moment: RevealMoment }
+  | {
+      readonly type: "restart";
+      readonly value: V | null;
+      readonly validation: readonly FieldMessage[];
+    };
 
 type EditPhase<V> = Exclude<FieldPhase<V>, { kind: "idle" }>;
 
@@ -247,6 +254,38 @@ export function fieldReducer<V>(
       return revealedBy(action.moment) === state.revealed
         ? state
         : { ...state, revealed: true };
+
+    case "restart":
+      return {
+        value: action.value,
+        draft: CURRENT_DRAFT,
+        validation: action.validation,
+        refusal: null,
+        revealed: false,
+        phase: restartedPhase(phase, action.value),
+      };
+  }
+}
+
+/**
+ * Where a restarted field is: a focused one keeps its focus, both its
+ * values the new one, and a pending check or reading is dropped (one whose
+ * focus has gone ends idle, its `onBlur` with it).
+ */
+function restartedPhase<V>(
+  phase: FieldPhase<V>,
+  value: V | null,
+): FieldPhase<V> {
+  switch (phase.kind) {
+    case "idle":
+      return IDLE_PHASE;
+    case "checking":
+      return phase.leaving
+        ? IDLE_PHASE
+        : { kind: "editing", initialValue: value, committedValue: value };
+    case "editing":
+    case "leaving":
+      return { kind: phase.kind, initialValue: value, committedValue: value };
   }
 }
 
