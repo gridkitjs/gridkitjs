@@ -186,7 +186,7 @@ A field holds a JS `number` by default, or an exact `DecimalString` (`"1234.50"`
 
 ## Amounts and quantities
 
-A number with the currency or unit it counts (an amount and its currency, a quantity and its unit) is read by `readMeasured(number, code, options)`: `null` while the number is empty, whatever the code; unreadable with `options.missingCode` ("Choose a currency") when a number has no code; otherwise `{ number, code }` with the number rounded to `options.fractionDigits(code)` digits by `options.roundingMode`, so a change to a currency with fewer decimals rounds the amount in the same change (12.34 EUR becomes 12 JPY).
+A number with the currency or unit it counts (an amount and its currency, a quantity and its unit) is read by `readMeasured(number, code, options)`: `null` while the number is empty, whatever the code; unreadable with `options.missingCode` ("Choose a currency") when a number has no code; otherwise `{ number, code }` with the number rounded to `options.fractionDigits(code)` digits by `options.roundingMode`, so a change to a currency with fewer decimals rounds the amount in the same change (12.34 EUR becomes 12 JPY). [AmountInput](/docs/forms/amount-input) and [QuantityInput](/docs/forms/quantity-input) read their values with it.
 
 | Function                                        | Gives                                                                                                     |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
