@@ -66,12 +66,16 @@ utility class where the page would show a size.
 
 `lookup.html` is a third Vite entry, for `@gridkitjs/forms-lookup`. It
 reuses the forms page's controls, settings and event log from `src/forms/`,
-and may load the grid, which the lookup's picker will use. Its demos live
-in `src/lookup/demos/`; `src/lookup/records.ts` holds the customer records
-and `createRecordSource`, a server over them that answers after a delay
-and logs each request, which `tests-ct/support/forms/LookupHarness.tsx`
-and `MultiLookupHarness.tsx` mount too. `src/lookup/demos/lookupLog.ts`
-wires a demo's lookup to the event log.
+and loads the grid, which the lookup's picker draws. Its demos live in
+`src/lookup/demos/`: `CustomerLookupDemo` types codes, with a toggle that
+draws the descriptions as fields, and `CustomerPickerDemo` chooses from
+the picker's grid in client and server mode. `src/lookup/records.ts`
+holds the customer records, `createRecordSource`, a server over them that
+answers after a delay and logs each request, and `createCustomerLoad`, a
+picker's server-mode `load` over them that logs each query, with
+`customerColumns` for its grid. `tests-ct/support/forms/LookupHarness.tsx`,
+`MultiLookupHarness.tsx` and `LookupGridHarness.tsx` mount them too.
+`src/lookup/demos/lookupLog.ts` wires a demo's lookup to the event log.
 
 ## Component tests
 
