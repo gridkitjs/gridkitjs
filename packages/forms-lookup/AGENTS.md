@@ -30,7 +30,8 @@ package's sources too.
 
 ## Public API
 
-`src/index.ts` is the only entry point: `Lookup` and its props and handle,
+`src/index.ts` is the only entry point: `Lookup`, its props (`LookupProps`,
+the union of `SingleLookupProps` and `MultipleLookupProps`) and handle,
 and the types an app writes against (`LookupOption`, `LookupSource`,
 `LookupDescription`, the details, `CodeMatchKind`), re-exported so an app
 imports a lookup from this package alone.

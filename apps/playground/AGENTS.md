@@ -70,7 +70,8 @@ and may load the grid, which the lookup's picker will use. Its demos live
 in `src/lookup/demos/`; `src/lookup/records.ts` holds the customer records
 and `createRecordSource`, a server over them that answers after a delay
 and logs each request, which `tests-ct/support/forms/LookupHarness.tsx`
-mounts too.
+and `MultiLookupHarness.tsx` mount too. `src/lookup/demos/lookupLog.ts`
+wires a demo's lookup to the event log.
 
 ## Component tests
 

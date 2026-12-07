@@ -310,11 +310,23 @@ field, Tab chooses only a row the keys moved to, closing the list keeps
 the text, and a row typing made active is the exact code, which Enter
 reads rather than picks. `useLookupKeys` notes Enter in React's capture
 phase, so Enter on typed text never submits the form, and Enter on a code
-several or partly match opens the list. `LookupDescriptions.tsx` draws
-the description fields; `lookupModel.ts` holds the readings, details and
-default columns. It holds no lifecycle beyond the popup's, the source's
-and the resolver's. `forms-lookup.spec.tsx` and
-`forms-lookup-suggestions.spec.tsx` cover it through `Lookup`.
+several or partly match opens the list. `useLookupList` holds the rows,
+the active row and the combobox. With `multiple` the value is a list of
+keys through `useMultipleChoice` and its chips, as `Select`'s; the box
+holds only the query, apart from the field (`readOn` and `resolveText`
+are for one value), the combobox drives the field, and the field's
+errors sit on a validity carrier. `useLookupQuery` then reads the typed
+code itself: on Enter and Tab from the capture-phase key handler, and on
+a pointer leaving the box from a `blur` listener in the capture phase,
+so the code is read before the combobox commits; an exact code adds its
+key, and anything else is the error a validator reports while the query
+holds it. `LookupShape` in `lookupModel.ts` holds what differs between
+one value and several (keys, details, equality). `LookupDescriptions.tsx`
+draws the description fields and the chips' descriptions; `lookupModel.ts`
+holds the readings, details and default columns. It holds no lifecycle
+beyond the popup's, the source's and the resolver's.
+`forms-lookup.spec.tsx`, `forms-lookup-suggestions.spec.tsx` and
+`forms-lookup-multiple.spec.tsx` cover it through `Lookup`.
 
 `TagInput` (`src/choice/TagInput.tsx`) holds a list of texts.
 `useTagInputField` binds the field with its errors on the validity
