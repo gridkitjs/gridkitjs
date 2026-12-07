@@ -67,7 +67,10 @@ Every prop of [`TextInput`](/docs/forms/text-input#props) that is not about read
 | ----------------------- | ------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
 | `options`               | `readonly LookupOption<K, R>[]`             | `[]`                                 | The records, when they are a local list.                                                                           |
 | `source`                | `LookupSource<LookupOption<K, R>, F>`       |                                      | Where the records come from otherwise: a server, asked for the typed text, and for a code through `matchCode`.     |
-| `filters`               | `F`                                         |                                      | The source's dependent filters, compared by value. A change drops a code being checked.                            |
+| `filters`               | `F`                                         |                                      | The source's dependent filters, compared by value. See [Filters from other fields](#filters-from-other-fields).    |
+| `clearOnFiltersChange`  | `boolean`                                   | `false`                              | A change of `filters` clears the value rather than checking it.                                                    |
+| `recentKey`             | `string`                                    |                                      | Turns on recent values, kept in `localStorage` under this key. See [Recent values](#recent-values).                |
+| `recentCount`           | `number`                                    | `5`                                  | The most recent values kept and listed.                                                                            |
 | `cache`                 | `OptionCache<LookupOption<K, R>>`           | one per input                        | The source's pages, shared by every input on it.                                                                   |
 | `valueOptions`          | `readonly LookupOption<K, R>[]`             |                                      | The records of the value, when the list does not hold them, so its code and descriptions show at once.             |
 | `multiple`              | `boolean`                                   | `false`                              | Holds several records, shown as chips. See [Several values](#several-values).                                      |
@@ -119,6 +122,109 @@ A code is answered without a request when it can be: the record already chosen, 
 Typing opens the suggestions on the records the text matches (with a source, after its debounce), in columns under a header row. The record whose code is the typed text is active, so <Kbd>Enter</Kbd> reads it; no other row is active until the keys move. A press on a suggestion, or <Kbd>Enter</Kbd> on a row the keys moved to, chooses it. Closing the list keeps the typed text. The suggestions show that they load, an empty list, and a failed load with "Try again", as a [`Select`](/docs/forms/select)'s with a source do, and load the next page as they scroll.
 
 A press on the box, or focus, opens nothing: a lookup is typed into first.
+
+### Filters from other fields
+
+A lookup that depends on another field, a city on the country chosen, takes that field's value as `filters`. The lookup holds no form state of its own: the app computes the filters from its own state or its form library, and they are compared by value, so an inline `{ country }` is fine. They reach the source's `search`, `resolve` and `matchCode`, a server-mode picker's `load` (as `query.filters`), and [recent values](#recent-values). A client-mode picker's `rows` are the app's to narrow.
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { Field, Form } from "@gridkitjs/forms";
+import {
+  Lookup,
+  type LookupOption,
+  type LookupSource,
+} from "@gridkitjs/forms-lookup";
+
+interface City {
+  id: number;
+  code: string;
+  name: string;
+  country: string;
+}
+
+interface CityFilters {
+  country: string | null;
+}
+
+const countries: LookupOption<string>[] = [
+  { value: "MK", label: "MK", description: "North Macedonia" },
+  { value: "RS", label: "RS", description: "Serbia" },
+];
+
+const allCities: City[] = [
+  { id: 1, code: "SKP", name: "Skopje", country: "MK" },
+  { id: 2, code: "BTL", name: "Bitola", country: "MK" },
+  { id: 5, code: "BEG", name: "Belgrade", country: "RS" },
+  { id: 6, code: "NSD", name: "Novi Sad", country: "RS" },
+];
+
+const toOption = (city: City): LookupOption<number, City> => ({
+  value: city.id,
+  label: city.code,
+  description: city.name,
+  data: city,
+});
+
+const inCountry = ({ country }: CityFilters) =>
+  allCities.filter((city) => country === null || city.country === country);
+
+// A stand-in for a server that answers within the country it is given.
+const cities: LookupSource<LookupOption<number, City>, CityFilters> = {
+  search: ({ text, filters }) =>
+    Promise.resolve(
+      inCountry(filters)
+        .filter((city) =>
+          city.code.toLowerCase().startsWith(text.trim().toLowerCase()),
+        )
+        .map(toOption),
+    ),
+  resolve: (keys, { filters }) =>
+    Promise.resolve(
+      inCountry(filters)
+        .filter((city) => keys.includes(city.id))
+        .map(toOption),
+    ),
+};
+
+export function AddressForm() {
+  const [country, setCountry] = useState<string | null>("MK");
+  const [city, setCity] = useState<number | null>(1);
+  return (
+    <Form aria-label="Address">
+      <Field label="Country">
+        <Lookup
+          options={countries}
+          value={country}
+          onChange={(event) => {
+            setCountry(event.value);
+          }}
+        />
+      </Field>
+      <Field label="City">
+        <Lookup
+          source={cities}
+          filters={{ country }}
+          value={city}
+          onChange={(event) => {
+            setCity(event.value);
+          }}
+        />
+      </Field>
+    </Form>
+  );
+}
+```
+
+When the filters change by value, the query, the loaded suggestions and any code being checked are dropped, and the value is checked again: the source's `resolve` is asked for its keys under the new filters, directly rather than from the cache. The value stays. A key missing from the answer is flagged with the error "“SKP” is not available with the current choices", which shows on the [form's timing](/docs/forms/form) and refuses a submit until another record is chosen or the filters admit the key again. A filter change that still admits the value, a broader filter or a form loading country and city together, loses nothing. Without `resolve` nothing is checked: give the source a `resolve` that honours its filters.
+
+With `clearOnFiltersChange` the value is cleared instead, firing `onChange` and `onValidate` with `source` `"api"`, since the change follows the app's own `filters`. When the app changes `value` in the same render, as a form loading a record does, nothing is cleared.
+
+### Recent values
+
+With `recentKey`, the lookup remembers the records chosen by typing or picking (a commit with `source` `"typing"` or `"picker"` that adds them) and lists them under a "Recent" header at the top of the suggestions while the code is empty, as <Kbd>↓</Kbd> opens them: the newest first, each once, at most `recentCount` (default 5). Only those chosen under the current `filters` show, and with `multiple` none already chosen; they are not listed again among the suggestions below. Choosing one sets its key, `source` `"picker"`, and its record comes from what is loaded or is asked of the source like any key not loaded.
+
+They are kept in `localStorage` under `"gridkit-forms-lookup:<recentKey>"`, so they last across visits and are shared by the lookups given the same key; use a key per kind of record (`"customer"`, `"city"`). Each entry keeps the key, the code, the description and the `columns`, and the filters it was chosen under; the record's `data` is never kept. Without `recentKey` nothing is stored and nothing is listed. A storage the browser blocks or that is full means no recent values, and the lookup works as without them. On the server nothing is read.
 
 ### Descriptions
 
@@ -223,12 +329,13 @@ The lookup's classes are `.gridkit-forms-lookup`, with `is-open`, `is-empty`, `i
 
 ## Messages and localization
 
-From `FormsMessages`: `lookupNoMatch(code)`, `lookupSeveral(code)`, `lookupChecking` and `lookupFailed` word a code that is not a record, `lookupCode` and `lookupDescription` head the default columns, and `lookupChosen(code, description)` announces a record chosen; `required`, `clear`, `optionMissing(label)` for a key no record has, `loading` for a record asked for, and with a source `optionsFailed` and `retry`, as every choice input's. With `multiple`, `maxChoicesReached(max)`, `tooManyChoices(max)`, and the chips' `chosenList`, `removeChoice(label)`, `choiceRemoved(label)` and `moreChosenLabel(count)`, as Select's. With `picker`, `lookupOpenPicker(label)` names the search button, `lookupPickerTitle(label)` titles the dialog, `lookupSearch` labels the default search field, `lookupChoose` and `lookupCancel` the footer's buttons, and `lookupChosenRecords` the chosen records. Codes and matching fold case and accents in the locale.
+From `FormsMessages`: `lookupNoMatch(code)`, `lookupSeveral(code)`, `lookupChecking` and `lookupFailed` word a code that is not a record, `lookupCode` and `lookupDescription` head the default columns, and `lookupChosen(code, description)` announces a record chosen; `required`, `clear`, `optionMissing(label)` for a key no record has, `loading` for a record asked for, and with a source `optionsFailed` and `retry`, as every choice input's. With `multiple`, `maxChoicesReached(max)`, `tooManyChoices(max)`, and the chips' `chosenList`, `removeChoice(label)`, `choiceRemoved(label)` and `moreChosenLabel(count)`, as Select's. With `picker`, `lookupOpenPicker(label)` names the search button, `lookupPickerTitle(label)` titles the dialog, `lookupSearch` labels the default search field, `lookupChoose` and `lookupCancel` the footer's buttons, and `lookupChosenRecords` the chosen records. `lookupFilteredOut(code)` words a value its filters no longer admit, and `lookupRecent` heads the recent values. Codes and matching fold case and accents in the locale.
 
 ## See also
 
 - [Lookup codes](/docs/forms-core/option-sources#lookup-codes), for the record type, `matchCode` and how a code matches.
 - [Reading on commit](/docs/forms-core/field-state#reading-on-commit), how the field waits for a code.
+- [Lookup recent values](/docs/forms-core/option-sources#lookup-recent-values), the list logic and how it is stored.
 - [Picker](/docs/forms-lookup/picker), the dialog that chooses records from a grid.
 - [Select](/docs/forms/select), for a value chosen by name from a list.
 - [Combobox](/docs/forms-dom/combobox), the behaviour it attaches.
