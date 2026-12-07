@@ -5,6 +5,7 @@ import {
   Form,
   FormSection,
   MessageSummary,
+  NumberRangeInput,
   type Density,
   type FieldMode,
 } from "@gridkitjs/forms";
@@ -20,6 +21,8 @@ export interface FormHarnessProps {
   readonly collapsedCity?: boolean;
   /** Adds the app's own native `<input required>`, "Code", after "Name". */
   readonly nativeRequired?: boolean;
+  /** Adds a required `NumberRangeInput`, "Budget", after "City". */
+  readonly requiredRange?: boolean;
   readonly fieldsetDisabled?: boolean;
   readonly mode?: FieldMode;
   readonly density?: Density;
@@ -49,6 +52,7 @@ export default function FormHarness({
   noValidate = false,
   collapsedCity = false,
   nativeRequired = false,
+  requiredRange = false,
   fieldsetDisabled = false,
   mode,
   density,
@@ -110,6 +114,9 @@ export default function FormHarness({
             <FieldTextInput name="city" />
           </Field>
         </FormSection>
+        {requiredRange && (
+          <NumberRangeInput label="Budget" name="budget" required />
+        )}
         <button type="submit">Send</button>
       </Form>
       <output aria-label="Submitted">{submitted.join(" | ")}</output>

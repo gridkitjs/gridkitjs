@@ -495,6 +495,7 @@ export function MeasuredControl<
         </span>
       )}
       {hiddenInputs}
+      {input.validityCarrier}
       <OwnMessages
         id={`${id}-messages`}
         messages={input.messages}

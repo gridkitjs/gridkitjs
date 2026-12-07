@@ -13,6 +13,7 @@ import {
 import {
   attachFocusGroup,
   attachTextInput,
+  attachValidityCarrier,
   type AttachedTextInput,
   type TextInputOptions,
 } from "@gridkitjs/forms-dom";
@@ -22,9 +23,11 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ReactElement,
   type Ref,
   type RefCallback,
 } from "react";
+import { ValidityCarrier } from "./choice/ValidityCarrier";
 import { useControlElement } from "./text/parts";
 import type { FieldMode } from "./settings";
 import {
@@ -84,6 +87,11 @@ export interface CompositeInput<
   readonly clear: (nativeEvent: Event | null) => void;
   /** The element around every part: focus leaving it commits the field. */
   readonly setRoot: RefCallback<HTMLElement>;
+  /**
+   * The hidden input holding the field's error, so a plain form refuses
+   * it: drawn after the parts, whose own controls hold only their own.
+   */
+  readonly validityCarrier: ReactElement;
 }
 
 /**
@@ -165,6 +173,14 @@ export function useCompositeInput<
     };
   }, [root, composite]);
 
+  const [carrier, setCarrier] = useState<HTMLInputElement | null>(null);
+  useLayoutEffect(() => {
+    if (carrier === null || focusTarget === null) {
+      return undefined;
+    }
+    return attachValidityCarrier(carrier, focusTarget, controller).detach;
+  }, [carrier, focusTarget, controller]);
+
   useImperativeHandle(
     props.handleRef,
     () => ({
@@ -238,6 +254,13 @@ export function useCompositeInput<
       controller.clear(nativeEvent);
     },
     setRoot: setRoot,
+    validityCarrier: (
+      <ValidityCarrier
+        carrierRef={setCarrier}
+        disabled={disabled}
+        readOnly={readOnly}
+      />
+    ),
   };
 }
 
