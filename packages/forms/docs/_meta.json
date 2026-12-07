@@ -38,6 +38,7 @@
     "field",
     "layout",
     "message-summary",
-    "use-field-input"
+    "use-field-input",
+    "form-libraries"
   ]
 }
