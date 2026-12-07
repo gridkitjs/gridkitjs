@@ -82,6 +82,8 @@ export interface FormsMessages {
   chooseTime: string;
   /** The button that opens a date-time input's calendar and time columns, and their popup. */
   chooseDateTime: string;
+  /** The button that opens a date range input's range calendar, and its popup. */
+  chooseDateRange: string;
   /** A time picker's button that chooses the time it is now. */
   pickerNow: string;
   /** A date-time picker's button that closes it. */
@@ -470,6 +472,7 @@ export function createDefaultFormsMessages(
     chooseDate: "Choose date",
     chooseTime: "Choose time",
     chooseDateTime: "Choose date and time",
+    chooseDateRange: "Choose dates",
     pickerNow: "Now",
     pickerDone: "Done",
     choosePeriod: "Choose period",

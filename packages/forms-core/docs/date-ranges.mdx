@@ -102,7 +102,7 @@ A `DatePreset` is an `id`, an optional `label` and a `value`: a rule, kept as th
 
 ## Display and spans
 
-`formatDateRange(range, { locale, messages })` writes a range inclusive through `formatRange` ("Mar 1 – 31, 2026"), one day once, and an open end as "from" or "up to". `formatTimeRange` writes "22:00 – 06:00 +1". For `minSpan` and `maxSpan`, `spanOf(duration, unit)` turns a `DurationLike` (`{ days: 31 }`, `{ hours: 1 }`) into a kind's span unit, and `formatDaySpan` and `formatTimeSpan` write spans for the span rules.
+`formatDateRange(range, { locale, messages })` writes a range inclusive through `formatRange` ("Mar 1 – 31, 2026"), one day once, and an open end as "from" or "up to". `formatTimeRange` writes "22:00 – 06:00 +1". `formatDateTimeRange(range, options)` writes two wall clocks as one range, the end as stored ("Mar 29, 2026, 12:00 AM – Mar 30, 2026, 12:00 AM"), and `formatInstantRange(range, timeZone, options)` two moments in their zone. For `minSpan` and `maxSpan`, `spanOf(duration, unit)` turns a `DurationLike` (`{ days: 31 }`, `{ hours: 1 }`) into a kind's span unit, and `formatDaySpan` and `formatTimeSpan` write spans for the span rules.
 
 ## Messages
 

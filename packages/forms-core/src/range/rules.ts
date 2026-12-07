@@ -4,7 +4,15 @@ import type {
   Validator,
   ValidatorContext,
 } from "../validation/validators";
-import { rangeSpan, type Range, type RangeKind } from "./range";
+import {
+  rangeSpan,
+  resolveRange,
+  shownEnd,
+  type Range,
+  type RangeBounds,
+  type RangeKind,
+  type RangeValue,
+} from "./range";
 
 /** Writes a span for a message: "10", "14 days". */
 export type SpanFormatter<S> = (span: S, context: ValidatorContext) => string;
@@ -95,4 +103,43 @@ export function endsRule<T, F extends object>(
     }
     return messages;
   };
+}
+
+/**
+ * `endsRule` on the ends a range shows rather than the ends it stores: a
+ * half-open date range is checked on its last day, not the day after it,
+ * so a `max` of 31 March lets a range end on the 31st.
+ */
+export function shownEndsRule<T, F extends object, S, C, R>(
+  kind: RangeKind<T, F, S, C, R>,
+  rule: Validator<T>,
+  bounds: RangeBounds,
+  context: () => C,
+): Validator<Range<T, F>> {
+  const ends = endsRule<T, F>(rule);
+  return (range, validator) =>
+    ends(
+      range === null
+        ? null
+        : { ...range, end: shownEnd(kind, range, bounds, context()) },
+      validator,
+    );
+}
+
+/**
+ * Runs `rule`, a check of fixed ends, on what a range value stands for
+ * now: the ends themselves, or its rule resolved by the kind with
+ * `context()`. So the span and end rules hold for a range kept as a rule
+ * too.
+ */
+export function resolvedRule<T, F extends object, S, C, R>(
+  kind: RangeKind<T, F, S, C, R>,
+  rule: Validator<Range<T, F>>,
+  context: () => C,
+): Validator<RangeValue<T, F, R>> {
+  return (value, validator) =>
+    rule(
+      value === null ? null : resolveRange(kind, value, context()),
+      validator,
+    );
 }

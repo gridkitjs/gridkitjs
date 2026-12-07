@@ -225,7 +225,9 @@ export {
   daysToDateTimeRange,
   daysToInstantRange,
   formatDateRange,
+  formatDateTimeRange,
   formatDaySpan,
+  formatInstantRange,
   formatTimeRange,
   formatTimeSpan,
   instantRangeKind,
@@ -686,6 +688,8 @@ export {
   endsRule,
   maxSpanRule,
   minSpanRule,
+  resolvedRule,
+  shownEndsRule,
   type SpanFormatter,
 } from "./range/rules";
 export {
