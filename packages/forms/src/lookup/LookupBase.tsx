@@ -1,5 +1,6 @@
 import {
   clearKeys,
+  DEFAULT_RECENT_COUNT,
   sameCode,
   type LookupOption,
   type OptionKey,
@@ -55,6 +56,8 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
   source,
   filters,
   clearOnFiltersChange = false,
+  recentKey,
+  recentCount = DEFAULT_RECENT_COUNT,
   valueOptions = NO_OPTIONS,
   cache,
   match = "contains",
@@ -122,6 +125,8 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
     },
     isInside,
     clearOnFiltersChange,
+    recentKey,
+    recentCount,
   });
   const { choice, catalog, search, chosenKeys, locale } = field;
   const { optionOf, lookupOf } = catalog;

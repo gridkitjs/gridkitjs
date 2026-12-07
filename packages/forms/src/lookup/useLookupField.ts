@@ -69,6 +69,7 @@ import {
   type LookupShape,
 } from "./lookupModel";
 import { useLookupFilters } from "./useLookupFilters";
+import { useLookupRecent } from "./useLookupRecent";
 
 /** What `useLookupField` reads, on every render. */
 export interface LookupFieldProps<
@@ -109,6 +110,9 @@ export interface LookupFieldProps<
   readonly isInside: (node: Node) => boolean;
   /** New filters clear the value rather than check it. */
   readonly clearOnFiltersChange: boolean;
+  /** Where recent values are kept, and how many; without a key none are. */
+  readonly recentKey: string | undefined;
+  readonly recentCount: number;
 }
 
 /** What `useLookupField` gives the lookup. */
@@ -130,6 +134,8 @@ export interface LookupField<K extends OptionKey, R, F, V, D extends object> {
   ) =>
     | CodeAnswer<LookupOption<K, R>>
     | Promise<CodeAnswer<LookupOption<K, R>> | null>;
+  /** The recent records to list above the suggestions while the code is empty. */
+  readonly recent: readonly LookupOption<K, never>[];
   readonly locale: Intl.LocalesArgument;
 }
 
@@ -183,6 +189,8 @@ export function useLookupField<K extends OptionKey, R, F, V, D extends object>({
   onAnswer,
   isInside,
   clearOnFiltersChange,
+  recentKey,
+  recentCount,
 }: LookupFieldProps<K, R, F, V, D>): LookupField<K, R, F, V, D> {
   const { multiple } = shape;
   const settings = useFormSettings();
@@ -204,6 +212,12 @@ export function useLookupField<K extends OptionKey, R, F, V, D extends object>({
     resolves: true,
   });
   const { optionOf, missingNotices } = catalog;
+  const recent = useLookupRecent<K, R>({
+    recentKey,
+    recentCount,
+    filters,
+    optionOf,
+  });
   const resolver = useCodeResolver<K, R, F>({
     source,
     options: source === undefined ? options : undefined,
@@ -390,6 +404,14 @@ export function useLookupField<K extends OptionKey, R, F, V, D extends object>({
       ...field,
       validators,
       notices,
+      onCommit: (event) => {
+        field.onCommit?.(event);
+        recent.committed(
+          shape.keys(event.value),
+          shape.keys(event.previousValue),
+          event.source,
+        );
+      },
       onInput: (event) => {
         field.onInput?.(event);
         search.report(event.source, event.nativeEvent);
@@ -436,5 +458,14 @@ export function useLookupField<K extends OptionKey, R, F, V, D extends object>({
     resolveMissing(chosenKeys);
   }, [resolveMissing, chosenKeys]);
 
-  return { choice, chosenKeys, catalog, search, resolver, resolveCode, locale };
+  return {
+    choice,
+    chosenKeys,
+    catalog,
+    search,
+    resolver,
+    resolveCode,
+    recent: recent.options,
+    locale,
+  };
 }

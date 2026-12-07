@@ -14,7 +14,7 @@ import type {
   ListboxActivation,
   ListboxChoice,
 } from "@gridkitjs/forms-dom";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { COMMITTING_CLOSES } from "../choice/selectModel";
 import type { ChoicePopupState } from "../choice/useChoicePopup";
 import { useChoiceCombobox } from "../choice/useCombobox";
@@ -26,7 +26,7 @@ import {
   useOptionRows,
   type OptionRows,
 } from "../choice/useOptionRows";
-import type { LookupShape } from "./lookupModel";
+import { withRecent, type LookupShape } from "./lookupModel";
 import type { LookupField } from "./useLookupField";
 
 /** Whether `event` is the key `key`, pressed with no modifier but Shift. */
@@ -119,9 +119,22 @@ export function useLookupList<K extends OptionKey, R, F, V, D extends object>({
   const [activeBy, setActiveBy] = useState<ListboxActivation | null>(null);
   // A lookup creates nothing, so no label stops a creation.
   const noLabels = useOptionsByLabel(listed, locale, false);
+  const emptyCode = (multiple ? search.query : choice.text).trim() === "";
+  const suggested = useMemo(
+    () =>
+      emptyCode
+        ? withRecent(
+            listed,
+            field.recent,
+            strings.lookupRecent,
+            multiple ? chosenKeys : [],
+          )
+        : listed,
+    [emptyCode, listed, field.recent, strings, multiple, chosenKeys],
+  );
 
   const optionRows = useOptionRows<K, R>({
-    listed,
+    listed: suggested,
     query: search.query,
     match,
     matchFields,

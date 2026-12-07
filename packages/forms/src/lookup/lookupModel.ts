@@ -1,5 +1,6 @@
 import {
   choiceDetails,
+  hasKey,
   parsed,
   sameKeys,
   singleChoiceDetails,
@@ -238,4 +239,26 @@ export function queryRule<K extends OptionKey, R, F, V>(
       ? codeProblem(answer, messages)
       : null;
   };
+}
+
+/**
+ * A lookup's suggestions with its recent records first, under `header`,
+ * and not again among the rest; with several values, the recent records
+ * already chosen are left out.
+ */
+export function withRecent<K extends OptionKey, R>(
+  listed: readonly LookupOption<K, R>[],
+  recent: readonly LookupOption<K, never>[],
+  header: string,
+  leftOut: readonly K[],
+): readonly LookupOption<K, R>[] {
+  const shown = recent.filter((option) => !hasKey(leftOut, option.value));
+  if (shown.length === 0) {
+    return listed;
+  }
+  const shownKeys = shown.map((option) => option.value);
+  return [
+    ...shown.map((option) => ({ ...option, group: header })),
+    ...listed.filter((option) => !hasKey(shownKeys, option.value)),
+  ];
 }

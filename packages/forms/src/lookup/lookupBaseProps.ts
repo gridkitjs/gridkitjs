@@ -180,6 +180,16 @@ export interface LookupCommonProps<
    * flagged with `lookupFilteredOut`, an error that blocks submit.
    */
   readonly clearOnFiltersChange?: boolean | undefined;
+  /**
+   * Turns on recent values: the records chosen by typing or picking are
+   * kept in `localStorage` under `"gridkit-forms-lookup:<recentKey>"`,
+   * without their `data`, and listed at the top of the suggestions while
+   * the code is empty, those chosen under the current `filters` only.
+   * Without it nothing is kept.
+   */
+  readonly recentKey?: string | undefined;
+  /** The most recent values kept and listed. Default 5. */
+  readonly recentCount?: number | undefined;
   /** The options of the value, when the list does not hold them: their codes and descriptions show at once. */
   readonly valueOptions?: readonly LookupOption<K, R>[] | undefined;
   /** The suggestions' columns, under a header row. Default the code and the description. */
