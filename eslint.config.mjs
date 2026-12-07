@@ -33,7 +33,12 @@ export default tseslint.config(
   {
     // Hooks only exist in the React packages and the apps that consume them.
     ...reactHooks.configs.flat.recommended,
-    files: ["packages/react/**", "packages/forms/**", "apps/**"],
+    files: [
+      "packages/react/**",
+      "packages/forms/**",
+      "packages/forms-lookup/**",
+      "apps/**",
+    ],
   },
   {
     // Core has to stay reusable from any renderer, so it must not reach for
@@ -53,6 +58,7 @@ export default tseslint.config(
                 "@gridkitjs/dom",
                 "@gridkitjs/forms-dom",
                 "@gridkitjs/forms",
+                "@gridkitjs/forms-lookup",
               ]),
               message: "core is framework- and DOM-free, see AGENTS.md",
             },
@@ -76,6 +82,7 @@ export default tseslint.config(
                 "react-dom",
                 "@gridkitjs/react",
                 "@gridkitjs/forms",
+                "@gridkitjs/forms-lookup",
               ]),
               message: "dom is framework-free, see AGENTS.md",
             },
@@ -101,6 +108,7 @@ export default tseslint.config(
                 "@gridkitjs/dom",
                 "@gridkitjs/forms-dom",
                 "@gridkitjs/forms",
+                "@gridkitjs/forms-lookup",
               ]),
               message: "export-xlsx is framework- and DOM-free, see AGENTS.md",
             },
@@ -125,6 +133,7 @@ export default tseslint.config(
                 ...GRID_PACKAGES,
                 "@gridkitjs/forms-dom",
                 "@gridkitjs/forms",
+                "@gridkitjs/forms-lookup",
               ]),
               message:
                 "forms-core is framework-, DOM- and grid-free, see AGENTS.md",
@@ -149,6 +158,7 @@ export default tseslint.config(
                 "react-dom",
                 ...GRID_PACKAGES,
                 "@gridkitjs/forms",
+                "@gridkitjs/forms-lookup",
               ]),
               message: "forms-dom is framework- and grid-free, see AGENTS.md",
             },
@@ -168,6 +178,50 @@ export default tseslint.config(
             {
               group: banned(GRID_PACKAGES),
               message: "forms never imports the grid, see AGENTS.md",
+            },
+            {
+              group: banned(["@gridkitjs/forms-lookup"]),
+              message: "forms-lookup builds on forms, see AGENTS.md",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The lookup package is the one forms package that uses the grid, and
+    // only through the React grid's public API.
+    files: ["packages/forms-lookup/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: banned([
+                "@gridkitjs/core",
+                "@gridkitjs/dom",
+                "@gridkitjs/export-xlsx",
+              ]),
+              message:
+                "forms-lookup uses the grid only through @gridkitjs/react, see AGENTS.md",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The grid never depends on the forms lookup built on it.
+    files: ["packages/react/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: banned(["@gridkitjs/forms-lookup"]),
+              message: "react never imports forms-lookup, see AGENTS.md",
             },
           ],
         },
