@@ -24,8 +24,10 @@ import FileInputHarness from "./support/forms/FileInputHarness";
 import FormHarness from "./support/forms/FormHarness";
 import GroupHarness from "./support/forms/GroupHarness";
 import LayoutHarness from "./support/forms/LayoutHarness";
+import LookupActionsHarness from "./support/forms/LookupActionsHarness";
 import LookupGridHarness from "./support/forms/LookupGridHarness";
 import LookupHarness from "./support/forms/LookupHarness";
+import LookupRecentHarness from "./support/forms/LookupRecentHarness";
 import MultiLookupHarness from "./support/forms/MultiLookupHarness";
 import MaskedInputHarness from "./support/forms/MaskedInputHarness";
 import NumberInputHarness from "./support/forms/NumberInputHarness";
@@ -1990,6 +1992,40 @@ const selectScans: readonly {
     },
   },
   {
+    name: "a lookup's recent values above its suggestions",
+    label: "Customer",
+    field: () => <LookupRecentHarness recentKey="customer" />,
+    open: async (page) => {
+      await page.keyboard.type("C-0003");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.press("Backspace");
+      await page.keyboard.press("ArrowDown");
+      await expect(page.getByRole("group", { name: "Recent" })).toBeVisible();
+    },
+  },
+  {
+    name: "a lookup's Create row after a failed create",
+    label: "Customer",
+    field: () => <LookupActionsHarness create="fail" />,
+    open: async (page) => {
+      await page.keyboard.type("Z-1");
+      await page.getByRole("option", { name: "Create “Z-1”" }).click();
+      await expect(page.getByText("Couldn't create “Z-1”")).toBeVisible();
+    },
+  },
+  {
+    name: "a lookup with its open-record link",
+    label: "Customer",
+    noList: true,
+    field: () => <LookupActionsHarness openRecord="href" value={3} />,
+    open: async (page) => {
+      await expect(
+        page.getByRole("link", { name: "Open C-0003" }),
+      ).toBeVisible();
+    },
+  },
+  {
     name: "a lookup with several records as chips and a code no record has",
     label: "Recipients",
     noList: true,
@@ -2088,6 +2124,10 @@ const lookupDialogScans: readonly {
   {
     name: "a lookup's open picker dialog over rows in the page, a row selected",
     field: () => <LookupGridHarness value={[3]} searchFields />,
+  },
+  {
+    name: "a lookup's open picker dialog with its New button",
+    field: () => <LookupActionsHarness picker create="now" />,
   },
   {
     name: "a lookup's open picker dialog over a server, with several chosen and the grid's toolbar",
