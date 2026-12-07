@@ -23,7 +23,7 @@ export type ColorScheme = "system" | "light" | "dark";
 export type Direction = "ltr" | "rtl";
 export type FloatingLabel = "border" | "above";
 /** What the page shows: a section per component, or every choice or number input in one form. */
-export type PageView = "sections" | "choices" | "numbers";
+export type PageView = "sections" | "choices" | "numbers" | "dates";
 
 /**
  * What the page controls set. `necessityIndicator` says which labels are
@@ -96,6 +96,7 @@ export const PAGE_VIEWS: readonly Option<PageView>[] = [
   { value: "sections", label: "Every component" },
   { value: "choices", label: "Choice inputs in a form" },
   { value: "numbers", label: "Number inputs in a form" },
+  { value: "dates", label: "Date inputs in a form" },
 ];
 
 const localeNames = new Intl.DisplayNames(["en"], { type: "language" });

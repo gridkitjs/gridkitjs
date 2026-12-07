@@ -523,4 +523,42 @@ test.describe("forms playground page", () => {
       root.getByRole("form", { name: "Customer order" }),
     ).toBeVisible();
   });
+
+  test("the date view shows every date input in one form, logs their events and follows the page controls", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<FormsPlayground />);
+    const controls = root.getByLabel("Page controls");
+    const rows = root
+      .getByRole("table", { name: "Event log" })
+      .locator("tbody tr");
+
+    await controls.getByLabel("View").selectOption("dates");
+    await expect(page).toHaveURL(/[?&]view=dates/);
+    const form = root.getByRole("form", { name: "Site visit" });
+    await expect(form).toBeVisible();
+    for (const selector of [
+      ".gridkit-forms-date-input",
+      ".gridkit-forms-time-input",
+      ".gridkit-forms-date-time-input",
+      ".gridkit-forms-date-range-input",
+      ".gridkit-forms-date-time-range-input",
+      ".gridkit-forms-period-input",
+      ".gridkit-forms-duration-input",
+      ".gridkit-forms-calendar",
+      ".gridkit-forms-range-calendar",
+    ]) {
+      await expect(form.locator(selector).first()).toBeVisible();
+    }
+
+    await form.getByRole("spinbutton", { name: "Stay To day" }).click();
+    await page.keyboard.press("ArrowUp");
+    await expect(rows.filter({ hasText: "onChange: Stay" })).toHaveCount(1);
+
+    await controls.getByLabel("Disabled").check();
+    await expect(
+      form.getByRole("spinbutton", { name: "Stay From day" }),
+    ).toBeDisabled();
+  });
 });
