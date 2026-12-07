@@ -30,6 +30,7 @@ import {
   runPick,
   runRead,
   runResolved,
+  runRevalidate,
   runReveal,
   runRevert,
   runSettle,
@@ -229,6 +230,11 @@ export interface FieldController<V, D extends object = NoDetails, N = unknown> {
   readonly sync: (value: V | null) => void;
   /** Messages show from now on, whatever `showMessages` says: a form's submit reveals every field. */
   readonly reveal: () => void;
+  /**
+   * Asks the validators again about the value held and fires `onValidate`,
+   * with no change: for validators that read state outside the value.
+   */
+  readonly revalidate: () => void;
   /** Cancels a scheduled reading and ignores a pending check's or reading's answer. */
   readonly destroy: () => void;
 }
@@ -699,6 +705,11 @@ export function createFieldController<
     reveal: () => {
       perform(() => {
         runReveal(env());
+      });
+    },
+    revalidate: () => {
+      perform(() => {
+        runRevalidate(env());
       });
     },
     destroy: () => {

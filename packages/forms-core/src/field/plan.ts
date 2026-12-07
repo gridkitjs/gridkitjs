@@ -1031,6 +1031,33 @@ function sameMessages(
   );
 }
 
+/**
+ * The validators asked again about the value held, then `onValidate`
+ * (`source: "api"`), whether or not what they say changed: for validators
+ * that read state outside the value.
+ */
+export function runRevalidate<V, D extends object, N>(
+  env: FieldEnv<V, D, N>,
+): void {
+  const start = env.get();
+  const text = fieldText(start, env.format);
+  env.dispatch({
+    type: "validated",
+    messages: env.validate(start.value, text),
+  });
+  emitValidate(
+    env,
+    start,
+    {
+      value: start.value,
+      previousValue: start.value,
+      text,
+      previousText: text,
+    },
+    { source: "api", nativeEvent: null, input: null },
+  );
+}
+
 /** Messages show from now on, whatever `ShowMessages` says, the validators asked again. */
 export function runReveal<V, D extends object, N>(
   env: FieldEnv<V, D, N>,

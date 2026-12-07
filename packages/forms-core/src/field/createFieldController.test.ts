@@ -1403,3 +1403,36 @@ describe("resolveText", () => {
     expect(controller.getState().phase.kind).toBe("idle");
   });
 });
+
+describe("revalidate", () => {
+  test("asks the validators again and fires onValidate, with no change", () => {
+    const outside = { taken: false };
+    const field = textField({
+      defaultValue: "ab",
+      validators: [
+        () => (outside.taken ? { severity: "error", text: "Taken" } : null),
+      ],
+    });
+    const { controller } = field;
+    const listened: string[] = [];
+    controller.subscribe(() => {
+      listened.push("state");
+    });
+
+    outside.taken = true;
+    controller.revalidate();
+    expect(field.names()).toEqual(["onValidate"]);
+    expect(field.event("onValidate")).toMatchObject({
+      value: "ab",
+      previousValue: "ab",
+      text: "ab",
+      source: "api",
+      valid: false,
+    });
+    expect(controller.getMessages()).toMatchObject([{ text: "Taken" }]);
+    expect(listened).toEqual(["state"]);
+
+    controller.revalidate();
+    expect(field.names()).toEqual(["onValidate", "onValidate"]);
+  });
+});
