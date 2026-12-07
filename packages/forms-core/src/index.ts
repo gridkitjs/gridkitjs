@@ -113,6 +113,19 @@ export {
   type OptionSourceOptions,
 } from "./choice/sourceController";
 export {
+  acceptsFile,
+  checkFile,
+  fileHint,
+  fileRejectionMessage,
+  formatFileSize,
+  maxFilesRule,
+  requiredFileRule,
+  type FileFacts,
+  type FileLimits,
+  type FileProblem,
+  type FileTextContext,
+} from "./choice/files";
+export {
   hasTagSeparator,
   isInvalidTag,
   splitTags,

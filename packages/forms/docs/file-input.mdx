@@ -1,0 +1,212 @@
+---
+title: "FileInput"
+description: "FileInput: files chosen in a dialog, dropped or pasted, checked by type and size, and listed with the upload status your app reports."
+---
+
+`FileInput` takes files chosen in the file dialog, dropped on it or pasted into it, and lists them, each with its name, size and an image's picture. Its value is a list of `FileItem`s: the files added, and with them any file uploaded earlier that your app hands back, so an edit form shows what it already holds. It checks each file against `accept`, `maxSize`, `minSize` and `maxFiles`, turning down the rest with their reason at once. It never uploads: your app does, and reports each file's progress through `status`. Every change fires the same [events](/docs/forms/events) as every input and commits at once.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+For files a form sends: attachments, a profile picture, a document to import. To pick from files already on your server, use a [`Select`](/docs/forms/select) or a [`ListBox`](/docs/forms/list-box) of them instead. [Choosing a choice input](/docs/forms/choosing-a-choice-input) compares it with the other inputs that hold a list.
+
+## Example
+
+In a plain form, the native file input inside it submits the files under `name`:
+
+```tsx title="App.tsx"
+import { Field, FileInput } from "@gridkitjs/forms";
+
+export function App() {
+  return (
+    <form method="post" action="/profile" encType="multipart/form-data">
+      <Field label="Profile picture">
+        <FileInput name="avatar" accept="image/*" maxSize={2_000_000} />
+      </Field>
+      <Field label="Attachments">
+        <FileInput name="attachments" multiple maxFiles={5} required />
+      </Field>
+      <button type="submit">Save</button>
+    </form>
+  );
+}
+```
+
+## Props
+
+Every prop [`TextInput`](/docs/forms/text-input#props) takes that means something for a list of files: `value`, `defaultValue`, the events, `validate`, `required`, `message`, `invalid`, `mode`, `readOnly`, `disabled`, `density`, `id`, `form`, `description`, the `aria-*` props, `locale`, `messages`, `showMessages`, `className`, `style` and `handleRef`. These differ:
+
+| Prop            | Type                                   | Default | Description                                                                                                                        |
+| --------------- | -------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `value`         | `readonly FileItem[] \| null`          |         | The files held, controlled; `null` or `[]` while it holds none.                                                                    |
+| `defaultValue`  | `readonly FileItem[] \| null`          | `null`  | The files to start with, such as the ones an edit form already holds.                                                              |
+| `name`          | `string`                               |         | The native file input's name, under which a plain form submits the files added.                                                    |
+| `existingName`  | `string`                               |         | The name under which a plain form submits the `key` of each uploaded file still held, so the server knows which to keep.           |
+| `multiple`      | `boolean`                              | `false` | Several files; without it, a file added replaces the one held.                                                                     |
+| `accept`        | `string`                               |         | The types taken, as the native attribute: `".pdf, image/*"`. The dialog shows only these, and a dropped or pasted file is checked. |
+| `maxSize`       | `number`                               |         | The largest file taken, in bytes.                                                                                                  |
+| `minSize`       | `number`                               |         | The smallest file taken, in bytes. Without it an empty file is turned down; `0` takes one.                                         |
+| `maxFiles`      | `number`                               |         | With `multiple`, the most files held; the files past it are turned down.                                                           |
+| `status`        | `Readonly<Record<string, FileStatus>>` |         | Each file's upload, by its `key`, which your app keeps current: a progress bar, "Uploaded", or a failure.                          |
+| `dropTarget`    | `RefObject<HTMLElement \| null>`       |         | A larger area that takes dropped files, such as a whole dialog; by default the input itself.                                       |
+| `previews`      | `boolean`                              | `true`  | Draws an image file as a small picture; otherwise every file gets an icon by its type.                                             |
+| `renderPreview` | `(item: FileItem) => ReactNode`        |         | Draws a file's preview your way, in place of the picture or the icon.                                                              |
+| `capture`       | `"user" \| "environment"`              |         | The native attribute: on a phone, the dialog opens the camera.                                                                     |
+| `hint`          | `ReactNode`                            |         | The text under the button, in place of the one built from `accept` and `maxSize`.                                                  |
+| `required`      | `boolean`                              | `false` | "Choose a file" until it holds one.                                                                                                |
+| `onReject`      | `(event: FileRejectEvent) => void`     |         | Files turned down as they were added, with `rejections`, each a `FileRejection`.                                                   |
+| `ref`           | `Ref<HTMLDivElement>`                  |         | The input's root.                                                                                                                  |
+
+A `FileItem` is one of:
+
+| Kind         | Field        | Type     | Description                                                                          |
+| ------------ | ------------ | -------- | ------------------------------------------------------------------------------------ |
+| `"file"`     | `key`        | `string` | Given by the input as the file is added, stable while it is held.                    |
+|              | `file`       | `File`   | The file.                                                                            |
+| `"existing"` | `key`        | `string` | Yours, such as the uploaded file's id. A plain form submits it under `existingName`. |
+|              | `name`       | `string` | The file's name.                                                                     |
+|              | `size`       | `number` | In bytes, shown when given.                                                          |
+|              | `type`       | `string` | The MIME type, which picks the icon.                                                 |
+|              | `url`        | `string` | Where it can be opened: the name links there, in a new tab.                          |
+|              | `previewUrl` | `string` | An image of it, drawn in place of the icon.                                          |
+
+A `FileStatus` is one of `{ kind: "uploading", progress }`, with `progress` from 0 to 1 or `null` while it is not known, `{ kind: "uploaded" }`, and `{ kind: "failed", message, retry? }`, where `retry` draws a "Try again" button that calls it.
+
+A `FileRejection` holds the `file`, its `reason` (a `FileProblem`: `"type"`, `"size"`, `"empty"` or `"count"`) and the `message` shown.
+
+## Behaviour
+
+- **Adding.** The button opens the file dialog. Files dropped on it, or on `dropTarget`, are added too, and so are files pasted while focus is in it; dragging files over it changes its text to "Drop to add", not only its colour. A folder dropped is left out. A file already held (the same name, size and date) is skipped.
+- **Checks.** Each file is checked against `accept`, `maxSize` and `minSize`, and with `multiple` against `maxFiles`: the ones that pass join the value, and the others are turned down, each with an error message naming the file and its reason, shown at once whatever `showMessages` says and announced. The message stays until the next change. `onReject` and the change's `rejected` details list them.
+- **One file.** Without `multiple`, a file added replaces the one held.
+- **Uploading.** The input never uploads. Your app uploads each file added and keeps `status` current, keyed by the item's `key`: a progress bar while it uploads, indeterminate while the progress is not known, "Uploaded" once it is done, and a failure's message with "Try again" when you give `retry`. See [Uploading the files](#uploading-the-files).
+- **Removing.** Each file has a remove button, which takes it out of the value; focus moves to the next file's button, or the previous one's, or the input's button once it is empty. Cancelling a removed file's upload is your app's.
+- **Submitting.** With `name`, the native file input inside it holds the files added, dropped and pasted ones too, so a plain form submits them; with `existingName`, a hidden input submits the key of each uploaded file still held. A form's reset puts back `defaultValue`.
+- **Required.** The error is held on the native file input, so a plain `<form>` refuses to submit an empty required input and focus goes to its button.
+- **Read-only.** The files are listed with no button and no remove buttons; links to uploaded files still open.
+- **Disabled.** Nothing can be added or removed, and a plain form submits nothing.
+- **Display mode.** The names as text, an uploaded file's as a link, or a dash read as "No value".
+
+## Uploading the files
+
+Start an upload for each file a change adds and keep its progress in `status`. With `XMLHttpRequest` the progress is known as it goes; `fetch` reports none, so pass `progress: null` until it ends.
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import {
+  Field,
+  FileInput,
+  type FileItem,
+  type FileStatus,
+} from "@gridkitjs/forms";
+
+function upload(
+  file: File,
+  onProgress: (progress: number | null) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", "/api/uploads");
+    request.upload.onprogress = (event) => {
+      onProgress(event.lengthComputable ? event.loaded / event.total : null);
+    };
+    request.onload = () => {
+      if (request.status >= 200 && request.status < 300) {
+        resolve();
+      } else {
+        reject(new Error(request.statusText));
+      }
+    };
+    request.onerror = () => {
+      reject(new Error("The network is down"));
+    };
+    const body = new FormData();
+    body.append("file", file);
+    request.send(body);
+  });
+}
+
+export function App() {
+  const [files, setFiles] = useState<readonly FileItem[]>([]);
+  const [status, setStatus] = useState<Record<string, FileStatus>>({});
+
+  function report(key: string, next: FileStatus) {
+    setStatus((current) => ({ ...current, [key]: next }));
+  }
+
+  function start(item: FileItem) {
+    if (item.kind !== "file") {
+      return;
+    }
+    report(item.key, { kind: "uploading", progress: 0 });
+    upload(item.file, (progress) => {
+      report(item.key, { kind: "uploading", progress });
+    }).then(
+      () => {
+        report(item.key, { kind: "uploaded" });
+      },
+      () => {
+        report(item.key, {
+          kind: "failed",
+          message: "The upload failed",
+          retry: () => {
+            start(item);
+          },
+        });
+      },
+    );
+  }
+
+  return (
+    <Field label="Attachments">
+      <FileInput
+        multiple
+        accept=".pdf, image/*"
+        maxSize={10_000_000}
+        value={files}
+        status={status}
+        onChange={(event) => {
+          setFiles(event.value ?? []);
+          event.added.forEach(start);
+        }}
+      />
+    </Field>
+  );
+}
+```
+
+## Events
+
+A change fires `onBeforeChange`, `onChange`, `onValidate`, `onBeforeCommit` and `onCommit`. Its `source` and `trigger` say how: `"picker"` for the file dialog, with the `change` as `nativeEvent`; `"drop"` and `"paste"`, with the `drop` or `paste`; and `"remove"`, with the remove button's `click`. The details carry `added` and `removed`, the items in the value now and not before and the other way round, and `rejected`, the files the change's action turned down. A drop or a paste whose every file is turned down changes nothing, so it fires only `onReject`. `onFocus` fires as focus enters the input and `onBlur` as it leaves; leaving commits nothing more.
+
+## Keyboard and pointer
+
+| Key                                | Action                                                 |
+| ---------------------------------- | ------------------------------------------------------ |
+| <Kbd>Tab</Kbd>                     | Moves to the button, then to each file's buttons       |
+| <Kbd>Enter</Kbd>, <Kbd>Space</Kbd> | On the button, opens the file dialog                   |
+| <Kbd>Ctrl</Kbd>+<Kbd>V</Kbd>       | Adds the files on the clipboard, where the browser can |
+
+Under a coarse pointer the remove and "Try again" buttons are at least 24px in both directions.
+
+## Accessibility
+
+The button is named by the field's label, its own text, "Choose files", and the hint under it, and described by the field's messages. The list is a `role="list"`, each remove button named "Remove" and the file's name, and each progress bar a `role="progressbar"` named by its file. Files added, removed and turned down are announced through a live region.
+
+## Class names
+
+The classes are listed on [Forms class names](/docs/theme-tailwind/forms-class-names#file-input). The theme's tokens `--gridkit-forms-drop-zone-border` and `--gridkit-forms-drop-zone-active-bg` style the drop zone and its look while files are dragged over it, `--gridkit-forms-file-preview-size` the pictures and icons, and `--gridkit-forms-progress-height` the progress bar. In forced colours the zone keeps a dashed border and the bar is drawn in the system's highlight; with reduced motion an indeterminate bar is still.
+
+## Messages and localization
+
+From `FormsMessages`: `chooseFiles` ("Choose files", or "Choose a file" for one), `dropFiles` ("Drop to add"), `fileHint` and `fileKind` (the hint, "PDF or image files, up to 10 MB"), `fileTooLarge`, `fileTooSmall`, `fileEmpty`, `fileType` and `tooManyFiles` (the reasons a file is turned down), `requiredFile` ("Choose a file"), `removeFile`, `fileRemoved` and `filesAdded` (the remove button's name and the announcements), `fileUploading` and `fileUploaded` (the status line), `retry` ("Try again") and `emptyValue` ("No value"). Sizes are written in the locale's decimal units, "1.2 MB".
+
+## See also
+
+- [Choosing a choice input](/docs/forms/choosing-a-choice-input), for the other inputs that hold a list.
+- [Files](/docs/forms-core/options#files) for the checks and messages in forms-core.
+- [File drop](/docs/forms-dom/file-drop) for the browser behaviour under it.
+- [Events](/docs/forms/events) for what it fires, and in what order.

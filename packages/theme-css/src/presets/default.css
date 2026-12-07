@@ -186,4 +186,10 @@
   --gridkit-forms-toggle-pressed-border-dark: var(--gridkit-accent-dark);
   --gridkit-forms-segmented-bg-light: var(--gridkit-surface-muted-light);
   --gridkit-forms-segmented-bg-dark: var(--gridkit-surface-muted-dark);
+  --gridkit-forms-drop-zone-border-light: var(--gridkit-fg-muted-light);
+  --gridkit-forms-drop-zone-border-dark: var(--gridkit-fg-muted-dark);
+  --gridkit-forms-drop-zone-active-bg-light: var(--gridkit-selected-light);
+  --gridkit-forms-drop-zone-active-bg-dark: var(--gridkit-selected-dark);
+  --gridkit-forms-file-preview-size: 2.5rem;
+  --gridkit-forms-progress-height: var(--gridkit-spacing);
 }

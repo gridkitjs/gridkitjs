@@ -155,6 +155,50 @@ export function CalendarIcon() {
   );
 }
 
+/** A file input's button: an arrow up out of a tray. */
+export function UploadIcon() {
+  return (
+    <Icon>
+      <path d="M12 3v12" />
+      <path d="m17 8-5-5-5 5" />
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    </Icon>
+  );
+}
+
+/** A file of no particular kind. */
+export function FileIcon() {
+  return (
+    <Icon>
+      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+      <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+    </Icon>
+  );
+}
+
+/** A document: text, a PDF, a spreadsheet. */
+export function DocumentIcon() {
+  return (
+    <Icon>
+      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+      <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+      <path d="M8 13h8" />
+      <path d="M8 17h8" />
+    </Icon>
+  );
+}
+
+/** An image whose picture is not drawn. */
+export function ImageIcon() {
+  return (
+    <Icon>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <circle cx="9" cy="9" r="2" />
+      <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
+    </Icon>
+  );
+}
+
 /**
  * Keeps focus, and the selection, in the control when a button in its box
  * is pressed, by a mouse or, through the mouse events that follow a tap,

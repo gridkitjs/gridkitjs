@@ -8,6 +8,17 @@ export {
   type LiveAnnouncerOptions,
 } from "./announcer";
 export {
+  attachFileDrop,
+  attachFilePaste,
+  writeInputFiles,
+  type AttachedFileDrop,
+  type AttachedFilePaste,
+  type FileArrival,
+  type FileDragState,
+  type FileDropOptions,
+  type FilePasteOptions,
+} from "./file/attachFileDrop";
+export {
   attachFocusGroup,
   type AttachedFocusGroup,
   type FocusGroupOptions,

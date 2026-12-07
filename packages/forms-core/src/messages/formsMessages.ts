@@ -258,6 +258,39 @@ export interface FormsMessages {
   moveDown: string;
   /** Announced as options move into the list titled `to`. */
   itemsMoved: (count: number, to: string) => string;
+  /** A file input's button: "Choose files", or "Choose a file" for one. */
+  chooseFiles: (multiple: boolean) => string;
+  /** A file input's button while files are dragged over it. */
+  dropFiles: string;
+  /**
+   * The hint under a file input's button: the accepted types, joined per
+   * locale, and the largest size, each `null` when not limited.
+   */
+  fileHint: (types: string | null, maxSize: string | null) => string;
+  /** A whole kind of file in a hint, from an `accept` entry such as `image/*`. */
+  fileKind: (kind: string) => string;
+  /** A file larger than a file input takes; `max` is the size printed. */
+  fileTooLarge: (name: string, max: string) => string;
+  /** A file smaller than a file input's `minSize`; `min` is the size printed. */
+  fileTooSmall: (name: string, min: string) => string;
+  /** A file of 0 bytes. */
+  fileEmpty: (name: string) => string;
+  /** A file of a type a file input does not accept. */
+  fileType: (name: string) => string;
+  /** A file input holding, or offered, more files than `maxFiles`. */
+  tooManyFiles: (max: number) => string;
+  /** The message of a required file input left empty. */
+  requiredFile: string;
+  /** A file's remove button. */
+  removeFile: (name: string) => string;
+  /** Announced as a file is removed. */
+  fileRemoved: (name: string) => string;
+  /** Announced as files are added. */
+  filesAdded: (count: number) => string;
+  /** A file's upload under way; `percent` is the progress printed, `null` when unknown. */
+  fileUploading: (percent: string | null) => string;
+  /** A file the app has uploaded. */
+  fileUploaded: string;
   /** Read before a message, naming its severity. */
   severityLabel: (severity: Severity) => string;
   /** How many messages of one severity a summary holds. */
@@ -518,6 +551,27 @@ export function createDefaultFormsMessages(
     moveDown: "Move down",
     itemsMoved: (count, to) =>
       `${counted(n, count, ["item", "items"])} moved to ${to}`,
+    chooseFiles: (multiple) => (multiple ? "Choose files" : "Choose a file"),
+    dropFiles: "Drop to add",
+    fileHint: (types, maxSize) => {
+      if (types === null) {
+        return maxSize === null ? "" : `Up to ${maxSize}`;
+      }
+      return maxSize === null ? types : `${types}, up to ${maxSize}`;
+    },
+    fileKind: (kind) => `${kind} files`,
+    fileTooLarge: (name, max) => `“${name}” is larger than ${max}`,
+    fileTooSmall: (name, min) => `“${name}” is smaller than ${min}`,
+    fileEmpty: (name) => `“${name}” is empty`,
+    fileType: (name) => `“${name}” is not an accepted type`,
+    tooManyFiles: (max) => `Up to ${counted(n, max, ["file", "files"])}`,
+    requiredFile: "Choose a file",
+    removeFile: (name) => `Remove ${name}`,
+    fileRemoved: (name) => `${name} removed`,
+    filesAdded: (count) => `${counted(n, count, ["file", "files"])} added`,
+    fileUploading: (percent) =>
+      percent === null ? "Uploading" : `Uploading ${percent}`,
+    fileUploaded: "Uploaded",
     severityLabel: (severity) => SEVERITY_LABELS[severity],
     severityCount: (severity, count) =>
       counted(n, count, SEVERITY_NOUNS[severity]),

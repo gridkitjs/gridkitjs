@@ -8,8 +8,9 @@ number library), the range model every range input shares
 (`src/range/`), the mask engine with its presets (`src/mask/`), and dates,
 times, zones, segmented typing, date ranges with relative rules, periods
 and durations (`src/date/`, on `Date`'s UTC fields and `Intl`, with no date
-library), the options model, matching, several values, the tree model
-and the option source contract every choice input shares (`src/choice/`),
+library), the options model, matching, several values, the tree model,
+the option source contract every choice input shares and a file input's
+checks (`src/choice/`),
 plus the helpers the grid shares with the forms (`src/direction.ts`,
 `src/typeahead.ts`, `src/virtualization.ts`), which `@gridkitjs/core`
 imports and re-exports from its renderer entry. Plain TypeScript with no DOM.

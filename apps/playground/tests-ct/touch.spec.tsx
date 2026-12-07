@@ -7,6 +7,7 @@ import type { ColumnDefinition } from "@gridkitjs/core";
 import { DataGrid, type DataGridProps } from "@gridkitjs/react";
 import { expect, test } from "./support/coverage";
 import RightToLeft from "./support/RightToLeft";
+import FileInputHarness from "./support/forms/FileInputHarness";
 import GroupHarness from "./support/forms/GroupHarness";
 import MaskedInputHarness from "./support/forms/MaskedInputHarness";
 import MultiSelectHarness from "./support/forms/MultiSelectHarness";
@@ -667,6 +668,34 @@ test.describe("touch", { tag: "@touch" }, () => {
       await expect(sales).toHaveAttribute("aria-checked", "mixed");
       await expect(page.getByRole("tree")).toBeVisible();
       await expect(values).toHaveCount(3);
+    });
+
+    test("a tap on a file input opens the file dialog, and a tap on a file's remove button removes it", async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(<FileInputHarness multiple uploads />);
+      const zone = root.getByRole("button", { name: /^Attachments Choose/ });
+
+      const chooser = page.waitForEvent("filechooser");
+      await tap(page, zone);
+      await (
+        await chooser
+      ).setFiles({
+        name: "photo.jpg",
+        mimeType: "image/jpeg",
+        buffer: Buffer.alloc(1200, 1),
+      });
+      const item = root.locator(".gridkit-forms-file-item");
+      await expect(item).toHaveCount(1);
+
+      await root.getByRole("button", { name: "Fail uploads" }).click();
+      const retry = root.getByRole("button", { name: "Try again" });
+      const remove = root.getByRole("button", { name: "Remove photo.jpg" });
+      await expectTappable(retry);
+      await expectTappable(remove);
+      await tap(page, remove);
+      await expect(item).toHaveCount(0);
     });
   });
 });

@@ -48,6 +48,11 @@ them. It reports events through `useEventReporter("<component>")`:
 forms event object goes in as it is. The controls keep their choices in the
 URL, so a combination can be linked to.
 
+The View control (`?view=choices`) swaps the sections for
+`src/forms/ChoiceInputsView.tsx`: every choice input in one `Form` laid out
+with `FormLayout`, under the same controls, for comparing them side by side.
+A new choice input joins it as well as getting its own section.
+
 `tests-ct/forms-playground.spec.tsx` checks the page's controls and log.
 The component-test build generates no Tailwind utilities, so it reads a
 utility class where the page would show a size.

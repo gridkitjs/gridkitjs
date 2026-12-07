@@ -54,6 +54,8 @@ export interface AnyFieldEvent {
   readonly pending?: string;
   /** A transfer list's details, beside `added` and `removed`. */
   readonly moved?: string | null;
+  /** A file input's details, beside `added` and `removed`. */
+  readonly rejected?: readonly unknown[];
 }
 
 /** One handler call as the log keeps it: plain data a spec can read back. */
@@ -103,6 +105,8 @@ export interface LoggedEvent {
   readonly pending?: string;
   /** A transfer list's details, beside `added` and `removed`. */
   readonly moved?: string | null;
+  /** A file input's details, beside `added` and `removed`. */
+  readonly rejected?: readonly unknown[];
   /** The native event's type, `null` for a change the app made. */
   readonly native: string | null;
 }

@@ -64,6 +64,8 @@
     var(--gridkit-icon-size) + var(--gridkit-spacing)
   );
   --gridkit-forms-card-padding: calc(var(--gridkit-spacing) * 3);
+  --gridkit-forms-file-preview-size: 2.5rem;
+  --gridkit-forms-progress-height: var(--gridkit-spacing);
 
   --gridkit-surface-light: oklch(1 0 0);
   --gridkit-surface-dark: oklch(0.21 0.01 250);
@@ -137,6 +139,10 @@
   --gridkit-forms-toggle-pressed-border-dark: var(--gridkit-accent-dark);
   --gridkit-forms-segmented-bg-light: var(--gridkit-surface-muted-light);
   --gridkit-forms-segmented-bg-dark: var(--gridkit-surface-muted-dark);
+  --gridkit-forms-drop-zone-border-light: var(--gridkit-fg-muted-light);
+  --gridkit-forms-drop-zone-border-dark: var(--gridkit-fg-muted-dark);
+  --gridkit-forms-drop-zone-active-bg-light: var(--gridkit-selected-light);
+  --gridkit-forms-drop-zone-active-bg-dark: var(--gridkit-selected-dark);
 
   color-scheme: light;
   --gridkit-surface: var(--gridkit-surface-light);
@@ -191,6 +197,10 @@
     --gridkit-forms-toggle-pressed-border-light
   );
   --gridkit-forms-segmented-bg: var(--gridkit-forms-segmented-bg-light);
+  --gridkit-forms-drop-zone-border: var(--gridkit-forms-drop-zone-border-light);
+  --gridkit-forms-drop-zone-active-bg: var(
+    --gridkit-forms-drop-zone-active-bg-light
+  );
 }
 
 @media (prefers-color-scheme: dark) {
@@ -252,6 +262,12 @@
       --gridkit-forms-toggle-pressed-border-dark
     );
     --gridkit-forms-segmented-bg: var(--gridkit-forms-segmented-bg-dark);
+    --gridkit-forms-drop-zone-border: var(
+      --gridkit-forms-drop-zone-border-dark
+    );
+    --gridkit-forms-drop-zone-active-bg: var(
+      --gridkit-forms-drop-zone-active-bg-dark
+    );
   }
 }
 
@@ -327,6 +343,10 @@
     --gridkit-forms-toggle-pressed-border-light
   );
   --gridkit-forms-segmented-bg: var(--gridkit-forms-segmented-bg-light);
+  --gridkit-forms-drop-zone-border: var(--gridkit-forms-drop-zone-border-light);
+  --gridkit-forms-drop-zone-active-bg: var(
+    --gridkit-forms-drop-zone-active-bg-light
+  );
 }
 
 .gridkit-dark {
@@ -383,6 +403,10 @@
     --gridkit-forms-toggle-pressed-border-dark
   );
   --gridkit-forms-segmented-bg: var(--gridkit-forms-segmented-bg-dark);
+  --gridkit-forms-drop-zone-border: var(--gridkit-forms-drop-zone-border-dark);
+  --gridkit-forms-drop-zone-active-bg: var(
+    --gridkit-forms-drop-zone-active-bg-dark
+  );
 }
 
 /*
@@ -443,6 +467,10 @@
     --gridkit-forms-toggle-pressed-border-light
   );
   --gridkit-forms-segmented-bg: var(--gridkit-forms-segmented-bg-light);
+  --gridkit-forms-drop-zone-border: var(--gridkit-forms-drop-zone-border-light);
+  --gridkit-forms-drop-zone-active-bg: var(
+    --gridkit-forms-drop-zone-active-bg-light
+  );
 }
 
 :is(.gridkit-forms-picker-popup, .gridkit-forms-field-help).is-dark {
@@ -499,6 +527,10 @@
     --gridkit-forms-toggle-pressed-border-dark
   );
   --gridkit-forms-segmented-bg: var(--gridkit-forms-segmented-bg-dark);
+  --gridkit-forms-drop-zone-border: var(--gridkit-forms-drop-zone-border-dark);
+  --gridkit-forms-drop-zone-active-bg: var(
+    --gridkit-forms-drop-zone-active-bg-dark
+  );
 }
 
 /*
@@ -535,6 +567,7 @@
     .gridkit-forms-choice-group,
     .gridkit-forms-list-box,
     .gridkit-forms-transfer-list,
+    .gridkit-forms-file-input,
     .gridkit-forms-tree-select,
     .gridkit-forms-toggle-group,
     .gridkit-forms-calendar,
@@ -567,6 +600,7 @@
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
       .gridkit-forms-transfer-list,
+      .gridkit-forms-file-input,
       .gridkit-forms-tree-select,
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
@@ -600,6 +634,7 @@
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
       .gridkit-forms-transfer-list,
+      .gridkit-forms-file-input,
       .gridkit-forms-tree-select,
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
@@ -633,6 +668,7 @@
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
       .gridkit-forms-transfer-list,
+      .gridkit-forms-file-input,
       .gridkit-forms-tree-select,
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
@@ -669,6 +705,7 @@
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
       .gridkit-forms-transfer-list,
+      .gridkit-forms-file-input,
       .gridkit-forms-tree-select,
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
@@ -707,6 +744,7 @@
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
       .gridkit-forms-transfer-list,
+      .gridkit-forms-file-input,
       .gridkit-forms-tree-select,
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
@@ -2714,6 +2752,295 @@
   }
 
   /*
+   * A file input: a drop zone with a dashed border that opens the file
+   * dialog, filled with `--gridkit-forms-drop-zone-active-bg` while files
+   * are dragged over it, above the list of files held. Each file is a row:
+   * its picture or icon, its name over its size and upload status, the
+   * app's progress bar, and its buttons. The zone's border and focus ring
+   * take the colour of the most serious message shown.
+   */
+  .gridkit-forms-file-input {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gridkit-spacing);
+    min-inline-size: 0;
+    font-size: var(--gridkit-font-size);
+    color: var(--gridkit-fg);
+  }
+
+  .gridkit-forms-file-input-drop-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--gridkit-spacing) * 0.5);
+    inline-size: 100%;
+    margin: 0;
+    padding: calc(var(--gridkit-spacing) * 4)
+      var(--gridkit-forms-control-padding-x);
+    line-height: 1.25;
+    color: var(--gridkit-fg);
+    text-align: center;
+    cursor: pointer;
+    background-color: var(--gridkit-forms-control-bg);
+    border: var(--gridkit-border-width) dashed
+      var(--gridkit-forms-drop-zone-border);
+    border-radius: var(--gridkit-control-radius);
+    outline-color: var(--gridkit-focus-ring);
+    outline-offset: 1px;
+    transition:
+      background-color var(--gridkit-transition-duration),
+      border-color var(--gridkit-transition-duration);
+  }
+
+  .gridkit-forms-file-input.is-compact .gridkit-forms-file-input-drop-zone {
+    padding-block: calc(var(--gridkit-spacing) * 2);
+  }
+
+  .gridkit-forms-file-input.is-comfortable .gridkit-forms-file-input-drop-zone {
+    padding-block: calc(var(--gridkit-spacing) * 6);
+  }
+
+  .gridkit-forms-file-input-drop-zone:focus-visible {
+    outline: var(--gridkit-focus-ring-width) solid;
+  }
+
+  .gridkit-forms-file-input-drop-zone:hover:not(:disabled) {
+    border-color: var(--gridkit-accent);
+  }
+
+  .gridkit-forms-file-input.is-dragging .gridkit-forms-file-input-drop-zone {
+    background-color: var(--gridkit-forms-drop-zone-active-bg);
+    border-style: solid;
+    border-color: var(--gridkit-accent);
+  }
+
+  .gridkit-forms-file-input.is-error .gridkit-forms-file-input-drop-zone {
+    border-color: var(--gridkit-error);
+    outline-color: var(--gridkit-error);
+  }
+
+  .gridkit-forms-file-input.is-warning .gridkit-forms-file-input-drop-zone {
+    border-color: var(--gridkit-warning);
+    outline-color: var(--gridkit-warning);
+  }
+
+  .gridkit-forms-file-input.is-info .gridkit-forms-file-input-drop-zone {
+    border-color: var(--gridkit-info);
+    outline-color: var(--gridkit-info);
+  }
+
+  .gridkit-forms-file-input.is-success .gridkit-forms-file-input-drop-zone {
+    border-color: var(--gridkit-success);
+    outline-color: var(--gridkit-success);
+  }
+
+  .gridkit-forms-file-input-drop-zone:disabled {
+    color: var(--gridkit-fg-muted);
+    cursor: default;
+    background-color: var(--gridkit-surface-muted);
+    border-color: var(--gridkit-line);
+  }
+
+  .gridkit-forms-file-input-icon {
+    display: inline-flex;
+    color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-file-input-icon svg {
+    inline-size: calc(var(--gridkit-icon-size) * 1.5);
+    block-size: calc(var(--gridkit-icon-size) * 1.5);
+  }
+
+  .gridkit-forms-file-input-button {
+    font-weight: 500;
+  }
+
+  .gridkit-forms-file-input-hint {
+    font-size: 0.875em;
+    color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-file-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gridkit-spacing);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .gridkit-forms-file-item {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--gridkit-spacing) * 2);
+    min-inline-size: 0;
+    padding: var(--gridkit-spacing) calc(var(--gridkit-spacing) * 2);
+    background-color: var(--gridkit-forms-control-bg);
+    border: var(--gridkit-border-width) solid var(--gridkit-line);
+    border-radius: var(--gridkit-control-radius);
+  }
+
+  .gridkit-forms-file-item.is-failed {
+    border-color: var(--gridkit-error);
+  }
+
+  .gridkit-forms-file-input.is-display .gridkit-forms-file-item {
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+
+  .gridkit-forms-file-preview,
+  .gridkit-forms-file-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--gridkit-forms-file-preview-size);
+    block-size: var(--gridkit-forms-file-preview-size);
+    overflow: hidden;
+    border-radius: calc(var(--gridkit-control-radius) / 2);
+  }
+
+  .gridkit-forms-file-preview {
+    object-fit: cover;
+    background-color: var(--gridkit-surface-muted);
+  }
+
+  .gridkit-forms-file-icon {
+    color: var(--gridkit-fg-muted);
+    background-color: var(--gridkit-surface-muted);
+  }
+
+  .gridkit-forms-file-icon svg {
+    inline-size: var(--gridkit-icon-size);
+    block-size: var(--gridkit-icon-size);
+  }
+
+  .gridkit-forms-file-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: calc(var(--gridkit-spacing) * 0.5);
+    min-inline-size: 0;
+  }
+
+  .gridkit-forms-file-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: inherit;
+  }
+
+  /* The body text's colour: the accent falls short of contrast as text. */
+  a.gridkit-forms-file-name {
+    text-decoration: underline;
+    border-radius: 2px;
+    outline-color: var(--gridkit-focus-ring);
+  }
+
+  a.gridkit-forms-file-name:focus-visible {
+    outline: var(--gridkit-focus-ring-width) solid;
+  }
+
+  .gridkit-forms-file-meta {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: calc(var(--gridkit-spacing) * 2);
+    font-size: 0.875em;
+    color: var(--gridkit-fg-muted);
+  }
+
+  /*
+   * A failure's message in the body text's colour, beside the error border:
+   * the severity colours are held to 3:1, short of small text's 4.5:1.
+   */
+  .gridkit-forms-file-item.is-failed .gridkit-forms-file-status {
+    color: var(--gridkit-fg);
+  }
+
+  .gridkit-forms-file-progress {
+    position: relative;
+    block-size: var(--gridkit-forms-progress-height);
+    overflow: hidden;
+    background-color: var(--gridkit-line);
+    border-radius: var(--gridkit-forms-progress-height);
+  }
+
+  .gridkit-forms-file-progress-bar {
+    block-size: 100%;
+    background-color: var(--gridkit-accent);
+    border-radius: inherit;
+    transition: inline-size var(--gridkit-transition-duration);
+  }
+
+  .gridkit-forms-file-progress.is-indeterminate
+    .gridkit-forms-file-progress-bar {
+    inline-size: 40%;
+    animation: gridkit-forms-progress-slide 1.2s ease-in-out infinite;
+  }
+
+  @keyframes gridkit-forms-progress-slide {
+    from {
+      margin-inline-start: -40%;
+    }
+
+    to {
+      margin-inline-start: 100%;
+    }
+  }
+
+  .gridkit-forms-file-retry,
+  .gridkit-forms-file-remove {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: var(--gridkit-forms-chip-radius);
+    outline-color: var(--gridkit-focus-ring);
+  }
+
+  .gridkit-forms-file-retry {
+    padding-inline: var(--gridkit-spacing);
+    font-size: 0.875em;
+    color: var(--gridkit-fg);
+    text-decoration: underline;
+  }
+
+  .gridkit-forms-file-remove {
+    inline-size: calc(var(--gridkit-icon-size) + var(--gridkit-spacing));
+    block-size: calc(var(--gridkit-icon-size) + var(--gridkit-spacing));
+    color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-file-remove:hover:not(:disabled) {
+    color: var(--gridkit-fg);
+  }
+
+  .gridkit-forms-file-retry:focus-visible,
+  .gridkit-forms-file-remove:focus-visible {
+    outline: var(--gridkit-focus-ring-width) solid;
+  }
+
+  .gridkit-forms-file-retry:disabled,
+  .gridkit-forms-file-remove:disabled {
+    color: var(--gridkit-fg-muted);
+    cursor: default;
+  }
+
+  .gridkit-forms-file-remove svg {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+  }
+
+  /*
    * A period picker: the year (or twelve years) between its previous and
    * next buttons, above a grid of its periods, three to a row, quarters
    * two. A fiscal month shows its calendar month below its number; the
@@ -3825,6 +4152,7 @@
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
       .gridkit-forms-transfer-list,
+      .gridkit-forms-file-input,
       .gridkit-forms-tree-select,
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
@@ -3851,6 +4179,7 @@
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
       .gridkit-forms-transfer-list,
+      .gridkit-forms-file-input,
       .gridkit-forms-tree-select,
       .gridkit-forms-toggle-group,
       .gridkit-forms-calendar,
@@ -4222,6 +4551,32 @@
       background-color: Highlight;
       forced-color-adjust: none;
     }
+
+    .gridkit-forms-file-input-drop-zone {
+      border-color: CanvasText;
+    }
+
+    .gridkit-forms-file-input.is-dragging .gridkit-forms-file-input-drop-zone {
+      border-color: Highlight;
+    }
+
+    .gridkit-forms-file-input-drop-zone:disabled {
+      color: GrayText;
+      border-color: GrayText;
+    }
+
+    .gridkit-forms-file-item {
+      border-color: CanvasText;
+    }
+
+    .gridkit-forms-file-progress {
+      border: 1px solid CanvasText;
+    }
+
+    .gridkit-forms-file-progress-bar {
+      background-color: Highlight;
+      forced-color-adjust: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -4241,13 +4596,28 @@
     .gridkit-forms-choice-group-option,
     .gridkit-forms-toggle-group-button,
     .gridkit-forms-transfer-list-action,
-    .gridkit-forms-tree-item-toggle {
+    .gridkit-forms-tree-item-toggle,
+    .gridkit-forms-file-input-drop-zone,
+    .gridkit-forms-file-progress-bar {
       transition: none;
     }
 
     /* A full, still ring. */
     .gridkit-forms-spinner {
       border-inline-end-color: currentColor;
+      opacity: 0.6;
+      animation: none;
+    }
+
+    /* A still, striped bar for an upload whose progress is not known. */
+    .gridkit-forms-file-progress.is-indeterminate
+      .gridkit-forms-file-progress-bar {
+      inline-size: 100%;
+      background-image: repeating-linear-gradient(
+        45deg,
+        transparent 0 0.25rem,
+        var(--gridkit-surface) 0.25rem 0.5rem
+      );
       opacity: 0.6;
       animation: none;
     }
@@ -4261,7 +4631,9 @@
     .gridkit-forms-choice-button,
     .gridkit-forms-text-input-reveal,
     .gridkit-forms-stepper-button,
-    .gridkit-forms-transfer-list-action {
+    .gridkit-forms-transfer-list-action,
+    .gridkit-forms-file-retry,
+    .gridkit-forms-file-remove {
       min-inline-size: var(--gridkit-forms-min-target-size);
       min-block-size: var(--gridkit-forms-min-target-size);
     }
