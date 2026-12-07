@@ -4,20 +4,12 @@ import {
   type LookupOption,
   type OptionKey,
 } from "@gridkitjs/forms-core";
-import {
-  useCallback,
-  useImperativeHandle,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from "react";
+import { useMemo, useState } from "react";
 import { DisplayValue } from "../DisplayValue";
 import { ChoiceBox } from "../choice/ChoiceBox";
 import { ChoiceListPopup } from "../choice/ChoiceListPopup";
 import { NO_OPTIONS } from "../choice/selectModel";
-import { choiceHandle, useChoicePopup } from "../choice/useChoicePopup";
+import { useChoicePopup } from "../choice/useChoicePopup";
 import { useChoiceAnnouncer } from "../choice/useCombobox";
 import { useChipsFocus, useMultipleChoice } from "../choice/useMultipleChoice";
 import { ValidityCarrier } from "../choice/ValidityCarrier";
@@ -52,54 +44,10 @@ import { LookupPickerButton, LookupPickerDialog } from "./LookupPickerDialog";
 import { useLookupField } from "./useLookupField";
 import { useLookupKeys } from "./useLookupKeys";
 import { useLookupList } from "./useLookupList";
-import { useLookupPicker } from "./useLookupPicker";
+import { useLookupPicker, usePickerInside } from "./useLookupPicker";
 import { useLookupQuery } from "./useLookupQuery";
 
 const NO_DESCRIPTIONS: readonly never[] = [];
-
-/** Whether `event` is F4 with no modifier, which opens the picker. */
-function isPickerKey(event: ReactKeyboardEvent): boolean {
-  return (
-    event.key === "F4" &&
-    !event.altKey &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.shiftKey
-  );
-}
-
-/**
- * The field's name as text, for the picker's button and title:
- * `aria-label`, else the text of what labels the control, without the
- * required or optional marker; `""` while there is none.
- */
-function fieldName(
-  control: HTMLElement | null,
-  ariaLabel: string | undefined,
-): string {
-  if (ariaLabel !== undefined) {
-    return ariaLabel;
-  }
-  // Null on the server, where `HTMLInputElement` is not defined.
-  if (control === null) {
-    return "";
-  }
-  const label =
-    control instanceof HTMLInputElement ? control.labels?.[0] : undefined;
-  if (label === undefined) {
-    return "";
-  }
-  const copy = label.cloneNode(true);
-  if (!(copy instanceof Element)) {
-    return "";
-  }
-  for (const marker of copy.querySelectorAll(
-    ".gridkit-forms-field-required, .gridkit-forms-field-optional",
-  )) {
-    marker.remove();
-  }
-  return copy.textContent.trim();
-}
 
 function LookupControl<K extends OptionKey, R, F, V, D extends object>({
   shape,
@@ -144,10 +92,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
   const { multiple } = shape;
   const settings = useFormSettings();
   const limit = multiple ? (maxCount ?? null) : null;
-  // The picker's dialog counts as inside the field; it is known once the
-  // picker is made, after the field it needs.
-  const insidePicker = useRef<(node: Node) => boolean>(() => false);
-  const isInside = useCallback((node: Node) => insidePicker.current(node), []);
+  const { panelRef, isInside } = usePickerInside();
   const field = useLookupField<K, R, F, V, D>({
     field: props,
     ref,
@@ -176,7 +121,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
     isInside,
   });
   const { choice, catalog, search, chosenKeys, locale } = field;
-  const { controller: sourceController, optionOf, lookupOf } = catalog;
+  const { optionOf, lookupOf } = catalog;
   const { controller, state, control, strings, controlId, setControl } = choice;
 
   const display = choice.mode === "display";
@@ -268,42 +213,13 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
         popup.close("button");
       }
     },
-  });
-  const { isInside: inPicker, open: openPicker, dispatch } = lookupPicker;
-  useLayoutEffect(() => {
-    insidePicker.current = inPicker;
-  }, [inPicker]);
-  const pickerOpen = lookupPicker.state.kind === "open";
-  // Read from the page once the control is in it.
-  const name = fieldName(control, ariaLabel);
-
-  const { open: openList, close: closeList } = popup;
-  useImperativeHandle(
+    panelRef,
+    list: popup,
     handleRef,
-    () => ({
-      ...choiceHandle(
-        control,
-        controller,
-        { open: openList, close: closeList },
-        sourceController,
-      ),
-      openPicker: () => {
-        openPicker("button");
-      },
-      closePicker: () => {
-        dispatch({ type: "cancel", reason: "cancel" });
-      },
-    }),
-    [
-      control,
-      controller,
-      openList,
-      closeList,
-      sourceController,
-      openPicker,
-      dispatch,
-    ],
-  );
+    ariaLabel,
+  });
+  const { open: openPicker, name } = lookupPicker;
+  const pickerOpen = lookupPicker.state.kind === "open";
 
   const { draft } = state;
   const firstKey = chosenKeys[0];
@@ -462,10 +378,7 @@ function LookupControl<K extends OptionKey, R, F, V, D extends object>({
             }}
             onKeyDown={(event) => {
               keys.onKeyDown(event);
-              if (picker !== undefined && isPickerKey(event)) {
-                event.preventDefault();
-                openPicker("keyboard");
-              }
+              lookupPicker.keyDown(event);
             }}
           />
         </ChoiceBox>

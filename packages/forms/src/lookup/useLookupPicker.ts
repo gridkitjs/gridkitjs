@@ -11,14 +11,24 @@ import {
 import { attachDialog, writingDirection } from "@gridkitjs/forms-dom";
 import {
   useCallback,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type Ref,
   type RefCallback,
+  type RefObject,
 } from "react";
-import { colorSchemeOf, type PickerScope } from "../picker/usePickerPopup";
+import { choiceHandle } from "../choice/useChoicePopup";
+import {
+  colorSchemeOf,
+  type PickerPopup,
+  type PickerScope,
+} from "../picker/usePickerPopup";
 import { isFocused } from "../useFieldInput";
 import type {
+  LookupBaseHandle,
   LookupBasePicker,
   LookupPickerContentHandle,
   PickerSearchField,
@@ -44,6 +54,12 @@ export interface LookupPickerProps<
   readonly onPickerOpenChange: ((change: PopupOpenChange) => void) | undefined;
   /** The picker is opening: the suggestions close. */
   readonly onOpening: () => void;
+  /** Where the dialog's panel goes, from `usePickerInside`. */
+  readonly panelRef: RefObject<HTMLElement | null>;
+  /** The suggestions, which the handle opens and closes. */
+  readonly list: Pick<PickerPopup, "open" | "close">;
+  readonly handleRef: Ref<LookupBaseHandle<V>> | undefined;
+  readonly ariaLabel: string | undefined;
 }
 
 /** What `useLookupPicker` gives the lookup. */
@@ -62,8 +78,10 @@ export interface LookupPickerState<K extends OptionKey, R> {
   /** Grows each time Enter in a search field asks for the search now. */
   readonly searchSubmits: number;
   readonly submitSearch: () => void;
-  /** Whether `node` is in the dialog, which counts as inside the field. Stable. */
-  readonly isInside: (node: Node) => boolean;
+  /** The field's name, for the button's label and the dialog's title. */
+  readonly name: string;
+  /** The code field's key handler: F4 opens the picker. */
+  readonly keyDown: (event: ReactKeyboardEvent) => void;
   /** The dialog's panel, drawn while it is open. */
   readonly setPanel: RefCallback<HTMLElement>;
   readonly setContentHandle: (handle: LookupPickerContentHandle | null) => void;
@@ -88,6 +106,67 @@ function startingSearch(
   );
 }
 
+/** Whether `event` is F4 with no modifier, which opens the picker. */
+function isPickerKey(event: ReactKeyboardEvent): boolean {
+  return (
+    event.key === "F4" &&
+    !event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey
+  );
+}
+
+/**
+ * The field's name as text, for the picker's button and title:
+ * `aria-label`, else the text of what labels the control, without the
+ * required or optional marker; `""` while there is none.
+ */
+function fieldName(
+  control: HTMLElement | null,
+  ariaLabel: string | undefined,
+): string {
+  if (ariaLabel !== undefined) {
+    return ariaLabel;
+  }
+  // Null on the server, where `HTMLInputElement` is not defined.
+  if (control === null) {
+    return "";
+  }
+  const label =
+    control instanceof HTMLInputElement ? control.labels?.[0] : undefined;
+  if (label === undefined) {
+    return "";
+  }
+  const copy = label.cloneNode(true);
+  if (!(copy instanceof Element)) {
+    return "";
+  }
+  for (const marker of copy.querySelectorAll(
+    ".gridkit-forms-field-required, .gridkit-forms-field-optional",
+  )) {
+    marker.remove();
+  }
+  return copy.textContent.trim();
+}
+
+/**
+ * Where a lookup's picker dialog will draw its panel, and whether a node is
+ * in it, which counts as inside the field. Made before the field, which
+ * the picker needs; `isInside` is stable.
+ */
+export function usePickerInside(): {
+  readonly panelRef: RefObject<HTMLElement | null>;
+  readonly isInside: (node: Node) => boolean;
+} {
+  const panelRef = useRef<HTMLElement | null>(null);
+  const isInside = useCallback(
+    (node: Node) => panelRef.current?.contains(node) === true,
+    [],
+  );
+  return { panelRef, isInside };
+}
+
 /**
  * A lookup's picker dialog: what it has chosen (forms-core's
  * `pickerReducer`, telling `onPickerOpenChange` each change once) and,
@@ -99,20 +178,20 @@ function startingSearch(
  * and picks them (`source` and `trigger` `"picker"`); every way of
  * closing detaches the dialog at once, so focus is back in the code
  * field before React redraws. A field that stops being `enabled` closes
- * it with `"disabled"`.
+ * it with `"disabled"`. It also makes the lookup's handle, and answers F4
+ * in the code field.
  */
 export function useLookupPicker<K extends OptionKey, R, F, V, D extends object>(
   props: LookupPickerProps<K, R, F, V, D>,
 ): LookupPickerState<K, R> {
   type O = LookupOption<K, R>;
-  const { picker, field, enabled } = props;
+  const { picker, field, enabled, panelRef, list, handleRef } = props;
   const [state, setState] = useState<PickerState<O>>(PICKER_CLOSED);
   const [scope, setScope] = useState<PickerScope | null>(null);
   const [panel, setPanel] = useState<HTMLElement | null>(null);
   const [searchSubmits, setSearchSubmits] = useState(0);
   const latestState = useRef<PickerState<O>>(PICKER_CLOSED);
   const latest = useRef(props);
-  const panelRef = useRef<HTMLElement | null>(null);
   const detachDialog = useRef<(() => void) | null>(null);
   const contentHandle = useRef<LookupPickerContentHandle | null>(null);
   useLayoutEffect(() => {
@@ -223,6 +302,36 @@ export function useLookupPicker<K extends OptionKey, R, F, V, D extends object>(
     };
   }, [panel, control, dispatch]);
 
+  const { controller } = field.choice;
+  const sourceController = field.catalog.controller;
+  const { open: openList, close: closeList } = list;
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      ...choiceHandle(
+        control,
+        controller,
+        { open: openList, close: closeList },
+        sourceController,
+      ),
+      openPicker: () => {
+        open("button");
+      },
+      closePicker: () => {
+        dispatch({ type: "cancel", reason: "cancel" });
+      },
+    }),
+    [
+      control,
+      controller,
+      openList,
+      closeList,
+      sourceController,
+      open,
+      dispatch,
+    ],
+  );
+
   return {
     state,
     scope,
@@ -233,10 +342,14 @@ export function useLookupPicker<K extends OptionKey, R, F, V, D extends object>(
     submitSearch: useCallback(() => {
       setSearchSubmits((count) => count + 1);
     }, []),
-    isInside: useCallback(
-      (node: Node) => panelRef.current?.contains(node) === true,
-      [],
-    ),
+    // Read from the page once the control is in it.
+    name: fieldName(control, props.ariaLabel),
+    keyDown: (event) => {
+      if (picker !== undefined && isPickerKey(event)) {
+        event.preventDefault();
+        open("keyboard");
+      }
+    },
     setPanel,
     setContentHandle: useCallback(
       (handle: LookupPickerContentHandle | null) => {

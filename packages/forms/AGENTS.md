@@ -329,7 +329,9 @@ holds the readings, details and default columns. With `picker`,
 `pickerReducer`: it attaches forms-dom's `attachDialog` while open, and
 detaches it inside the transition that closes the dialog, not in an effect
 cleanup, so focus is back on the box before React commits; unmount
-detaches it too. `LookupPickerDialog.tsx` draws the dialog, its search
+detaches it too. It also makes the lookup's handle and answers F4, and
+`usePickerInside` gives the field the dialog's `isInside` before the
+picker exists. `LookupPickerDialog.tsx` draws the dialog, its search
 fields (outside the lookup's form and field contexts) and its footer; the
 records are the `renderContent` slot, which the lookup package fills. Focus
 in the dialog is inside the lookup for the text input and the combobox,
