@@ -27,7 +27,8 @@ const SIDES = /** @type {const} */ (["light", "dark"]);
  * pressed toggle and a segmented
  * control's track, a file input's drop zone with files over it, and
  * secondary text on every background it sits on, a group row and its hover,
- * a chosen card's description and a drop zone's hint included.
+ * a chosen card's description, a drop zone's hint and a lookup chip's
+ * description included.
  */
 const CONTRAST_PAIRS = [
   ["fg", "surface"],
@@ -45,6 +46,7 @@ const CONTRAST_PAIRS = [
   ["fg", "forms-segmented-bg"],
   ["fg", "forms-drop-zone-active-bg"],
   ["fg-muted", "forms-drop-zone-active-bg"],
+  ["fg-muted", "forms-chip-bg"],
 ];
 
 /** WCAG's AA minimum for body text, and AAA's for the presets held to it. */

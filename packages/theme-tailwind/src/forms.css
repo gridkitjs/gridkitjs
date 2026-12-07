@@ -1685,13 +1685,15 @@
   }
 
   .gridkit-forms-chips + input.gridkit-forms-select-control,
-  .gridkit-forms-chips + .gridkit-forms-tag-input-control {
+  .gridkit-forms-chips + .gridkit-forms-tag-input-control,
+  .gridkit-forms-chips + .gridkit-forms-lookup-code {
     flex: 1 1 4em;
     min-inline-size: 2em;
   }
 
   .gridkit-forms-chips.is-collapsed + input.gridkit-forms-select-control,
-  .gridkit-forms-chips.is-collapsed + .gridkit-forms-tag-input-control {
+  .gridkit-forms-chips.is-collapsed + .gridkit-forms-tag-input-control,
+  .gridkit-forms-chips.is-collapsed + .gridkit-forms-lookup-code {
     flex: 0 1 4em;
   }
 
@@ -1744,6 +1746,15 @@
   .gridkit-forms-chip-label {
     max-inline-size: 12em;
     overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* A lookup's chip: the record's code, then its description, muted. */
+  .gridkit-forms-lookup-chip-description {
+    max-inline-size: 16em;
+    overflow: hidden;
+    color: var(--gridkit-fg-muted);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -2510,6 +2521,18 @@
 
   .gridkit-forms-lookup.is-comfortable .gridkit-forms-lookup-description-value {
     min-block-size: var(--gridkit-forms-control-height-comfortable);
+  }
+
+  /*
+   * In display mode the code is text beside its descriptions, which are
+   * as tall as their text, with no box to match.
+   */
+  .gridkit-forms-lookup.is-display > .gridkit-forms-display-value {
+    flex: 0 1 auto;
+  }
+
+  .gridkit-forms-lookup.is-display .gridkit-forms-lookup-description-value {
+    min-block-size: 0;
   }
 
   /*
