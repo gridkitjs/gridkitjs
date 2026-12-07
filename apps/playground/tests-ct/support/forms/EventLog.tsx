@@ -29,6 +29,8 @@ export interface AnyFieldEvent {
   /** A range input's details. */
   readonly changedEnd?: string | null;
   readonly span?: unknown;
+  /** An amount or quantity input's details, beside the number's. */
+  readonly changedPart?: string | null;
   /** A masked input's details, beside `formatted`. */
   readonly raw?: string;
   readonly complete?: boolean;
@@ -82,6 +84,7 @@ export interface LoggedEvent {
   readonly via?: string;
   readonly changedEnd?: string | null;
   readonly span?: unknown;
+  readonly changedPart?: string | null;
   readonly raw?: string;
   readonly complete?: boolean;
   readonly pattern?: string;
