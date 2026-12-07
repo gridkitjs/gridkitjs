@@ -16,6 +16,7 @@ import DateInputHarness from "./support/forms/DateInputHarness";
 import DurationInputHarness from "./support/forms/DurationInputHarness";
 import FieldGroupHarness from "./support/forms/FieldGroupHarness";
 import FieldHarness from "./support/forms/FieldHarness";
+import FileInputHarness from "./support/forms/FileInputHarness";
 import FormHarness from "./support/forms/FormHarness";
 import GroupHarness from "./support/forms/GroupHarness";
 import LayoutHarness from "./support/forms/LayoutHarness";
@@ -1933,7 +1934,79 @@ const groupScans: readonly {
   },
 ];
 
+/** Files the file input scans choose, as the file dialog would. */
+function chosenFiles(...sizes: number[]) {
+  return sizes.map((size, index) => ({
+    name: `file-${String(index + 1)}.png`,
+    mimeType: "image/png",
+    buffer: Buffer.alloc(size, 1),
+  }));
+}
+
 for (const palette of ["gridkit-light", "gridkit-dark"]) {
+  test.describe(`a file input under .${palette}`, () => {
+    /** Called, not mounted as a component: CT mounts only imported components. */
+    const themed = (field: React.ReactNode) => (
+      <div
+        className={palette}
+        style={{
+          color: "var(--gridkit-fg)",
+          backgroundColor: "var(--gridkit-surface)",
+        }}
+      >
+        {field}
+      </div>
+    );
+
+    test("an axe scan of an empty one finds no violations", async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(
+        themed(
+          <FileInputHarness multiple accept="image/*, .pdf" maxSize={2e6} />,
+        ),
+      );
+      await expect(root.locator(".gridkit-forms-file-input")).toBeVisible();
+      await expectNoAxeViolations(page, FORMS_SCOPE);
+    });
+
+    test("an axe scan of one holding uploads, under way and failed, finds no violations", async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(
+        themed(<FileInputHarness multiple existing uploads />),
+      );
+      await root
+        .locator(".gridkit-forms-file-input-control")
+        .setInputFiles(chosenFiles(1200, 2400));
+      await expect(root.getByRole("progressbar")).toHaveCount(2);
+      await expectNoAxeViolations(page, FORMS_SCOPE);
+      await root.getByRole("button", { name: "Fail uploads" }).click();
+      await expect(root.getByRole("button", { name: "Try again" })).toHaveCount(
+        2,
+      );
+      await expectNoAxeViolations(page, FORMS_SCOPE);
+    });
+
+    test("an axe scan of one that turned a file down finds no violations", async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(
+        themed(<FileInputHarness multiple maxSize={1000} />),
+      );
+      await root
+        .locator(".gridkit-forms-file-input-control")
+        .setInputFiles(chosenFiles(4000));
+      await expect(root.locator(".gridkit-forms-message")).toContainText(
+        "file-1.png",
+      );
+      await expectNoAxeViolations(page, FORMS_SCOPE);
+    });
+  });
+
   for (const { name, field } of groupScans) {
     test(`an axe scan of ${name} finds no violations under .${palette}`, async ({
       mount,
