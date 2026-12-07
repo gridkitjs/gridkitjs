@@ -568,3 +568,32 @@ test.describe("Lookup picker grid", () => {
     });
   });
 });
+
+test.describe("Lookup picker grid under forced colours", () => {
+  test("a chosen row takes the system's selection colours", async ({
+    mount,
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    const root = await mount(<LookupGridHarness multiple value={[3]} />);
+    await openPicker(root, page);
+
+    const colours = (target: Locator) =>
+      target.evaluate((element) => {
+        const probe = document.createElement("span");
+        probe.style.color = "HighlightText";
+        probe.style.backgroundColor = "Highlight";
+        document.body.append(probe);
+        const system = getComputedStyle(probe);
+        const own = getComputedStyle(element);
+        const matches =
+          own.color === system.color &&
+          own.backgroundColor === system.backgroundColor;
+        probe.remove();
+        return matches;
+      });
+
+    expect(await colours(cell(page, "C-0003"))).toBe(true);
+    expect(await colours(cell(page, "C-0004"))).toBe(false);
+  });
+});
