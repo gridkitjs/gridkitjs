@@ -22,6 +22,7 @@ import {
   attachSegments,
   scheduleTimeout,
   type AttachedSegments,
+  type SegmentsController,
   type SegmentsOptions,
 } from "@gridkitjs/forms-dom";
 import {
@@ -48,10 +49,12 @@ import {
   type FieldInputProps,
 } from "../useFieldInput";
 
-/** How a segmented input reads, writes, shows and limits its value. */
-export interface SegmentedKind<V, D extends object> {
-  /** The component's name, for warnings. */
-  readonly name: string;
+/**
+ * How segments type a value: its layout, how it reads and writes, and
+ * where steps and shortcuts start. A segmented input's kind, and each end
+ * of a range typed in segments.
+ */
+export interface SegmentTyping<V> {
   readonly layout: DateLayout;
   readonly defaultParse: (
     text: string,
@@ -62,17 +65,6 @@ export interface SegmentedKind<V, D extends object> {
     value: V | null,
     context: FormatContext<V>,
   ) => string;
-  readonly details: (
-    current: FieldState<V>,
-    previous: FieldState<V>,
-    cause: ChangeCause<Event>,
-  ) => D;
-  /** The value as display mode writes it, before the app's `format`. */
-  readonly display: (value: V) => string;
-  /** The value as its hidden input submits it: the ISO string. */
-  readonly serialize: (value: V) => string;
-  /** Whether a value from the app is one; anything else is treated as empty, with a warning. */
-  readonly isValue: (value: unknown) => value is V;
   /** Whether `value` lies within the input's `min` and `max`: a step never leaves them. */
   readonly inLimits: (value: V) => boolean;
   /** Whether letters and signs open the free-text box. */
@@ -88,6 +80,23 @@ export interface SegmentedKind<V, D extends object> {
   readonly reference?: ((type: SegmentType) => number) | undefined;
   /** The year one or two digits left in the year segment mean. */
   readonly pivot: (digits: number) => number;
+}
+
+/** How a segmented input reads, writes, shows and limits its value. */
+export interface SegmentedKind<V, D extends object> extends SegmentTyping<V> {
+  /** The component's name, for warnings. */
+  readonly name: string;
+  readonly details: (
+    current: FieldState<V>,
+    previous: FieldState<V>,
+    cause: ChangeCause<Event>,
+  ) => D;
+  /** The value as display mode writes it, before the app's `format`. */
+  readonly display: (value: V) => string;
+  /** The value as its hidden input submits it: the ISO string. */
+  readonly serialize: (value: V) => string;
+  /** Whether a value from the app is one; anything else is treated as empty, with a warning. */
+  readonly isValue: (value: unknown) => value is V;
   /** A message shown beside the field's own while it holds `value`: an instant's skipped hour. */
   readonly note?: ((value: V | null) => FieldMessageInput | null) | undefined;
 }
@@ -155,6 +164,8 @@ export interface SegmentsAccess {
   readonly attach: (attached: AttachedSegments | null) => void;
   readonly setOptions: (options: SegmentsOptions) => void;
   readonly getState: () => SegmentState | null;
+  /** Focuses a segment, or the first empty one, as a press in the box does. */
+  readonly focus: (segment?: number | "firstEmpty") => void;
 }
 
 export function createSegmentsAccess(): SegmentsAccess {
@@ -167,6 +178,9 @@ export function createSegmentsAccess(): SegmentsAccess {
       current?.setOptions(options);
     },
     getState: () => current?.getState() ?? null,
+    focus: (segment) => {
+      current?.focus(segment);
+    },
   };
 }
 
@@ -187,6 +201,105 @@ export function typedSegments(segments: SegmentsAccess): string {
     return "";
   }
   return state.entry.kind === "text" ? state.entry.before : state.text;
+}
+
+/**
+ * The options forms-dom's segments run with for a value typed as `typing`
+ * says: `read` reads the segments' text through the field (so the app's
+ * `parse` sees a paste), and a step never leaves the limits.
+ */
+export function segmentsOptionsOf<V>(
+  typing: SegmentTyping<V>,
+  read: (text: string) => ParseResult<V>,
+  {
+    locale,
+    messages,
+    revertOnEscape,
+    picker,
+  }: {
+    readonly locale: Intl.LocalesArgument;
+    readonly messages: FormsMessages;
+    readonly revertOnEscape: boolean | undefined;
+    readonly picker: SegmentsPicker | undefined;
+  },
+): SegmentsOptions {
+  const formatContext: FormatContext<V> = {
+    defaultFormat: (shown) => typing.defaultFormat(shown, formatContext),
+    locale,
+    messages,
+    purpose: "edit",
+  };
+  return {
+    context: {
+      layout: typing.layout,
+      reference: (type) => {
+        if (typing.reference !== undefined) {
+          return typing.reference(type);
+        }
+        if (!DATE_SEGMENTS.has(type)) {
+          return 0;
+        }
+        const today = dateParts(typing.today());
+        return type === "year"
+          ? today.year
+          : type === "month"
+            ? today.month
+            : today.day;
+      },
+      pivotYear: typing.pivot,
+      shortcuts: typing.shortcuts,
+      readWhole: (text) => {
+        const result = read(text);
+        return result.kind === "value" && result.value !== null
+          ? typing.defaultFormat(result.value, formatContext)
+          : null;
+      },
+      minuteStep: typing.minuteStep,
+      allows: (texts) => {
+        const result = read(joinSegments(typing.layout, texts));
+        return (
+          result.kind !== "value" ||
+          result.value === null ||
+          typing.inLimits(result.value)
+        );
+      },
+    },
+    locale,
+    messages,
+    escape: revertOnEscape === false ? "none" : "revert",
+    onOpenPicker: picker?.onOpen,
+    isInside: picker?.isInside,
+  };
+}
+
+/**
+ * Attaches forms-dom's segments in `group` to `controller` (a field, or a
+ * part of a composite) while both are there, hands them every render's
+ * `options`, and holds them in `segments` for the kind's reading.
+ */
+export function useAttachedSegments<V, D extends object>(
+  group: HTMLElement | null,
+  controller: SegmentsController<V, D>,
+  options: SegmentsOptions,
+  segments: SegmentsAccess,
+): void {
+  const latestOptions = useRef(options);
+  // Every render's options; on the first, before the effect below attaches.
+  useLayoutEffect(() => {
+    latestOptions.current = options;
+    segments.setOptions(options);
+  });
+  useLayoutEffect(() => {
+    if (group === null) {
+      return undefined;
+    }
+    const attached = attachSegments(group, controller, latestOptions.current);
+    segments.attach(attached);
+    return () => {
+      attached.detach();
+      segments.attach(null);
+    };
+  }, [group, controller, segments]);
 }
 
 /**
@@ -275,72 +388,18 @@ export function useSegmentedInput<V, D extends object>(
   );
   useControllerLifecycle(controller, value, form);
 
-  const formatContext: FormatContext<V> = {
-    defaultFormat: (shown) => kind.defaultFormat(shown, formatContext),
-    locale,
-    messages,
-    purpose: "edit",
-  };
-  const segmentOptions: SegmentsOptions = {
-    context: {
-      layout: kind.layout,
-      reference: (type) => {
-        if (kind.reference !== undefined) {
-          return kind.reference(type);
-        }
-        if (!DATE_SEGMENTS.has(type)) {
-          return 0;
-        }
-        const today = dateParts(kind.today());
-        return type === "year"
-          ? today.year
-          : type === "month"
-            ? today.month
-            : today.day;
-      },
-      pivotYear: kind.pivot,
-      shortcuts: kind.shortcuts,
-      readWhole: (text) => {
-        const result = controller.read(text);
-        return result.kind === "value" && result.value !== null
-          ? kind.defaultFormat(result.value, formatContext)
-          : null;
-      },
-      minuteStep: kind.minuteStep,
-      allows: (texts) => {
-        const result = controller.read(joinSegments(kind.layout, texts));
-        return (
-          result.kind !== "value" ||
-          result.value === null ||
-          kind.inLimits(result.value)
-        );
-      },
-    },
-    locale,
-    messages,
-    escape: props.revertOnEscape === false ? "none" : "revert",
-    onOpenPicker: picker?.onOpen,
-    isInside: picker?.isInside,
-  };
-
   const [group, setGroup] = useState<HTMLElement | null>(null);
-  const latestOptions = useRef(segmentOptions);
-  // Every render's options; on the first, before the effect below attaches.
-  useLayoutEffect(() => {
-    latestOptions.current = segmentOptions;
-    segments.setOptions(segmentOptions);
-  });
-  useLayoutEffect(() => {
-    if (group === null) {
-      return undefined;
-    }
-    const attached = attachSegments(group, controller, latestOptions.current);
-    segments.attach(attached);
-    return () => {
-      attached.detach();
-      segments.attach(null);
-    };
-  }, [group, controller, segments]);
+  useAttachedSegments(
+    group,
+    controller,
+    segmentsOptionsOf(kind, controller.read, {
+      locale,
+      messages,
+      revertOnEscape: props.revertOnEscape,
+      picker,
+    }),
+    segments,
+  );
 
   useImperativeHandle(
     props.handleRef,
