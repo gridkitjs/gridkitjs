@@ -5,6 +5,7 @@ import {
   DateTimeInputDemo,
   TimeInputDemo,
 } from "./demos/DateInputDemo";
+import { AmountInputDemo, QuantityInputDemo } from "./demos/AmountQuantityDemo";
 import { AutocompleteDemo } from "./demos/AutocompleteDemo";
 import { CalendarDemo, RangeCalendarDemo } from "./demos/CalendarDemo";
 import { ChoiceGroupDemo } from "./demos/ChoiceGroupDemo";
@@ -99,6 +100,8 @@ function PageContent() {
       <NumberInputDemo />
       <PercentInputDemo />
       <NumberRangeInputDemo />
+      <AmountInputDemo />
+      <QuantityInputDemo />
       <MaskedInputDemo />
       <DateInputDemo />
       <TimeInputDemo />
