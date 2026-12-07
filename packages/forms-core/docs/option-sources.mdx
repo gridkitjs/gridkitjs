@@ -159,6 +159,28 @@ Otherwise it asks the source (`matchCode`, else `search`, whose page joins the c
 
 Its state is a `CodeResolution`: `idle`, `resolving` (with the `code` and its `request`), `resolved` (with the `match`) or `failed` (with the `error`). Every transition is in `codeResolutionReducer`. A lookup hands the resolver's answer to its field controller through `resolveText`, with `readOn: "commit"` ([Reading on commit](/docs/forms-core/field-state#reading-on-commit)), so the field waits while the source answers.
 
+## Lookup picker
+
+A lookup's picker is the dialog F4 opens to choose records from rows. Two pieces of it need no DOM.
+
+`pickerReducer(state, action)` holds what the dialog has chosen so far, as a `PickerState`: `closed`, or `open` with the `reason` it opened, whether it holds `multiple` keys, the `keys` chosen (the value's on opening), the `options` of the keys chosen while open, and the `search` typed, by field id. It returns a `PickerStep`: the new `state`, the `change` an `onOpenChange` is told (`null` unless it opened or closed), and what Choose `chosen`, the keys in order with the options known for them.
+
+| Action                                    | Does                                                                                                                                     |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `open { reason, multiple, keys, search }` | Opens with the value's keys and the search to start from. An open picker stays as it is.                                                 |
+| `search { id, text }`                     | Sets one search field's text.                                                                                                            |
+| `select { options }`                      | The chosen keys become those of `options`; with one value, the first's alone.                                                            |
+| `toggle { options }`                      | Each of `options` chosen is no longer, each other is; with one value, the first replaces the key chosen, or clears it.                   |
+| `remove { keys }`                         | Unticks `keys`, as a chip removed from the chosen strip does.                                                                            |
+| `choose { options? }`                     | Closes with `"picker"`, and `chosen` holds what is chosen; with `options`, those first. With one value and none chosen, nothing happens. |
+| `cancel { reason }`                       | Closes with nothing chosen: `"cancel"` (Cancel or Escape), `"parent"` or `"disabled"`.                                                   |
+
+Every action but `open` leaves a closed picker closed. `"cancel"` is a `PopupCloseReason` too.
+
+`createPickerLoader({ load, abort, schedule, debounce?, onError? })` asks a server for the picker's rows. `load(query, signal)` answers one query, whatever shape the app gives it (the search, sort, page and filters), with a `PickerPage` `{ rows, total }`, or a bare array that is every row there is (`toPickerPage` reads either). `query(q)` asks once typing pauses for `debounce` (default 250 ms); `queryNow(q)` asks at once, for opening, Enter, a sort or a page; `retry()` asks a failed query again; `close()` and `destroy()` abort what is in flight and cancel the debounce. Each request has its own signal and number: a newer query aborts the older one at once, and an older answer that arrives anyway is ignored. A rejection, or a `load` that throws, fails and reaches `onError` with the query.
+
+Its state is a `PickerLoad`: `idle`, `waiting` (the debounce), `loading` (with its `request`), `loaded` or `failed` (with the `error`). Every state but `idle` holds the `query` and the last `page` answered, so the rows stay on screen while a newer query waits or loads. Every transition is in `pickerLoadReducer`.
+
 ## See also
 
 - [Options](/docs/forms-core/options) for the option type, matching and several values.
