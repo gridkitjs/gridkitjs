@@ -11,7 +11,7 @@ description: "NumberRangeInput: two number fields under one label holding one ra
 
 ## When to use it
 
-For a span of numbers a person types: a price range in a search, an order size band, years of experience. Put it in a [`Field`](/docs/forms/field) for its label, help text and messages. The range model behind it, which date and time ranges will share, is forms-core's [Ranges](/docs/forms-core/ranges).
+For a span of numbers a person types: a price range in a search, an order size band, years of experience. Put it in a [`Field`](/docs/forms/field) for its label, help text and messages. For a range of days use [`DateRangeInput`](/docs/forms/date-range-input). [Ranges](/docs/forms/ranges) covers what every range input shares, and forms-core's [Ranges](/docs/forms-core/ranges) the model behind them.
 
 ## Example
 
@@ -111,7 +111,7 @@ The root is a `role="group"` named by the field's label, and each end a spinbutt
 | `.gridkit-forms-range-separator`                         | `<span>`  | The separator between the ends.                                                                                                |
 | `.gridkit-forms-range-span`                              | `<span>`  | The span, with `showSpan`.                                                                                                     |
 
-The `gridkit-forms-range-*` classes are shared with the date and time ranges to come. The gap on either side of the separator reads [`--gridkit-forms-range-gap`](/docs/theme-tailwind/tokens#forms). In a narrow column each end shrinks to a few characters and the box stays one line.
+The `gridkit-forms-range-*` classes are shared with the [date ranges](/docs/forms/date-range-input#class-names). The gap on either side of the separator reads [`--gridkit-forms-range-gap`](/docs/theme-tailwind/tokens#forms). In a narrow column each end shrinks to a few characters and the box stays one line.
 
 ## Messages and localization
 
@@ -119,6 +119,6 @@ From `FormsMessages`: `rangeStart` and `rangeEnd` (each end's name), `rangeSepar
 
 ## See also
 
-- [Ranges](/docs/forms-core/ranges) for the range model and the composite controller behind it.
+- [Ranges](/docs/forms/ranges) for what every range input shares, and forms-core's [Ranges](/docs/forms-core/ranges) for the range model and the composite controller behind it.
 - [NumberInput](/docs/forms/number-input) for how each end types and steps.
 - [Events](/docs/forms/events) for what it fires, and in what order.

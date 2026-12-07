@@ -11,7 +11,7 @@ description: "TimeInput: a time of day typed in the locale's hour cycle, or chos
 
 ## When to use it
 
-For a time of day with no date and no zone: opening hours, a shift start. For a moment, use [`DateTimeInput`](/docs/forms/date-time-input).
+For a time of day with no date and no zone: opening hours, a shift start. For a moment, use [`DateTimeInput`](/docs/forms/date-time-input); for a start and an end, such as a shift across midnight, [`TimeRangeInput`](/docs/forms/time-range-input).
 
 ## Example
 
@@ -39,7 +39,7 @@ Besides `DateInput`'s shared props (`displayFormat`, `numberingSystem`, `revertO
 
 | Prop           | Type                                | Default      | Description                                                                                                                           |
 | -------------- | ----------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `min`, `max`   | `PlainTime`                         |              | The earliest and latest time allowed, inclusive. `min` after `max` warns: that window is a range.                                     |
+| `min`, `max`   | `PlainTime`                         |              | The earliest and latest time allowed, inclusive. `min` after `max` warns: that window is a [range](/docs/forms/time-range-input).     |
 | `hourCycle`    | `"h12" \| "h23"`                    | the locale's | A 12-hour clock with AM/PM, or a 24-hour one.                                                                                         |
 | `precision`    | `"minute" \| "second"`              | `"minute"`   | `"second"` adds a seconds segment and keeps seconds in the value.                                                                     |
 | `minuteStep`   | `number`                            | `1`          | What <Kbd>↑</Kbd> and <Kbd>↓</Kbd> add to the minutes, snapping to it, and the minutes the popup offers. Typed minutes stay as typed. |
@@ -107,5 +107,6 @@ From `FormsMessages`: `timeIncomplete`, `timeUnreadable(example)`, `tooEarly(lim
 ## See also
 
 - [DateInput](/docs/forms/date-input) for the keyboard, accessibility and states, which are the same.
+- [TimeRangeInput](/docs/forms/time-range-input) for two times under one label.
 - [Dates](/docs/forms-core/dates) for `PlainTime`, the readers and the [time columns](/docs/forms-core/dates#time-columns).
 - [Overlays](/docs/dom/overlays) for the popup's browser behaviour.

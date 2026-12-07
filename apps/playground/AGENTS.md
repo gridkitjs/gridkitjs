@@ -52,7 +52,9 @@ The View control (`?view=choices`) swaps the sections for
 `src/forms/ChoiceInputsView.tsx`: every choice input in one `Form` laid out
 with `FormLayout`, under the same controls, for comparing them side by side.
 `?view=numbers` does the same for every number and mask input, in
-`src/forms/NumberInputsView.tsx`. A new choice or number input joins its
+`src/forms/NumberInputsView.tsx`, and `?view=dates` for every date, time,
+period, duration, calendar and date range input, in
+`src/forms/DatesView.tsx`. A new choice, number or date input joins its
 view as well as getting its own section.
 
 `tests-ct/forms-playground.spec.tsx` checks the page's controls and log.

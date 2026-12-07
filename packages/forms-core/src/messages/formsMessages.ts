@@ -82,6 +82,8 @@ export interface FormsMessages {
   chooseTime: string;
   /** The button that opens a date-time input's calendar and time columns, and their popup. */
   chooseDateTime: string;
+  /** The button that opens a date range input's range calendar, and its popup. */
+  chooseDateRange: string;
   /** A time picker's button that chooses the time it is now. */
   pickerNow: string;
   /** A date-time picker's button that closes it. */
@@ -116,6 +118,12 @@ export interface FormsMessages {
   relativeRangeLabel: (rule: RelativeDateRule) => string;
   /** Written after a time range's end on the day after its start: "22:00 – 06:00 +1". */
   rangeNextDay: string;
+  /** What `rangeNextDay` means, read with the end it follows: "next day". */
+  rangeNextDayLabel: string;
+  /** A rule held as a range input's value in display mode; `dates` are the days it stands for now, as the input writes them. */
+  relativeRangeDisplay: (label: string, dates: string) => string;
+  /** A range input's list of presets, and the button that opens it where there is no calendar. */
+  presetsLabel: string;
   /** Written before a quarter: "Q3 2026". */
   periodQuarterPrefix: string;
   /** Written before a fiscal year: "FY2026". */
@@ -470,6 +478,7 @@ export function createDefaultFormsMessages(
     chooseDate: "Choose date",
     chooseTime: "Choose time",
     chooseDateTime: "Choose date and time",
+    chooseDateRange: "Choose dates",
     pickerNow: "Now",
     pickerDone: "Done",
     choosePeriod: "Choose period",
@@ -487,6 +496,9 @@ export function createDefaultFormsMessages(
     calendarRangeEnd: "end of range",
     relativeRangeLabel: (rule) => relativeLabel(rule, n),
     rangeNextDay: "+1",
+    rangeNextDayLabel: "next day",
+    relativeRangeDisplay: (label, dates) => `${label} (${dates})`,
+    presetsLabel: "Presets",
     periodQuarterPrefix: "Q",
     fiscalYearPrefix: "FY",
     fiscalPeriodPrefix: "P",

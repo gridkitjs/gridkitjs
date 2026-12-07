@@ -96,6 +96,28 @@ export type {
   TimeSettings,
 } from "./date/segmentedProps";
 export { TimeInput, type TimeInputProps } from "./date/TimeInput";
+export {
+  DateRangeInput,
+  type DateRangeDetails,
+  type DateRangeInputProps,
+  type DateRangeValue,
+} from "./dateRange/DateRangeInput";
+export {
+  DateTimeRangeInput,
+  type DateTimeRangeDetails,
+  type DateTimeRangeInputProps,
+  type DateTimeRangeValue,
+} from "./dateRange/DateTimeRangeInput";
+export {
+  TimeRangeInput,
+  type TimeRangeDetails,
+  type TimeRangeInputProps,
+} from "./dateRange/TimeRangeInput";
+export type {
+  RangeShape,
+  SegmentedRangeDetails,
+  SegmentedRangeProps,
+} from "./dateRange/rangeProps";
 export { Field, type FieldProps } from "./field/Field";
 export type { FieldControlState } from "./field/fieldContext";
 export { FieldGroup, type FieldGroupProps } from "./field/FieldGroup";
@@ -178,11 +200,14 @@ export {
   type InputHandle,
 } from "./useFieldInput";
 export {
+  commonDatePresets,
   createOptionCache,
   formatText,
   keyText,
   maskPresets,
   parsed,
+  relativePreset,
+  resolveDateRange,
   textParser,
   unreadable,
   type AutocompleteDetails,
@@ -193,11 +218,15 @@ export {
   type CommitTrigger,
   type CreateEvent,
   type DateDetails,
+  type DatePreset,
   type DateRange,
   type DateReadingInfo,
+  type DateRuleContext,
   type DateSegmentType,
   type DateTimeDetails,
   type DecimalString,
+  type DefaultTimes,
+  type DurationLike,
   type DisabledOptions,
   type DurationDetails,
   type DurationNotation,
@@ -232,6 +261,7 @@ export {
   type NumberValueType,
   type NoDetails,
   type NoFlags,
+  type OvernightFlags,
   type OptionCache,
   type OptionKey,
   type OptionMatch,
@@ -258,6 +288,9 @@ export {
   type RangeBounds,
   type RangeDetails,
   type RangeEnd,
+  type RangeValue,
+  type RelativeDateRule,
+  type RelativeRange,
   type RoundingMode,
   type Severity,
   type ShowMessages,
@@ -270,6 +303,7 @@ export {
   type TextRange,
   type TextReading,
   type TimeDetails,
+  type TimeRange,
   type TimeZoneDisambiguation,
   type TransferDetails,
   type TransferMove,

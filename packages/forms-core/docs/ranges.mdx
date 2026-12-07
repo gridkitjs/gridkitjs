@@ -159,7 +159,9 @@ Emptiness is judged on the stored end, so a date range shown 1 to 1 March is sto
 
 `minSpanRule(kind, minSpan, context, formatSpan)` and `maxSpanRule` are [validators](/docs/forms-core/validation): a range shorter than `minSpan`, or longer than `maxSpan`, measured by the kind, is `messages.rangeTooShort` or `messages.rangeTooLong`, the limit written by `formatSpan(span, validatorContext)` ("10", "14 days"). `context` is a function, so the rule reads the kind's context when it runs. A range with an open end passes.
 
-`endsRule(rule)` runs a validator of one value on each present end, so a number range's `min` and `max` bound both ends; a message both ends earn is given once.
+`endsRule(rule)` runs a validator of one value on each present end, so a number range's `min` and `max` bound both ends; a message both ends earn is given once. `shownEndsRule(kind, rule, bounds, context)` runs it on the ends the range shows, so a half-open date range is checked on its last day rather than the day after it that it stores.
+
+`resolvedRule(kind, rule, context)` wraps a check of fixed ends for a value that may be a rule: the rule is resolved by the kind first, so the span and end limits hold for "the last 7 days" too.
 
 ## Inputs made of parts
 

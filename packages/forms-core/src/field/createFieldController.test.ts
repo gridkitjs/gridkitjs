@@ -944,6 +944,26 @@ describe("details", () => {
       "commit typing@null",
     ]);
   });
+
+  test("describe the value proposed in onBeforeChange, and the value held after", () => {
+    const seen: string[] = [];
+    const controller = createFieldController<string, { held: string }, string>({
+      defaultParse: textParser(),
+      defaultFormat: formatText,
+      messages: defaultFormsMessages,
+      defaultValue: "a",
+      details: (current) => ({ held: current.value ?? "" }),
+      onBeforeChange: (event) => {
+        seen.push(`before ${event.held}`);
+      },
+      onChange: (event) => {
+        seen.push(`change ${event.held}`);
+      },
+    });
+    controller.pick("b", "picker", "picker", null);
+
+    expect(seen).toEqual(["before b", "change b"]);
+  });
 });
 
 describe("read", () => {

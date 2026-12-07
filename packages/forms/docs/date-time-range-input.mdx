@@ -1,0 +1,147 @@
+---
+title: "DateTimeRangeInput"
+description: "DateTimeRangeInput: two dates with times under one label, wall clocks or exact moments in one zone, with default times for picked days and spans in that zone."
+---
+
+`DateTimeRangeInput` holds a range of dates with times, typed as two [`DateTimeInput`](/docs/forms/date-time-input)s in one box or picked as days on a range calendar in a popup. The value is wall clocks (`PlainDateTime`), or with `valueType="instant"` exact moments typed in `timeZone`; the end shown is the end stored. Days picked, and dates typed with their time left empty, take `defaultTimes`. The span is measured in the range's one zone, so a day the clocks change spans 23 or 25 hours. Open ends, `reversed`, `min` and `max`, `minSpan`, `maxSpan` and `showSpan` work as on [`DateRangeInput`](/docs/forms/date-range-input).
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+For a span whose times matter: a shift, a booking by the hour, a maintenance window, an outage in an incident report. For whole days use [`DateRangeInput`](/docs/forms/date-range-input). [Ranges](/docs/forms/ranges) explains how every range input stores its ends.
+
+## Example
+
+```tsx title="App.tsx"
+import { DateTimeRangeInput, Field, Form } from "@gridkitjs/forms";
+
+export function App() {
+  return (
+    <Form>
+      <Field label="Maintenance window">
+        <DateTimeRangeInput
+          name="window"
+          valueType="instant"
+          timeZone="Europe/Berlin"
+          defaultTimes={{ start: "22:00", end: "06:00" }}
+          maxSpan={{ hours: 12 }}
+          showSpan
+          onCommit={({ value }) => {
+            console.log(value);
+          }}
+        />
+      </Field>
+      <button type="submit">Schedule</button>
+    </Form>
+  );
+}
+```
+
+## Props
+
+Besides the props every input takes (see [TextInput](/docs/forms/text-input#props)), the range props [DateRangeInput](/docs/forms/date-range-input#props) takes (`bounds`, `reversed`, `allowEmpty`, `minSpan`, `maxSpan`, `showSpan`, `presets`, `fiscalYearStart`, `startRef`, `endRef`), its day and calendar props apart from `min` and `max` (`isDateDisabled`, `shortcuts`, `displayFormat`, `numberingSystem`, `revertOnEscape`, `picker`, `onOpenChange`, `firstDayOfWeek`, `weekNumbers`, `weekNumbering`), the time props a [TimeInput](/docs/forms/time-input#props) takes (`hourCycle`, `precision`, `minuteStep`), and:
+
+| Prop             | Type                                               | Default                            | Description                                                                                                                                |
+| ---------------- | -------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `valueType`      | `"local" \| "instant"`                             | `"local"`                          | Wall clocks, or exact moments typed and shown in `timeZone`. The events' value type follows it.                                            |
+| `timeZone`       | `string`                                           | the runtime's                      | The range's one zone. Required for moments; for wall clocks, where spans are measured and where today is.                                  |
+| `min`, `max`     | `PlainDateTime` or `Instant`                       |                                    | The earliest and latest either end may be, inclusive, of the input's own value type.                                                       |
+| `defaultTimes`   | `{ start: PlainTime; end: PlainTime }`             | `{ start: "00:00", end: "00:00" }` | The times days get when only the days are given ([below](#default-times)).                                                                 |
+| `disambiguation` | `"compatible" \| "earlier" \| "later" \| "reject"` | `"compatible"`                     | Which moment a wall clock in a skipped or repeated hour means, for both ends, as [DateTimeInput](/docs/forms/date-time-input#behaviour)'s. |
+
+## Default times
+
+Days picked in the popup start at `defaultTimes.start` on the first day and end at `defaultTimes.end` on the day after the last, the half-open end a date range stores. With the default midnights, 2 to 6 November picked is `{ start: "2026-11-02T00:00", end: "2026-11-07T00:00" }`, five whole days.
+
+A date typed with its time left empty takes the same times on the day typed: with `defaultTimes={{ start: "09:00", end: "17:00" }}`, typing 11/06/2026 in the end alone gives `2026-11-06T17:00`. A time typed is kept.
+
+## One zone per range
+
+Both ends are in the input's `timeZone`; an end never carries a zone of its own. Wall clocks are stored as typed, and their span is measured in the zone: in Berlin, 29 March 00:00 to 30 March 00:00 spans 23 hours and 25 October 00:00 to 26 October 00:00 spans 25. Moments are typed and shown as that zone's wall clocks and stored as instants (`"2026-03-28T23:00:00.000Z"` for 29 March 00:00 in Berlin), so 29 March picked alone is `{ start: "2026-03-28T23:00:00.000Z", end: "2026-03-29T22:00:00.000Z" }`. A wall clock in a skipped or repeated hour reads by `disambiguation`.
+
+With `name`, each end submits under `name.start` and `name.end` as an ISO date-time, `""` for an open end.
+
+## An inclusive end
+
+The end is stored half-open: a working day ends at 17:00, and a day picked alone ends at midnight on the next. An app that stores the last moment in the range instead rewrites the end in `onBeforeChange`; the rewritten range reaches `onChange` and `onCommit`, and the end shows it. This one stores an end at midnight as 23:59 on the day before:
+
+```tsx title="App.tsx"
+import {
+  DateTimeRangeInput,
+  type PlainDate,
+  type PlainDateTime,
+} from "@gridkitjs/forms";
+
+/** 23:59 on the day before an end at midnight; any other end as it is. */
+function inclusiveEnd(end: PlainDateTime): PlainDateTime {
+  if (!end.endsWith("T00:00")) {
+    return end;
+  }
+  const day = new Date(`${end.slice(0, 10)}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - 1);
+  return `${day.toISOString().slice(0, 10) as PlainDate}T23:59`;
+}
+
+export function App() {
+  return (
+    <DateTimeRangeInput
+      aria-label="Leave"
+      onBeforeChange={(event) => {
+        const { value } = event;
+        if (value !== null && "end" in value && value.end !== null) {
+          event.setValue({ start: value.start, end: inclusiveEnd(value.end) });
+        }
+      }}
+    />
+  );
+}
+```
+
+Picking 2 to 6 November then stores `{ start: "2026-11-02T00:00", end: "2026-11-06T23:59" }` and shows `11/06/2026 11:59 PM` in the end. The `"end" in value` check leaves a rule as it is.
+
+## Calendar popup
+
+The calendar button after the end, <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> in a segment open the same range calendar as [DateRangeInput](/docs/forms/date-range-input#calendar-popup)'s, named "Choose dates", with the days the value's wall clocks cover marked. Picking days fills both ends with `defaultTimes`; the times are typed in the segments.
+
+## Presets and relative ranges
+
+`presets` and a value that is a rule work as on [DateRangeInput](/docs/forms/date-range-input#presets): the preset list sits before the calendar in the popup, or behind a presets button with `picker={false}`, and a rule shows its name at the box's start. A rule's days start at midnight in the range's zone: the last 7 days on 25 November are `{ start: "2026-11-19T00:00", end: "2026-11-26T00:00" }` in `resolved`, or the moments those wall clocks are in `timeZone` for `valueType="instant"`. A fixed preset holds the input's own value type.
+
+## Events
+
+The forms events, once for the whole input, as [DateRangeInput](/docs/forms/date-range-input#events)'s. Every event carries `DateTimeRangeDetails`: `changedEnd`, `resolved`, `rule`, `bounds`, `startText` and `endText` as there, `span` in milliseconds measured in the zone (`null` while an end is open), and `startDetails` and `endDetails`, each end's [date-time details](/docs/forms/date-time-input#events).
+
+## Keyboard
+
+The keys of [DateRangeInput](/docs/forms/date-range-input#keyboard), with each end's time segments after its date segments: <Kbd>Tab</Kbd> moves from the start's last segment to the end's first, and from the end to the calendar button, with no commit; leaving the input commits it. In a time segment the keys are [TimeInput](/docs/forms/time-input)'s.
+
+## Accessibility
+
+As [DateRangeInput](/docs/forms/date-range-input#accessibility): a `role="group"` named by the label, each segment a spinbutton named by the label, its end and its own name ("Leave, To, hour"), and a message about one end marking only that end.
+
+## States
+
+- **Display mode** shows the range as one text through `Intl.DateTimeFormat`'s `formatRange`, by default with `dateStyle: "medium"` and `timeStyle: "short"` ("Nov 2, 2026, 9:00 AM – 5:00 PM"), an open range as "from …" or "up to …", a rule as its name with its days, or the empty dash.
+- **Read-only**, **disabled**, **invalid** with its severity, **loading** and the densities: as [DateRangeInput](/docs/forms/date-range-input#states).
+
+## Class names
+
+| Class                                  | Element | Description                                                   |
+| -------------------------------------- | ------- | ------------------------------------------------------------- |
+| `.gridkit-forms-date-time-range-input` | `<div>` | The root, `role="group"`. States: is-compact, is-comfortable. |
+
+Inside it, the box, the ends, the separator, the span and the popup carry [DateRangeInput](/docs/forms/date-range-input#class-names)'s classes.
+
+## Messages and localization
+
+As [DateRangeInput](/docs/forms/date-range-input#messages-and-localization), with each end's date-time messages as [DateTimeInput](/docs/forms/date-time-input#messages-and-localization)'s. The span is written by `Intl.DurationFormat`: hours and minutes under 48 hours ("23 hr", "1 hr, 30 min"), days and hours from 48 ("3 days, 2 hr").
+
+## See also
+
+- [Ranges](/docs/forms/ranges) for half-open storage, open ends and overriding the end.
+- [Date ranges](/docs/forms-core/date-ranges) for the date-time and instant range kinds and spans across a clock change.
+- [DateTimeInput](/docs/forms/date-time-input) for how each end types, and [Dates](/docs/forms-core/dates) for wall clocks and moments.
+- [Events](/docs/forms/events) for what it fires, and in what order.

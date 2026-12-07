@@ -7,6 +7,7 @@ import {
   rangeSpan,
   resolveRange,
 } from "../range/range";
+import { maxSpanRule, resolvedRule, shownEndsRule } from "../range/rules";
 import type { ValidatorContext } from "../validation/validators";
 import {
   dateRangeKind,
@@ -14,7 +15,9 @@ import {
   daysToDateTimeRange,
   daysToInstantRange,
   formatDateRange,
+  formatDateTimeRange,
   formatDaySpan,
+  formatInstantRange,
   formatTimeRange,
   formatTimeSpan,
   instantRangeKind,
@@ -24,7 +27,7 @@ import {
 } from "./dateRange";
 import { formatDate, formatTime } from "./format";
 import type { DateRuleContext } from "./relative";
-import type { PlainDateTime } from "./values";
+import type { PlainDate, PlainDateTime } from "./values";
 
 const HOUR = 3_600_000;
 const rules: DateRuleContext = {
@@ -373,5 +376,104 @@ describe("spans", () => {
       short({ days: 3, hours: 2 }),
     );
     expect(formatTimeSpan(0, validator("en-US"))).toBe(short({ minutes: 0 }));
+  });
+});
+
+describe("date-time range text", () => {
+  const en = { locale: "en-US", messages };
+
+  test("two wall clocks are written as one range, the end as stored", () => {
+    const format = new Intl.DateTimeFormat("en-US", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "UTC",
+      calendar: "gregory",
+    });
+    const at = (dateTime: PlainDateTime) => Date.parse(`${dateTime}Z`);
+    expect(
+      formatDateTimeRange(
+        { start: "2026-03-29T00:00", end: "2026-03-30T00:00" },
+        en,
+      ),
+    ).toBe(format.formatRange(at("2026-03-29T00:00"), at("2026-03-30T00:00")));
+    expect(
+      formatDateTimeRange({ start: "2026-03-29T09:00", end: null }, en),
+    ).toBe(`from ${format.format(at("2026-03-29T09:00"))}`);
+    expect(
+      formatDateTimeRange({ start: null, end: "2026-03-29T17:00" }, en),
+    ).toBe(`up to ${format.format(at("2026-03-29T17:00"))}`);
+  });
+
+  test("moments are written in the range's zone", () => {
+    const format = new Intl.DateTimeFormat("en-US", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "America/Los_Angeles",
+      calendar: "gregory",
+    });
+    const start = Date.parse("2026-03-08T08:00:00.000Z");
+    const end = Date.parse("2026-03-09T07:00:00.000Z");
+    expect(
+      formatInstantRange(
+        {
+          start: "2026-03-08T08:00:00.000Z",
+          end: "2026-03-09T07:00:00.000Z",
+        },
+        "America/Los_Angeles",
+        en,
+      ),
+    ).toBe(format.formatRange(start, end));
+  });
+});
+
+describe("range rules on dates", () => {
+  const validator: ValidatorContext = { text: "", locale: "en-US", messages };
+  const lastDay = (date: PlainDate | null) =>
+    date !== null && date > "2026-03-31" ? "Too late" : null;
+
+  test("shownEndsRule checks a half-open range's last day, not the day it stores", () => {
+    const rule = shownEndsRule(dateRangeKind, lastDay, "[)", () => rules);
+    expect(rule({ start: "2026-03-01", end: "2026-04-01" }, validator)).toEqual(
+      [],
+    );
+    expect(rule({ start: "2026-03-01", end: "2026-04-02" }, validator)).toEqual(
+      ["Too late"],
+    );
+    expect(rule({ start: "2026-03-01", end: null }, validator)).toEqual([]);
+    expect(rule(null, validator)).toBe(null);
+    const closed = shownEndsRule(dateRangeKind, lastDay, "[]", () => rules);
+    expect(
+      closed({ start: "2026-03-01", end: "2026-04-01" }, validator),
+    ).toEqual(["Too late"]);
+  });
+
+  test("resolvedRule checks the days a rule stands for now", () => {
+    const longest = resolvedRule(
+      dateRangeKind,
+      maxSpanRule(dateRangeKind, 7, () => rules, formatDaySpan),
+      () => rules,
+    );
+    expect(
+      longest(
+        {
+          kind: "relative",
+          rule: { kind: "last", unit: "day", count: 7, includeToday: true },
+        },
+        validator,
+      ),
+    ).toBe(null);
+    expect(
+      longest(
+        {
+          kind: "relative",
+          rule: { kind: "period", unit: "month", offset: 0 },
+        },
+        validator,
+      ),
+    ).toMatchObject({ code: "rangeTooLong" });
+    expect(longest({ start: "2026-03-01", end: "2026-03-05" }, validator)).toBe(
+      null,
+    );
+    expect(longest(null, validator)).toBe(null);
   });
 });

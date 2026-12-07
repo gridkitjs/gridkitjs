@@ -145,17 +145,19 @@ interface EventValues<V> {
 
 /**
  * An event's shared fields, with the input's details computed from the
- * state now, the state the request started from and the change's cause.
- * The base fields go last, so a details key can never hide one.
+ * state now (or `current`), the state the request started from and the
+ * change's cause. The base fields go last, so a details key can never
+ * hide one.
  */
 function eventBase<V, D extends object, N>(
   env: FieldEnv<V, D, N>,
   start: FieldState<V>,
   values: EventValues<V>,
   cause: ChangeCause<N>,
+  current: FieldState<V> = env.get(),
 ): FieldEventBase<V, N> & D {
   return {
-    ...env.details(env.get(), start, cause),
+    ...env.details(current, start, cause),
     ...values,
     source: cause.source,
     nativeEvent: cause.nativeEvent,
@@ -380,6 +382,8 @@ function runChange<V, D extends object, N>(
         previousText,
       },
       cause,
+      // The details describe the value proposed, as `value` does.
+      { ...env.get(), value: target },
     ),
     get defaultPrevented() {
       return decided.decision.kind === "prevent";

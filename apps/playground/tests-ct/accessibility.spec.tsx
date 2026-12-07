@@ -2,6 +2,7 @@
 // ./support/coverage rather than directly from the CT package — see that
 // file for why.
 import { groupRowId, type ColumnDefinition } from "@gridkitjs/core";
+import { commonDatePresets } from "@gridkitjs/forms-core";
 import type React from "react";
 import type { Page } from "@playwright/test";
 import type { MountResult } from "@playwright/experimental-ct-react";
@@ -15,6 +16,7 @@ import AmountInputHarness from "./support/forms/AmountInputHarness";
 import AutocompleteHarness from "./support/forms/AutocompleteHarness";
 import CalendarHarness from "./support/forms/CalendarHarness";
 import DateInputHarness from "./support/forms/DateInputHarness";
+import DateRangeInputHarness from "./support/forms/DateRangeInputHarness";
 import DurationInputHarness from "./support/forms/DurationInputHarness";
 import FieldGroupHarness from "./support/forms/FieldGroupHarness";
 import FieldHarness from "./support/forms/FieldHarness";
@@ -1007,6 +1009,79 @@ const fieldScans: readonly {
     ),
   },
   {
+    name: "an empty date range input, two groups of spinbuttons in one",
+    field: () => <DateRangeInputHarness />,
+  },
+  {
+    name: "a date range input showing an error, its span shown and a clear button",
+    field: () => (
+      <DateRangeInputHarness
+        clearable
+        showSpan
+        message="The hotel is full those nights"
+        defaultValue={{ start: "2026-03-02", end: "2026-03-07" }}
+      />
+    ),
+  },
+  {
+    name: "a right-to-left ar-EG date range input",
+    field: () => (
+      <DateRangeInputHarness
+        locale="ar-EG"
+        dir="rtl"
+        defaultValue={{ start: "2026-03-02", end: "2026-03-07" }}
+      />
+    ),
+  },
+  {
+    name: "a date-time range input with its span",
+    field: () => (
+      <DateRangeInputHarness
+        input="dateTime"
+        showSpan
+        defaultValue={{ start: "2026-03-14T09:00", end: "2026-03-14T17:00" }}
+      />
+    ),
+  },
+  {
+    name: "an instant range input in display mode",
+    field: () => (
+      <DateRangeInputHarness
+        input="instant"
+        mode="display"
+        defaultValue={{
+          start: "2026-03-14T08:00:00.000Z",
+          end: "2026-03-14T16:00:00.000Z",
+        }}
+      />
+    ),
+  },
+  {
+    name: "an overnight time range input, its next day and span shown",
+    field: () => (
+      <DateRangeInputHarness
+        input="time"
+        overnight
+        showSpan
+        clearable
+        defaultValue={{ start: "22:00", end: "06:00", overnight: true }}
+      />
+    ),
+  },
+  {
+    name: "a date range input holding a rule, its name as a chip",
+    field: () => (
+      <DateRangeInputHarness
+        showSpan
+        presets={commonDatePresets}
+        defaultValue={{
+          kind: "relative",
+          rule: { kind: "last", unit: "day", count: 7 },
+        }}
+      />
+    ),
+  },
+  {
     name: "a number range input in display mode",
     field: () => (
       <NumberRangeInputHarness
@@ -1612,6 +1687,71 @@ const datePickerScans: readonly {
         defaultValue="2026-03-14T15:05"
         min="2026-03-14T09:00"
         precision="second"
+      />
+    ),
+  },
+  {
+    name: "a date range input's open range calendar, with a disabled day",
+    field: () => (
+      <DateRangeInputHarness
+        defaultValue={{ start: "2026-03-09", end: "2026-03-14" }}
+        disabledDays={[20]}
+      />
+    ),
+  },
+  {
+    name: "a date range input's range calendar with a range half picked",
+    field: () => <DateRangeInputHarness />,
+    prepare: async (page) => {
+      await page.locator('[data-gridkit-forms-date="2026-03-10"]').click();
+      await page.locator('[data-gridkit-forms-date="2026-03-13"]').hover();
+      await expect(
+        page.locator(".gridkit-forms-range-calendar.is-picking"),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "a right-to-left ar-EG date-time range input's open range calendar",
+    field: () => (
+      <DateRangeInputHarness
+        input="dateTime"
+        locale="ar-EG"
+        dir="rtl"
+        defaultValue={{ start: "2026-03-09T00:00", end: "2026-03-14T00:00" }}
+      />
+    ),
+  },
+  {
+    name: "a date range input's open presets beside its range calendar",
+    field: () => (
+      <DateRangeInputHarness
+        presets={commonDatePresets}
+        defaultValue={{
+          kind: "relative",
+          rule: { kind: "last", unit: "day", count: 7 },
+        }}
+      />
+    ),
+  },
+  {
+    name: "a time range input's open presets",
+    field: () => (
+      <DateRangeInputHarness
+        input="time"
+        overnight
+        presets={[
+          {
+            id: "day",
+            label: "Day shift",
+            value: { start: "06:00", end: "14:00", overnight: false },
+          },
+          {
+            id: "night",
+            label: "Night shift",
+            value: { start: "22:00", end: "06:00", overnight: true },
+          },
+        ]}
+        defaultValue={{ start: "22:00", end: "06:00", overnight: true }}
       />
     ),
   },

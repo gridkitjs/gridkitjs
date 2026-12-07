@@ -299,6 +299,55 @@ export function formatTimeRange(
   return range.overnight ? `${text} ${messages.rangeNextDay}` : text;
 }
 
+/**
+ * Two moments as one text through `formatRange` (the date written once
+ * when both share it), or an open end as `rangeFrom` or `rangeUpTo`. The
+ * date and time styles together unless `displayFormat` says otherwise.
+ */
+function formatMoments(
+  start: number | null,
+  end: number | null,
+  timeZone: string,
+  { locale, messages, displayFormat }: RangeTextOptions,
+): string {
+  const format = dateTimeFormat(locale, {
+    ...(displayFormat ?? { dateStyle: "medium", timeStyle: "short" }),
+    timeZone,
+  });
+  if (start === null || end === null) {
+    if (start !== null) {
+      return messages.rangeFrom(format.format(start));
+    }
+    return end === null ? "" : messages.rangeUpTo(format.format(end));
+  }
+  return format.formatRange(start, end);
+}
+
+/**
+ * A wall-clock range as display mode writes it, the end as stored: "Mar
+ * 29, 2026, 12:00 AM – Mar 30, 2026, 12:00 AM", "Mar 14, 2026, 9:00 –
+ * 17:00"; an open end as `rangeFrom` or `rangeUpTo`.
+ */
+export function formatDateTimeRange(
+  range: Range<PlainDateTime>,
+  options: RangeTextOptions,
+): string {
+  const at = (dateTime: PlainDateTime | null) =>
+    dateTime === null ? null : epochOfWallClock(dateTime);
+  return formatMoments(at(range.start), at(range.end), "UTC", options);
+}
+
+/** A range of moments as display mode writes it in `timeZone`, as `formatDateTimeRange` writes wall clocks. */
+export function formatInstantRange(
+  range: Range<Instant>,
+  timeZone: string,
+  options: RangeTextOptions,
+): string {
+  const at = (instant: Instant | null) =>
+    instant === null ? null : epochOfInstant(instant);
+  return formatMoments(at(range.start), at(range.end), timeZone, options);
+}
+
 /** A length of time for span limits, a day being 24 hours: `{ days: 31 }`, `{ hours: 1 }`. */
 export interface DurationLike {
   readonly weeks?: number | undefined;

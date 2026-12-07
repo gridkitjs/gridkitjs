@@ -44,7 +44,8 @@ import { DateTimePicker } from "../time/DateTimePicker";
 import { segmentTimeOption } from "../time/TimeColumns";
 import { useInputSettings, validatorsOf } from "../useFieldInput";
 import { focusedDay, nowFor, todayFor } from "./DateInput";
-import { SegmentedControl, type SegmentedPicker } from "./SegmentedControl";
+import type { SegmentedPicker } from "../picker/useFieldPicker";
+import { SegmentedControl } from "./SegmentedControl";
 import type {
   DayLimits,
   SegmentedInputProps,

@@ -8,6 +8,10 @@ import {
 import { AmountInputDemo, QuantityInputDemo } from "./demos/AmountQuantityDemo";
 import { AutocompleteDemo } from "./demos/AutocompleteDemo";
 import { CalendarDemo, RangeCalendarDemo } from "./demos/CalendarDemo";
+import {
+  DateRangeInputDemo,
+  DateTimeRangeInputDemo,
+} from "./demos/DateRangeInputDemo";
 import { ChoiceGroupDemo } from "./demos/ChoiceGroupDemo";
 import { DurationInputDemo, PeriodInputDemo } from "./demos/PeriodDurationDemo";
 import { FieldDemo } from "./demos/FieldDemo";
@@ -21,11 +25,13 @@ import { SearchInputDemo } from "./demos/SearchInputDemo";
 import { SelectDemo } from "./demos/SelectDemo";
 import { TagInputDemo } from "./demos/TagInputDemo";
 import { TextInputDemo } from "./demos/TextInputDemo";
+import { TimeRangeInputDemo } from "./demos/TimeRangeInputDemo";
 import { CheckboxDemo, SwitchDemo } from "./demos/ToggleDemo";
 import { ToggleGroupDemo } from "./demos/ToggleGroupDemo";
 import { TransferListDemo } from "./demos/TransferListDemo";
 import { TreeSelectDemo } from "./demos/TreeSelectDemo";
 import { ChoiceInputsView } from "./ChoiceInputsView";
+import { DatesView } from "./DatesView";
 import { EventLogPanel } from "./EventLogPanel";
 import { NumberInputsView } from "./NumberInputsView";
 import { EventLogProvider } from "./eventLog";
@@ -88,7 +94,7 @@ export function FormsPlayground() {
   );
 }
 
-/** What the page's view shows: a section per component, or every choice or number input in one form. */
+/** What the page's view shows: a section per component, or every choice, number or date input in one form. */
 function PageContent() {
   const { settings } = usePlaygroundSettings();
   if (settings.view === "choices") {
@@ -96,6 +102,9 @@ function PageContent() {
   }
   if (settings.view === "numbers") {
     return <NumberInputsView />;
+  }
+  if (settings.view === "dates") {
+    return <DatesView />;
   }
   return (
     <>
@@ -112,6 +121,9 @@ function PageContent() {
       <DateTimeInputDemo />
       <CalendarDemo />
       <RangeCalendarDemo />
+      <DateRangeInputDemo />
+      <DateTimeRangeInputDemo />
+      <TimeRangeInputDemo />
       <PeriodInputDemo />
       <DurationInputDemo />
       <SelectDemo />

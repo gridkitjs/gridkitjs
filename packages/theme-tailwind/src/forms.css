@@ -631,6 +631,9 @@
     .gridkit-forms-date-input,
     .gridkit-forms-time-input,
     .gridkit-forms-date-time-input,
+    .gridkit-forms-date-range-input,
+    .gridkit-forms-date-time-range-input,
+    .gridkit-forms-time-range-input,
     .gridkit-forms-period-input,
     .gridkit-forms-duration-input,
     .gridkit-forms-select,
@@ -666,6 +669,9 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
+      .gridkit-forms-time-range-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
@@ -702,6 +708,9 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
+      .gridkit-forms-time-range-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
@@ -738,6 +747,9 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
+      .gridkit-forms-time-range-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
@@ -777,6 +789,9 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
+      .gridkit-forms-time-range-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
@@ -818,6 +833,9 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
+      .gridkit-forms-time-range-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
@@ -1214,6 +1232,9 @@
   .gridkit-forms-date-input,
   .gridkit-forms-time-input,
   .gridkit-forms-date-time-input,
+  .gridkit-forms-date-range-input,
+  .gridkit-forms-date-time-range-input,
+  .gridkit-forms-time-range-input,
   .gridkit-forms-period-input,
   .gridkit-forms-duration-input,
   .gridkit-forms-select,
@@ -1843,8 +1864,8 @@
   /*
    * A range: both ends share one box, the separator between them with
    * `--gridkit-forms-range-gap` on each side, and the span muted after
-   * the end. The ends share the room left and shrink to a few characters
-   * each, so the box stays one line when zoomed in.
+   * the end. A number range's ends share the room left and shrink to a
+   * few characters each, so the box stays one line when zoomed in.
    */
   .gridkit-forms-range-control {
     gap: var(--gridkit-forms-range-gap);
@@ -1866,6 +1887,86 @@
     font-variant-numeric: tabular-nums;
     color: var(--gridkit-fg-muted);
     white-space: nowrap;
+  }
+
+  /*
+   * A range typed in segments: each end holds its segments, as wide as
+   * them. Where the box is too narrow for everything on one line, the
+   * end and what follows it wrap to a line of their own, each line as
+   * high as the box, and the box grows: no segment is cut off.
+   */
+  :is(
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
+      .gridkit-forms-time-range-input
+    )
+    .gridkit-forms-range-control {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  /* Its buttons keep to the end of the line they are on. */
+  :is(
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
+      .gridkit-forms-time-range-input
+    )
+    .gridkit-forms-range-control
+    > button:first-of-type {
+    margin-inline-start: auto;
+  }
+
+  :is(
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
+      .gridkit-forms-time-range-input
+    )
+    :is(.gridkit-forms-range-start, .gridkit-forms-range-end) {
+    display: flex;
+    flex: none;
+    align-self: stretch;
+    align-items: center;
+    min-block-size: calc(
+      var(--gridkit-forms-control-height) - var(--gridkit-border-width) * 2
+    );
+  }
+
+  .gridkit-forms-range-control.is-compact
+    :is(.gridkit-forms-range-start, .gridkit-forms-range-end) {
+    min-block-size: calc(
+      var(--gridkit-forms-control-height-compact) -
+        var(--gridkit-border-width) * 2
+    );
+  }
+
+  .gridkit-forms-range-control.is-comfortable
+    :is(.gridkit-forms-range-start, .gridkit-forms-range-end) {
+    min-block-size: calc(
+      var(--gridkit-forms-control-height-comfortable) -
+        var(--gridkit-border-width) * 2
+    );
+  }
+
+  /* A time range's "+1" after an end on the next day, muted as the span is. */
+  .gridkit-forms-range-next-day {
+    flex: none;
+    font-size: var(--gridkit-hint-font-size);
+    font-variant-numeric: tabular-nums;
+    color: var(--gridkit-fg-muted);
+    white-space: nowrap;
+  }
+
+  /* A rule held as the value: its name at the box's start, drawn as a chip. */
+  .gridkit-forms-range-rule {
+    flex: none;
+    padding-block: calc(var(--gridkit-spacing) * 0.25);
+    padding-inline: calc(var(--gridkit-spacing) * 1.5);
+    font-size: 0.875em;
+    line-height: 1.25;
+    white-space: nowrap;
+    background-color: var(--gridkit-forms-chip-bg);
+    border: var(--gridkit-border-width) solid var(--gridkit-line);
+    border-radius: var(--gridkit-forms-chip-radius);
   }
 
   /*
@@ -2274,6 +2375,39 @@
 
   .gridkit-forms-date-time-picker .gridkit-forms-time-column {
     max-block-size: calc(var(--gridkit-forms-calendar-cell-size) * 8);
+  }
+
+  /*
+   * A date range's popup: what the input draws before its range calendar
+   * (presets) beside it, above it where the page is too narrow for both,
+   * the popup no wider than the page.
+   */
+  .gridkit-forms-date-range-popup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: calc(var(--gridkit-spacing) * 4);
+    max-inline-size: calc(100vw - var(--gridkit-spacing) * 4);
+  }
+
+  /*
+   * A range's presets: an option list, the chosen preset ticked and the
+   * one focus is on filled, as wide as its longest label. Beside a
+   * calendar it is no taller than the calendar's six weeks.
+   */
+  .gridkit-forms-presets {
+    flex: none;
+    min-inline-size: 9rem;
+  }
+
+  .gridkit-forms-date-range-popup
+    > .gridkit-forms-presets
+    > .gridkit-forms-option-list {
+    max-block-size: calc(var(--gridkit-forms-calendar-cell-size) * 8);
+  }
+
+  .gridkit-forms-presets-popup {
+    max-inline-size: calc(100vw - var(--gridkit-spacing) * 4);
   }
 
   /* A picker's buttons ("Now", "Done") at its end, below a line. */
@@ -4303,6 +4437,9 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
+      .gridkit-forms-time-range-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
@@ -4332,6 +4469,9 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
+      .gridkit-forms-time-range-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
@@ -4486,8 +4626,13 @@
     }
 
     .gridkit-forms-range-separator,
-    .gridkit-forms-range-span {
+    .gridkit-forms-range-span,
+    .gridkit-forms-range-next-day {
       color: CanvasText;
+    }
+
+    .gridkit-forms-range-rule {
+      border-color: CanvasText;
     }
 
     /* The focused segment as a native field marks its selection. */

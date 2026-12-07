@@ -41,7 +41,7 @@ export interface TimeInputProps
 }
 
 /** A time field has no days; its segments step from 0. */
-const NO_DAY: PlainDate = "2000-01-01";
+export const NO_DAY: PlainDate = "2000-01-01";
 
 function TimeInputControl({
   min,

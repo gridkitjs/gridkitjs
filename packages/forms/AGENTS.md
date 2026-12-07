@@ -193,6 +193,35 @@ and the focused place. None holds a lifecycle of its own.
 `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx` and
 `forms-period-picker.spec.tsx` cover them.
 
+`DateRangeInput`, `DateTimeRangeInput` and `TimeRangeInput`
+(`src/dateRange/`) are ranges typed in segments. Each draws the internal
+`SegmentedRangeControl`, a composite of two parts on `useCompositeInput`
+as `NumberRangeInput` is, whose ends (`RangeEndSegments.tsx`) each draw
+their segments (`SegmentFields` from `src/date/segmentParts.tsx`) and attach
+forms-dom's `attachSegments` to their part through `useAttachedSegments`,
+in a layout effect that detaches it. Each input gives the control a
+`SegmentedRangeKind`: forms-core's range kind, each end's typing (the
+`SegmentTyping` a single date input uses), its details and texts; the
+rules on the ends and the span are `rangeRules` (`rangeRules.ts`). The
+popup is a `SegmentedPicker` from `dateRangePicker` (`rangePicker.tsx`),
+through the `useFieldPicker` units `SegmentedControl` shares; its content
+is `PopupRangeCalendar` (`src/calendar/`), which shares its picking with
+`RangeCalendar` through `useRangePicking`. `withPresets` (`presets.tsx`)
+puts the `presets` before that content as an `OptionList` in `"roving"`
+mode, or makes a presets-only picker where there is no calendar; a
+preset is picked with `source` `"preset"`. A rule held as the value
+shows its name from the kind's `ruleLabel`, and `RangeHiddenInputs`
+submits the ends, the flags and the rule. The composite's focus group
+counts the popup as inside, so opening it neither commits nor blurs the
+input. `DateTimeRangeInput` builds its kind from a flavour, wall
+clocks or moments in one zone (`dateTimeFlavour.ts`), and fills a typed
+date's empty time from `defaultTimes`. `TimeRangeInput` gives the
+`timeRangeKind` its `overnight` context and marks an overnight end with
+the kind's `nextDay`. They hold no lifecycle beyond the popup's and the
+pick's. `forms-date-range-input.spec.tsx`,
+`forms-date-time-range-input.spec.tsx` and
+`forms-time-range-input.spec.tsx` cover them.
+
 `Select` (`src/choice/`) is a choice input: its value is an option's key.
 `Select.tsx` composes focused units, which a later choice input reuses:
 `useSelectField` binds the field (the options and their labels through
