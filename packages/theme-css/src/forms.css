@@ -2481,6 +2481,63 @@
   }
 
   /*
+   * The link or button that opens a lookup's record: a square icon as
+   * tall as the box, level with it, in the muted colour and the body
+   * colour on hover, with its own focus ring.
+   */
+  .gridkit-forms-lookup-record-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--gridkit-forms-control-height);
+    block-size: var(--gridkit-forms-control-height);
+    margin: 0;
+    padding: 0;
+    color: var(--gridkit-fg-muted);
+    text-decoration: none;
+    cursor: pointer;
+    background: none;
+    border: var(--gridkit-border-width) solid transparent;
+    border-radius: var(--gridkit-control-radius);
+  }
+
+  .gridkit-forms-lookup > .gridkit-forms-lookup-record-link {
+    flex: none;
+  }
+
+  .gridkit-forms-lookup.is-compact .gridkit-forms-lookup-record-link {
+    inline-size: var(--gridkit-forms-control-height-compact);
+    block-size: var(--gridkit-forms-control-height-compact);
+  }
+
+  .gridkit-forms-lookup.is-comfortable .gridkit-forms-lookup-record-link {
+    inline-size: var(--gridkit-forms-control-height-comfortable);
+    block-size: var(--gridkit-forms-control-height-comfortable);
+  }
+
+  .gridkit-forms-lookup-record-link:hover {
+    color: var(--gridkit-fg);
+    background-color: var(--gridkit-surface-muted);
+  }
+
+  .gridkit-forms-lookup-record-link:focus-visible {
+    outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .gridkit-forms-lookup-record-link svg {
+    inline-size: var(--gridkit-icon-size);
+    block-size: var(--gridkit-icon-size);
+  }
+
+  /* The recent records, under their header, set off from the rest. */
+  .gridkit-forms-lookup-popup .gridkit-forms-option-group:not(:last-child) {
+    padding-block-end: var(--gridkit-spacing);
+    margin-block-end: var(--gridkit-spacing);
+    border-block-end: var(--gridkit-border-width) solid var(--gridkit-line);
+  }
+
+  /*
    * In display mode the code is text beside its descriptions, which are
    * as tall as their text, with no box to match.
    */
@@ -2721,10 +2778,16 @@
   }
 
   /*
-   * Cancel and Choose: as tall as a control, Choose filled as a picker's
-   * choice is. While Choose cannot commit it fades and takes no pointer.
+   * New, Cancel and Choose: as tall as a control, Choose filled as a
+   * picker's choice is. While Choose cannot commit it fades and takes no
+   * pointer; while New waits for its record it fades too, a spinner before
+   * its text.
    */
   .gridkit-forms-lookup-dialog-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--gridkit-spacing) * 2);
     min-block-size: var(--gridkit-forms-control-height);
     padding-inline: calc(var(--gridkit-spacing) * 4);
     font: inherit;
@@ -2763,6 +2826,14 @@
   .gridkit-forms-lookup-dialog-button[aria-disabled="true"] {
     cursor: default;
     opacity: 0.5;
+  }
+
+  .gridkit-forms-lookup-dialog-button[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  .gridkit-forms-lookup-dialog-button .gridkit-forms-spinner {
+    color: inherit;
   }
 
   .gridkit-forms-lookup-dialog-button:focus-visible {
@@ -5302,6 +5373,7 @@
     .gridkit-forms-field-help-button,
     .gridkit-forms-picker-button,
     .gridkit-forms-choice-button,
+    .gridkit-forms-lookup-record-link,
     .gridkit-forms-text-input-reveal,
     .gridkit-forms-stepper-button,
     .gridkit-forms-transfer-list-action,
