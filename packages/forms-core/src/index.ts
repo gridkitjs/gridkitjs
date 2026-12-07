@@ -584,6 +584,16 @@ export {
   type NumberEntryOptions,
 } from "./number/numberEntry";
 export {
+  currencyNames,
+  readMeasured,
+  roundNumberValue,
+  unitNames,
+  type CurrencyNames,
+  type Measured,
+  type MeasuredOptions,
+  type UnitNames,
+} from "./number/measured";
+export {
   numberDetails,
   numberFormatter,
   numberParser,

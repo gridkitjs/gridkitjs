@@ -97,6 +97,15 @@ export interface CompositeFieldOptions<
   readonly split: (value: V | null) => PartValues<P>;
   /** The field's text, which events carry: the parts' texts, joined. */
   readonly join: (texts: PartTexts<P>) => string;
+  /**
+   * Parts whose value `assemble` may change from what they hold: an amount
+   * rounded to the decimals of the currency just chosen. After an edit of
+   * another part, each of these that is not being typed in takes its value
+   * from the field at once, rather than when the field commits. Other parts
+   * keep what the user left in them until the commit (a range's reversed
+   * ends change places only then).
+   */
+  readonly followValue?: readonly (keyof P)[] | undefined;
   /** The input's own details, added to every event the field fires. */
   readonly details?:
     | ((
@@ -420,6 +429,22 @@ export function createCompositeController<
     }
   }
 
+  /** Pushes the field's value into each `followValue` part not being typed in. */
+  function showFollowers(value: V | null): void {
+    const followers = options.followValue ?? [];
+    if (followers.length === 0) {
+      return;
+    }
+    const target = options.split(value);
+    for (const name of followers) {
+      const part = parts[name];
+      const { draft, value: held } = part.getState();
+      if (draft.kind === "current" && !samePart(name, held, target[name])) {
+        part.change(target[name], API);
+      }
+    }
+  }
+
   /**
    * After each request that changed the field: an idle field shows its
    * value in every part exactly (a swapped range's texts change places);
@@ -437,6 +462,7 @@ export function createCompositeController<
     }
     const made = readParts();
     if (made.kind === "value" && same(made.value, state.value)) {
+      showFollowers(state.value);
       return;
     }
     showValue(false);

@@ -172,13 +172,14 @@ Emptiness is judged on the stored end, so a date range shown 1 to 1 March is sto
 | `split(value)`                        | Each part's value within a value.                                                                               |
 | `join(texts)`                         | The field's text, which events carry: the parts' texts joined.                                                  |
 | `details(current, previous, context)` | The input's own details; `context` holds the part that changed, each part's state and text, and the `cause`.    |
+| `followValue`                         | Parts whose value `assemble` may change (an amount rounded to a new currency's decimals), shown at once.        |
 
 The field's other options (value, validators, handlers, messages) are a field's. For a range, `readRangeEnds(kind, ends, options, context, assembleContext)` is the `assemble`, `rangeEnds(kind, range, bounds, context)` the `split`, `sameRange` the `equals`, and `rangeDetails` the details.
 
 How it behaves:
 
 - **A part that cannot be read** makes the field unreadable with that part's message, the first part in order; `assemble` adds its own (reversed, empty).
-- **A value the field takes whole** (`setValue` in `onBeforeChange`, a controlled value, a revert, a clear) is pushed into the parts by `split`. A part whose text already reads as its value keeps it while the user types, and every part shows its value formatted once the field commits, so a swapped range's texts change places on commit.
+- **A value the field takes whole** (`setValue` in `onBeforeChange`, a controlled value, a revert, a clear) is pushed into the parts by `split`. A part whose text already reads as its value keeps it while the user types, and every part shows its value formatted once the field commits, so a swapped range's texts change places on commit. A part listed in `followValue` does not wait: after another part's edit it takes its value from the field at once, unless it is being typed in, so an amount shows 12 as soon as JPY is chosen over EUR.
 - **Commits.** <Kbd>Tab</Kbd> from part to part commits only the part, normalizing its text; nothing public fires. <Kbd>Enter</Kbd> in a part commits the field, <Kbd>Escape</Kbd> reverts it. Focus entering a part of an idle field fires `onFocus`; focus leaving the whole input is the renderer's to report through `composite.leave("tab" | "blur", nativeEvent)` (forms-dom's [`attachFocusGroup`](/docs/forms-dom/form-navigation#focus-groups) tells the two apart), which commits the field, then `onBlur`.
 - **Steps.** `part.change(value, cause)` sets a part's value (a step) and relays it as an edit, so the field fires `onInput` and the change chain with the step's source.
 - `composite.getState()` is `{ field, parts }`, one object until any of them changes, and `composite.subscribe` hears all of them.
