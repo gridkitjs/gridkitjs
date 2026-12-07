@@ -64,6 +64,10 @@ export interface LookupListProps<
   readonly enterPressed: () => boolean;
   /** Several values' ticks and chips. */
   readonly multi: MultipleChoice<K, R>;
+  /** The lookup has a picker dialog, which F4 opens in place of the list. */
+  readonly hasPicker: boolean;
+  /** Whether an element outside the root (the picker dialog) counts as inside the field. */
+  readonly isInside: (element: Element) => boolean;
 }
 
 /** What `useLookupList` gives the lookup. */
@@ -104,6 +108,8 @@ export function useLookupList<K extends OptionKey, R, F, V, D extends object>({
   announcer,
   enterPressed,
   multi,
+  hasPicker,
+  isInside,
 }: LookupListProps<K, R, F, V, D>): LookupList<K, R> {
   const { multiple } = shape;
   const { choice, catalog, search, chosenKeys, locale, resolver } = field;
@@ -248,6 +254,8 @@ export function useLookupList<K extends OptionKey, R, F, V, D extends object>({
     drivesField: multiple,
     tabChooses: activeBy === "keyboard",
     readOnly: !interactive,
+    openOnF4: !hasPicker,
+    isInside,
     onOpenRequest: (reason, nativeEvent) => {
       // A press on the code places the caret; typing opens the list only
       // once there is text to search for.

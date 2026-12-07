@@ -27,6 +27,10 @@ export interface ChoiceComboboxProps<V, D extends object> {
   readonly drivesField: boolean;
   readonly tabChooses: boolean;
   readonly readOnly: boolean;
+  /** Whether F4 opens and closes the list. Default `true`; a lookup with a picker opens its dialog. */
+  readonly openOnF4?: boolean | undefined;
+  /** Elements outside the root that count as inside the field: a dialog it opened. */
+  readonly isInside?: ((element: Element) => boolean) | undefined;
   readonly onOpenRequest: ComboboxOptions["onOpenRequest"];
   readonly onClose: (reason: PopupCloseReason) => void;
   readonly onChipKey: ComboboxOptions["onChipKey"];
@@ -47,10 +51,12 @@ function optionsOf<V, D extends object>({
     multiple,
     drivesField: props.drivesField,
     isInside: (element) =>
-      element.closest(".gridkit-forms-chips") !== null &&
-      root?.contains(element) === true,
+      (element.closest(".gridkit-forms-chips") !== null &&
+        root?.contains(element) === true) ||
+      props.isInside?.(element) === true,
     tabChooses: props.tabChooses,
     readOnly: props.readOnly,
+    openOnF4: props.openOnF4,
     onOpenRequest: props.onOpenRequest,
     onCloseRequest: (reason, nativeEvent) => {
       // Alt+↑ chooses the active option as it closes a one-value list.

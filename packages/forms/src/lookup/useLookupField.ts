@@ -96,6 +96,8 @@ export interface LookupFieldProps<
    * before the field takes the reading.
    */
   readonly onAnswer: (answer: CodeAnswer<LookupOption<K, R>> | null) => void;
+  /** Nodes outside the code box that focus may move to without ending the edit: the picker dialog. Stable. */
+  readonly isInside: (node: Node) => boolean;
 }
 
 /** What `useLookupField` gives the lookup. */
@@ -229,6 +231,7 @@ export function useLookupField<K extends OptionKey, R, F, V, D extends object>({
   onQueryChange,
   onQuery,
   onAnswer,
+  isInside,
 }: LookupFieldProps<K, R, F, V, D>): LookupField<K, R, F, V, D> {
   const { multiple } = shape;
   const settings = useFormSettings();
@@ -381,8 +384,9 @@ export function useLookupField<K extends OptionKey, R, F, V, D extends object>({
         return multiple ? keys : [keys[0] ?? ""];
       },
       equals: shape.equals,
+      isInside: multiple ? undefined : isInside,
     };
-  }, [shape, multiple, optionOf, resolveText, readQuery]);
+  }, [shape, multiple, optionOf, resolveText, readQuery, isInside]);
 
   const validators = useMemo(
     (): readonly Validator<V>[] => [

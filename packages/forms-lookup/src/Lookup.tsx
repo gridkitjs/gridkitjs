@@ -1,6 +1,6 @@
-import type { ChoiceHandle } from "@gridkitjs/forms";
 import {
   LookupBase,
+  type LookupBaseHandle,
   type MultipleLookupBaseProps,
   type SingleLookupBaseProps,
 } from "@gridkitjs/forms/renderer";
@@ -24,8 +24,8 @@ export type MultipleLookupProps<
 export type LookupProps<K extends OptionKey, R = unknown, F = undefined> =
   SingleLookupProps<K, R, F> | MultipleLookupProps<K, R, F>;
 
-/** What a lookup does from code, besides what every choice input does. */
-export type LookupHandle<V> = ChoiceHandle<V>;
+/** What a lookup does from code, besides what every choice input does: open and close its picker. */
+export type LookupHandle<V> = LookupBaseHandle<V>;
 
 /**
  * The reference input of business forms: the user types a record's code

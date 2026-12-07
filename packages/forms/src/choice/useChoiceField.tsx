@@ -75,6 +75,11 @@ export interface ChoiceKind<V, D extends object> {
   /** The hidden inputs' values: one per key, `[""]` for an empty single value. */
   readonly submitted: (value: V | null) => readonly string[];
   readonly equals?: ((a: V, b: V) => boolean) | undefined;
+  /**
+   * With a search box whose text is the field's: nodes outside it that
+   * focus may move to without ending the edit (a dialog the input opened).
+   */
+  readonly isInside?: ((node: Node) => boolean) | undefined;
 }
 
 /** The props `useChoiceField` reads. */
@@ -252,6 +257,7 @@ export function useChoiceField<V, D extends object>(
 
   const pipeline = useRef<AttachedTextInput | null>(null);
   const resolvingValidity = messages.lookupChecking;
+  const { isInside } = kind;
   useLayoutEffect(() => {
     if (!searchText || !(control instanceof HTMLInputElement)) {
       return undefined;
@@ -259,13 +265,14 @@ export function useChoiceField<V, D extends object>(
     const attached = attachTextInput(control, controller, {
       escape: "revert",
       resolvingValidity,
+      isInside,
     });
     pipeline.current = attached;
     return () => {
       attached.detach();
       pipeline.current = null;
     };
-  }, [searchText, control, controller, resolvingValidity]);
+  }, [searchText, control, controller, resolvingValidity, isInside]);
   // The labels can change with the options while the field does not, so
   // nothing else would write the search box again.
   useLayoutEffect(() => {
