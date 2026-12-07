@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type {
   HighlightChangeEvent,
   LoadErrorEvent,
+  OptionKey,
   PopupOpenChange,
   QueryChangeEvent,
 } from "@gridkitjs/forms";
@@ -20,7 +21,9 @@ type LookupEvent = ReportedEvent & {
  * code matched to its text. Spread them on the lookup, and call one from
  * a handler of the demo's own to keep it logged.
  */
-export function useLookupLog(component: string) {
+export function useLookupLog<K extends OptionKey = number, F = undefined>(
+  component: string,
+) {
   const reporter = useEventReporter(component);
   return useMemo(
     () => ({
@@ -56,7 +59,7 @@ export function useLookupLog(component: string) {
         });
       },
       onHighlightChange: (
-        event: HighlightChangeEvent<LookupOption<number>, Event>,
+        event: HighlightChangeEvent<LookupOption<K>, Event>,
       ) => {
         reporter("onHighlightChange")({
           value: event.option?.value ?? null,
@@ -64,7 +67,7 @@ export function useLookupLog(component: string) {
           source: event.by,
         });
       },
-      onLoadError: (event: LoadErrorEvent<undefined>) => {
+      onLoadError: (event: LoadErrorEvent<F>) => {
         reporter("onLoadError")({
           value: event.query.text,
           text: String(event.error),
