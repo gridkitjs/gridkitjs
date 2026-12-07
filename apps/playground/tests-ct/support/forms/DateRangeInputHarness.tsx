@@ -36,6 +36,7 @@ export interface DateRangeInputHarnessProps {
   readonly defaultTimes?: { readonly start: string; readonly end: string };
   readonly clearable?: boolean;
   readonly required?: boolean;
+  readonly message?: string;
   readonly name?: string;
   readonly mode?: FieldMode;
   readonly readOnly?: boolean;
