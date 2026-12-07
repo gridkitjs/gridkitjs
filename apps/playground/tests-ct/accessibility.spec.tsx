@@ -2,6 +2,7 @@
 // ./support/coverage rather than directly from the CT package — see that
 // file for why.
 import { groupRowId, type ColumnDefinition } from "@gridkitjs/core";
+import { commonDatePresets } from "@gridkitjs/forms-core";
 import type React from "react";
 import type { Page } from "@playwright/test";
 import type { MountResult } from "@playwright/experimental-ct-react";
@@ -1056,6 +1057,31 @@ const fieldScans: readonly {
     ),
   },
   {
+    name: "an overnight time range input, its next day and span shown",
+    field: () => (
+      <DateRangeInputHarness
+        input="time"
+        overnight
+        showSpan
+        clearable
+        defaultValue={{ start: "22:00", end: "06:00", overnight: true }}
+      />
+    ),
+  },
+  {
+    name: "a date range input holding a rule, its name as a chip",
+    field: () => (
+      <DateRangeInputHarness
+        showSpan
+        presets={commonDatePresets}
+        defaultValue={{
+          kind: "relative",
+          rule: { kind: "last", unit: "day", count: 7 },
+        }}
+      />
+    ),
+  },
+  {
     name: "a number range input in display mode",
     field: () => (
       <NumberRangeInputHarness
@@ -1692,6 +1718,40 @@ const datePickerScans: readonly {
         locale="ar-EG"
         dir="rtl"
         defaultValue={{ start: "2026-03-09T00:00", end: "2026-03-14T00:00" }}
+      />
+    ),
+  },
+  {
+    name: "a date range input's open presets beside its range calendar",
+    field: () => (
+      <DateRangeInputHarness
+        presets={commonDatePresets}
+        defaultValue={{
+          kind: "relative",
+          rule: { kind: "last", unit: "day", count: 7 },
+        }}
+      />
+    ),
+  },
+  {
+    name: "a time range input's open presets",
+    field: () => (
+      <DateRangeInputHarness
+        input="time"
+        overnight
+        presets={[
+          {
+            id: "day",
+            label: "Day shift",
+            value: { start: "06:00", end: "14:00", overnight: false },
+          },
+          {
+            id: "night",
+            label: "Night shift",
+            value: { start: "22:00", end: "06:00", overnight: true },
+          },
+        ]}
+        defaultValue={{ start: "22:00", end: "06:00", overnight: true }}
       />
     ),
   },
