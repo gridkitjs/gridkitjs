@@ -114,7 +114,10 @@ test.describe("forms playground page", () => {
     const html = page.locator("html");
     const input = root.getByRole("textbox", { name: "Name" });
 
-    await root.getByLabel("Preset").selectOption("midnight");
+    await root
+      .getByLabel("Page controls")
+      .getByLabel("Preset")
+      .selectOption("midnight");
     await expect(
       page.locator('style[data-gridkit-preset="midnight"]'),
     ).toHaveCount(1);
@@ -544,6 +547,9 @@ test.describe("forms playground page", () => {
       ".gridkit-forms-date-time-input",
       ".gridkit-forms-date-range-input",
       ".gridkit-forms-date-time-range-input",
+      ".gridkit-forms-time-range-input",
+      ".gridkit-forms-presets-button",
+      ".gridkit-forms-range-rule",
       ".gridkit-forms-period-input",
       ".gridkit-forms-duration-input",
       ".gridkit-forms-calendar",

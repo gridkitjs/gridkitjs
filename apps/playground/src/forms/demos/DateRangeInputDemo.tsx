@@ -1,4 +1,5 @@
 import {
+  commonDatePresets,
   DateRangeInput,
   DateTimeRangeInput,
   type DateRangeInputProps,
@@ -15,7 +16,7 @@ import { DemoField, DemoGroup } from "./DemoField";
 type RangeEvent = ReportedEvent & { readonly changedEnd?: string | null };
 
 /** Every handler of a range input, reporting to the log under `component`, the end each event is about after its source. */
-function useLoggedRangeHandlers(component: string) {
+export function useLoggedRangeHandlers(component: string) {
   const reporter = useEventReporter(component);
   const report = (name: string) => (event: RangeEvent) => {
     const { changedEnd, source } = event;
@@ -69,7 +70,7 @@ function LoggedInstantRangeInput({
   );
 }
 
-const SEVERITIES: readonly {
+export const SEVERITIES: readonly {
   readonly label: string;
   readonly message: FieldMessageInput;
 }[] = [
@@ -105,7 +106,8 @@ function inclusiveEnd(end: PlainDateTime): PlainDateTime {
  * `DateRangeInput` in every state: both ends typed in the page's locale
  * (right to left with the page's direction), picked on the range calendar
  * popup, open ends, reversed entry swapped or refused, limits and span
- * limits with the span shown, an inclusive stored end, every severity's
+ * limits with the span shown, an inclusive stored end, presets, a rule
+ * held as the value and a rule turned into fixed days, every severity's
  * border and the modes. Every input reports to the log, the end each
  * event is about after its source.
  */
@@ -158,6 +160,62 @@ export function DateRangeInputDemo() {
             <LoggedDateRangeInput
               component="DateRangeInput: Refused"
               reversed="error"
+            />
+          </DemoField>
+        </DemoGroup>
+        <DemoGroup title="Presets and rules">
+          <DemoField
+            label="Report period"
+            description="Presets beside the calendar"
+          >
+            <LoggedDateRangeInput
+              component="DateRangeInput: Report period"
+              presets={commonDatePresets}
+              clearable
+              showSpan
+            />
+          </DemoField>
+          <DemoField
+            label="Recent activity"
+            description="Holds the rule: the 7 days to today, whatever today is"
+          >
+            <LoggedDateRangeInput
+              component="DateRangeInput: Recent activity"
+              presets={commonDatePresets}
+              defaultValue={{
+                kind: "relative",
+                rule: {
+                  kind: "last",
+                  unit: "day",
+                  count: 7,
+                  includeToday: true,
+                },
+              }}
+              showSpan
+            />
+          </DemoField>
+          <DemoField
+            label="Fixed period"
+            description="onBeforeChange stores a chosen rule as its days"
+          >
+            <LoggedDateRangeInput
+              component="DateRangeInput: Fixed period"
+              presets={commonDatePresets}
+              onBeforeChange={(event) => {
+                if (event.rule !== null && event.resolved !== null) {
+                  event.setValue(event.resolved);
+                }
+              }}
+            />
+          </DemoField>
+          <DemoField
+            label="Typed period"
+            description="No calendar: presets from their own button"
+          >
+            <LoggedDateRangeInput
+              component="DateRangeInput: Typed period"
+              picker={false}
+              presets={commonDatePresets}
             />
           </DemoField>
         </DemoGroup>
@@ -227,7 +285,7 @@ export function DateRangeInputDemo() {
 /**
  * `DateTimeRangeInput` in every state: wall clocks and moments in a zone,
  * default times for picked days, an inclusive end rewritten in
- * `onBeforeChange`, span limits, the spans of the days Berlin's clocks
+ * `onBeforeChange`, span limits, presets and a rule held as the value, the spans of the days Berlin's clocks
  * change, every severity's border and the modes.
  */
 export function DateTimeRangeInputDemo() {
@@ -281,6 +339,34 @@ export function DateTimeRangeInputDemo() {
               minuteStep={15}
               minSpan={{ hours: 1 }}
               maxSpan={{ hours: 8 }}
+              showSpan
+            />
+          </DemoField>
+        </DemoGroup>
+        <DemoGroup title="Presets and rules">
+          <DemoField
+            label="Log window"
+            description="Presets beside the calendar; days start at midnight"
+          >
+            <LoggedDateTimeRangeInput
+              component="DateTimeRangeInput: Log window"
+              presets={commonDatePresets}
+              showSpan
+            />
+          </DemoField>
+          <DemoField
+            label="This week in Berlin"
+            description="Holds the rule, as moments in Berlin"
+          >
+            <LoggedInstantRangeInput
+              component="DateTimeRangeInput: This week"
+              valueType="instant"
+              timeZone="Europe/Berlin"
+              presets={commonDatePresets}
+              defaultValue={{
+                kind: "relative",
+                rule: { kind: "period", unit: "week", offset: 0 },
+              }}
               showSpan
             />
           </DemoField>

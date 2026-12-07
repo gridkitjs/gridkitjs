@@ -1,5 +1,6 @@
 import {
   Calendar,
+  commonDatePresets,
   DateInput,
   DateRangeInput,
   DateTimeInput,
@@ -12,6 +13,7 @@ import {
   PeriodInput,
   RangeCalendar,
   TimeInput,
+  TimeRangeInput,
   type PlainDate,
   type PopupOpenChange,
 } from "@gridkitjs/forms";
@@ -36,9 +38,9 @@ function formValues(form: HTMLFormElement): Record<string, string[]> {
 }
 
 /**
- * Every date, time, period, duration, calendar and date range input in
- * one `Form` laid out with `FormLayout`, so they can be compared side by
- * side under the page's preset, colour scheme, direction, locale,
+ * Every date, time, period, duration, calendar and date or time range
+ * input, with presets and a rule held as a value, in one `Form` laid out
+ * with `FormLayout`, so they can be compared side by side under the page's preset, colour scheme, direction, locale,
  * density, mode, `readOnly` and `disabled`. Each input's events go to the
  * log named with its label, and a submit the form lets through logs its
  * form data.
@@ -126,6 +128,51 @@ export function DatesView() {
             defaultTimes={{ start: "08:00", end: "18:00" }}
             showSpan
             {...withPopup("Site access")}
+          />
+        </Field>
+        <Field label="Working hours" description="22:00 to 06:00 is overnight">
+          <TimeRangeInput
+            name="hours"
+            overnight
+            minuteStep={15}
+            showSpan
+            presets={[
+              {
+                id: "day",
+                label: "Day shift",
+                value: { start: "08:00", end: "16:00", overnight: false },
+              },
+              {
+                id: "night",
+                label: "Night shift",
+                value: { start: "22:00", end: "06:00", overnight: true },
+              },
+            ]}
+            {...withPopup("Working hours")}
+          />
+        </Field>
+        <Field label="Report period" description="Presets beside the calendar">
+          <DateRangeInput
+            name="report"
+            presets={commonDatePresets}
+            clearable
+            {...withPopup("Report period")}
+          />
+        </Field>
+        <Field
+          label="Recent visits"
+          description="Holds a rule: this month, whatever today is"
+          span={2}
+        >
+          <DateRangeInput
+            name="recent"
+            presets={commonDatePresets}
+            defaultValue={{
+              kind: "relative",
+              rule: { kind: "period", unit: "month", offset: 0 },
+            }}
+            showSpan
+            {...withPopup("Recent visits")}
           />
         </Field>
         <Field label="Billing month">

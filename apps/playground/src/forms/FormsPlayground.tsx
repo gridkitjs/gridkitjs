@@ -25,6 +25,7 @@ import { SearchInputDemo } from "./demos/SearchInputDemo";
 import { SelectDemo } from "./demos/SelectDemo";
 import { TagInputDemo } from "./demos/TagInputDemo";
 import { TextInputDemo } from "./demos/TextInputDemo";
+import { TimeRangeInputDemo } from "./demos/TimeRangeInputDemo";
 import { CheckboxDemo, SwitchDemo } from "./demos/ToggleDemo";
 import { ToggleGroupDemo } from "./demos/ToggleGroupDemo";
 import { TransferListDemo } from "./demos/TransferListDemo";
@@ -122,6 +123,7 @@ function PageContent() {
       <RangeCalendarDemo />
       <DateRangeInputDemo />
       <DateTimeRangeInputDemo />
+      <TimeRangeInputDemo />
       <PeriodInputDemo />
       <DurationInputDemo />
       <SelectDemo />
