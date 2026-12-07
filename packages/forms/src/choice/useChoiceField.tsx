@@ -56,6 +56,17 @@ export interface ChoiceKind<V, D extends object> {
    * pick changes it.
    */
   readonly defaultParse: (text: string, current: V | null) => ParseResult<V>;
+  /**
+   * When the search box's text is read: as it is typed (`"input"`, the
+   * default), or only by a commit (`"commit"`), for a lookup's code.
+   */
+  readonly readOn?: "input" | "commit" | undefined;
+  /**
+   * Reads the search box's text for a commit in place of `defaultParse`:
+   * a lookup's code, which its source may answer later.
+   */
+  readonly resolveText?:
+    ((text: string) => ParseResult<V> | Promise<ParseResult<V>>) | undefined;
   readonly details: (
     current: FieldState<V>,
     previous: FieldState<V>,
@@ -187,6 +198,8 @@ export function useChoiceField<V, D extends object>(
     defaultParse: (text) =>
       kind.defaultParse(text, controller.getState().value),
     defaultFormat: kind.defaultFormat,
+    readOn: kind.readOn,
+    resolveText: kind.resolveText,
     equals: kind.equals,
     details: kind.details,
     commitOnLeave: props.commitOnLeave,
@@ -238,19 +251,21 @@ export function useChoiceField<V, D extends object>(
   };
 
   const pipeline = useRef<AttachedTextInput | null>(null);
+  const resolvingValidity = messages.lookupChecking;
   useLayoutEffect(() => {
     if (!searchText || !(control instanceof HTMLInputElement)) {
       return undefined;
     }
     const attached = attachTextInput(control, controller, {
       escape: "revert",
+      resolvingValidity,
     });
     pipeline.current = attached;
     return () => {
       attached.detach();
       pipeline.current = null;
     };
-  }, [searchText, control, controller]);
+  }, [searchText, control, controller, resolvingValidity]);
   // The labels can change with the options while the field does not, so
   // nothing else would write the search box again.
   useLayoutEffect(() => {

@@ -24,8 +24,13 @@ a new or renamed one is listed there.
 
 ## Public API
 
-`src/index.ts` is the package's only entry point. A new export goes there,
-and into the docs as described under [Docs](#docs). The types an app writes
+`src/index.ts` is the entry point apps import. A new export goes there,
+and into the docs as described under [Docs](#docs). `src/renderer.ts` is a
+second entry, `@gridkitjs/forms/renderer`, in the renderer tier: the parts a
+package that draws more of an input builds on (`LookupBase` for
+`@gridkitjs/forms-lookup`), which may change in a minor release. It keeps
+the choice units internal while another package composes them; nothing an
+app needs goes there. The types an app writes
 against (messages, events) are re-exported from `forms-core`, so an app
 imports from `@gridkitjs/forms` alone.
 
@@ -36,14 +41,15 @@ at the top level.
 
 ## State and teardown
 
-| Machine                       | File                                    | States                                                                                                       | Tests                                                                                                                                                                                                                       |
-| ----------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RangePick` (forms-core's)    | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture)                                                       | `forms-range-calendar.spec.tsx`                                                                                                                                                                                             |
-| `CalendarView` (forms-core's) | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                                                                             | `forms-calendar.spec.tsx`                                                                                                                                                                                                   |
-| `PopupState` (forms-core's)   | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                                                                         | `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx`, `forms-period-picker.spec.tsx`, `forms-date-range-input.spec.tsx`, `forms-range-input-presets.spec.tsx`, `forms-select.spec.tsx`, `forms-amount-input.spec.tsx` |
-| `SourceState` (forms-core's)  | `src/choice/useOptionSource.ts`         | `idle`, `waiting`, `loading` (hold the debounce timer and the request's abort), `loaded`, `failed`           | `forms-select-source.spec.tsx`                                                                                                                                                                                              |
-| `ChildrenLoad` (forms-core's) | `src/choice/useTreeChildren.ts`         | `unloaded`, `loading` (holds the request's abort), `loaded`, `failed`, one per tree node                     | `forms-tree-select.spec.tsx`                                                                                                                                                                                                |
-| `HelpState`                   | `src/field/FieldHelp.tsx`               | `closed`, `opening` (holds the overlay and the frame that fills the live region), `open` (holds the overlay) | `forms-field.spec.tsx`                                                                                                                                                                                                      |
+| Machine                         | File                                    | States                                                                                                       | Tests                                                                                                                                                                                                                       |
+| ------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RangePick` (forms-core's)      | `src/calendar/RangeCalendar.tsx`        | `idle`, `anchored`, `dragging` (holds pointer capture)                                                       | `forms-range-calendar.spec.tsx`                                                                                                                                                                                             |
+| `CalendarView` (forms-core's)   | `src/calendar/useCalendarNavigation.ts` | `days`, `months`                                                                                             | `forms-calendar.spec.tsx`                                                                                                                                                                                                   |
+| `PopupState` (forms-core's)     | `src/picker/usePickerPopup.ts`          | `closed`, `open` (holds the overlay)                                                                         | `forms-date-picker.spec.tsx`, `forms-time-picker.spec.tsx`, `forms-period-picker.spec.tsx`, `forms-date-range-input.spec.tsx`, `forms-range-input-presets.spec.tsx`, `forms-select.spec.tsx`, `forms-amount-input.spec.tsx` |
+| `SourceState` (forms-core's)    | `src/choice/useOptionSource.ts`         | `idle`, `waiting`, `loading` (hold the debounce timer and the request's abort), `loaded`, `failed`           | `forms-select-source.spec.tsx`                                                                                                                                                                                              |
+| `CodeResolution` (forms-core's) | `src/lookup/useLookupField.ts`          | `idle`, `resolving` (holds the request's abort), `resolved`, `failed`                                        | `forms-lookup.spec.tsx`                                                                                                                                                                                                     |
+| `ChildrenLoad` (forms-core's)   | `src/choice/useTreeChildren.ts`         | `unloaded`, `loading` (holds the request's abort), `loaded`, `failed`, one per tree node                     | `forms-tree-select.spec.tsx`                                                                                                                                                                                                |
+| `HelpState`                     | `src/field/FieldHelp.tsx`               | `closed`, `opening` (holds the overlay and the frame that fills the live region), `open` (holds the overlay) | `forms-field.spec.tsx`                                                                                                                                                                                                      |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section.
@@ -292,6 +298,23 @@ field, Tab chooses nothing, and closing the list keeps the text. The
 completion is written in a layout effect once the list has settled on
 what was typed. It holds no lifecycle beyond the popup's and the
 source's. `forms-autocomplete.spec.tsx` covers it.
+
+`LookupBase` (`src/lookup/LookupBase.tsx`, exported from the renderer
+entry only) composes the same units around a typed code: `useLookupField`
+binds the field with `readOn: "commit"` and a `resolveText` that asks
+forms-core's code resolver (made once by `useCodeResolver`, handed the
+latest options during render and destroyed on unmount, so a request in
+flight never outlives the lookup), and resets the resolver whenever the
+field no longer holds the text it read. The combobox does not drive the
+field, Tab chooses only a row the keys moved to, closing the list keeps
+the text, and a row typing made active is the exact code, which Enter
+reads rather than picks. `useLookupKeys` notes Enter in React's capture
+phase, so Enter on typed text never submits the form, and Enter on a code
+several or partly match opens the list. `LookupDescriptions.tsx` draws
+the description fields; `lookupModel.ts` holds the readings, details and
+default columns. It holds no lifecycle beyond the popup's, the source's
+and the resolver's. `forms-lookup.spec.tsx` and
+`forms-lookup-suggestions.spec.tsx` cover it through `Lookup`.
 
 `TagInput` (`src/choice/TagInput.tsx`) holds a list of texts.
 `useTagInputField` binds the field with its errors on the validity

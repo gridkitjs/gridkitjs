@@ -36,7 +36,7 @@ export type ChoiceListPopupProps<K extends OptionKey, T, F> = Omit<
   /** Draws only the rows in view; by default with a source or a long list. */
   readonly virtualize: boolean | undefined;
   /** Whose popup it is: its class is `gridkit-forms-${kind}-popup`. */
-  readonly kind: "select" | "autocomplete" | "tag-input";
+  readonly kind: "select" | "autocomplete" | "tag-input" | "lookup";
   readonly popup: PickerPopup;
   readonly density: Density;
   readonly optionRows: OptionRows<K, T>;

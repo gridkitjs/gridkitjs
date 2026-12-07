@@ -1,0 +1,10 @@
+// The renderer tier of @gridkitjs/forms: the parts a package that draws
+// more of an input builds on. They may change in a minor release.
+export { LookupBase } from "./lookup/LookupBase";
+export type {
+  LookupBaseProps,
+  LookupDescription,
+  LookupDetails,
+  LookupSource,
+  SingleLookupDetails,
+} from "./lookup/lookupBaseProps";

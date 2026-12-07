@@ -18,17 +18,16 @@ interface Opening {
  * Where the active option starts as the popup opens. A select-only
  * control opens on the chosen option, else the first (Home and End on
  * the first and last; a printable key leaves it to type-ahead). A search
- * box opens on the first match as it is typed in, on the chosen option or
- * the first or last with ↓ or ↑, on the chosen option from a press, and
- * on nothing with Alt+↓ or F4.
+ * box opens on the row typing makes active (`typedRow`), on the chosen
+ * option or the first or last with ↓ or ↑, on the chosen option from a
+ * press, and on nothing with Alt+↓ or F4.
  */
 function openingRow(
   opening: Opening,
   searchable: boolean,
   rows: readonly NavigableRow[],
   chosen: number | null,
-  query: string,
-  typingHighlights: boolean,
+  typedRow: () => number | null,
   disabledOptions: DisabledOptions,
 ): number | null {
   const first = (): number | null =>
@@ -36,7 +35,7 @@ function openingRow(
   const last = (): number | null =>
     moveActive(rows, null, { kind: "last" }, disabledOptions);
   if (opening.reason === "typing") {
-    return searchable && query !== "" && typingHighlights ? first() : null;
+    return searchable ? typedRow() : null;
   }
   if (!searchable) {
     switch (opening.key) {
@@ -68,6 +67,11 @@ export interface ListActivationProps {
   readonly chosenRow: number | null;
   /** Typing makes the first match active; not when free text is the value. */
   readonly typingHighlights: boolean;
+  /**
+   * The row typing makes active in place of the first match, given the
+   * query: a lookup's record whose code is the query, else none.
+   */
+  readonly typingRow?: ((query: string) => number | null) | undefined;
   readonly disabledOptions: DisabledOptions;
   /** How many options the query leaves, announced as it settles. */
   readonly resultCount: number;
@@ -97,6 +101,7 @@ export function useListActivation({
   rows,
   chosenRow,
   typingHighlights,
+  typingRow,
   disabledOptions,
   resultCount,
   announcer,
@@ -108,6 +113,14 @@ export function useListActivation({
     if (listbox === null || settled === null) {
       return;
     }
+    const typedRow = (): number | null => {
+      if (settled === "" || !typingHighlights) {
+        return null;
+      }
+      return typingRow === undefined
+        ? moveActive(rows, null, { kind: "first" }, disabledOptions)
+        : typingRow(settled);
+    };
     const opened = opening.current;
     if (opened !== null) {
       opening.current = null;
@@ -118,20 +131,14 @@ export function useListActivation({
           searchable,
           rows,
           chosenRow,
-          settled,
-          typingHighlights,
+          typedRow,
           disabledOptions,
         ),
         opened.reason === "typing" ? "typing" : "open",
       );
     } else if (settled !== activatedQuery.current) {
       activatedQuery.current = settled;
-      listbox.activate(
-        settled === "" || !typingHighlights
-          ? null
-          : moveActive(rows, null, { kind: "first" }, disabledOptions),
-        "typing",
-      );
+      listbox.activate(typedRow(), "typing");
     } else {
       return;
     }
@@ -145,6 +152,7 @@ export function useListActivation({
     rows,
     chosenRow,
     typingHighlights,
+    typingRow,
     disabledOptions,
     resultCount,
     announcer,
