@@ -59,22 +59,27 @@ const FILL_HEIGHT =
   "calc(100% - var(--gridkit-header-height, 0px) - var(--gridkit-footer-height, 0px))";
 
 /**
- * Whether `event` is a plain Enter on a body cell of `grid` itself, not
- * on a control a template drew in it.
+ * What Enter on a body cell of `grid` itself, not on a control a template
+ * drew in it, means: `"row"` for a plain Enter, `"choose"` for Ctrl+Enter
+ * (Cmd+Enter on a Mac), the dialog's own key to choose; `null` otherwise.
  */
-function isRowEnter<R>(event: KeyboardEvent, grid: DataGridApi<R>): boolean {
+function cellEnter<R>(
+  event: KeyboardEvent,
+  grid: DataGridApi<R>,
+): "row" | "choose" | null {
   const { target } = event;
-  return (
-    event.key === "Enter" &&
-    !event.altKey &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.shiftKey &&
-    !event.isComposing &&
-    target instanceof Element &&
-    target.getAttribute("role") === "gridcell" &&
-    grid.table?.contains(target) === true
-  );
+  if (
+    event.key !== "Enter" ||
+    event.altKey ||
+    event.shiftKey ||
+    event.isComposing ||
+    !(target instanceof Element) ||
+    target.getAttribute("role") !== "gridcell" ||
+    grid.table?.contains(target) !== true
+  ) {
+    return null;
+  }
+  return event.ctrlKey || event.metaKey ? "choose" : "row";
 }
 
 /**
@@ -112,8 +117,9 @@ function LoadFailed({
  * with its row selection held as the picker's keys both ways. With one
  * value, a double-click or Enter on a row chooses it; the grid has no
  * row-activation event, so Enter is read from the grid's own focused
- * cell once it bubbles out of the body. With several, a click, Enter and
- * Space toggle rows.
+ * cell once it bubbles out of the body. With several, a click and Space
+ * toggle rows. Ctrl+Enter on a row chooses what is chosen, as anywhere in
+ * the dialog, without the grid toggling the row first.
  */
 function PickerDataGrid<K extends OptionKey, R, F>({
   picker,
@@ -158,7 +164,15 @@ function PickerDataGrid<K extends OptionKey, R, F>({
     const onKeyDown = (event: KeyboardEvent): void => {
       const grid = api.current;
       const { slot: current, toOption: optionOf } = latest.current;
-      if (current.multiple || grid === null || !isRowEnter(event, grid)) {
+      const meaning = grid === null ? null : cellEnter(event, grid);
+      if (meaning === "choose") {
+        // The grid would toggle the focused row before the dialog chose.
+        event.preventDefault();
+        event.stopPropagation();
+        current.choose(undefined, event);
+        return;
+      }
+      if (current.multiple || grid === null || meaning !== "row") {
         return;
       }
       const focused = grid.getFocusedCell();
