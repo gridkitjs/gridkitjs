@@ -117,7 +117,8 @@ export interface LookupPickerSlot<K extends OptionKey, R, F> {
   readonly remove: (keys: readonly K[]) => void;
   /**
    * Commits and closes the dialog: `options` when given (a row
-   * double-clicked, or Enter on it), else the keys chosen so far.
+   * double-clicked, or Enter on it), else the keys chosen so far. With no
+   * `options` it does nothing while the dialog's Choose is disabled.
    */
   readonly choose: (
     options?: readonly LookupOption<K, R>[],

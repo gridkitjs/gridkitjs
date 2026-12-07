@@ -165,7 +165,9 @@ export function LookupPickerDialog<K extends OptionKey, R, F>({
       dispatch({ type: "remove", keys: removed });
     },
     choose: (options, nativeEvent) => {
-      dispatch({ type: "choose", options }, nativeEvent ?? null);
+      if (options !== undefined || canChoose) {
+        dispatch({ type: "choose", options }, nativeEvent ?? null);
+      }
     },
     labelId: titleId,
     strings,
