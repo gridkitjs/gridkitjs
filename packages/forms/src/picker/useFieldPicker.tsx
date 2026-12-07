@@ -8,14 +8,21 @@ import {
   type PickerPopup as PopupState,
 } from "./usePickerPopup";
 
+/** What chose a value in a picker popup: the picker itself, or one of a range's presets. */
+export type PickSource = "picker" | "preset";
+
 /** What a segmented input's picker content is given while its popup is open. */
 export interface PickerContext<V> {
   /** The field's value now. */
   readonly value: V | null;
   /** The popup's `id`, a prefix for the content's own ids. */
   readonly id: string;
-  /** Chooses `value` whole and commits it: the change and commit events with `source` and `trigger` `"picker"`. */
-  readonly pick: (value: V | null, nativeEvent: Event) => void;
+  /** Chooses `value` whole and commits it: the change and commit events with `source` and `trigger` `source`, `"picker"` by default. */
+  readonly pick: (
+    value: V | null,
+    nativeEvent: Event,
+    source?: PickSource,
+  ) => void;
   /** Closes the popup; after a pick, with `"picker"`. Focus goes back to what opened it. */
   readonly close: (reason: PopupCloseReason) => void;
   /** What Escape does before it closes the popup; see `PickerPopup.setEscapeHandler`. */

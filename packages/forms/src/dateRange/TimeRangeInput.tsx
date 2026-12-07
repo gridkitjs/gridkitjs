@@ -12,6 +12,7 @@ import {
   timeRangeKind,
   type OvernightFlags,
   type PlainTime,
+  type PopupOpenChange,
   type TimeDetails,
   type TimeFieldOptions,
   type TimeRange,
@@ -55,6 +56,8 @@ export interface TimeRangeInputProps
   readonly min?: PlainTime | undefined;
   /** The latest time either end may be, inclusive. */
   readonly max?: PlainTime | undefined;
+  /** The presets popup opened or closed, with why. */
+  readonly onOpenChange?: ((change: PopupOpenChange) => void) | undefined;
 }
 
 /** A span in minutes as words: "8 hr", "1 hr, 30 min". */
@@ -64,6 +67,7 @@ function formatMinutes(minutes: number, context: ValidatorContext): string {
 
 function TimeRangeControl({
   overnight = false,
+  onOpenChange,
   min,
   max,
   hourCycle,
@@ -168,6 +172,7 @@ function TimeRangeControl({
       kind={kind}
       rootClassName="gridkit-forms-time-range-input"
       segments={segments}
+      onOpenChange={onOpenChange}
     />
   );
 }

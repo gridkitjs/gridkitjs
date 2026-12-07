@@ -42,7 +42,7 @@ export function App() {
 
 ## Props
 
-Besides the props every input takes (see [TextInput](/docs/forms/text-input#props)), the range props [DateRangeInput](/docs/forms/date-range-input#props) takes (`bounds`, `reversed`, `allowEmpty`, `minSpan`, `maxSpan`, `showSpan`, `fiscalYearStart`, `startRef`, `endRef`), its day and calendar props apart from `min` and `max` (`isDateDisabled`, `shortcuts`, `displayFormat`, `numberingSystem`, `revertOnEscape`, `picker`, `onOpenChange`, `firstDayOfWeek`, `weekNumbers`, `weekNumbering`), the time props a [TimeInput](/docs/forms/time-input#props) takes (`hourCycle`, `precision`, `minuteStep`), and:
+Besides the props every input takes (see [TextInput](/docs/forms/text-input#props)), the range props [DateRangeInput](/docs/forms/date-range-input#props) takes (`bounds`, `reversed`, `allowEmpty`, `minSpan`, `maxSpan`, `showSpan`, `presets`, `fiscalYearStart`, `startRef`, `endRef`), its day and calendar props apart from `min` and `max` (`isDateDisabled`, `shortcuts`, `displayFormat`, `numberingSystem`, `revertOnEscape`, `picker`, `onOpenChange`, `firstDayOfWeek`, `weekNumbers`, `weekNumbering`), the time props a [TimeInput](/docs/forms/time-input#props) takes (`hourCycle`, `precision`, `minuteStep`), and:
 
 | Prop             | Type                                               | Default                            | Description                                                                                                                                |
 | ---------------- | -------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -106,6 +106,10 @@ Picking 2 to 6 November then stores `{ start: "2026-11-02T00:00", end: "2026-11-
 
 The calendar button after the end, <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> in a segment open the same range calendar as [DateRangeInput](/docs/forms/date-range-input#calendar-popup)'s, named "Choose dates", with the days the value's wall clocks cover marked. Picking days fills both ends with `defaultTimes`; the times are typed in the segments.
 
+## Presets and relative ranges
+
+`presets` and a value that is a rule work as on [DateRangeInput](/docs/forms/date-range-input#presets): the preset list sits before the calendar in the popup, or behind a presets button with `picker={false}`, and a rule shows its name at the box's start. A rule's days start at midnight in the range's zone: the last 7 days on 25 November are `{ start: "2026-11-19T00:00", end: "2026-11-26T00:00" }` in `resolved`, or the moments those wall clocks are in `timeZone` for `valueType="instant"`. A fixed preset holds the input's own value type.
+
 ## Events
 
 The forms events, once for the whole input, as [DateRangeInput](/docs/forms/date-range-input#events)'s. Every event carries `DateTimeRangeDetails`: `changedEnd`, `resolved`, `rule`, `bounds`, `startText` and `endText` as there, `span` in milliseconds measured in the zone (`null` while an end is open), and `startDetails` and `endDetails`, each end's [date-time details](/docs/forms/date-time-input#events).
@@ -120,7 +124,7 @@ As [DateRangeInput](/docs/forms/date-range-input#accessibility): a `role="group"
 
 ## States
 
-- **Display mode** shows the range as one text through `Intl.DateTimeFormat`'s `formatRange`, by default with `dateStyle: "medium"` and `timeStyle: "short"` ("Nov 2, 2026, 9:00 AM – 5:00 PM"), an open range as "from …" or "up to …", or the empty dash.
+- **Display mode** shows the range as one text through `Intl.DateTimeFormat`'s `formatRange`, by default with `dateStyle: "medium"` and `timeStyle: "short"` ("Nov 2, 2026, 9:00 AM – 5:00 PM"), an open range as "from …" or "up to …", a rule as its name with its days, or the empty dash.
 - **Read-only**, **disabled**, **invalid** with its severity, **loading** and the densities: as [DateRangeInput](/docs/forms/date-range-input#states).
 
 ## Class names

@@ -1,9 +1,9 @@
 ---
 title: "Ranges"
-description: "How the range inputs store a range: half-open date ends shown inclusive, open ends, reversed entry, and rewriting the stored end in onBeforeChange."
+description: "How the range inputs store a range: half-open date ends, open ends, reversed entry, overriding the end, relative ranges and presets."
 ---
 
-Every range input holds one value, a range `{ start, end }`, typed as two ends under one label: [`NumberRangeInput`](/docs/forms/number-range-input), [`DateRangeInput`](/docs/forms/date-range-input), [`DateTimeRangeInput`](/docs/forms/date-time-range-input) and [`TimeRangeInput`](/docs/forms/time-range-input). This page covers what they share: how an end is stored, an end left open, a range typed backwards, and how an app stores a different end than the input does.
+Every range input holds one value, a range `{ start, end }`, typed as two ends under one label: [`NumberRangeInput`](/docs/forms/number-range-input), [`DateRangeInput`](/docs/forms/date-range-input), [`DateTimeRangeInput`](/docs/forms/date-time-range-input) and [`TimeRangeInput`](/docs/forms/time-range-input). This page covers what they share: how an end is stored, an end left open, a range typed backwards, how an app stores a different end than the input does, ranges kept as rules, and presets.
 
 <Callout type="note" title="First iteration">
   The range inputs are a first iteration and may change before the first
@@ -35,6 +35,55 @@ An end typed before its start is swapped by default (`reversed="swap"`): the val
 To store a different range than the input reads, rewrite it in `onBeforeChange` with `event.setValue(...)`. The rewritten range is the value: it reaches `onChange`, `onCommit` and a controlled `value`, and the ends show it.
 
 How the ends show it depends on the input. A date-time or number range shows the end it stores, so a rewritten end shows as written: storing an inclusive last minute, 23:59 on the last day, is a few lines on [DateTimeRangeInput](/docs/forms/date-time-range-input#an-inclusive-end). A date range shows a half-open end as the day before it, so rewriting it by hand would show one day too early; set `bounds="[]"` to store the last day itself.
+
+## Relative ranges
+
+A date or date-time range's value may be a rule rather than fixed ends: "the last 7 days", "this month", "year to date". It is stored as the rule, plain JSON a saved filter can keep, so it still means the last 7 days next month:
+
+```ts
+{ kind: "relative", rule: { kind: "last", unit: "day", count: 7, includeToday: true } }
+```
+
+The input resolves the rule against today in its `timeZone` every time it draws or fires an event: the box shows the rule's name at its start ("Last 7 days", read with each end) and both ends show the days it stands for now. Display mode writes "Last 7 days (Nov 19 – 25, 2026)". Every event carries the rule in `rule` and the days in `resolved`, and a form submits the days under `name.start` and `name.end` with the rule as JSON under `name.rule`. Typing into either end turns the rule into fixed ends; the clear button clears it. A page left open past midnight shows the new days at its next render.
+
+A time range holds no rule.
+
+### Fixed dates from a rule
+
+An app that wants fixed dates, never a rule, resolves it in `onBeforeChange`, whose `rule` and `resolved` describe the value proposed:
+
+```tsx title="App.tsx"
+import { commonDatePresets, DateRangeInput, Field } from "@gridkitjs/forms";
+
+export function App() {
+  return (
+    <Field label="Period">
+      <DateRangeInput
+        presets={commonDatePresets}
+        onBeforeChange={(event) => {
+          if (event.rule !== null && event.resolved !== null) {
+            event.setValue(event.resolved);
+          }
+        }}
+      />
+    </Field>
+  );
+}
+```
+
+Outside an event, `resolveDateRange(value, { today, firstDayOfWeek, fiscalYearStart })` gives the days a date range's value stands for.
+
+## Presets
+
+`presets` lists ranges to choose whole. A date or date-time range shows them in a list before the calendar in its popup; with `picker={false}`, and on a time range, a presets button in the box opens the list alone, named "Presets". None show unless given.
+
+A preset is `{ id, label?, value }`, its value a rule or fixed ends:
+
+- `commonDatePresets` holds today, yesterday, this week, the last 7 days, this month, last month, this quarter and year to date, each a rule.
+- `relativePreset("lastQuarter", { kind: "period", unit: "quarter", offset: -1 })` makes a rule preset, named by `messages.relativeRangeLabel` unless given a label.
+- `{ id: "fy26q1", label: "FY26 Q1", value: { start: "2025-04-01", end: "2025-07-01" } }` is fixed ends, stored as they are. A time range's presets are fixed ends: `{ id: "business", label: "Business hours", value: { start: "09:00", end: "17:00", overnight: false } }`.
+
+Choosing one (a click, or <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> on it) commits the whole value and closes the popup: `onBeforeChange` and `onChange` with `source: "preset"` and `changedEnd: "both"`, then `onCommit` with `trigger: "preset"`. The preset equal to the value (a rule by value, fixed ends by their days) is marked chosen, `aria-selected`.
 
 ## See also
 

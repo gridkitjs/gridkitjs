@@ -167,6 +167,7 @@ function DateRangeControl({
         locale,
         messages,
       } satisfies ValidatorContext),
+    ruleLabel: (rule) => messages.relativeRangeLabel(rule),
   };
 
   const needsValue = required === true || field?.required === true;
@@ -210,6 +211,7 @@ function DateRangeControl({
       kind={kind}
       rootClassName="gridkit-forms-date-range-input"
       segments={segments}
+      onOpenChange={onOpenChange}
       picker={
         picker
           ? dateRangePicker<DateRangeValue>({

@@ -43,16 +43,18 @@ export function App() {
 
 Besides the props every input takes (see [TextInput](/docs/forms/text-input#props): `value`, `defaultValue`, `validate`, `required`, `name`, `message`, `invalid`, `mode`, `readOnly`, `disabled`, `prefix`, `suffix`, `clearable`, `loading`, `density`, the handlers and `handleRef`), the time props a `TimeInput` takes, each applying to both ends (`hourCycle`, `precision`, `minuteStep`, `displayFormat`, `numberingSystem`, `revertOnEscape`), and:
 
-| Prop                 | Type                    | Default  | Description                                                                                             |
-| -------------------- | ----------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
-| `overnight`          | `boolean`               | `false`  | An end before its start, or at 00:00, is on the next day. Without it, such an end is reversed.          |
-| `min`, `max`         | `PlainTime`             |          | The earliest and latest time either end may be, inclusive: a window such as 08:00 to 20:00.             |
-| `reversed`           | `"swap" \| "error"`     | `"swap"` | An end typed before its start, without `overnight`: the ends are swapped, or the field shows an error.  |
-| `allowEmpty`         | `boolean`               | `false`  | Allows equal ends, a range of no length.                                                                |
-| `minSpan`, `maxSpan` | `DurationLike`          |          | The shortest and longest span: `{ hours: 1 }`, `{ hours: 12 }`. Outside them the field says so.         |
-| `showSpan`           | `boolean`               | `false`  | Writes the span after the end ("8 hr"), read with the end.                                              |
-| `bounds`             | `"[)" \| "[]"`          | `"[)"`   | Whether the end belongs to the range. The end is stored as shown either way; it decides `allowEmpty`'s. |
-| `startRef`, `endRef` | `Ref<HTMLInputElement>` |          | Each end's first segment. `handleRef`'s `focus` moves to the start.                                     |
+| Prop                 | Type                                | Default  | Description                                                                                                         |
+| -------------------- | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
+| `overnight`          | `boolean`                           | `false`  | An end before its start, or at 00:00, is on the next day. Without it, such an end is reversed.                      |
+| `min`, `max`         | `PlainTime`                         |          | The earliest and latest time either end may be, inclusive: a window such as 08:00 to 20:00.                         |
+| `reversed`           | `"swap" \| "error"`                 | `"swap"` | An end typed before its start, without `overnight`: the ends are swapped, or the field shows an error.              |
+| `allowEmpty`         | `boolean`                           | `false`  | Allows equal ends, a range of no length.                                                                            |
+| `minSpan`, `maxSpan` | `DurationLike`                      |          | The shortest and longest span: `{ hours: 1 }`, `{ hours: 12 }`. Outside them the field says so.                     |
+| `showSpan`           | `boolean`                           | `false`  | Writes the span after the end ("8 hr"), read with the end.                                                          |
+| `bounds`             | `"[)" \| "[]"`                      | `"[)"`   | Whether the end belongs to the range. The end is stored as shown either way; it decides `allowEmpty`'s.             |
+| `presets`            | `DatePreset<TimeRange>[]`           | `[]`     | Ranges to choose whole from a presets button in the box: "Business hours", 09:00 to 17:00. See [Presets](#presets). |
+| `onOpenChange`       | `(change: PopupOpenChange) => void` |          | The presets popup opened or closed, with why.                                                                       |
+| `startRef`, `endRef` | `Ref<HTMLInputElement>`             |          | Each end's first segment. `handleRef`'s `focus` moves to the start.                                                 |
 
 It takes no `parse`, `format` or `placeholder`: each end reads as a `TimeInput` does, and each segment shows its own placeholder.
 
@@ -74,6 +76,42 @@ It takes no `parse`, `format` or `placeholder`: each end reads as a `TimeInput` 
 - **Spans.** Wall-clock minutes, so a night shift is 8 hours even across a daylight-saving change, which only a `DateTimeRangeInput` in a zone can measure. `minSpan` and `maxSpan` take a `DurationLike` as every range input does.
 
 With `name`, the form submits `name.start` and `name.end` as ISO times (`""` for an open end) and `name.overnight` as `"true"` or `"false"`.
+
+## Presets
+
+`presets` lists fixed ranges to choose whole; a time range holds no rule. A presets button after the end, named "Presets", opens them in a popup as a list; none show unless given.
+
+```tsx title="App.tsx"
+import {
+  Field,
+  TimeRangeInput,
+  type DatePreset,
+  type TimeRange,
+} from "@gridkitjs/forms";
+
+const presets: DatePreset<TimeRange>[] = [
+  {
+    id: "business",
+    label: "Business hours",
+    value: { start: "09:00", end: "17:00", overnight: false },
+  },
+  {
+    id: "night",
+    label: "Night shift",
+    value: { start: "22:00", end: "06:00", overnight: true },
+  },
+];
+
+export function App() {
+  return (
+    <Field label="Opening hours">
+      <TimeRangeInput overnight presets={presets} />
+    </Field>
+  );
+}
+```
+
+The popup opens with focus on the chosen preset, else the first; <Kbd>↑</Kbd> and <Kbd>↓</Kbd> move, and <Kbd>Enter</Kbd>, <Kbd>Space</Kbd> or a click commits the preset with `source` and `trigger` `"preset"` and closes the popup, focus going back to the button. <Kbd>Escape</Kbd> or a press outside closes it with nothing changed, and `onOpenChange` hears each change once, as on [DateRangeInput](/docs/forms/date-range-input#calendar-popup).
 
 ## Events
 
@@ -112,16 +150,17 @@ The root is a `role="group"` named by the field's label. Each segment is a spinb
 
 ## Class names
 
-| Class                             | Element  | Description                                                   |
-| --------------------------------- | -------- | ------------------------------------------------------------- |
-| `.gridkit-forms-time-range-input` | `<div>`  | The root, `role="group"`. States: is-compact, is-comfortable. |
-| `.gridkit-forms-range-next-day`   | `<span>` | The "+1" after an overnight end, `aria-hidden`.               |
+| Class                                                           | Element             | Description                                                                                                            |
+| --------------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `.gridkit-forms-time-range-input`                               | `<div>`             | The root, `role="group"`. States: is-compact, is-comfortable.                                                          |
+| `.gridkit-forms-range-next-day`                                 | `<span>`            | The "+1" after an overnight end, `aria-hidden`.                                                                        |
+| `.gridkit-forms-presets-button`, `.gridkit-forms-presets-popup` | `<button>`, `<div>` | With `presets`: the presets button and its popup, holding the [preset list](/docs/forms/date-range-input#class-names). |
 
 The box, the ends, the separator and the span are [DateRangeInput](/docs/forms/date-range-input#class-names)'s `gridkit-forms-range-*` classes, each end holding [TimeInput](/docs/forms/time-input#class-names)'s segment classes.
 
 ## Messages and localization
 
-From `FormsMessages`: `rangeNextDay` ("+1") and `rangeNextDayLabel` ("next day"), `rangeStart`, `rangeEnd`, `rangeSeparator`, `rangeReversed`, `rangeEmpty`, `rangeTooShort`, `rangeTooLong`, `rangeFrom` and `rangeUpTo`, and each end's time messages as [TimeInput](/docs/forms/time-input#messages-and-localization)'s. The span is written by `Intl.DurationFormat` ("8 hr", "1 hr, 30 min"). The locale is the prop's, the `Field`'s, the form's or the [`FormsProvider`](/docs/forms/overview)'s.
+From `FormsMessages`: `rangeNextDay` ("+1") and `rangeNextDayLabel` ("next day"), `presetsLabel` ("Presets"), `rangeStart`, `rangeEnd`, `rangeSeparator`, `rangeReversed`, `rangeEmpty`, `rangeTooShort`, `rangeTooLong`, `rangeFrom` and `rangeUpTo`, and each end's time messages as [TimeInput](/docs/forms/time-input#messages-and-localization)'s. The span is written by `Intl.DurationFormat` ("8 hr", "1 hr, 30 min"). The locale is the prop's, the `Field`'s, the form's or the [`FormsProvider`](/docs/forms/overview)'s.
 
 ## See also
 

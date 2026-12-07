@@ -140,6 +140,7 @@ Every text, number, masked, date, time, period and duration input draws its cont
 | `.gridkit-forms-date-time-range-input` | `<div>`                    | A `DateTimeRangeInput`, `role="group"`, with the same parts as a `DateRangeInput`. States: a density.                            |
 | `.gridkit-forms-time-range-input`      | `<div>`                    | A `TimeRangeInput`, `role="group"`, with the same parts as a `DateRangeInput`. States: a density.                                |
 | `.gridkit-forms-range-next-day`        | `<span>`                   | The "+1" after a time range end on the day after its start, `aria-hidden`.                                                       |
+| `.gridkit-forms-range-rule`            | `<span>`                   | A date range's rule name at the box's start ("Last 7 days"), while the value is a rule.                                          |
 | `.gridkit-forms-segments`              | `<span>`                   | The parts, in a row. Carries `data-gridkit-forms-segments`.                                                                      |
 | `.gridkit-forms-segment-run`           | `<span>`                   | Number parts that read left to right, `dir="ltr"`.                                                                               |
 | `.gridkit-forms-segment`               | `<input>`                  | One part. States: is-year, is-month, is-day, is-hour, is-minute, is-second, is-day-period, is-quarter, is-period.                |
@@ -151,7 +152,7 @@ Every text, number, masked, date, time, period and duration input draws its cont
 
 ## Picker popups
 
-The date, time, date-time, period and date range inputs open a popup from a button in their box:
+The date, time, date-time, period and date range inputs open a popup from a button in their box, and a range input with presets lists them in one:
 
 | Class                                 | Element                               | Description                                                                                              |
 | ------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -159,12 +160,16 @@ The date, time, date-time, period and date range inputs open a popup from a butt
 | `.gridkit-forms-calendar-button`      | `<button>`                            | A date or date-time input's button, beside `.gridkit-forms-picker-button`.                               |
 | `.gridkit-forms-time-button`          | `<button>`                            | A time input's button, beside `.gridkit-forms-picker-button`.                                            |
 | `.gridkit-forms-period-button`        | `<button>`                            | A period input's button, beside `.gridkit-forms-picker-button`.                                          |
+| `.gridkit-forms-presets-button`       | `<button>`                            | A range input's presets button, where there is no calendar, beside `.gridkit-forms-picker-button`.       |
 | `.gridkit-forms-picker-popup`         | `<div>`                               | The popup, `role="dialog"`, in the document's body. States: is-light, is-dark.                           |
 | `.gridkit-forms-calendar-popup`       | `<div>`                               | A date input's popup, beside `.gridkit-forms-picker-popup`, holding a [calendar](#calendar).             |
 | `.gridkit-forms-time-popup`           | `<div>`                               | A time input's popup, beside `.gridkit-forms-picker-popup`.                                              |
 | `.gridkit-forms-date-time-popup`      | `<div>`                               | A date-time input's popup, beside `.gridkit-forms-picker-popup`.                                         |
 | `.gridkit-forms-period-popup`         | `<div>`                               | A period input's popup, beside `.gridkit-forms-picker-popup`.                                            |
 | `.gridkit-forms-date-range-popup`     | `<div>`                               | A date range input's popup, beside `.gridkit-forms-picker-popup`, holding a [range calendar](#calendar). |
+| `.gridkit-forms-presets-popup`        | `<div>`                               | A range input's presets popup, beside `.gridkit-forms-picker-popup`, holding the preset list alone.      |
+| `.gridkit-forms-presets`              | `<div>`                               | A range input's preset list, before the calendar or alone, holding an [option list](#option-lists).      |
+| `.gridkit-forms-preset`               | `<div>`                               | A preset, beside `.gridkit-forms-option`. States: is-selected on the one the value is, is-active.        |
 | `.gridkit-forms-date-time-picker`     | `<div>`                               | In a date-time popup, the calendar beside the time columns.                                              |
 | `.gridkit-forms-time-columns`         | `<div>`                               | The time columns, side by side.                                                                          |
 | `.gridkit-forms-time-column`          | `<div>`                               | A column, `role="listbox"`. States: is-hour, is-minute, is-second, is-day-period.                        |

@@ -42,15 +42,16 @@ export function App() {
 
 Besides the props every input takes (see [TextInput](/docs/forms/text-input#props): `value`, `defaultValue`, `validate`, `required`, `name`, `message`, `invalid`, `mode`, `readOnly`, `disabled`, `prefix`, `suffix`, `clearable`, `loading`, `density`, the handlers and `handleRef`), the day props a `DateInput` takes, each applying to both ends (`min`, `max`, `isDateDisabled`, `shortcuts`, `timeZone`, `displayFormat`, `numberingSystem`, `revertOnEscape`, `picker`, `onOpenChange`, `firstDayOfWeek`, `weekNumbers`, `weekNumbering`), and:
 
-| Prop                 | Type                    | Default  | Description                                                                                        |
-| -------------------- | ----------------------- | -------- | -------------------------------------------------------------------------------------------------- |
-| `bounds`             | `"[)" \| "[]"`          | `"[)"`   | Whether the stored end belongs to the range. With `"[)"` it is the day after the last day shown.   |
-| `reversed`           | `"swap" \| "error"`     | `"swap"` | An end typed before its start: the ends are swapped, or the field shows an error.                  |
-| `allowEmpty`         | `boolean`               | `false`  | Allows a range whose start is its stored end, which holds no day.                                  |
-| `minSpan`, `maxSpan` | `DurationLike`          |          | The shortest and longest span: `{ days: 30 }`, `{ weeks: 2 }`. Outside them the field says so.     |
-| `showSpan`           | `boolean`               | `false`  | Writes the span after the end ("8 days"), read with the end.                                       |
-| `fiscalYearStart`    | `number`                | `1`      | The month a fiscal year starts in, for a value that is a rule counted in fiscal quarters or years. |
-| `startRef`, `endRef` | `Ref<HTMLInputElement>` |          | Each end's first segment. `handleRef`'s `focus` moves to the start.                                |
+| Prop                 | Type                           | Default  | Description                                                                                             |
+| -------------------- | ------------------------------ | -------- | ------------------------------------------------------------------------------------------------------- |
+| `bounds`             | `"[)" \| "[]"`                 | `"[)"`   | Whether the stored end belongs to the range. With `"[)"` it is the day after the last day shown.        |
+| `reversed`           | `"swap" \| "error"`            | `"swap"` | An end typed before its start: the ends are swapped, or the field shows an error.                       |
+| `allowEmpty`         | `boolean`                      | `false`  | Allows a range whose start is its stored end, which holds no day.                                       |
+| `minSpan`, `maxSpan` | `DurationLike`                 |          | The shortest and longest span: `{ days: 30 }`, `{ weeks: 2 }`. Outside them the field says so.          |
+| `showSpan`           | `boolean`                      | `false`  | Writes the span after the end ("8 days"), read with the end.                                            |
+| `presets`            | `DatePreset<DateRangeValue>[]` | `[]`     | Ranges to choose whole in the popup, before the calendar: rules or fixed days. See [Presets](#presets). |
+| `fiscalYearStart`    | `number`                       | `1`      | The month a fiscal year starts in, for a value that is a rule counted in fiscal quarters or years.      |
+| `startRef`, `endRef` | `Ref<HTMLInputElement>`        |          | Each end's first segment. `handleRef`'s `focus` moves to the start.                                     |
 
 It takes no `parse`, `format` or `placeholder`: each end reads as a `DateInput` does, and each segment shows its own placeholder.
 
@@ -61,9 +62,9 @@ The ends are shown inclusive and stored half-open (`bounds="[)"`), so a filter r
 - **Open ends.** An end left empty is `null`: `{ start: "2026-11-02", end: null }` is "from 2 November", shown so in display mode. Both empty is `null`.
 - **Reversed.** With `reversed="swap"` an end typed before its start swaps at once in the value, so `onChange` never carries a reversed range; the texts change places when the range commits. With `reversed="error"` the field shows "The end comes before the start" and marks both ends.
 - **Limits.** `min` and `max` are days, inclusive, checked against each end as shown: an end before `min` is marked alone. `minSpan` and `maxSpan` measure from the start to the stored end, so 2 to 9 November spans 8 days.
-- **Rules.** A value may also be a rule such as the last 7 days (`RelativeRange`); the input resolves it against today in `timeZone` and shows the days it stands for, and every event carries both in `rule` and `resolved`. See [Date ranges](/docs/forms-core/date-ranges#relative-rules).
+- **Rules.** A value may also be a rule such as the last 7 days (`RelativeRange`), shown by its name at the box's start beside the days it stands for today. See [Relative ranges](#relative-ranges).
 
-With `name`, each end submits under `name.start` and `name.end` as an ISO date, the end as stored, `""` for an open end.
+With `name`, each end submits under `name.start` and `name.end` as an ISO date, the end as stored, `""` for an open end, and a rule as JSON under `name.rule`.
 
 ### An inclusive stored end
 
@@ -80,6 +81,49 @@ The calendar button after the end, <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</Kbd
 - Focus in the popup counts as in the field: opening it neither commits nor fires `onBlur`.
 
 `onOpenChange` hears each change once as `{ open, reason }`, with DateInput's reasons.
+
+## Presets
+
+`presets` lists ranges to choose whole, shown as a list named "Presets" before the calendar in the popup; with `picker={false}`, a presets button in the box opens the list alone. None show unless given: pass `commonDatePresets` for today, yesterday, this week, the last 7 days, this month, last month, this quarter and year to date, or presets of your own.
+
+```tsx title="App.tsx"
+import {
+  commonDatePresets,
+  DateRangeInput,
+  Field,
+  relativePreset,
+  type DatePreset,
+  type DateRangeValue,
+} from "@gridkitjs/forms";
+
+const presets: DatePreset<DateRangeValue>[] = [
+  ...commonDatePresets,
+  relativePreset("lastQuarter", {
+    kind: "period",
+    unit: "quarter",
+    offset: -1,
+  }),
+  {
+    id: "fy26q1",
+    label: "FY26 Q1",
+    value: { start: "2025-04-01", end: "2025-07-01" },
+  },
+];
+
+export function App() {
+  return (
+    <Field label="Report period">
+      <DateRangeInput presets={presets} />
+    </Field>
+  );
+}
+```
+
+A rule preset is stored as the rule, a fixed one as its days. Choosing one with a click, <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> commits it with `source` and `trigger` `"preset"` and `changedEnd: "both"`, and closes the popup. The preset equal to the value is marked chosen (`aria-selected`). [Ranges](/docs/forms/ranges#presets) has the details.
+
+## Relative ranges
+
+While the value is a rule, the box shows the rule's name at its start ("Last 7 days", read with each end) and the ends show the days it stands for, resolved against today in `timeZone` at every render. Display mode writes "Last 7 days (Nov 19 – 25, 2026)". Typing into an end turns the rule into fixed days. To keep fixed days from the start, resolve the rule in `onBeforeChange`, as [Ranges](/docs/forms/ranges#fixed-dates-from-a-rule) shows.
 
 ## Events
 
@@ -122,20 +166,23 @@ The root is a `role="group"` named by the field's label. Each segment is a spinb
 
 ## Class names
 
-| Class                                                    | Element  | Description                                                                                                              |
-| -------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `.gridkit-forms-date-range-input`                        | `<div>`  | The root, `role="group"`. States: is-compact, is-comfortable.                                                            |
-| `.gridkit-forms-range-control`                           | `<div>`  | The box holding both ends, beside `gridkit-forms-control`.                                                               |
-| `.gridkit-forms-range-start`, `.gridkit-forms-range-end` | `<span>` | Each end, holding its `.gridkit-forms-segments` with [DateInput](/docs/forms/date-input#class-names)'s segment classes.  |
-| `.gridkit-forms-range-separator`                         | `<span>` | The separator between the ends.                                                                                          |
-| `.gridkit-forms-range-span`                              | `<span>` | The span, with `showSpan`.                                                                                               |
-| `.gridkit-forms-date-range-popup`                        | `<div>`  | The popup, beside `gridkit-forms-picker-popup`. It holds a `.gridkit-forms-range-calendar` with RangeCalendar's classes. |
+| Class                                                           | Element             | Description                                                                                                                                          |
+| --------------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.gridkit-forms-date-range-input`                               | `<div>`             | The root, `role="group"`. States: is-compact, is-comfortable.                                                                                        |
+| `.gridkit-forms-range-control`                                  | `<div>`             | The box holding both ends, beside `gridkit-forms-control`.                                                                                           |
+| `.gridkit-forms-range-start`, `.gridkit-forms-range-end`        | `<span>`            | Each end, holding its `.gridkit-forms-segments` with [DateInput](/docs/forms/date-input#class-names)'s segment classes.                              |
+| `.gridkit-forms-range-separator`                                | `<span>`            | The separator between the ends.                                                                                                                      |
+| `.gridkit-forms-range-span`                                     | `<span>`            | The span, with `showSpan`.                                                                                                                           |
+| `.gridkit-forms-range-rule`                                     | `<span>`            | The rule's name at the box's start, while the value is a rule.                                                                                       |
+| `.gridkit-forms-presets`                                        | `<div>`             | The preset list in the popup, holding a `.gridkit-forms-option-list` whose options are also `.gridkit-forms-preset` (is-selected on the chosen one). |
+| `.gridkit-forms-presets-button`, `.gridkit-forms-presets-popup` | `<button>`, `<div>` | With `picker={false}` and presets: the presets button, beside `gridkit-forms-picker-button`, and its popup.                                          |
+| `.gridkit-forms-date-range-popup`                               | `<div>`             | The popup, beside `gridkit-forms-picker-popup`. It holds a `.gridkit-forms-range-calendar` with RangeCalendar's classes.                             |
 
 The `gridkit-forms-range-*` classes are [NumberRangeInput](/docs/forms/number-range-input#class-names)'s, shared by every range input.
 
 ## Messages and localization
 
-From `FormsMessages`: `rangeStart` and `rangeEnd` (each end's name), `rangeSeparator`, `rangeReversed`, `rangeEmpty`, `rangeTooShort`, `rangeTooLong`, `rangeFrom` and `rangeUpTo` for an open range in display mode, `chooseDateRange` for the calendar button and popup, and each end's date messages as [DateInput](/docs/forms/date-input#messages-and-localization)'s. The span is written by `Intl.NumberFormat` in days ("8 days", "8 Tage"). The locale is the prop's, the `Field`'s, the form's or the [`FormsProvider`](/docs/forms/overview)'s.
+From `FormsMessages`: `rangeStart` and `rangeEnd` (each end's name), `rangeSeparator`, `rangeReversed`, `rangeEmpty`, `rangeTooShort`, `rangeTooLong`, `rangeFrom` and `rangeUpTo` for an open range in display mode, `chooseDateRange` for the calendar button and popup, `presetsLabel` for the preset list and its button, `relativeRangeLabel(rule)` for a rule's name and `relativeRangeDisplay(label, dates)` for a rule in display mode, and each end's date messages as [DateInput](/docs/forms/date-input#messages-and-localization)'s. The span is written by `Intl.NumberFormat` in days ("8 days", "8 Tage"). The locale is the prop's, the `Field`'s, the form's or the [`FormsProvider`](/docs/forms/overview)'s.
 
 ## See also
 

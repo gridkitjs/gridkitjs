@@ -37,6 +37,7 @@ import {
   type RefCallback,
 } from "react";
 import { warnOnce } from "../dev";
+import type { PickSource } from "../picker/useFieldPicker";
 import type { FieldMode } from "../settings";
 import {
   isFocused,
@@ -139,8 +140,12 @@ export interface SegmentedInput<V> {
   readonly displayText: string;
   /** Fires `onClear`, then empties the field and commits it. */
   readonly clear: (nativeEvent: Event | null) => void;
-  /** The value chosen whole in a picker, then committed: `source` and `trigger` `"picker"`. */
-  readonly pick: (value: V | null, nativeEvent: Event) => void;
+  /** The value chosen whole in a picker, then committed: `source` and `trigger` `"picker"` unless given. */
+  readonly pick: (
+    value: V | null,
+    nativeEvent: Event,
+    source?: PickSource,
+  ) => void;
   /** The element around the segments and the free-text box. */
   readonly setGroup: RefCallback<HTMLElement>;
   /** The hidden input carrying `name` and the ISO value; `null` without a `name`. */
@@ -502,8 +507,8 @@ export function useSegmentedInput<V, D extends object>(
       });
       controller.clear(nativeEvent);
     },
-    pick: (picked, nativeEvent) => {
-      controller.pick(picked, "picker", "picker", nativeEvent);
+    pick: (picked, nativeEvent, source = "picker") => {
+      controller.pick(picked, source, source, nativeEvent);
     },
     setGroup,
     hiddenInput:

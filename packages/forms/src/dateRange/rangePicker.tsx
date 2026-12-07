@@ -3,14 +3,13 @@ import type {
   PickedDays,
   PopupOpenChange,
 } from "@gridkitjs/forms-core";
-import type { ReactNode } from "react";
 import type {
   CalendarLimitProps,
   CalendarSettings,
 } from "../calendar/calendarProps";
 import { PopupRangeCalendar } from "../calendar/PopupRangeCalendar";
 import { focusedDay } from "../date/DateInput";
-import type { PickerContext, SegmentedPicker } from "../picker/useFieldPicker";
+import type { SegmentedPicker } from "../picker/useFieldPicker";
 import { CalendarIcon } from "../text/parts";
 
 /** What a date range input's picker needs to know. */
@@ -24,14 +23,12 @@ export interface DateRangePickerOptions<V> {
   /** The days the calendar offers and how it lays out its weeks. */
   readonly calendar: CalendarLimitProps & CalendarSettings;
   readonly onOpenChange?: ((change: PopupOpenChange) => void) | undefined;
-  /** What the popup shows before the calendar: a list of presets. */
-  readonly presets?: ((context: PickerContext<V>) => ReactNode) | undefined;
 }
 
 /**
  * A date range input's picker: the calendar button, and a popup with a
  * range calendar whose finished range is picked whole, committed and
- * closes the popup. Anything given as `presets` sits before the calendar.
+ * closes the popup.
  */
 export function dateRangePicker<V>({
   locale,
@@ -40,7 +37,6 @@ export function dateRangePicker<V>({
   toValue,
   calendar,
   onOpenChange,
-  presets,
 }: DateRangePickerOptions<V>): SegmentedPicker<V> {
   return {
     label: strings.chooseDateRange,
@@ -50,21 +46,18 @@ export function dateRangePicker<V>({
     onOpenChange,
     initialFocus: focusedDay,
     content: (context) => (
-      <>
-        {presets?.(context)}
-        <PopupRangeCalendar
-          {...calendar}
-          id={context.id}
-          selected={selected(context.value)}
-          locale={locale}
-          strings={strings}
-          onChoose={(days, nativeEvent) => {
-            context.pick(toValue(days), nativeEvent);
-            context.close("picker");
-          }}
-          setEscapeHandler={context.setEscapeHandler}
-        />
-      </>
+      <PopupRangeCalendar
+        {...calendar}
+        id={context.id}
+        selected={selected(context.value)}
+        locale={locale}
+        strings={strings}
+        onChoose={(days, nativeEvent) => {
+          context.pick(toValue(days), nativeEvent);
+          context.close("picker");
+        }}
+        setEscapeHandler={context.setEscapeHandler}
+      />
     ),
   };
 }

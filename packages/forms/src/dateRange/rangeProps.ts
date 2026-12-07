@@ -1,4 +1,5 @@
 import type {
+  DatePreset,
   DurationLike,
   RangeBounds,
   RangeDetails,
@@ -65,4 +66,11 @@ export interface SegmentedRangeProps<V, D extends object>
   readonly numberingSystem?: string | undefined;
   /** Escape puts back the last committed range; on by default. */
   readonly revertOnEscape?: boolean | undefined;
+  /**
+   * Ranges to choose whole, in a list before the calendar in the popup, or
+   * from a presets button where there is no calendar: rules, kept as the
+   * rule (`commonDatePresets`, `relativePreset`), or fixed ends. None by
+   * default.
+   */
+  readonly presets?: readonly DatePreset<V>[] | undefined;
 }

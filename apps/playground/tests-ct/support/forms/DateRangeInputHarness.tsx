@@ -4,6 +4,8 @@ import {
   DateTimeRangeInput,
   Field,
   TimeRangeInput,
+  type DateRangeDetails,
+  type DateRangeValue,
   type DateTimeRangeDetails,
   type DateTimeRangeValue,
   type DurationLike,
@@ -55,6 +57,10 @@ export interface DateRangeInputHarnessProps {
    * would.
    */
   readonly inclusiveEnd?: boolean;
+  /** Ranges to choose whole: rules or fixed ends, as plain data. */
+  readonly presets?: readonly object[];
+  /** A date range's `onBeforeChange` turns a rule into the days it stands for. */
+  readonly fixRules?: boolean;
 }
 
 /** Keeps focus where it is, as a toolbar button would. */
@@ -97,6 +103,8 @@ export default function DateRangeInputHarness({
   overnight,
   hourCycle,
   minuteStep,
+  presets,
+  fixRules = false,
   ...props
 }: DateRangeInputHarnessProps) {
   const { events, record, clear } = useEventRecorder();
@@ -124,6 +132,7 @@ export default function DateRangeInputHarness({
       record("onClear")({ ...event, value: null, text: "" });
     },
     onOpenChange,
+    presets: presets as never,
   };
   const isDateDisabled =
     disabledDays === undefined
@@ -136,6 +145,14 @@ export default function DateRangeInputHarness({
     const { value } = event;
     if (value !== null && "end" in value && value.end !== null) {
       event.setValue({ start: value.start, end: inclusiveEndOf(value.end) });
+    }
+  };
+  const onFixRule = (
+    event: FieldBeforeChangeEvent<DateRangeValue, DateRangeDetails>,
+  ) => {
+    record("onBeforeChange")(event);
+    if (event.rule !== null && event.resolved !== null) {
+      event.setValue(event.resolved);
     }
   };
   // The harness hands every input its ISO strings as they come from a spec.
@@ -182,6 +199,7 @@ export default function DateRangeInputHarness({
         return (
           <DateRangeInput
             {...shared}
+            {...(fixRules ? { onBeforeChange: onFixRule } : {})}
             defaultValue={defaultValue as never}
             min={min as never}
             max={max as never}

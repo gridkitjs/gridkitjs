@@ -204,10 +204,14 @@ in a layout effect that detaches it. Each input gives the control a
 `SegmentTyping` a single date input uses), its details and texts; the
 rules on the ends and the span are `rangeRules` (`rangeRules.ts`). The
 popup is a `SegmentedPicker` from `dateRangePicker` (`rangePicker.tsx`),
-whose `presets` slot draws before the calendar, through the
-`useFieldPicker` units `SegmentedControl` shares; its content is
-`PopupRangeCalendar` (`src/calendar/`), which shares its picking with
-`RangeCalendar` through `useRangePicking`. The composite's focus group
+through the `useFieldPicker` units `SegmentedControl` shares; its content
+is `PopupRangeCalendar` (`src/calendar/`), which shares its picking with
+`RangeCalendar` through `useRangePicking`. `withPresets` (`presets.tsx`)
+puts the `presets` before that content as an `OptionList` in `"roving"`
+mode, or makes a presets-only picker where there is no calendar; a
+preset is picked with `source` `"preset"`. A rule held as the value
+shows its name from the kind's `ruleLabel`, and `RangeHiddenInputs`
+submits the ends, the flags and the rule. The composite's focus group
 counts the popup as inside, so opening it neither commits nor blurs the
 input. `DateTimeRangeInput` builds its kind from a flavour, wall
 clocks or moments in one zone (`dateTimeFlavour.ts`), and fills a typed

@@ -248,6 +248,7 @@ function DateTimeRangeControl<V extends PlainDateTime | Instant>({
         locale,
         messages,
       } satisfies ValidatorContext),
+    ruleLabel: (rule) => messages.relativeRangeLabel(rule),
   };
 
   const needsValue = required === true || field?.required === true;
@@ -299,6 +300,7 @@ function DateTimeRangeControl<V extends PlainDateTime | Instant>({
       kind={kind}
       rootClassName="gridkit-forms-date-time-range-input"
       segments={segments}
+      onOpenChange={onOpenChange}
       picker={
         picker
           ? dateRangePicker<RangeValue<V, NoFlags, RelativeDateRule>>({

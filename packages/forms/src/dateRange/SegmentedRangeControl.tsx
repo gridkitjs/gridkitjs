@@ -8,6 +8,7 @@ import {
   sameRange,
   type ChangeCause,
   type FieldState,
+  type PopupOpenChange,
   type Range,
   type RangeBounds,
   type RangeEnd,
@@ -43,6 +44,7 @@ import {
   RangeEndSegments,
   type EndSettings,
 } from "./RangeEndSegments";
+import { withPresets } from "./presets";
 import { RangeHiddenInputs } from "./RangeHiddenInputs";
 
 /** How a range input typed in segments reads, measures and writes its range. */
@@ -77,15 +79,20 @@ export interface SegmentedRangeKind<
   readonly formatSpan: (span: number) => string;
   /** Whether the range's end is on the day after its start, marked "+1" after the end. */
   readonly nextDay?: ((range: Range<T, F>) => boolean) | undefined;
+  /** A rule's name, shown at the box's start while the value is the rule: "Last 7 days". */
+  readonly ruleLabel?: ((rule: R) => string) | undefined;
 }
+
+const NO_PRESETS: readonly never[] = [];
 
 /**
  * The drawing and binding every range input typed in segments shares:
  * one field of two ends in one box (`useCompositeInput`, each end a part
  * driven by forms-dom's segments), the separator, the span, the clear and
- * picker buttons, the popup, the hidden inputs and a bare input's own
- * messages; in display mode, the range as text. The value is fixed ends
- * or a rule, which the ends show resolved; typing in an end makes it
+ * picker buttons, the popup with its presets, the hidden inputs and a
+ * bare input's own messages; in display mode, the range as text. The
+ * value is fixed ends or a rule, whose name shows at the box's start
+ * while the ends show the days it stands for; typing in an end makes it
  * fixed ends.
  */
 export function SegmentedRangeControl<
@@ -110,6 +117,7 @@ export function SegmentedRangeControl<
     startRef,
     endRef,
     revertOnEscape,
+    presets = NO_PRESETS,
     "aria-label": ariaLabel,
     "aria-labelledby": ariaLabelledBy,
     "aria-describedby": ariaDescribedBy,
@@ -119,6 +127,7 @@ export function SegmentedRangeControl<
   rootClassName,
   segments,
   picker,
+  onOpenChange,
 }: {
   readonly props: SegmentedRangeProps<
     RangeValue<T, F, R>,
@@ -129,8 +138,10 @@ export function SegmentedRangeControl<
   readonly rootClassName: string;
   /** Where forms-dom's segments are held for each end, for its reading. */
   readonly segments: { readonly [K in RangeEnd]: SegmentsAccess };
-  /** The picker button and popup; none without. */
+  /** The picker button and popup; none without, unless there are presets. */
   readonly picker?: SegmentedPicker<RangeValue<T, F, R>> | undefined;
+  /** The presets' own popup opened or closed, where there is no `picker`. */
+  readonly onOpenChange?: ((change: PopupOpenChange) => void) | undefined;
 }) {
   type V = RangeValue<T, F, R>;
   const field = useFieldContext();
@@ -139,7 +150,13 @@ export function SegmentedRangeControl<
   // Read before the field binds, which needs the popup's `isInside`.
   const inputSettings = useInputSettings(props);
   const fieldPicker = useFieldPicker(
-    picker,
+    withPresets(picker, {
+      presets,
+      same: (value, preset) => sameRange(rangeKind, value, preset),
+      strings: inputSettings.messages,
+      locale: inputSettings.locale,
+      onOpenChange,
+    }),
     inputSettings.mode !== "display" &&
       !inputSettings.readOnly &&
       !inputSettings.disabled,
@@ -225,7 +242,10 @@ export function SegmentedRangeControl<
     densityClass(resolvedDensity),
     className,
   );
-  const resolved = resolve(state.field.value);
+  const { value } = state.field;
+  const resolved = resolve(value);
+  const rule = value !== null && isRelativeRange(value) ? value.rule : null;
+  const ruleLabel = rule === null ? null : (kind.ruleLabel?.(rule) ?? null);
 
   const hiddenInputs = (
     <RangeHiddenInputs
@@ -233,14 +253,20 @@ export function SegmentedRangeControl<
       form={props.form}
       disabled={disabled}
       resolved={resolved}
+      rule={rule}
     />
   );
 
   if (input.mode === "display") {
+    const dates = resolved === null ? "" : kind.display(resolved);
     return (
       <div className={root} style={style}>
         <DisplayValue
-          text={resolved === null ? "" : kind.display(resolved)}
+          text={
+            ruleLabel === null
+              ? dates
+              : strings.relativeRangeDisplay(ruleLabel, dates)
+          }
           emptyText={strings.emptyValue}
         />
         {hiddenInputs}
@@ -266,6 +292,7 @@ export function SegmentedRangeControl<
       : null;
   const nextDay = resolved !== null && kind.nextDay?.(resolved) === true;
   const nextDayId = `${id}-next-day`;
+  const ruleId = `${id}-rule`;
   const spanId = `${id}-span`;
   const nameId = `${id}-name`;
   const prefixId = `${id}-prefix`;
@@ -289,6 +316,7 @@ export function SegmentedRangeControl<
     controlId: end === "start" ? id : endId,
     labelledBy: joinIds(labelIds, `${id}-${end}-label`),
     describedBy: joinIds(
+      ruleLabel !== null && ruleId,
       hasNode(prefix) && prefixId,
       hasNode(suffix) && suffixId,
       input.describedBy,
@@ -373,6 +401,11 @@ export function SegmentedRangeControl<
         }
         end={!readOnly && fieldPicker.button(popupId, disabled)}
       >
+        {ruleLabel !== null && (
+          <span className="gridkit-forms-range-rule" id={ruleId}>
+            {ruleLabel}
+          </span>
+        )}
         {endSegments("start")}
         <span className="gridkit-forms-range-separator" aria-hidden="true">
           {strings.rangeSeparator}
@@ -389,9 +422,13 @@ export function SegmentedRangeControl<
           </span>
         )}
       </ControlBox>
-      {fieldPicker.popupElement(popupId, state.field.value, (value, event) => {
-        composite.field.pick(value, "picker", "picker", event);
-      })}
+      {fieldPicker.popupElement(
+        popupId,
+        state.field.value,
+        (value, event, source = "picker") => {
+          composite.field.pick(value, source, source, event);
+        },
+      )}
       {ariaLabel !== undefined && (
         <span className="gridkit-forms-sr-only" id={nameId}>
           {ariaLabel}
