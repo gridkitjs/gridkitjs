@@ -1,9 +1,10 @@
-import type {
-  ChangeSource,
-  FieldController,
-  InputFilterDecision,
-  TextEdit,
-  TextInputDetails,
+import {
+  defaultFormsMessages,
+  type ChangeSource,
+  type FieldController,
+  type InputFilterDecision,
+  type TextEdit,
+  type TextInputDetails,
 } from "@gridkitjs/forms-core";
 import { firstErrorText } from "../form/attachValidityCarrier";
 import { applyEdit, type TextRange } from "./applyEdit";
@@ -76,6 +77,13 @@ export interface TextInputOptions {
    * and leaves Tab alone.
    */
   readonly focus?: "own" | "group" | undefined;
+  /**
+   * The control's custom validity while the field's `resolveText` reads
+   * its text (the reading is `resolving`), so a submit then is refused:
+   * `messages.lookupChecking` in the field's locale. No message shows it.
+   * Default `defaultFormsMessages.lookupChecking`.
+   */
+  readonly resolvingValidity?: string | undefined;
 }
 
 export interface AttachedTextInput {
@@ -240,8 +248,9 @@ function caretFromEnd(
  * `options.mapCaret`, by default at its distance from the end of the
  * text, so separators a formatter adds before the caret do not move it. A
  * write to an unfocused control leaves the selection alone. The control's
- * custom validity holds the field's first error, shown or not yet, so a
- * plain `<form>` refuses to submit it.
+ * custom validity holds the field's first error, shown or not yet, or
+ * `options.resolvingValidity` while its text is being resolved, so a plain
+ * `<form>` refuses to submit it.
  *
  * Inserting the handler's data, and replacing the text, go through the
  * browser's editing commands where the browser allows it, so they can be
@@ -324,7 +333,15 @@ export function attachTextInput<V, D extends object>(
     }
   }
 
-  /** Shows what the controller holds: its text, and its first error as the custom validity. */
+  /** The control's custom validity: text still being resolved, else the field's first error. */
+  function validityNow(): string {
+    const { draft } = controller.getState();
+    return draft.kind === "text" && draft.reading.kind === "resolving"
+      ? (options.resolvingValidity ?? defaultFormsMessages.lookupChecking)
+      : firstErrorText(controller.getMessages());
+  }
+
+  /** Shows what the controller holds: its text, and its custom validity. */
   function render(): void {
     if (state.kind === "composing" || state.kind === "detached") {
       return;
@@ -333,7 +350,7 @@ export function attachTextInput<V, D extends object>(
     if (control.value !== text) {
       writeText(text);
     }
-    const validity = firstErrorText(controller.getMessages());
+    const validity = validityNow();
     if (validity !== customValidity) {
       customValidity = validity;
       control.setCustomValidity(validity);
