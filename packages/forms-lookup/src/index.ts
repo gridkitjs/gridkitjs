@@ -8,9 +8,23 @@ export {
   type SingleLookupProps,
 } from "./Lookup";
 export type {
+  ClientLookupPicker,
+  LookupPicker,
+  LookupPickerBase,
+  PickerGridProps,
+  PickerQuery,
+  PickerSearchField,
+  ServerLookupPicker,
+} from "./lookupPicker";
+export type {
   LookupDescription,
   LookupDetails,
   LookupSource,
+  PickerSearchSlot,
   SingleLookupDetails,
 } from "@gridkitjs/forms/renderer";
-export type { CodeMatchKind, LookupOption } from "@gridkitjs/forms-core";
+export type {
+  CodeMatchKind,
+  LookupOption,
+  PickerPage,
+} from "@gridkitjs/forms-core";

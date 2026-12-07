@@ -1,7 +1,8 @@
 # @gridkitjs/forms-lookup
 
 The lookup input of GridKit forms, `Lookup`: a typed code resolved to a
-record, with suggestions and description fields. Private until its first
+record, with suggestions, description fields and a picker dialog with a
+grid to choose from. Private until its first
 release, so it needs no changeset yet. Read the root
 [Structure](../../AGENTS.md#structure) section for how it fits with the
 other forms packages.
@@ -32,15 +33,36 @@ package's sources too.
 
 `src/index.ts` is the only entry point: `Lookup`, its props (`LookupProps`,
 the union of `SingleLookupProps` and `MultipleLookupProps`) and handle,
-and the types an app writes against (`LookupOption`, `LookupSource`,
-`LookupDescription`, the details, `CodeMatchKind`), re-exported so an app
-imports a lookup from this package alone.
+the picker's types (`LookupPicker`, its client and server forms,
+`PickerQuery`, `PickerSearchField`, `PickerGridProps`), and the types an
+app writes against (`LookupOption`, `LookupSource`, `LookupDescription`,
+the details, `CodeMatchKind`, `PickerPage`, `PickerSearchSlot`),
+re-exported so an app imports a lookup from this package alone.
+
+`Lookup` maps its `picker` onto `LookupBase`'s: the dialog's title and
+search fields as they are, and `renderContent` drawing `PickerGrid`
+(`src/PickerGrid.tsx`), the `DataGrid` the records are chosen from.
 
 ## State and teardown
 
 `Lookup` holds no lifecycle of its own: `LookupBase` holds the field, the
-popup, the source and the code resolver, as
+popup, the source, the code resolver and the picker dialog, as
 [packages/forms/AGENTS.md](../forms/AGENTS.md) describes.
+
+| Machine                     | File                   | States                                                                                                                           | Tests                          |
+| --------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `PickerLoad` (forms-core's) | `src/useServerRows.ts` | `idle`, `waiting` (holds the debounce timer), `loading` (holds the request's abort), `loaded`, `failed`, each with the last page | `forms-lookup-picker.spec.tsx` |
+
+`PickerGrid` lives while the dialog is open. In server mode
+`useServerRows` makes forms-core's picker loader once, hands it the
+latest `load` during render, subscribes to it with
+`useSyncExternalStore` and destroys it on unmount, so a request in flight
+never outlives the dialog. In client mode `searchRows`
+(`src/pickerSearch.ts`) filters the rows by the search fields, with no
+state. The grid's row selection is the dialog's keys, controlled both
+ways. The grid has no row-activation event, so with one value Enter on a
+row is read by a `keydown` listener on the grid's element, attached in a
+layout effect that removes it, from `getFocusedCell` and `getPageRows`.
 
 ## Commands
 
@@ -53,7 +75,8 @@ pnpm --filter @gridkitjs/forms-lookup build       # tsup, only for publishing
 
 ## Tests
 
-Vitest covers server rendering (`src/ssr.test.tsx`); everything drawn is
+Vitest covers server rendering (`src/ssr.test.tsx`) and the client-mode
+search (`src/pickerSearch.test.ts`); everything drawn is
 tested through Playwright in `apps/playground/tests-ct/`
 (`forms-lookup*.spec.tsx`), see
 [apps/playground/AGENTS.md](../../apps/playground/AGENTS.md). Its demos are
