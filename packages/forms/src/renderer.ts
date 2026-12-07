@@ -3,8 +3,11 @@
 export { LookupBase } from "./lookup/LookupBase";
 export type {
   LookupBaseProps,
+  LookupCommonProps,
   LookupDescription,
   LookupDetails,
   LookupSource,
+  MultipleLookupBaseProps,
+  SingleLookupBaseProps,
   SingleLookupDetails,
 } from "./lookup/lookupBaseProps";

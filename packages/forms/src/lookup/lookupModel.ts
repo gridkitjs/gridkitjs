@@ -1,16 +1,25 @@
 import {
+  choiceDetails,
   parsed,
+  sameKeys,
   singleChoiceDetails,
+  toKeyList,
   unreadable,
+  valueKeys,
   type CodeAnswer,
   type CodeMatchKind,
   type FormsMessages,
+  type KeyList,
   type LookupOption,
   type OptionKey,
   type ParseResult,
 } from "@gridkitjs/forms-core";
 import type { OptionColumn } from "../choice/OptionList";
-import type { LookupDescription, SingleLookupDetails } from "./lookupBaseProps";
+import type {
+  LookupDescription,
+  LookupDetails,
+  SingleLookupDetails,
+} from "./lookupBaseProps";
 
 /** What a local list matches typed text against, by default. */
 export const LOOKUP_MATCH_FIELDS: readonly string[] = [
@@ -41,26 +50,41 @@ export function descriptionText<K extends OptionKey, R>(
 }
 
 /**
- * How a typed code reads once it is answered: the record's key on an
- * exact match, else why it names no record.
+ * Why an answered code names no record, or `null` when one record has
+ * it: the error a lookup shows for the code.
  */
-export function lookupReading<K extends OptionKey, R>(
-  answer: CodeAnswer<LookupOption<K, R>>,
+export function codeProblem<O>(
+  answer: CodeAnswer<O>,
   strings: FormsMessages,
-): ParseResult<K> {
+): string | null {
   if (answer.kind === "failed") {
-    return unreadable(strings.lookupFailed);
+    return strings.lookupFailed;
   }
   const code = answer.code.trim();
   switch (answer.match.kind) {
     case "exact":
-      return parsed(answer.match.option.value);
+      return null;
     case "several":
-      return unreadable(strings.lookupSeveral(code));
+      return strings.lookupSeveral(code);
     case "partial":
     case "none":
-      return unreadable(strings.lookupNoMatch(code));
+      return strings.lookupNoMatch(code);
   }
+}
+
+/**
+ * How a typed code reads once it is answered: the value holding the
+ * record's key on an exact match, else why it names no record.
+ */
+export function lookupReading<K extends OptionKey, R, V>(
+  answer: CodeAnswer<LookupOption<K, R>>,
+  strings: FormsMessages,
+  valueOf: (key: K) => V | null,
+): ParseResult<V> {
+  if (answer.kind === "resolved" && answer.match.kind === "exact") {
+    return parsed(valueOf(answer.match.option.value));
+  }
+  return unreadable(codeProblem(answer, strings) ?? strings.lookupFailed);
 }
 
 /** The records of `options`: the `data` of each that has one. */
@@ -93,5 +117,61 @@ export function singleLookupDetails<K extends OptionKey, R>(
     match,
     record: known(value)?.data ?? null,
     previousRecord: known(previous)?.data ?? null,
+  };
+}
+
+/** The details of a change between two values of a lookup with several values. */
+export function multipleLookupDetails<K extends OptionKey, R>(
+  value: KeyList<K>,
+  previous: KeyList<K>,
+  optionOf: (key: K) => LookupOption<K, R> | null,
+  query: string,
+  match: CodeMatchKind | null,
+): LookupDetails<K, R> {
+  const details = choiceDetails(value, previous, optionOf, query);
+  return { ...details, records: recordsOf(details.options), match };
+}
+
+/** How a lookup's value holds its keys: one, or several. */
+export interface LookupShape<K extends OptionKey, R, V, D extends object> {
+  readonly multiple: boolean;
+  readonly keys: (value: V | null) => readonly K[];
+  readonly fromKeys: (keys: readonly K[]) => V | null;
+  readonly details: (
+    value: V | null,
+    previous: V | null,
+    optionOf: (key: K) => LookupOption<K, R> | null,
+    query: string,
+    match: CodeMatchKind | null,
+  ) => D;
+  readonly equals?: ((a: V, b: V) => boolean) | undefined;
+}
+
+export function singleLookupShape<K extends OptionKey, R>(): LookupShape<
+  K,
+  R,
+  K,
+  SingleLookupDetails<K, R>
+> {
+  return {
+    multiple: false,
+    keys: (value) => (value === null ? [] : [value]),
+    fromKeys: (keys) => keys.at(-1) ?? null,
+    details: singleLookupDetails,
+  };
+}
+
+export function multipleLookupShape<K extends OptionKey, R>(): LookupShape<
+  K,
+  R,
+  readonly K[],
+  LookupDetails<K, R>
+> {
+  return {
+    multiple: true,
+    keys: valueKeys,
+    fromKeys: toKeyList,
+    details: multipleLookupDetails,
+    equals: sameKeys,
   };
 }

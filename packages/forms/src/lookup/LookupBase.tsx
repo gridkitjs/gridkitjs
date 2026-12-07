@@ -1,21 +1,18 @@
 import {
-  matchCodeIn,
+  clearKeys,
   sameCode,
-  type CodeAnswer,
   type LookupOption,
   type OptionKey,
 } from "@gridkitjs/forms-core";
-import type { ListboxActivation, ListboxChoice } from "@gridkitjs/forms-dom";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { DisplayValue } from "../DisplayValue";
 import { ChoiceBox } from "../choice/ChoiceBox";
 import { ChoiceListPopup } from "../choice/ChoiceListPopup";
 import { NO_OPTIONS } from "../choice/selectModel";
 import { useChoiceHandle, useChoicePopup } from "../choice/useChoicePopup";
-import { useChoiceAnnouncer, useChoiceCombobox } from "../choice/useCombobox";
-import { useOptionsByLabel } from "../choice/useCreateOption";
-import { useListActivation } from "../choice/useListActivation";
-import { chooseRow, useOptionRows } from "../choice/useOptionRows";
+import { useChoiceAnnouncer } from "../choice/useCombobox";
+import { useChipsFocus, useMultipleChoice } from "../choice/useMultipleChoice";
+import { ValidityCarrier } from "../choice/ValidityCarrier";
 import { classNames } from "../field/parts";
 import { useFormSettings } from "../settings";
 import {
@@ -26,27 +23,32 @@ import {
   OwnMessages,
   useOwnMessagesId,
 } from "../text/parts";
-import type { LookupBaseProps } from "./lookupBaseProps";
-import { descriptionId, LookupDescriptions } from "./LookupDescriptions";
-import { LOOKUP_MATCH_FIELDS, lookupColumns } from "./lookupModel";
+import type {
+  LookupBaseProps,
+  LookupControlProps,
+  MultipleLookupBaseProps,
+  SingleLookupBaseProps,
+} from "./lookupBaseProps";
+import {
+  descriptionId,
+  LookupDescriptions,
+  lookupChips,
+} from "./LookupDescriptions";
+import {
+  LOOKUP_MATCH_FIELDS,
+  lookupColumns,
+  multipleLookupShape,
+  singleLookupShape,
+} from "./lookupModel";
 import { useLookupField } from "./useLookupField";
 import { useLookupKeys } from "./useLookupKeys";
+import { useLookupList } from "./useLookupList";
+import { useLookupQuery } from "./useLookupQuery";
 
-const NO_CHIPS: readonly never[] = [];
 const NO_DESCRIPTIONS: readonly never[] = [];
 
-/** Whether `event` is the key `key`, pressed with no modifier but Shift. */
-function isKey(event: Event | null, key: string): event is KeyboardEvent {
-  return (
-    event instanceof KeyboardEvent &&
-    event.key === key &&
-    !event.ctrlKey &&
-    !event.altKey &&
-    !event.metaKey
-  );
-}
-
-function LookupControl<K extends OptionKey, R, F>({
+function LookupControl<K extends OptionKey, R, F, V, D extends object>({
+  shape,
   options = NO_OPTIONS,
   source,
   filters,
@@ -63,6 +65,8 @@ function LookupControl<K extends OptionKey, R, F>({
   prefix,
   suffix,
   clearable = false,
+  maxCount,
+  maxChips,
   onOpenChange,
   onQueryChange,
   onHighlightChange,
@@ -79,12 +83,15 @@ function LookupControl<K extends OptionKey, R, F>({
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
   ...props
-}: LookupBaseProps<K, R, F>) {
+}: LookupControlProps<K, R, F, V, D>) {
   type O = LookupOption<K, R>;
+  const { multiple } = shape;
   const settings = useFormSettings();
-  const field = useLookupField<K, R, F>({
+  const limit = multiple ? (maxCount ?? null) : null;
+  const field = useLookupField<K, R, F, V, D>({
     field: props,
     ref,
+    shape,
     options,
     valueOptions,
     source,
@@ -93,6 +100,7 @@ function LookupControl<K extends OptionKey, R, F>({
     match,
     matchFields,
     onLoadError,
+    maxCount,
     validate,
     onQueryChange,
     onQuery: (query, changeSource) => {
@@ -100,16 +108,15 @@ function LookupControl<K extends OptionKey, R, F>({
       if (list.isOpen()) {
         catalog.searched(query, changeSource);
       }
+      lookupQuery.edited();
     },
     onAnswer: (answer) => {
-      afterAnswer(answer);
+      lookupList.answered(answer);
     },
   });
-  const { choice, catalog, search, chosenKeys, locale, resolver } = field;
-  const { controller: sourceController, sourced, listed, optionOf } = catalog;
+  const { choice, catalog, search, chosenKeys, locale } = field;
+  const { controller: sourceController, optionOf, lookupOf } = catalog;
   const { controller, state, control, strings, controlId, setControl } = choice;
-  // A lookup creates nothing, so no label stops a creation.
-  const noLabels = useOptionsByLabel(listed, locale, false);
 
   const display = choice.mode === "display";
   const interactive = !display && !choice.readOnly && !choice.disabled;
@@ -117,10 +124,8 @@ function LookupControl<K extends OptionKey, R, F>({
   const listId = `${controlId}-list`;
   const ownMessagesId = useOwnMessagesId(controlId);
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
-  // How the active row became active: Tab takes only one the keys moved to.
-  const [activeBy, setActiveBy] = useState<ListboxActivation | null>(null);
+  const focus = useChipsFocus(controller);
   const keys = useLookupKeys(controller);
-  const { enterPressed } = keys;
   const announcer = useChoiceAnnouncer(
     root,
     strings,
@@ -132,196 +137,86 @@ function LookupControl<K extends OptionKey, R, F>({
     onOpenChange,
     onHighlightChange,
     onOpening: (reason) => {
-      activation.opened(reason);
+      lookupList.opening(reason);
       // Records that failed to load are asked again.
       catalog.askAgain();
     },
     onOpened: (reason) => {
       catalog.opened(reason === "typing", search.current());
     },
-    onClosed: () => {
-      afterClose();
+    onClosed: (reason, changed) => {
+      lookupList.closed(reason, changed);
     },
   });
-  const { popup, open, listbox: shownListbox, active } = list;
+  const { popup, open, active } = list;
 
-  /** Closing keeps the typed text, which a commit reads. */
-  function afterClose(): void {
-    announcer()?.cancel();
-    sourceController.close();
-    setActiveBy(null);
-    dropList();
-  }
-
-  /** A commit read the code: a record found, or none typed, closes the list. */
-  function afterAnswer(answer: CodeAnswer<O> | null): void {
-    const found = answer?.kind === "resolved" ? answer.match : null;
-    if (answer !== null && found?.kind !== "exact") {
-      return;
-    }
-    if (found?.kind === "exact") {
-      announcer()?.announce(
-        strings.lookupChosen(
-          found.option.label,
-          found.option.description ?? "",
-        ),
-      );
-    }
-    if (list.isOpen()) {
-      popup.close("picker");
-    }
-  }
-
-  // Enter on a code several records have, or only partly match, lists
-  // them, so the user picks one.
-  const latestOpen = useRef(popup.open);
-  useLayoutEffect(() => {
-    latestOpen.current = popup.open;
+  const multi = useMultipleChoice<K, R, F, V, D>({
+    shape,
+    controller,
+    chosenKeys,
+    limit,
+    strings,
+    showChips: multiple,
+    optionOf,
+    lookupOf,
+    announcer,
+    isOpen: list.isOpen,
+    onChanged: list.markChanged,
+    allKeys: null,
+    query: () => ({ text: search.current(), filters: filters as F }),
   });
-  useEffect(
-    () =>
-      resolver.subscribe(() => {
-        const answer = resolver.getState();
-        if (
-          answer.kind === "resolved" &&
-          (answer.match.kind === "several" ||
-            answer.match.kind === "partial") &&
-          enterPressed() &&
-          control !== null &&
-          control.ownerDocument.activeElement === control
-        ) {
-          latestOpen.current("keyboard");
-        }
-      }),
-    [resolver, control, enterPressed],
-  );
-
-  const optionRows = useOptionRows<K, R>({
-    listed,
-    query: search.query,
+  const lookupList = useLookupList<K, R, F, V, D>({
+    field,
+    shape,
+    list,
+    display,
+    interactive,
+    root,
     match,
     matchFields,
-    locale,
-    sourced,
-    chosenKeys,
-    limit: null,
-    byLabel: noLabels,
-    canCreate: false,
-    selectAll: null,
-    retry: catalog.failed,
-    strings,
-    selectingAll: false,
-    creating: false,
-  });
-  const { rows, shownOptions, isDisabled } = optionRows;
-
-  /** The row of the one record whose code is `query`, which Enter takes at once. */
-  function exactRow(query: string): number | null {
-    const found = matchCodeIn(shownOptions, query, locale);
-    if (found.kind !== "exact" || isDisabled(found.option)) {
-      return null;
-    }
-    const row = rows.findIndex(
-      (shown) => shown.kind === "option" && shown.option === found.option,
-    );
-    return row === -1 ? null : row;
-  }
-
-  const activation = useListActivation({
-    listbox: shownListbox,
-    // What the list has settled on: its query, once a source answered it.
-    settled: !sourced
-      ? search.query
-      : catalog.state.kind === "loaded"
-        ? catalog.state.query.text
-        : null,
-    searchable: true,
-    rows: optionRows.navigableRows,
-    chosenRow: optionRows.chosenRow,
-    typingHighlights: true,
-    typingRow: exactRow,
     disabledOptions,
-    resultCount: shownOptions.length,
+    limit,
     announcer,
+    enterPressed: keys.enterPressed,
+    multi,
   });
-
-  /** A record chosen from the list: picked, and the list closed. */
-  function pickOne(option: O, nativeEvent: Event | null): void {
-    // A Tab that chooses is the commit: the one that follows commits nothing more.
-    choice.pick(
-      option.value,
-      isKey(nativeEvent, "Tab") ? "tab" : "picker",
-      nativeEvent,
-    );
-    popup.close("picker");
-  }
-
-  function onChoose(row: number, _picked: ListboxChoice, event: Event): void {
-    chooseRow(optionRows, row, event, {
-      selectAll: () => undefined,
-      create: () => undefined,
-      retry: sourceController.retry,
-      option: (option, nativeEvent) => {
-        if (isDisabled(option)) {
-          return;
-        }
-        // A record typing made active was never chosen: Enter reads the
-        // code, which it matches exactly.
-        if (isKey(nativeEvent, "Enter") && activeBy === "typing") {
-          controller.commit("enter", nativeEvent);
-          return;
-        }
-        pickOne(option, nativeEvent);
-      },
-    });
-  }
-
-  const dropList = useChoiceCombobox({
-    control,
+  const lookupQuery = useLookupQuery<K, R, F, V, D>({
+    shape,
     controller,
-    enabled: !display,
-    listbox: shownListbox,
+    control,
     root,
-    editable: true,
-    multiple: false,
-    drivesField: false,
-    tabChooses: activeBy === "keyboard",
-    readOnly: !interactive,
-    onOpenRequest: (reason, nativeEvent) => {
-      // A press on the code places the caret; typing opens the list only
-      // once there is text to search for.
-      if (
-        nativeEvent instanceof MouseEvent ||
-        (reason === "typing" && search.current().trim() === "")
-      ) {
-        return;
-      }
-      activation.request(reason, nativeEvent);
-      popup.open(reason);
-    },
-    onClose: popup.close,
-    onChipKey: undefined,
+    search,
+    resolver: field.resolver,
+    resolveCode: field.resolveCode,
+    limit,
+    strings,
+    announcer,
   });
 
   useChoiceHandle(handleRef, control, controller, popup, sourceController);
 
-  const value = state.value;
-  const chosen = value === null ? null : optionOf(value);
   const { draft } = state;
-  const checking = draft.kind === "text" && draft.reading.kind === "resolving";
+  const firstKey = chosenKeys[0];
+  const chosen = multiple || firstKey === undefined ? null : optionOf(firstKey);
+  const checking =
+    lookupQuery.checking ||
+    (draft.kind === "text" && draft.reading.kind === "resolving");
   // Typed text that is not the value's code leaves the value undescribed.
   const pending =
     draft.kind === "text" && !sameCode(draft.text, chosen?.label ?? "", locale);
-  const resolving = value !== null && catalog.lookupOf(value) === "resolving";
+  const resolving = chosenKeys.some((key) => lookupOf(key) === "resolving");
   const shownColumns = useMemo(
     () => columns ?? lookupColumns(strings),
     [columns, strings],
   );
+  const chips = lookupChips(multi.chips, chosenKeys, optionOf);
+  const describes = !multiple && descriptions.length > 0;
 
   const rootClass = classNames(
     "gridkit-forms-lookup",
+    multiple && "is-multiple",
     open && "is-open",
-    value === null && "is-empty",
+    chosenKeys.length === 0 && "is-empty",
     checking && "is-checking",
     pending && "is-pending",
     resolving && "is-resolving",
@@ -334,15 +229,47 @@ function LookupControl<K extends OptionKey, R, F>({
     return (
       <div className={rootClass} style={style}>
         <DisplayValue text={choice.text} emptyText={strings.emptyValue} />
+        {describes && chosen !== null && (
+          <LookupDescriptions
+            descriptions={descriptions}
+            option={chosen}
+            loading={null}
+            controlId={controlId}
+          />
+        )}
         {choice.hiddenInputs}
       </div>
     );
   }
 
+  function clearValue(nativeEvent: Event): void {
+    const kept = clearKeys(
+      chosenKeys,
+      (key) => optionOf(key)?.disabled === true,
+    );
+    choice.clear(nativeEvent, kept === null ? null : shape.fromKeys(kept));
+    if (multiple) {
+      search.setTyped("", "clear", nativeEvent);
+    }
+  }
+
+  const hasText = multiple
+    ? chosenKeys.length > 0 || search.query !== ""
+    : choice.text !== "";
+  // Enter and Tab go to a row the keys or the pointer moved to.
+  const listChooses =
+    active !== null &&
+    (lookupList.activeBy === "keyboard" || lookupList.activeBy === "pointer");
   const prefixId = `${controlId}-prefix`;
   const suffixId = `${controlId}-suffix`;
   return (
-    <div ref={setRoot} className={rootClass} style={style}>
+    <div
+      ref={setRoot}
+      className={rootClass}
+      style={style}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
+    >
       <ChoiceBox
         popup={popup}
         open={open}
@@ -361,19 +288,13 @@ function LookupControl<K extends OptionKey, R, F>({
         suffixId={suffixId}
         listId={listId}
         strings={strings}
-        onClear={
-          clearable && interactive && choice.text !== ""
-            ? (nativeEvent) => {
-                choice.clear(nativeEvent);
-              }
-            : null
-        }
-        chips={NO_CHIPS}
+        onClear={clearable && interactive && hasText ? clearValue : null}
+        chips={chips}
         chipsLabel={strings.chosenList}
-        collapsed
-        maxChips={undefined}
-        onRemoveChip={() => undefined}
-        chipList={null}
+        collapsed={!focus.focusWithin}
+        maxChips={maxChips}
+        onRemoveChip={multi.removeChip}
+        chipList={multi.chipList}
       >
         <input
           ref={setControl}
@@ -389,12 +310,14 @@ function LookupControl<K extends OptionKey, R, F>({
           disabled={choice.disabled}
           readOnly={choice.readOnly}
           autoFocus={autoFocus}
-          placeholder={placeholder}
-          defaultValue={choice.text}
+          placeholder={chips.length > 0 ? undefined : placeholder}
+          defaultValue={multiple ? "" : choice.text}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           aria-describedby={joinIds(
-            ...descriptions.map((_, index) => descriptionId(controlId, index)),
+            ...(describes
+              ? descriptions.map((_, index) => descriptionId(controlId, index))
+              : []),
             hasNode(prefix) && prefixId,
             hasNode(suffix) && suffixId,
             choice.describedBy,
@@ -404,14 +327,25 @@ function LookupControl<K extends OptionKey, R, F>({
           aria-required={choice.required || undefined}
           aria-invalid={choice.invalid || undefined}
           aria-busy={loading || checking || resolving || undefined}
-          onKeyDownCapture={keys.onKeyDownCapture}
+          onKeyDownCapture={(event) => {
+            keys.onKeyDownCapture(event);
+            lookupQuery.keyDown(event, listChooses);
+          }}
           onKeyDown={keys.onKeyDown}
         />
       </ChoiceBox>
-      {descriptions.length > 0 && (
+      {multiple && (
+        <ValidityCarrier
+          carrierRef={choice.setCarrier}
+          disabled={choice.disabled}
+          readOnly={choice.readOnly}
+        />
+      )}
+      {describes && (
         <LookupDescriptions
           descriptions={descriptions}
           option={pending ? null : chosen}
+          loading={resolving ? `${strings.loading}…` : null}
           controlId={controlId}
         />
       )}
@@ -426,15 +360,15 @@ function LookupControl<K extends OptionKey, R, F>({
         kind="lookup"
         popup={popup}
         density={resolvedDensity}
-        optionRows={optionRows}
+        optionRows={lookupList.optionRows}
         catalog={catalog}
         minQueryLength={source?.minQueryLength ?? 0}
         creation={{ kind: "idle" }}
-        limit={null}
+        limit={limit}
         strings={strings}
         id={listId}
         query={search.query}
-        multiple={false}
+        multiple={multiple}
         active={active}
         columns={shownColumns}
         renderOption={renderOption}
@@ -445,14 +379,25 @@ function LookupControl<K extends OptionKey, R, F>({
         aria-label={choice.fieldLabelId === undefined ? ariaLabel : undefined}
         aria-labelledby={choice.fieldLabelId ?? ariaLabelledBy}
         onListbox={list.setListbox}
-        onActiveChange={(row, option, by) => {
-          setActiveBy(row === null ? null : by);
-          list.onActiveChange(row, option, by);
-        }}
-        onChoose={onChoose}
+        onActiveChange={lookupList.onActiveChange}
+        onChoose={lookupList.onChoose}
       />
     </div>
   );
+}
+
+function SingleLookup<K extends OptionKey, R, F>(
+  props: SingleLookupBaseProps<K, R, F>,
+) {
+  const [shape] = useState(singleLookupShape<K, R>);
+  return <LookupControl {...props} shape={shape} />;
+}
+
+function MultipleLookup<K extends OptionKey, R, F>(
+  props: MultipleLookupBaseProps<K, R, F>,
+) {
+  const [shape] = useState(multipleLookupShape<K, R>);
+  return <LookupControl {...props} shape={shape} />;
 }
 
 /**
@@ -461,7 +406,8 @@ function LookupControl<K extends OptionKey, R, F>({
  * code, at once from what is loaded or by asking the source, and
  * otherwise stays as typed with an error; suggestions in columns as the
  * code is typed; and read-only description fields showing the chosen
- * record. `@gridkitjs/forms-lookup` draws it as `Lookup`.
+ * record. With `multiple` it holds several records as chips, and each
+ * code resolved adds one. `@gridkitjs/forms-lookup` draws it as `Lookup`.
  */
 export function LookupBase<K extends OptionKey, R = unknown, F = undefined>(
   props: LookupBaseProps<K, R, F>,
@@ -476,7 +422,11 @@ export function LookupBase<K extends OptionKey, R = unknown, F = undefined>(
       readOnly={props.readOnly}
       disabled={props.disabled}
     >
-      <LookupControl {...props} />
+      {props.multiple === true ? (
+        <MultipleLookup {...props} />
+      ) : (
+        <SingleLookup {...props} />
+      )}
     </InputFrame>
   );
 }

@@ -49,7 +49,8 @@ export interface MultipleChoiceProps<
   V,
   D extends object,
 > {
-  readonly shape: SelectShape<K, T, V, D>;
+  /** How the value holds its keys: a select's shape, or a lookup's. */
+  readonly shape: Pick<SelectShape<K, T, V, D>, "keys" | "fromKeys">;
   readonly controller: FieldController<V, D, Event>;
   readonly chosenKeys: readonly K[];
   /** The most keys the value may hold, or `null`. */

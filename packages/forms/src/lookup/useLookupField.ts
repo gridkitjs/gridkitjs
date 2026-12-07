@@ -1,8 +1,11 @@
 import {
   createCodeResolver,
   keyText,
+  maxCountRule,
   parsed,
   requiredChoiceRule,
+  sameKey,
+  toKeyList,
   unreadable,
   type ChangeCause,
   type ChangeSource,
@@ -22,6 +25,7 @@ import {
   type ParseResult,
   type QueryChangeEvent,
   type Validator,
+  type ValidatorContext,
 } from "@gridkitjs/forms-core";
 import { abortSignals } from "@gridkitjs/forms-dom";
 import {
@@ -37,6 +41,7 @@ import { useFieldContext } from "../field/fieldContext";
 import { useInputRef } from "../refs";
 import { useFormSettings } from "../settings";
 import { validatorsOf } from "../useFieldInput";
+import { listFormat } from "../choice/selectModel";
 import {
   queryOf,
   useChoiceField,
@@ -53,19 +58,24 @@ import {
   useQueryText,
   type ChoiceQuery,
 } from "../choice/useChoiceQuery";
-import type { LookupSource, SingleLookupDetails } from "./lookupBaseProps";
-import { lookupReading, singleLookupDetails } from "./lookupModel";
-
-type Details<K extends OptionKey, R> = SingleLookupDetails<K, R>;
+import type { LookupSource } from "./lookupBaseProps";
+import { codeProblem, lookupReading, type LookupShape } from "./lookupModel";
 
 /** What `useLookupField` reads, on every render. */
-export interface LookupFieldProps<K extends OptionKey, R, F> {
+export interface LookupFieldProps<
+  K extends OptionKey,
+  R,
+  F,
+  V,
+  D extends object,
+> {
   /** The props the field reads, but for its validators, notices and replies. */
   readonly field: Omit<
-    ChoiceFieldProps<K, Details<K, R>>,
+    ChoiceFieldProps<V, D>,
     "validators" | "notices" | "replies"
   >;
   readonly ref: Ref<HTMLInputElement> | undefined;
+  readonly shape: LookupShape<K, R, V, D>;
   readonly options: readonly LookupOption<K, R>[];
   readonly valueOptions: readonly LookupOption<K, R>[];
   readonly source: LookupSource<LookupOption<K, R>, F> | undefined;
@@ -74,26 +84,39 @@ export interface LookupFieldProps<K extends OptionKey, R, F> {
   readonly match: MatchMode | OptionMatcher<LookupOption<K, R>>;
   readonly matchFields: readonly string[];
   readonly onLoadError: ((event: LoadErrorEvent<F>) => void) | undefined;
-  readonly validate: Validator<K> | readonly Validator<K>[] | undefined;
+  /** The most keys the value may hold, with several values. */
+  readonly maxCount: number | undefined;
+  readonly validate: Validator<V> | readonly Validator<V>[] | undefined;
   readonly onQueryChange:
     ((event: QueryChangeEvent<Event>) => void) | undefined;
   /** The typed text changed, after `onQueryChange` heard it. */
   readonly onQuery: (query: string, source: ChangeSource) => void;
   /**
-   * A commit read the typed code: its answer, or `null` for empty text.
-   * Called before the field takes the reading.
+   * A typed code was answered, or `null` for empty text committed. Called
+   * before the field takes the reading.
    */
   readonly onAnswer: (answer: CodeAnswer<LookupOption<K, R>> | null) => void;
 }
 
 /** What `useLookupField` gives the lookup. */
-export interface LookupField<K extends OptionKey, R, F> {
-  readonly choice: ChoiceField<K, Details<K, R>>;
-  /** The key of the value, or none. */
+export interface LookupField<K extends OptionKey, R, F, V, D extends object> {
+  readonly choice: ChoiceField<V, D>;
+  /** The keys of the value. */
   readonly chosenKeys: readonly K[];
   readonly catalog: ChoiceOptions<K, R, F>;
+  /** The typed text: the field's draft with one value, a query of its own with several. */
   readonly search: ChoiceQuery;
   readonly resolver: CodeResolver<LookupOption<K, R>, F, AbortSignal>;
+  /**
+   * Answers a typed code against the value's records first, then what is
+   * loaded, then the source (a promise, `null` when superseded), noting
+   * how it matched for the events that follow.
+   */
+  readonly resolveCode: (
+    text: string,
+  ) =>
+    | CodeAnswer<LookupOption<K, R>>
+    | Promise<CodeAnswer<LookupOption<K, R>> | null>;
   readonly locale: Intl.LocalesArgument;
 }
 
@@ -157,20 +180,42 @@ function readOf<K extends OptionKey, R>(
   };
 }
 
-const NO_KEYS: readonly never[] = [];
+/**
+ * The error of a typed query the resolver answered with no single
+ * record, while the query is still the text it answered: several
+ * values keep such a query out of the value and flag it.
+ */
+function queryRule<K extends OptionKey, R, F, V>(
+  resolver: CodeResolver<LookupOption<K, R>, F, AbortSignal>,
+  query: () => string,
+): Validator<V> {
+  return (_value, { messages }) => {
+    const answer = resolver.getState();
+    const text = query();
+    return text !== "" &&
+      (answer.kind === "resolved" || answer.kind === "failed") &&
+      answer.code === text
+      ? codeProblem(answer, messages)
+      : null;
+  };
+}
 
 /**
  * A lookup bound to its field: its records and their codes through
- * `useChoiceOptions`, its typed code read only by a commit
- * (`readOn: "commit"`) through forms-core's code resolver, which answers
- * from what is loaded or asks the source, and its query, the typed text,
- * which the suggestions search for. The resolver's answer lasts while
- * the field holds the text it read; any edit, revert, pick or clear
- * resets it, aborting a request.
+ * `useChoiceOptions`, and forms-core's code resolver, which answers a
+ * typed code from what is loaded or asks the source.
+ *
+ * With one value the code box is the field's text, read only by a
+ * commit (`readOn: "commit"`) with `resolveText`; the resolver's answer
+ * lasts while the field holds the text it read, and any edit, revert,
+ * pick or clear resets it, aborting a request. With several the box
+ * holds a query of its own, which the lookup resolves itself
+ * (`useLookupQuery`), and a query left unmatched is a validator's error.
  */
-export function useLookupField<K extends OptionKey, R, F>({
+export function useLookupField<K extends OptionKey, R, F, V, D extends object>({
   field,
   ref,
+  shape,
   options,
   valueOptions,
   source,
@@ -179,11 +224,13 @@ export function useLookupField<K extends OptionKey, R, F>({
   match,
   matchFields,
   onLoadError,
+  maxCount,
   validate,
   onQueryChange,
   onQuery,
   onAnswer,
-}: LookupFieldProps<K, R, F>): LookupField<K, R, F> {
+}: LookupFieldProps<K, R, F, V, D>): LookupField<K, R, F, V, D> {
+  const { multiple } = shape;
   const settings = useFormSettings();
   const context = useFieldContext();
   const needsValue = field.required === true || context?.required === true;
@@ -217,10 +264,10 @@ export function useLookupField<K extends OptionKey, R, F>({
     },
   });
 
-  // The field, for the reading to ask what it holds and to word its
-  // errors; set once `useChoiceField` has made it.
+  // The field, for a code to be read against what it holds and to word
+  // its errors; set once `useChoiceField` has made it.
   const fieldRef = useRef<{
-    readonly controller: FieldController<K, Details<K, R>, Event>;
+    readonly controller: FieldController<V, D, Event>;
     readonly strings: FormsMessages;
   } | null>(null);
   const latestAnswer = useRef(onAnswer);
@@ -231,53 +278,66 @@ export function useLookupField<K extends OptionKey, R, F>({
   // the resolver may have been reset by the time they are sent.
   const lastRead = useRef<LastRead<K> | null>(null);
 
-  const resolveText = useCallback(
-    function resolveCode(
+  const resolveCode = useCallback(
+    (
       text: string,
-    ): ParseResult<K> | Promise<ParseResult<K>> {
-      if (text.trim() === "") {
+    ):
+      | CodeAnswer<LookupOption<K, R>>
+      | Promise<CodeAnswer<LookupOption<K, R>> | null> => {
+      const held = fieldRef.current?.controller.getState().value ?? null;
+      const heldOptions = shape
+        .keys(held)
+        .map(optionOf)
+        .filter((option) => option !== null);
+      const settle = (
+        settled: CodeAnswer<LookupOption<K, R>>,
+      ): CodeAnswer<LookupOption<K, R>> => {
+        lastRead.current = readOf(text, settled);
+        latestAnswer.current(settled);
+        return settled;
+      };
+      const answer = resolver.resolve(text, heldOptions);
+      return answer instanceof Promise
+        ? answer.then((settled) => (settled === null ? null : settle(settled)))
+        : settle(answer);
+    },
+    [optionOf, resolver, shape],
+  );
+
+  const resolveText = useCallback(
+    function readCode(text: string): ParseResult<V> | Promise<ParseResult<V>> {
+      const bound = fieldRef.current;
+      if (text.trim() === "" || bound === null) {
         latestAnswer.current(null);
         return parsed(null);
       }
-      const bound = fieldRef.current;
-      if (bound === null) {
-        return parsed(null);
-      }
       const { controller, strings } = bound;
-      const held = controller.getState().value;
-      const heldOption = held === null ? null : optionOf(held);
-      const answer = resolver.resolve(
-        text,
-        heldOption === null ? [] : [heldOption],
-      );
-      const settle = (
-        settled: CodeAnswer<LookupOption<K, R>>,
-      ): ParseResult<K> => {
-        lastRead.current = readOf(text, settled);
-        latestAnswer.current(settled);
-        return lookupReading(settled, strings);
-      };
+      const valueOf = (key: K): V | null => shape.fromKeys([key]);
+      const answer = resolveCode(text);
       if (!(answer instanceof Promise)) {
-        return settle(answer);
+        return lookupReading(answer, strings, valueOf);
       }
       return answer.then((settled) => {
         if (settled !== null) {
-          return settle(settled);
+          return lookupReading(settled, strings, valueOf);
         }
         // New filters dropped the question while the commit still waits
         // on it: asked again under them. Otherwise the field moved on and
         // ignores this reading.
         return waitsOn(controller.getState(), text)
-          ? resolveCode(text)
-          : unreadable<K>(strings.lookupFailed);
+          ? readCode(text)
+          : unreadable<V>(strings.lookupFailed);
       });
     },
-    [optionOf, resolver],
+    [resolveCode, shape],
   );
 
-  const kind = useMemo((): ChoiceKind<K, Details<K, R>> => {
+  // The query of several values, held apart from the field.
+  const typed = useQueryText();
+  const readQuery = typed.read;
+  const kind = useMemo((): ChoiceKind<V, D> => {
     const matchOf = (
-      current: FieldState<K>,
+      current: FieldState<V>,
       cause: ChangeCause<Event>,
     ): CodeMatchKind | null => {
       const read = lastRead.current;
@@ -287,41 +347,64 @@ export function useLookupField<K extends OptionKey, R, F>({
       if (current.draft.kind === "text") {
         return current.draft.text === read.text ? read.match : null;
       }
-      return read.key !== null && current.value === read.key
+      const { key } = read;
+      return key !== null &&
+        shape.keys(current.value).some((held) => sameKey(held, key))
         ? read.match
         : null;
     };
     return {
-      defaultFormat: (value) =>
-        value === null ? "" : (optionOf(value)?.label ?? keyText(value)),
-      // Only `read` asks the parser: a commit reads with `resolveText`.
+      defaultFormat: (value, formatContext) => {
+        const codes = shape
+          .keys(value)
+          .map((key) => optionOf(key)?.label ?? keyText(key));
+        return multiple
+          ? listFormat(formatContext.locale).format(codes)
+          : (codes[0] ?? "");
+      },
+      // Only `read` asks the parser: a commit reads with `resolveText`,
+      // and several values change only by their query's own resolving.
       defaultParse: (text, current) =>
-        text.trim() === "" ? parsed(null) : parsed(current),
-      readOn: "commit",
-      resolveText,
+        !multiple && text.trim() === "" ? parsed(null) : parsed(current),
+      readOn: multiple ? undefined : "commit",
+      resolveText: multiple ? undefined : resolveText,
       details: (current, previous, cause) =>
-        singleLookupDetails(
+        shape.details(
           current.value,
           previous.value,
           optionOf,
-          queryOf(current),
+          multiple ? readQuery() : queryOf(current),
           matchOf(current, cause),
         ),
-      submitted: (value) => [value === null ? "" : keyText(value)],
+      submitted: (value) => {
+        const keys = shape.keys(value).map(keyText);
+        return multiple ? keys : [keys[0] ?? ""];
+      },
+      equals: shape.equals,
     };
-  }, [optionOf, resolveText]);
+  }, [shape, multiple, optionOf, resolveText, readQuery]);
 
   const validators = useMemo(
-    () => [
-      ...(needsValue ? [requiredChoiceRule<K>()] : []),
+    (): readonly Validator<V>[] => [
+      ...(needsValue ? [requiredChoiceRule<V>()] : []),
+      ...(multiple && maxCount !== undefined
+        ? [
+            (value: V | null, ruleContext: ValidatorContext) =>
+              maxCountRule<K>(maxCount)(
+                toKeyList(shape.keys(value)),
+                ruleContext,
+              ),
+          ]
+        : []),
+      ...(multiple ? [queryRule<K, R, F, V>(resolver, readQuery)] : []),
       ...validatorsOf(validate),
     ],
-    [needsValue, validate],
+    [needsValue, multiple, maxCount, shape, resolver, readQuery, validate],
   );
   const notices = useCallback(
-    (value: K | null, messages: FormsMessages) =>
-      missingNotices(value === null ? NO_KEYS : [value], messages),
-    [missingNotices],
+    (value: V | null, messages: FormsMessages) =>
+      missingNotices(shape.keys(value), messages),
+    [missingNotices, shape],
   );
   const inputRef = useInputRef(ref);
   const choice = useChoiceField(
@@ -335,28 +418,29 @@ export function useLookupField<K extends OptionKey, R, F>({
       },
     },
     kind,
-    true,
+    !multiple,
     inputRef,
   );
   const { controller, strings } = choice;
   useLayoutEffect(() => {
     fieldRef.current = { controller, strings };
   }, [controller, strings]);
-  // An answer lasts only while the field holds the text it read.
+  // One value's answer lasts only while the field holds the text it read.
   useEffect(
     () =>
-      controller.subscribe(() => {
-        if (!answersDraft(controller.getState())) {
-          resolver.reset();
-        }
-      }),
-    [controller, resolver],
+      multiple
+        ? undefined
+        : controller.subscribe(() => {
+            if (!answersDraft(controller.getState())) {
+              resolver.reset();
+            }
+          }),
+    [multiple, controller, resolver],
   );
 
-  const typed = useQueryText();
   const search = useChoiceQuery({
     searchable: true,
-    searchText: true,
+    searchText: !multiple,
     keepsFreeText: true,
     controller,
     draft: choice.query,
@@ -367,15 +451,12 @@ export function useLookupField<K extends OptionKey, R, F>({
   });
 
   const { value } = choice.state;
-  const chosenKeys = useMemo(
-    () => (value === null ? NO_KEYS : [value]),
-    [value],
-  );
-  // The value's record, when nothing holds it yet, is asked of the source.
+  const chosenKeys = useMemo(() => shape.keys(value), [shape, value]);
+  // The value's records, when nothing holds them yet, are asked of the source.
   const { resolveMissing } = catalog;
   useLayoutEffect(() => {
     resolveMissing(chosenKeys);
   }, [resolveMissing, chosenKeys]);
 
-  return { choice, chosenKeys, catalog, search, resolver, locale };
+  return { choice, chosenKeys, catalog, search, resolver, resolveCode, locale };
 }
