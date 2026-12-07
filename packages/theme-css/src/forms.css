@@ -562,6 +562,8 @@
     .gridkit-forms-date-input,
     .gridkit-forms-time-input,
     .gridkit-forms-date-time-input,
+    .gridkit-forms-date-range-input,
+    .gridkit-forms-date-time-range-input,
     .gridkit-forms-period-input,
     .gridkit-forms-duration-input,
     .gridkit-forms-select,
@@ -597,6 +599,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
@@ -633,6 +637,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
@@ -669,6 +675,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
@@ -708,6 +716,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
@@ -749,6 +759,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
@@ -1145,6 +1157,8 @@
   .gridkit-forms-date-input,
   .gridkit-forms-time-input,
   .gridkit-forms-date-time-input,
+  .gridkit-forms-date-range-input,
+  .gridkit-forms-date-time-range-input,
   .gridkit-forms-period-input,
   .gridkit-forms-duration-input,
   .gridkit-forms-select,
@@ -1800,6 +1814,19 @@
   }
 
   /*
+   * A date or date-time range's ends each hold their segments, as wide as
+   * them, and shrink with them where the box is narrow.
+   */
+  :is(.gridkit-forms-date-range-input, .gridkit-forms-date-time-range-input)
+    :is(.gridkit-forms-range-start, .gridkit-forms-range-end) {
+    display: flex;
+    flex: 0 1 auto;
+    align-self: stretch;
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  /*
    * A calendar: each month's header (the previous and next buttons around
    * its title, which opens the month view) above its grid of days, six
    * weeks high whatever the month, every cell a square of
@@ -2205,6 +2232,19 @@
 
   .gridkit-forms-date-time-picker .gridkit-forms-time-column {
     max-block-size: calc(var(--gridkit-forms-calendar-cell-size) * 8);
+  }
+
+  /*
+   * A date range's popup: what the input draws before its range calendar
+   * (presets) beside it, above it where the page is too narrow for both,
+   * the popup no wider than the page.
+   */
+  .gridkit-forms-date-range-popup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: calc(var(--gridkit-spacing) * 4);
+    max-inline-size: calc(100vw - var(--gridkit-spacing) * 4);
   }
 
   /* A picker's buttons ("Now", "Done") at its end, below a line. */
@@ -4234,6 +4274,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
@@ -4263,6 +4305,8 @@
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
       .gridkit-forms-date-time-input,
+      .gridkit-forms-date-range-input,
+      .gridkit-forms-date-time-range-input,
       .gridkit-forms-period-input,
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
