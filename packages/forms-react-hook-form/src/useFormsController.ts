@@ -7,6 +7,7 @@ import {
 } from "@gridkitjs/forms";
 import { useCallback, useEffect, type ReactNode, type Ref } from "react";
 import {
+  get,
   useController,
   useFormContext,
   type Control,
@@ -145,12 +146,14 @@ export function useFormsController<
     setValue: field.onChange,
     markBlurred: field.onBlur,
     revalidate: () => {
-      const event =
-        control === undefined
-          ? null
-          : revalidateEvent(control._options, formState.isSubmitted);
+      if (control === undefined) {
+        return;
+      }
+      const event = revalidateEvent(control._options, formState.isSubmitted);
       if (event === "change") {
-        field.onChange(field.value);
+        // The form's value, not this render's `field.value`: an input
+        // revalidates in the same event as the change it just handed over.
+        field.onChange(get(control._formValues, field.name));
       } else if (event === "blur") {
         field.onBlur();
       }

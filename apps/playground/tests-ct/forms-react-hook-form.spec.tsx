@@ -143,6 +143,25 @@ test.describe("useFormsController", () => {
     await save(root);
     await expect(status(root, "Submitted")).not.toHaveText("");
   });
+
+  test("keeps a value whose last keystroke also ends the input's own error, after a refused submit", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<ReactHookFormHarness required={["delivery"]} />);
+    await save(root);
+    await expect(message(root, "Enter a delivery date")).toBeVisible();
+
+    // The year's last digit both completes the date, a change, and ends
+    // the "incomplete date" error, which revalidates in the same event.
+    await spinbutton(root, "Delivery month").click();
+    await page.keyboard.type("05042026");
+    await expect(spinbutton(root, "Delivery year")).toHaveValue("2026");
+    await save(root);
+    await expect
+      .poll(() => statusJson(root, "Submitted"))
+      .toMatchObject({ delivery: "2026-05-04" });
+  });
 });
 
 test.describe("an error the input holds blocks the submit", () => {
