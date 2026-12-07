@@ -18,6 +18,7 @@ export type {
 } from "./lookupPicker";
 export type {
   LookupDescription,
+  LookupDescriptionAppearance,
   LookupDetails,
   LookupSource,
   PickerSearchSlot,
