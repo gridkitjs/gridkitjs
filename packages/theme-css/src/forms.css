@@ -4580,7 +4580,7 @@
      * marks its selection; today is outlined, and days that cannot be
      * chosen are the disabled colour.
      */
-    .gridkit-forms-calendar-day:is(.is-selected, .is-in-range),
+    .gridkit-forms-calendar-day:is(.is-selected, .is-in-range):not(.is-outside),
     :is(
       .gridkit-forms-calendar-month,
       .gridkit-forms-calendar-year,
@@ -4590,6 +4590,12 @@
       color: HighlightText;
       background-color: Highlight;
       forced-color-adjust: none;
+    }
+
+    /* The accent rings a chosen today draws; the outline below marks it. */
+    .gridkit-forms-calendar-day.is-today.is-selected:not(.is-outside),
+    .gridkit-forms-period-picker-option.is-today.is-selected {
+      box-shadow: none;
     }
 
     .gridkit-forms-calendar-day.is-outside.is-selected {
