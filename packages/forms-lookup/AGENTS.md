@@ -3,8 +3,7 @@
 The lookup input of GridKit forms, `Lookup`: a typed code resolved to a
 record, with suggestions, description fields and a picker dialog with a
 grid to choose from, and a grid in the dropdown in place of the
-suggestions. Private until its first
-release, so it needs no changeset yet. Read the root
+suggestions. Published. Read the root
 [Structure](../../AGENTS.md#structure) section for how it fits with the
 other forms packages.
 
@@ -108,7 +107,6 @@ The writing rules are in [.claude/rules/docs.md](../../.claude/rules/docs.md).
 
 ## Releasing
 
-Private until its first release, which drops `"private"` and adds a
-first-release changeset. From then on a change to what it ships needs a
-changeset, as for every published package; see
+Published, so a change to what it ships needs a changeset; tests, docs and
+README edits do not. See
 [.claude/rules/versioning.md](../../.claude/rules/versioning.md).

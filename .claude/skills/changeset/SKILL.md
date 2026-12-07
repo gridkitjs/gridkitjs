@@ -1,6 +1,6 @@
 ---
 name: changeset
-description: Write a changeset for a change to a published GridKit package (core, dom, react, theme-tailwind, theme-css, export-xlsx, forms-core, forms-dom, forms). Use when a change touches packages/*/src or a published package's shipped output, before committing it, or when asked to add or fix a changeset.
+description: Write a changeset for a change to a published GridKit package (core, dom, react, theme-tailwind, theme-css, export-xlsx, forms-core, forms-dom, forms, forms-lookup). Use when a change touches packages/*/src or a published package's shipped output, before committing it, or when asked to add or fix a changeset.
 ---
 
 # Write a changeset

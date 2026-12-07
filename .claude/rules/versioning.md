@@ -14,7 +14,8 @@ change needs a changeset, how to write one, and how a release goes out.
 
 Every change that reaches a **published** package — `core`, `dom`, `react`,
 `theme-tailwind`, `theme-css`, `export-xlsx`, `forms-core`, `forms-dom`,
-`forms` — needs a changeset, in the same commit as the change:
+`forms`, `forms-lookup` — needs a changeset, in the same commit as the
+change:
 
 ```bash
 pnpm changeset
@@ -42,8 +43,9 @@ at `0.0.1` is correct — a package with no pending changeset does not move.
 their code, CSS or tests, to any of these, apart from the additions below:
 
 - anything exported from `@gridkitjs/core`, `@gridkitjs/react`,
-  `@gridkitjs/export-xlsx` or `@gridkitjs/forms`, including `DataGrid`'s
-  props, `DataGridApi` and every forms component's props;
+  `@gridkitjs/export-xlsx`, `@gridkitjs/forms` or `@gridkitjs/forms-lookup`,
+  including `DataGrid`'s props, `DataGridApi` and every forms component's
+  props;
 - the class names, `is-*` state classes and `data-gridkit-*` attributes
   listed in `packages/theme-tailwind/docs/class-names.mdx` and
   `forms-class-names.mdx`;
@@ -54,9 +56,10 @@ their code, CSS or tests, to any of these, apart from the additions below:
 
 A change to any of them is never a `patch`, even when it fixes a bug: a
 markup or attribute change that breaks a consumer's selectors is breaking.
-`@gridkitjs/core/renderer`, `@gridkitjs/dom`, `@gridkitjs/forms-dom` and the
-parts of `@gridkitjs/forms-core` only a renderer calls are the renderer tier,
-which may break in a minor; the summary still says so.
+`@gridkitjs/core/renderer`, `@gridkitjs/dom`, `@gridkitjs/forms-dom`,
+`@gridkitjs/forms/renderer` and the parts of `@gridkitjs/forms-core` only a
+renderer calls are the renderer tier, which may break in a minor; the summary
+still says so.
 
 Additions ship in a minor and are not breaking: a new optional prop or
 option, a new export, a new field on an object GridKit hands a consumer
