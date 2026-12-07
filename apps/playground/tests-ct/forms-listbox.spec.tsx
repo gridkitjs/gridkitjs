@@ -337,6 +337,35 @@ test.describe("popup list", () => {
     await expect(calls(root)).toContainText(["close button", "close button"]);
   });
 
+  test("with openOnF4 false, F4 is left to the control, open or closed", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<ListboxHarness mode="popup" openOnF4={false} />);
+    await picker(root).evaluate((control) => {
+      control.addEventListener("keydown", (event) => {
+        if (event instanceof KeyboardEvent && event.key === "F4") {
+          control.dataset.f4 = String(event.defaultPrevented);
+        }
+      });
+    });
+    await picker(root).focus();
+    await page.keyboard.press("F4");
+    await expect(picker(root)).toHaveAttribute("aria-expanded", "false");
+    await expect(picker(root)).toHaveAttribute("data-f4", "false");
+
+    await page.keyboard.press("ArrowDown");
+    await expect(picker(root)).toHaveAttribute("aria-expanded", "true");
+    await picker(root).evaluate((control) => {
+      delete control.dataset.f4;
+    });
+    await page.keyboard.press("F4");
+    await expect(picker(root)).toHaveAttribute("data-f4", "false");
+    await expect(picker(root)).toHaveAttribute("aria-expanded", "true");
+    await expect(calls(root)).toContainText(["open keyboard"]);
+    await expect(calls(root).filter({ hasText: "close" })).toHaveCount(0);
+  });
+
   test("a press on a select-only combobox opens it, and another closes it", async ({
     mount,
   }) => {

@@ -46,6 +46,12 @@ export interface ComboboxOptions {
   /** Nothing opens the popup. */
   readonly readOnly: boolean;
   /**
+   * Whether F4 opens and closes the popup. False leaves F4 to the
+   * control's own handlers, open or closed: a lookup's F4 opens its
+   * dialog. Default true.
+   */
+  readonly openOnF4?: boolean | undefined;
+  /**
    * Whether there is a popup at all. Without one (a tag input with no
    * suggestions) the control is a plain text box: nothing opens, and no
    * `aria-expanded`, `aria-controls` or `aria-activedescendant` is
@@ -145,7 +151,8 @@ function textOf(control: HTMLElement): string {
  *   PageDown, PageUp and Enter (Home and End move the caret and clear the
  *   active row, as the WAI-ARIA editable combobox does). Escape asks to
  *   close (`"escape"`), F4 and Alt+↑ too (`"button"`), and so does a press
- *   on a select-only control. Tab leaves, choosing the active row first
+ *   on a select-only control. With `openOnF4` false, F4 is left alone
+ *   whether open or closed. Tab leaves, choosing the active row first
  *   with `tabChooses`, and asks to close (`"blur"`), as leaving does.
  * - Keys an input method is using are left alone.
  * - It listens in the capture phase, so a key it takes is prevented before
@@ -183,6 +190,7 @@ export function attachCombobox<V, D extends object>(
 
   const isOpen = (): boolean => options.listbox !== null;
   const drivesField = (): boolean => options.drivesField ?? !options.editable;
+  const takesF4 = (): boolean => options.openOnF4 ?? true;
 
   function writeAria(): void {
     if (!attached) {
@@ -290,6 +298,7 @@ export function attachCombobox<V, D extends object>(
     }
     if (
       (OPEN_KEYS.has(event.key) &&
+        (event.key !== "F4" || takesF4()) &&
         (!event.altKey || event.key === "ArrowDown")) ||
       (!editable && !event.altKey && SELECT_ONLY_OPEN_KEYS.has(event.key))
     ) {
@@ -334,6 +343,9 @@ export function attachCombobox<V, D extends object>(
         options.onCloseRequest("escape", event);
         return true;
       case "F4":
+        if (!takesF4()) {
+          return false;
+        }
         options.onCloseRequest("button", event);
         return true;
     }
