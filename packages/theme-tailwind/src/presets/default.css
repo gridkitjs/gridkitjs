@@ -196,4 +196,8 @@
   --gridkit-forms-file-preview-size: 2.5rem;
   --gridkit-forms-progress-height: var(--gridkit-spacing);
   --gridkit-forms-lookup-description-min-width: 6rem;
+  --gridkit-forms-lookup-dialog-width: 64rem;
+  --gridkit-forms-lookup-dialog-height: 40rem;
+  --gridkit-forms-lookup-backdrop-light: oklch(0 0 0 / 0.32);
+  --gridkit-forms-lookup-backdrop-dark: oklch(0 0 0 / 0.56);
 }
