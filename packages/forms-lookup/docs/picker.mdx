@@ -1,0 +1,204 @@
+---
+title: "Picker"
+description: "A lookup's picker: a dialog with search fields and a grid of records, opened by F4, to choose one record or several by any column."
+---
+
+A lookup's `picker` gives it a dialog to choose records from a [`DataGrid`](/docs/react/data-grid): <Kbd>F4</Kbd> or the search button in the box opens it, the search fields narrow the rows, and the grid's row selection is what Choose commits. The rows are all in the page (`rows`, client mode) or come from a server a page at a time (`load`, server mode), and `gridProps` hands the grid any other prop: column templates, a toolbar, sorting, column menus.
+
+## When to use it
+
+When the user doesn't know the code and has to find the record by other fields: a name, a city, a VAT number, a date. The suggestions answer what is typed in the box; the picker searches on several fields at once, sorts, pages and shows every column. Give a lookup both: people who know the code type it, and the rest press <Kbd>F4</Kbd>.
+
+## Example
+
+Client mode: every row at once, filtered in the browser by the search fields.
+
+```tsx title="App.tsx"
+import { Field } from "@gridkitjs/forms";
+import { Lookup, type LookupPicker } from "@gridkitjs/forms-lookup";
+
+interface Customer {
+  readonly id: number;
+  readonly code: string;
+  readonly name: string;
+  readonly city: string;
+}
+
+const customers: readonly Customer[] = [
+  { id: 1, code: "C-0001", name: "Acme Trading Ltd", city: "Skopje" },
+  { id: 2, code: "C-0002", name: "Balkan Foods LLC", city: "Bitola" },
+  { id: 3, code: "C-0003", name: "Cedar Logistics DOO", city: "Ohrid" },
+];
+
+function toOption(customer: Customer) {
+  return {
+    value: customer.id,
+    label: customer.code,
+    description: customer.name,
+    columns: { city: customer.city },
+    data: customer,
+  };
+}
+
+const picker: LookupPicker<number, Customer> = {
+  rows: customers,
+  columns: [
+    { field: "code", header: "Code", width: 110 },
+    { field: "name", header: "Name", width: 240 },
+    { field: "city", header: "City", width: 140 },
+  ],
+  toOption,
+  searchFields: [
+    { id: "code", label: "Code" },
+    { id: "name", label: "Name" },
+    { id: "city", label: "City" },
+  ],
+};
+
+export function App() {
+  return (
+    <Field label="Customer">
+      <Lookup
+        name="customer"
+        options={customers.map(toOption)}
+        picker={picker}
+        descriptions={[{ id: "description", label: "Name" }]}
+      />
+    </Field>
+  );
+}
+```
+
+Server mode: `load` answers one page for the search, the grid's sort and its page, and its `signal` aborts once a newer query replaces it or the dialog closes.
+
+```tsx title="App.tsx"
+import { Field } from "@gridkitjs/forms";
+import {
+  Lookup,
+  type LookupPicker,
+  type PickerQuery,
+} from "@gridkitjs/forms-lookup";
+
+interface Customer {
+  readonly id: number;
+  readonly code: string;
+  readonly name: string;
+}
+
+async function loadCustomers(query: PickerQuery<Customer>) {
+  const params = new URLSearchParams({
+    search: query.search.text ?? "",
+    sort: query.sort
+      .map((entry) => `${entry.columnId}:${entry.direction}`)
+      .join(","),
+    page: String(query.page.pageIndex),
+    size: String(query.page.pageSize),
+  });
+  const response = await fetch(`/api/customers?${params.toString()}`, {
+    signal: query.signal,
+  });
+  return (await response.json()) as {
+    rows: Customer[];
+    total: number;
+  };
+}
+
+const picker: LookupPicker<number, Customer> = {
+  load: loadCustomers,
+  pageSize: 25,
+  columns: [
+    { field: "code", header: "Code", width: 110 },
+    { field: "name", header: "Name", width: 260 },
+  ],
+  toOption: (customer) => ({
+    value: customer.id,
+    label: customer.code,
+    description: customer.name,
+    data: customer,
+  }),
+  gridProps: { sortableColumns: true },
+};
+
+export function App() {
+  return (
+    <Field label="Customer">
+      <Lookup name="customer" picker={picker} />
+    </Field>
+  );
+}
+```
+
+## Props
+
+`picker` on [`Lookup`](/docs/forms-lookup/lookup#props) takes a `LookupPicker<K, R, F>`: a `ClientLookupPicker` or a `ServerLookupPicker`, told apart by which of `rows` and `load` it has. Both take:
+
+| Option         | Type                                      | Default                          | Description                                                                                       |
+| -------------- | ----------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `columns`      | `readonly ColumnDefinition<R>[]`          |                                  | The grid's [column definitions](/docs/react/columns/column-definition).                           |
+| `toOption`     | `(row: R) => LookupOption<K, R>`          |                                  | A row as the lookup's record: its key (the grid's row id), its code, its description, its `data`. |
+| `title`        | `string`                                  | "Choose", then the field's label | The dialog's title, which also names the grid.                                                    |
+| `searchFields` | `readonly PickerSearchField<R>[]`         | one field, "Search"              | The search fields, in one row above the grid.                                                     |
+| `renderSearch` | `(search: PickerSearchSlot) => ReactNode` |                                  | Draws the search area your way, in place of `searchFields`.                                       |
+| `gridProps`    | `PickerGridProps<R>`                      |                                  | Any `DataGrid` prop the lookup does not set itself. See [Grid props](#grid-props).                |
+
+Client mode adds `rows: readonly R[]`, every row. Server mode adds:
+
+| Option     | Type                                                                   | Default | Description                                                       |
+| ---------- | ---------------------------------------------------------------------- | ------- | ----------------------------------------------------------------- |
+| `load`     | `(query: PickerQuery<R, F>) => Promise<PickerPage<R> \| readonly R[]>` |         | One page of rows for `query`; a bare array is every row there is. |
+| `pageSize` | `number`                                                               | `50`    | Rows on a page.                                                   |
+
+A `PickerSearchField<R>` is `{ id, label, placeholder?, match? }`. `match(row, text)` decides in client mode whether a row matches the field's text, trimmed; without it, the text, folded for case, width and accents in the lookup's locale, must be in `row[id]`, and for the one field a picker has when it defines none, in the record's code or description. In server mode the fields' texts reach `load` by `id`, and `match` is not used. `renderSearch` is given a `PickerSearchSlot`: the `values` by field id, `set(id, text)` to change one, and `submit()` to search at once, as <Kbd>Enter</Kbd> does.
+
+`PickerQuery<R, F>` holds `search` (the fields' texts by `id`), `filters` (the lookup's `filters`), `sort` (the grid's `ColumnSortState`), `filter` (its `FilterState<R>`, when `gridProps` makes columns filterable), `page` (`{ pageIndex, pageSize }`) and `signal`. `PickerPage<R>` is `{ rows, total }`.
+
+## Behaviour
+
+### Searching
+
+The first search field holds the text typed in the lookup when the dialog opened. In client mode the rows narrow as each field is typed in, every field that holds text having to match; the grid then sorts and pages what is left. In server mode typing asks `load` once it pauses for the lookup's `source.debounce` (250 ms without a source), and <Kbd>Enter</Kbd> in a search field asks at once. Every search starts again at the first page. A newer query aborts the one in flight, and an answer to an older query that arrives anyway is ignored.
+
+### Server rows
+
+Opening asks for the first page at once, and so do a sort, a column filter, a page turned and a change of the lookup's `filters`. The grid shows the rows already answered while the next query waits or loads, and its loading overlay while a request is in flight. A failed load shows "Couldn't load the options." with "Try again" in place of the rows. The sort, the column filters and the pagination are the picker's: `gridProps`' `defaultColumnSort` and `defaultFilter` start them, and `onColumnSortChange`, `onFilterChange` and `onPaginationChange` are still called.
+
+### Selection
+
+The grid's row selection is what the dialog has chosen, both ways: rows are told apart by `toOption(row).value`, and the value's keys are selected when it opens, a key on a page not shown included. With one value, a click selects a row, and a double-click or <Kbd>Enter</Kbd> on a row chooses it at once. With `multiple`, a click or <Kbd>Space</Kbd> ticks and unticks rows, across pages, and the chosen strip under the grid shows them, each chip with a remove button that unticks its row. Choose, or <Kbd>Ctrl</Kbd>+<Kbd>Enter</Kbd> anywhere in the dialog, the grid included, commits what is chosen; Cancel and <Kbd>Escape</Kbd> change nothing.
+
+The grid does not move to the page holding the value's record on opening: the record stays selected, and Choose keeps it, while the grid shows the first page.
+
+### Grid props
+
+`gridProps` takes every `DataGrid` prop but those the lookup sets: `dataSource`, `columns`, `getRowId`, `selectable`, `rowSelection`, `defaultRowSelection`, `onRowSelectionChange`, `dataMode`, `rowCount`, `loading`, `height` and `ref`. Column templates go in `columns` as on any grid; a toolbar, sortable columns, a context menu with the header's column menu and column filters come through `gridProps`. The grid's menus open above the dialog, and <Kbd>Escape</Kbd> closes one of them before the dialog. `onRowDoubleClick` is called after a double-click chooses. The grid fills the room the dialog leaves between the search fields and the footer, its header staying in view as the rows scroll.
+
+### Filters
+
+The lookup's `filters` reach `load` as `query.filters`, compared by value: a change asks again at once. In client mode, narrow `rows` by them yourself.
+
+## Events
+
+Choosing commits through the lookup's events with `source` and `trigger` `"picker"`, and `records` holds the rows' `data`, as [Lookup's events](/docs/forms-lookup/lookup#events) describe. `onPickerOpenChange` hears the dialog open and close, with why.
+
+## Keyboard and pointer
+
+| Key                              | Does                                                                  |
+| -------------------------------- | --------------------------------------------------------------------- |
+| <Kbd>F4</Kbd>                    | In the lookup's box, open the dialog                                  |
+| <Kbd>Enter</Kbd>                 | In a search field, search at once; on a row with one value, choose it |
+| <Kbd>↓</Kbd>                     | In a search field, move to the grid's first row                       |
+| <Kbd>Space</Kbd>                 | On a row with `multiple`, tick or untick it                           |
+| <Kbd>Ctrl</Kbd>+<Kbd>Enter</Kbd> | Choose what is chosen, from anywhere in the dialog                    |
+| <Kbd>Escape</Kbd>                | Close a menu open in the grid, or else the dialog, without choosing   |
+
+The arrow keys, <Kbd>Home</Kbd>, <Kbd>End</Kbd> and <Kbd>Page Up</Kbd> and <Kbd>Page Down</Kbd> move in the grid as in any [`DataGrid`](/docs/react/accessibility#keyboard-navigation). A press on the search button opens the dialog; on a phone a tap selects a row and a tap on Choose commits it.
+
+## Messages and localization
+
+The dialog's own texts are the lookup's, listed under [Lookup's messages](/docs/forms-lookup/lookup#messages-and-localization); a failed load uses `optionsFailed` and `retry`. The grid's texts are its own `messages`, which `gridProps` takes. Client-mode matching folds text in the lookup's `locale`.
+
+## See also
+
+- [Lookup](/docs/forms-lookup/lookup), the input the picker belongs to.
+- [Lookup picker](/docs/forms-core/option-sources#lookup-picker), the reducer and the server loader underneath.
+- [Server-side data](/docs/react/server-side-data), how a grid in server mode asks for its rows.
