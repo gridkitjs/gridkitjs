@@ -127,6 +127,14 @@ export {
 } from "./duration/DurationInput";
 export { MaskedInput, type MaskedInputProps } from "./mask/MaskedInput";
 export {
+  AmountInput,
+  type Amount,
+  type AmountDetails,
+  type AmountInputProps,
+} from "./number/AmountInput";
+export type { MeasuredInputProps } from "./number/measuredProps";
+export type { CombinedDetails } from "./number/measuredModel";
+export {
   NumberInput,
   type NumberInputProps,
   type NumberLimit,

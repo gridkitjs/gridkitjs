@@ -174,7 +174,7 @@ function ChevronIcon({ direction }: { readonly direction: StepDirection }) {
  * focus. At a limit, or in a read-only field, it is drawn disabled but
  * stays pressable, so a held pointer is never lost.
  */
-function StepperButton({
+export function StepperButton({
   direction,
   label,
   controlId,
