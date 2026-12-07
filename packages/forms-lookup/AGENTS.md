@@ -63,6 +63,9 @@ state. The grid's row selection is the dialog's keys, controlled both
 ways. The grid has no row-activation event, so with one value Enter on a
 row is read by a `keydown` listener on the grid's element, attached in a
 layout effect that removes it, from `getFocusedCell` and `getPageRows`.
+The same listener takes Ctrl+Enter on a row before the grid sees it, which
+would toggle the row, and chooses through the slot. The grid's `height` is
+the picker's, so the forms stylesheet can fit it to the dialog.
 
 ## Commands
 
