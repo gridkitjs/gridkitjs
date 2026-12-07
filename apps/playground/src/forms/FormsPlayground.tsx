@@ -10,6 +10,7 @@ import { CalendarDemo, RangeCalendarDemo } from "./demos/CalendarDemo";
 import { ChoiceGroupDemo } from "./demos/ChoiceGroupDemo";
 import { DurationInputDemo, PeriodInputDemo } from "./demos/PeriodDurationDemo";
 import { FieldDemo } from "./demos/FieldDemo";
+import { FileInputDemo } from "./demos/FileInputDemo";
 import { FormStructureDemo } from "./demos/FormStructureDemo";
 import { ListBoxDemo } from "./demos/ListBoxDemo";
 import { MaskedInputDemo } from "./demos/MaskedInputDemo";
@@ -92,6 +93,7 @@ export function FormsPlayground() {
                 <ListBoxDemo />
                 <TransferListDemo />
                 <ToggleGroupDemo />
+                <FileInputDemo />
                 <CheckboxDemo />
                 <SwitchDemo />
                 <FieldDemo />
