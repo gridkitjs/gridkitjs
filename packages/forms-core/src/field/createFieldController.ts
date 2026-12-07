@@ -26,8 +26,10 @@ import {
   runCommit,
   runEdit,
   runFocus,
+  runCommitRead,
   runPick,
   runRead,
+  runResolved,
   runReveal,
   runRevert,
   runSettle,
@@ -35,11 +37,13 @@ import {
   runValueChange,
   type ChangeCause,
   type CommitOutcome,
+  type CommitRequest,
   type CommitStep,
   type FieldEnv,
   type InputFilter,
   type InputFilterDecision,
   type PendingCheck,
+  type PendingRead,
   type TextEdit,
 } from "./plan";
 import {
@@ -107,6 +111,23 @@ export interface FieldOptions<
    * Needs `schedule`; 0, the default, reads at once.
    */
   readonly changeDelay?: number | undefined;
+  /**
+   * When typed text is read: as it is typed (`"input"`, the default, after
+   * any `changeDelay`), or only once a commit asks for its value
+   * (`"commit"`), so `onInput` fires per keystroke and `onChange` only on
+   * Enter, Tab or blur.
+   */
+  readonly readOn?: "input" | "commit" | undefined;
+  /**
+   * Reads typed text for a commit (and for autofill) in place of the
+   * parser: a lookup's code, which a source may answer later. A promise
+   * keeps the field `checking`, its reading `resolving`, until it settles;
+   * leaving the field waits for it as for an asynchronous
+   * `onBeforeCommit`, and a rejection reads as `messages.checkFailed`.
+   * `read` still uses the parser.
+   */
+  readonly resolveText?:
+    ((text: string) => ParseResult<V> | Promise<ParseResult<V>>) | undefined;
   /** Whether leaving the field commits it: true by default, false for a toggle, which commits as it flips. */
   readonly commitOnLeave?: boolean | undefined;
   /** When the field's messages are revealed: `"touched"` by default. */
@@ -142,9 +163,10 @@ export interface FieldController<V, D extends object = NoDetails, N = unknown> {
     edit: TextEdit<N> & { readonly cancelable: boolean },
   ) => InputFilterDecision;
   /**
-   * The text changed. Read at once, after `changeDelay`, or, while an input
-   * method composes (`input.isComposing`), once composition ends. While the
-   * field is idle the change is autofill: read and committed at once.
+   * The text changed. Read at once, after `changeDelay`, at the next commit
+   * (`readOn: "commit"`), or, while an input method composes
+   * (`input.isComposing`), once composition ends. While the field is idle
+   * the change is autofill: read and committed at once.
    */
   readonly input: (edit: TextEdit<N>) => void;
   /** An input method finished composing: the text is read. */
@@ -167,7 +189,10 @@ export interface FieldController<V, D extends object = NoDetails, N = unknown> {
    */
   readonly read: (text: string) => ParseResult<V>;
   readonly focus: (nativeEvent: N | null) => void;
-  /** Reads any unread text, then commits it. */
+  /**
+   * Reads any unread text, then commits it. `checking` while `resolveText`
+   * or `onBeforeCommit` answers later.
+   */
   readonly commit: (
     trigger: CommitTrigger,
     nativeEvent: N | null,
@@ -204,7 +229,7 @@ export interface FieldController<V, D extends object = NoDetails, N = unknown> {
   readonly sync: (value: V | null) => void;
   /** Messages show from now on, whatever `showMessages` says: a form's submit reveals every field. */
   readonly reveal: () => void;
-  /** Cancels a scheduled reading and ignores a pending check's answer. */
+  /** Cancels a scheduled reading and ignores a pending check's or reading's answer. */
   readonly destroy: () => void;
 }
 
@@ -222,15 +247,33 @@ type ReadWait<V, N> =
       readonly before: FieldDraft<V>;
       readonly cause: ChangeCause<N>;
       readonly cancel: () => void;
+    }
+  /** `readOn: "commit"`: read by the next commit, with no timer. */
+  | {
+      readonly kind: "commit";
+      readonly before: FieldDraft<V>;
+      readonly cause: ChangeCause<N>;
     };
 
-/** A pending check, with the blur its `onBlur` reports once it answers. */
-interface CheckWait<N> {
-  readonly check: PendingCheck<N>;
-  readonly blurEvent: N | null;
-}
+/**
+ * What a `checking` field waits for, with the blur its `onBlur` reports
+ * once it answers: an asynchronous `onBeforeCommit`, or `resolveText`.
+ */
+type CommitWaiting<V, N> =
+  | { readonly kind: "none" }
+  | {
+      readonly kind: "check";
+      readonly check: PendingCheck<N>;
+      readonly blurEvent: N | null;
+    }
+  | {
+      readonly kind: "read";
+      readonly read: PendingRead<V, N>;
+      readonly blurEvent: N | null;
+    };
 
 const NO_READ = { kind: "none" } as const;
+const NOT_WAITING = { kind: "none" } as const;
 
 /** A change made from code: `setValue` and `reset`. */
 const API: ChangeCause<never> = {
@@ -319,7 +362,7 @@ export function createFieldController<
   );
   const listeners = new Set<() => void>();
   let read: ReadWait<V, N> = NO_READ;
-  let waiting: CheckWait<N> | null = null;
+  let waiting: CommitWaiting<V, N> = NOT_WAITING;
   let attempts = 0;
   let running = false;
   const queue: (() => void)[] = [];
@@ -337,6 +380,7 @@ export function createFieldController<
       handlers: options,
       filterInput: options.filterInput,
       parse: parserOf(options),
+      resolveText: options.resolveText,
       format: formatterOf(options, purposeNow),
       same: (a, b) =>
         a === null || b === null
@@ -358,7 +402,7 @@ export function createFieldController<
 
   /**
    * Lets go of what the state no longer needs: a wait to read text that is
-   * no longer unread, a check the field is no longer waiting for.
+   * no longer unread, a check or reading the field is no longer waiting for.
    */
   function release(): void {
     const { draft, phase } = state;
@@ -366,7 +410,7 @@ export function createFieldController<
       setRead(NO_READ);
     }
     if (phase.kind !== "checking") {
-      waiting = null;
+      waiting = NOT_WAITING;
     }
   }
 
@@ -407,8 +451,12 @@ export function createFieldController<
     run(request, undefined);
   }
 
-  /** Reads the draft's text now, or once `changeDelay` has passed. */
+  /** Reads the draft's text now, once `changeDelay` has passed, or at the next commit. */
   function readSoon(before: FieldDraft<V>, cause: ChangeCause<N>): void {
+    if (options.readOn === "commit") {
+      setRead({ kind: "commit", before, cause });
+      return;
+    }
     const delay = options.changeDelay ?? 0;
     const { schedule } = options;
     if (delay > 0 && schedule !== undefined) {
@@ -417,7 +465,7 @@ export function createFieldController<
         before,
         cause,
         cancel: schedule(() => {
-          perform(flushRead);
+          perform(readDelayed);
         }, delay),
       });
       return;
@@ -426,9 +474,9 @@ export function createFieldController<
     runRead(env(), before, cause);
   }
 
-  /** Reads text still waiting to be read, at once: a commit needs its value. */
-  function flushRead(): void {
-    if (read.kind === "none") {
+  /** Reads the text `changeDelay` held back, once typing has paused. */
+  function readDelayed(): void {
+    if (read.kind !== "delayed") {
       return;
     }
     const { before, cause } = read;
@@ -436,16 +484,47 @@ export function createFieldController<
     runRead(env(), before, cause);
   }
 
+  /**
+   * Reads text still waiting to be read, at once, for the commit `request`
+   * that needs its value. Returns the reading to wait for when
+   * `resolveText` answers later.
+   */
+  function readForCommit(request: CommitRequest<N>): PendingRead<V, N> | null {
+    if (read.kind === "none") {
+      return null;
+    }
+    const { before, cause } = read;
+    setRead(NO_READ);
+    return runCommitRead(env(), before, cause, request, false);
+  }
+
   function awaitCheck(check: PendingCheck<N>, blurEvent: N | null): void {
-    waiting = { check, blurEvent };
+    waiting = { kind: "check", check, blurEvent };
     void check.answer.then((refusal) => {
       perform(() => {
-        if (waiting?.check !== check) {
+        if (waiting.kind !== "check" || waiting.check !== check) {
           return;
         }
-        const settled = waiting;
-        waiting = null;
-        runSettle(env(), check, refusal, settled.blurEvent);
+        const { blurEvent: settledBlur } = waiting;
+        waiting = NOT_WAITING;
+        runSettle(env(), check, refusal, settledBlur);
+      });
+    });
+  }
+
+  function awaitRead(pending: PendingRead<V, N>, blurEvent: N | null): void {
+    waiting = { kind: "read", read: pending, blurEvent };
+    void pending.answer.then((reading) => {
+      perform(() => {
+        if (waiting.kind !== "read" || waiting.read !== pending) {
+          return;
+        }
+        const { blurEvent: settledBlur } = waiting;
+        waiting = NOT_WAITING;
+        const check = runResolved(env(), pending, reading, settledBlur);
+        if (check !== null) {
+          awaitCheck(check, settledBlur);
+        }
       });
     });
   }
@@ -457,11 +536,55 @@ export function createFieldController<
     return step.outcome;
   }
 
+  /** A commit by `trigger`: the unread text read first, which may make it wait. */
+  function commit(
+    trigger: CommitTrigger,
+    nativeEvent: N | null,
+  ): CommitOutcome {
+    const request: CommitRequest<N> = {
+      trigger,
+      source: COMMIT_SOURCES[trigger],
+      nativeEvent,
+      attempt: ++attempts,
+    };
+    const blurEvent = trigger === "blur" ? nativeEvent : null;
+    const pending = readForCommit(request);
+    if (pending !== null) {
+      awaitRead(pending, blurEvent);
+      return CHECKING;
+    }
+    return track(runCommit(env(), request), blurEvent);
+  }
+
+  /** Focus went: unread text is read as for a commit, which may make the blur wait. */
+  function blur(nativeEvent: N | null): void {
+    const attempt = ++attempts;
+    const pending = readForCommit({
+      trigger: "blur",
+      source: "typing",
+      nativeEvent,
+      attempt,
+    });
+    if (pending !== null) {
+      awaitRead(pending, nativeEvent);
+      return;
+    }
+    if (waiting.kind !== "none") {
+      waiting = { ...waiting, blurEvent: nativeEvent };
+    }
+    const check = runBlur(env(), nativeEvent, attempt);
+    if (check !== null) {
+      awaitCheck(check, nativeEvent);
+    }
+  }
+
   function input(edit: TextEdit<N>): void {
     if (state.phase.kind === "idle") {
-      const check = runAutofill(env(), edit, ++attempts);
-      if (check !== null) {
-        awaitCheck(check, null);
+      const wait = runAutofill(env(), edit, ++attempts);
+      if (wait?.kind === "check") {
+        awaitCheck(wait.check, null);
+      } else if (wait?.kind === "read") {
+        awaitRead(wait.read, null);
       }
       return;
     }
@@ -527,28 +650,10 @@ export function createFieldController<
       });
     },
     commit: (trigger, nativeEvent) =>
-      run(() => {
-        flushRead();
-        return track(
-          runCommit(env(), {
-            trigger,
-            source: COMMIT_SOURCES[trigger],
-            nativeEvent,
-            attempt: ++attempts,
-          }),
-          trigger === "blur" ? nativeEvent : null,
-        );
-      }, CHECKING),
+      run(() => commit(trigger, nativeEvent), CHECKING),
     blur: (nativeEvent) => {
       perform(() => {
-        flushRead();
-        if (waiting !== null) {
-          waiting = { ...waiting, blurEvent: nativeEvent };
-        }
-        const check = runBlur(env(), nativeEvent, ++attempts);
-        if (check !== null) {
-          awaitCheck(check, nativeEvent);
-        }
+        blur(nativeEvent);
       });
     },
     revert: (nativeEvent) => run(() => runRevert(env(), nativeEvent), false),
@@ -598,7 +703,7 @@ export function createFieldController<
     },
     destroy: () => {
       setRead(NO_READ);
-      waiting = null;
+      waiting = NOT_WAITING;
     },
   };
 }

@@ -37,8 +37,8 @@ and into the docs as described under [Docs](#docs).
 
 | Machine        | File                                         | States                                                                                                        | Tests                                                                                                 |
 | -------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `fieldReducer` | `src/field/fieldReducer.ts`                  | a `FieldPhase`: `idle`, `editing`, `checking` (async `onBeforeCommit`), `leaving`                             | `src/field/fieldReducer.test.ts`, `src/field/plan.test.ts`, `src/field/createFieldController.test.ts` |
-| `ReadWait`     | `src/field/createFieldController.ts`         | `none`, `composing` (an input method owns the text), `delayed` (holds the `changeDelay` timer)                | `src/field/createFieldController.test.ts`                                                             |
+| `fieldReducer` | `src/field/fieldReducer.ts`                  | a `FieldPhase`: `idle`, `editing`, `checking` (async `onBeforeCommit` or `resolveText`), `leaving`            | `src/field/fieldReducer.test.ts`, `src/field/plan.test.ts`, `src/field/createFieldController.test.ts` |
+| `ReadWait`     | `src/field/createFieldController.ts`         | `none`, `composing` (an input method owns the text), `delayed` (holds the `changeDelay` timer), `commit`      | `src/field/createFieldController.test.ts`                                                             |
 | `SegmentEntry` | `src/date/segments.ts`                       | `idle`, `active` (`advanced` after a move), `typing` (digits so far), `composing`, `text` (the free-text box) | `src/date/segments.test.ts`                                                                           |
 | `CalendarView` | `src/date/calendar.ts` (`calendarReducer`)   | `days`, `months` (the month and year jump), beside the months shown and the focused day                       | `src/date/calendar.test.ts`                                                                           |
 | `RangePick`    | `src/date/rangePick.ts`                      | `idle`, `anchored` (a first day chosen, previewing the other end), `dragging` (a mouse or pen pressed)        | `src/date/rangePick.test.ts`                                                                          |
@@ -53,10 +53,11 @@ in Vitest.
 `src/field/plan.ts` holds the event order: one function per request, which
 calls the app's handlers in order and dispatches `fieldReducer` actions
 between them. The controller adds what the plans must not touch: the request
-queue, the `ReadWait` timer and the pending check's promise. After every
-request it releases what the state no longer needs (a wait for text that is
-no longer unread, a check the field stopped waiting for); `destroy` releases
-both, and a check's answer that arrives after either is ignored.
+queue, the `ReadWait` timer and the promise a `checking` field waits for
+(a pending check's, or `resolveText`'s). After every request it releases
+what the state no longer needs (a wait for text that is no longer unread, a
+check or reading the field stopped waiting for); `destroy` releases both,
+and an answer that arrives after either is ignored.
 
 `src/field/createCompositeController.ts` drives an input made of parts
 (a range's two ends) with no lifecycle of its own: each part and the

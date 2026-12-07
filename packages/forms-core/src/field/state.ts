@@ -4,10 +4,15 @@ import type { CommitTrigger } from "./events";
 
 /**
  * The reading of a draft's text: `pending` while it has not been read yet
- * (an input method is composing, or a change delay is running), else the
- * parse result. A minor release may add a member.
+ * (an input method is composing, a change delay is running, or the field
+ * reads only on a commit), `resolving` while the field's `resolveText`
+ * answers later (`attempt` is the commit waiting for it), else the parse
+ * result. A minor release may add a member.
  */
-export type TextReading<V> = { readonly kind: "pending" } | ParseResult<V>;
+export type TextReading<V> =
+  | { readonly kind: "pending" }
+  | { readonly kind: "resolving"; readonly attempt: number }
+  | ParseResult<V>;
 
 /**
  * What a field shows. `current` is its value, formatted, and follows the
@@ -30,9 +35,11 @@ export type FieldDraft<V> =
  * - `idle`: not being edited.
  * - `editing`: focused. `initialValue` is the value when it gained focus;
  *   `committedValue` the value at its last commit since then (or at focus).
- * - `checking`: an asynchronous `onBeforeCommit` is deciding. `attempt`
- *   identifies it, so a superseded check's answer is ignored; `leaving` is
- *   true once focus has gone (its `onBlur` waits for the answer).
+ * - `checking`: an asynchronous `onBeforeCommit` is deciding, or the
+ *   field's `resolveText` is reading the text a commit waits for (the
+ *   draft's reading is then `resolving`). `attempt` identifies it, so a
+ *   superseded answer is ignored; `leaving` is true once focus has gone
+ *   (its `onBlur` waits for the answer).
  * - `leaving`: Tab committed and focus is about to move; the blur that
  *   follows commits nothing more.
  */

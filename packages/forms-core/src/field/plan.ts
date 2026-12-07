@@ -5,7 +5,7 @@ import {
   type FieldMessageInput,
 } from "../messages/fieldMessage";
 import type { FormsMessages } from "../messages/formsMessages";
-import { parsed, type ParseResult } from "../parse";
+import { parsed, unreadable, type ParseResult } from "../parse";
 import type {
   ChangeSource,
   CommitTrigger,
@@ -93,6 +93,9 @@ export interface FieldEnv<V, D extends object, N> {
   /** The input's own judgement of an edit, after `onBeforeInput`. */
   readonly filterInput: InputFilter<N> | undefined;
   readonly parse: (text: string) => ParseResult<V>;
+  /** Reads typed text for a commit, perhaps later; `parse` when absent. */
+  readonly resolveText?:
+    ((text: string) => ParseResult<V> | Promise<ParseResult<V>>) | undefined;
   readonly format: (value: V | null) => string;
   /** Whether two values are one; `null` equals only itself. */
   readonly same: (a: V | null, b: V | null) => boolean;
@@ -128,6 +131,23 @@ export interface CommitStep<N> {
   /** The check to wait for, when the outcome is `checking`. */
   readonly check: PendingCheck<N> | null;
 }
+
+/** Typed text a commit waits for `resolveText` to read. */
+export interface PendingRead<V, N> extends CommitRequest<N> {
+  /** Started while the field was idle: it ends idle, with no `onBlur`. */
+  readonly quiet: boolean;
+  /** The draft before the edits being read, which a refused change puts back. */
+  readonly before: FieldDraft<V>;
+  /** The edit being read. */
+  readonly cause: ChangeCause<N>;
+  /** Settles with the reading; a rejection reads as `checkFailed`. Never rejects. */
+  readonly answer: Promise<ParseResult<V>>;
+}
+
+/** What a commit started from autofill waits for, if anything. */
+export type CommitWait<V, N> =
+  | { readonly kind: "check"; readonly check: PendingCheck<N> }
+  | { readonly kind: "read"; readonly read: PendingRead<V, N> };
 
 const ALLOW = { kind: "allow" } as const;
 const PREVENT = { kind: "prevent" } as const;
@@ -333,15 +353,107 @@ export function runRead<V, D extends object, N>(
   if (draft.kind !== "text" || draft.reading.kind !== "pending") {
     return;
   }
-  const reading = env.parse(draft.text);
+  applyReading(env, start, draft.text, env.parse(draft.text), before, cause);
+}
+
+/** The draft's `text` reads as `reading`: the change chain, or `onValidate`. */
+function applyReading<V, D extends object, N>(
+  env: FieldEnv<V, D, N>,
+  start: FieldState<V>,
+  text: string,
+  reading: ParseResult<V>,
+  before: FieldDraft<V>,
+  cause: ChangeCause<N>,
+): void {
   env.dispatch({ type: "read", reading });
   if (
     reading.kind === "unreadable" ||
-    runChange(env, start, reading.value, draft.text, before, cause) ===
-      "unchanged"
+    runChange(env, start, reading.value, text, before, cause) === "unchanged"
   ) {
     validateIfReadingChanged(env, start, before, cause);
   }
+}
+
+/**
+ * Reads the draft's unread text for `request`, with `resolveText` (the
+ * parser when there is none), as `runRead` does. When it answers later,
+ * the field waits in `checking`, leaving once focus goes, and the reading
+ * to wait for is returned: `runResolved` goes on with it.
+ */
+export function runCommitRead<V, D extends object, N>(
+  env: FieldEnv<V, D, N>,
+  before: FieldDraft<V>,
+  cause: ChangeCause<N>,
+  request: CommitRequest<N>,
+  quiet: boolean,
+): PendingRead<V, N> | null {
+  const start = env.get();
+  const { draft } = start;
+  if (draft.kind !== "text" || draft.reading.kind !== "pending") {
+    return null;
+  }
+  const reading = (env.resolveText ?? env.parse)(draft.text);
+  if (!isPromiseLike(reading)) {
+    applyReading(env, start, draft.text, reading, before, cause);
+    return null;
+  }
+  env.dispatch({
+    type: "resolve",
+    trigger: request.trigger,
+    attempt: request.attempt,
+    leaving: quiet || request.trigger === "blur" || request.trigger === "tab",
+  });
+  const failed = unreadable<V>(env.messages.checkFailed);
+  return {
+    ...request,
+    quiet,
+    before,
+    cause,
+    answer: Promise.resolve(reading).then(
+      (answer) => answer,
+      () => failed,
+    ),
+  };
+}
+
+/**
+ * A reading `runCommitRead` waited for answered. Ignored unless the field
+ * still waits for it: an edit, a revert, a pick or a clear since then
+ * superseded it. The text then reads as it would have at the commit, and
+ * the commit goes on; a field focus has left ends its edit, then
+ * `onBlur`. Returns the check a slow `onBeforeCommit` starts, if any.
+ */
+export function runResolved<V, D extends object, N>(
+  env: FieldEnv<V, D, N>,
+  read: PendingRead<V, N>,
+  reading: ParseResult<V>,
+  blurEvent: N | null,
+): PendingCheck<N> | null {
+  const start = env.get();
+  const { draft, phase } = start;
+  if (
+    phase.kind !== "checking" ||
+    phase.attempt !== read.attempt ||
+    draft.kind !== "text" ||
+    draft.reading.kind !== "resolving"
+  ) {
+    return null;
+  }
+  applyReading(env, start, draft.text, reading, read.before, read.cause);
+  const request: CommitRequest<N> = {
+    trigger: read.trigger,
+    source: read.source,
+    nativeEvent: read.nativeEvent,
+    attempt: read.attempt,
+  };
+  const { check } = commitFrom(env, request, read.quiet, phase.leaving);
+  if (check === null && phase.leaving) {
+    env.dispatch({ type: "blur" });
+    if (!read.quiet) {
+      emitBlur(env, blurEvent);
+    }
+  }
+  return check;
 }
 
 type ChangeResult = "changed" | "unchanged" | "prevented";
@@ -579,13 +691,15 @@ function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
 /**
  * A commit: `onBeforeCommit`, then `onCommit` once allowed. Text that
  * cannot be read commits nothing and shows why. Tab leaves the field
- * `leaving`, so the blur that follows commits nothing more; a blur ends the
- * edit. A field that was idle (`quiet`) returns to idle.
+ * `leaving`, so the blur that follows commits nothing more; a blur, or
+ * focus already gone (`left`), ends the edit. A field that was idle
+ * (`quiet`) returns to idle.
  */
 function commitFrom<V, D extends object, N>(
   env: FieldEnv<V, D, N>,
   request: CommitRequest<N>,
   quiet: boolean,
+  left = false,
 ): CommitStep<N> {
   const start = env.get();
   if (start.phase.kind === "checking") {
@@ -604,7 +718,7 @@ function commitFrom<V, D extends object, N>(
     }
     return { outcome: UNREADABLE, check: null };
   }
-  const ends = quiet || request.trigger === "blur";
+  const ends = quiet || left || request.trigger === "blur";
   const decided: { open: boolean; refusal: FieldMessage | null } = {
     open: true,
     refusal: null,
@@ -768,16 +882,20 @@ export function runBlur<V, D extends object, N>(
 
 /**
  * Escape: the text and value go back to the last commit (`source:
- * "revert"`). False when they are already there, or the field is not
- * being edited.
+ * "revert"`), superseding text still being read. False when they are
+ * already there, or the field is not being edited (or a check is pending).
  */
 export function runRevert<V, D extends object, N>(
   env: FieldEnv<V, D, N>,
   nativeEvent: N | null,
 ): boolean {
   const state = env.get();
-  const { phase } = state;
-  if (phase.kind !== "editing") {
+  const { draft, phase } = state;
+  const resolving =
+    phase.kind === "checking" &&
+    draft.kind === "text" &&
+    draft.reading.kind === "resolving";
+  if (phase.kind !== "editing" && !resolving) {
     return false;
   }
   const target = phase.committedValue;
@@ -827,31 +945,33 @@ export function runPick<V, D extends object, N>(
 
 /**
  * Text that changed while the field had no focus (browser autofill): read
- * at once and committed (`trigger: "autofill"`), with no `onFocus` or
- * `onBlur`. Returns the check a slow `onBeforeCommit` starts, if any.
+ * at once, as a commit reads, and committed (`trigger: "autofill"`), with
+ * no `onFocus` or `onBlur`. Returns what the commit waits for: a reading
+ * `resolveText` answers later, or a slow `onBeforeCommit`.
  */
 export function runAutofill<V, D extends object, N>(
   env: FieldEnv<V, D, N>,
   edit: TextEdit<N>,
   attempt: number,
-): PendingCheck<N> | null {
+): CommitWait<V, N> | null {
   if (edit.text === fieldText(env.get(), env.format)) {
     return null;
   }
   const quiet = enterQuietly(env);
   const before = env.get().draft;
   runEdit(env, edit);
-  runRead(env, before, edit);
-  return commitFrom(
-    env,
-    {
-      trigger: "autofill",
-      source: edit.source,
-      nativeEvent: edit.nativeEvent,
-      attempt,
-    },
-    quiet,
-  ).check;
+  const request: CommitRequest<N> = {
+    trigger: "autofill",
+    source: edit.source,
+    nativeEvent: edit.nativeEvent,
+    attempt,
+  };
+  const read = runCommitRead(env, before, edit, request, quiet);
+  if (read !== null) {
+    return { kind: "read", read };
+  }
+  const { check } = commitFrom(env, request, quiet);
+  return check === null ? null : { kind: "check", check };
 }
 
 /**
