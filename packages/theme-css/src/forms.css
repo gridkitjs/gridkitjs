@@ -5234,27 +5234,6 @@
     }
 
     /*
-     * The lookup's grids mark the records chosen as a list marks its
-     * selection: the grid's own selected fill is a colour forced colours
-     * drops, which would leave a chosen row looking like any other.
-     */
-    :is(.gridkit-forms-lookup-grid, .gridkit-forms-lookup-dropdown-content)
-      .gridkit-grid-row.is-selected,
-    :is(.gridkit-forms-lookup-grid, .gridkit-forms-lookup-dropdown-content)
-      .gridkit-grid-row.is-selected
-      > .gridkit-grid-cell {
-      color: HighlightText;
-      background-color: Highlight;
-      forced-color-adjust: none;
-    }
-
-    :is(.gridkit-forms-lookup-grid, .gridkit-forms-lookup-dropdown-content)
-      .gridkit-grid-row.is-selected
-      > .gridkit-grid-cell:focus-visible {
-      outline-color: HighlightText;
-    }
-
-    /*
      * The box, the track and the thumb draw in system colours themselves:
      * the outline, Highlight when on, and GrayText when disabled.
      */
