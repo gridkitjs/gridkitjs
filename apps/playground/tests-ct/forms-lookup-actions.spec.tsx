@@ -4,6 +4,7 @@
 import type { MountResult } from "@playwright/experimental-ct-react";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./support/coverage";
+import LookupActionsHarness from "./support/forms/LookupActionsHarness";
 import LookupRecentHarness from "./support/forms/LookupRecentHarness";
 import { loggedEvents } from "./support/forms/loggedEvents";
 import { typeInto } from "./support/forms/typeInto";
@@ -22,6 +23,35 @@ function recentGroup(page: Page): Locator {
 
 function hiddenValue(root: MountResult): Locator {
   return root.locator('input[type="hidden"][name="customer"]');
+}
+
+function createRow(page: Page, text: string): Locator {
+  return listbox(page).getByRole("option", {
+    name: `Create “${text}”`,
+    exact: true,
+  });
+}
+
+function dialog(page: Page): Locator {
+  return page.getByRole("dialog", { name: "Choose Customer" });
+}
+
+/** Opens the picker with F4 and types `code` into its Code search field. */
+async function searchPicker(
+  root: MountResult,
+  page: Page,
+  code: string,
+): Promise<void> {
+  await control(root).focus();
+  await page.keyboard.press("F4");
+  await typeInto(dialog(page).getByRole("textbox", { name: "Code" }), code);
+}
+
+/** The names of the events logged, each with its source when it has one. */
+async function eventNames(root: MountResult): Promise<string[]> {
+  return (await loggedEvents(root)).map((event) =>
+    [event.name, event.source].filter(Boolean).join(" "),
+  );
 }
 
 /** The codes of the options in `scope`, in order. */
@@ -173,5 +203,258 @@ test.describe("Lookup, recent values", () => {
     await page.keyboard.type("C-0005");
     await page.keyboard.press("Enter");
     await expect(hiddenValue(root)).toHaveValue("5");
+  });
+});
+
+test.describe("Lookup, create new", () => {
+  test("a Create row follows a code no record has, and makes the record it chooses", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<LookupActionsHarness create="now" />);
+    await typeInto(control(root), "z-1");
+    await expect(createRow(page, "z-1")).toHaveClass(/is-create/);
+
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(listbox(page)).toHaveCount(0);
+    await expect(hiddenValue(root)).toHaveValue("901");
+    await expect(control(root)).toHaveValue("Z-1");
+    await expect(root.getByText("New customer 1")).toBeVisible();
+    const events = await loggedEvents(root);
+    expect(
+      events
+        .filter((event) => event.name === "onCreate")
+        .map((event) => [event.value, event.native]),
+    ).toEqual([["z-1", "keydown"]]);
+    expect(events.findLast((event) => event.name === "onCommit")).toMatchObject(
+      { value: 901, source: "picker" },
+    );
+  });
+
+  test("a code a loaded record has gets no Create row", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<LookupActionsHarness create="now" />);
+    await typeInto(control(root), "c-0003");
+    await expect(
+      listbox(page).getByRole("option").filter({ hasText: "C-0003" }),
+    ).toBeVisible();
+    await expect(
+      listbox(page).getByRole("option", { name: /^Create/ }),
+    ).toHaveCount(0);
+  });
+
+  test("an awaited create shows the row busy, then chooses its record", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<LookupActionsHarness create="later" />);
+    await typeInto(control(root), "Z-1");
+    await createRow(page, "Z-1").click();
+
+    await expect(createRow(page, "Z-1")).toHaveAttribute("aria-busy", "true");
+    await expect(hiddenValue(root)).toHaveValue("901");
+    await expect(listbox(page)).toHaveCount(0);
+    await expect(control(root)).toHaveValue("Z-1");
+  });
+
+  test("null creates nothing, and a failed create says so in the list", async ({
+    mount,
+    page,
+  }) => {
+    const refused = await mount(<LookupActionsHarness create="refuse" />);
+    await typeInto(control(refused), "Z-1");
+    await createRow(page, "Z-1").click();
+    await expect(createRow(page, "Z-1")).not.toHaveAttribute("aria-busy");
+    await expect(hiddenValue(refused)).toHaveValue("");
+    expect(await eventNames(refused)).toEqual(["onCreate"]);
+    await refused.unmount();
+
+    const failed = await mount(<LookupActionsHarness create="fail" />);
+    await typeInto(control(failed), "Z-1");
+    await createRow(page, "Z-1").click();
+    await expect(page.locator(".gridkit-forms-choice-status")).toHaveText(
+      "Couldn't create “Z-1”",
+    );
+    await expect(createRow(page, "Z-1")).not.toHaveAttribute("aria-busy");
+    await expect(hiddenValue(failed)).toHaveValue("");
+  });
+
+  test("with several values, the record made joins the chips", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <LookupActionsHarness create="now" multiple value={3} />,
+    );
+    await typeInto(control(root), "Z-1");
+    await createRow(page, "Z-1").click();
+
+    await expect(hiddenValue(root)).toHaveCount(2);
+    await expect(hiddenValue(root).nth(1)).toHaveValue("901");
+    await expect(control(root)).toHaveValue("");
+  });
+
+  test("the picker's New button makes a record from the first search field, chooses it and closes", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<LookupActionsHarness create="now" picker />);
+    await searchPicker(root, page, "z-9");
+    await dialog(page).getByRole("button", { name: "New" }).click();
+
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(control(root)).toBeFocused();
+    await expect(hiddenValue(root)).toHaveValue("901");
+    await expect(control(root)).toHaveValue("Z-9");
+    expect(await eventNames(root)).toEqual([
+      "onPickerOpenChange keyboard",
+      "onCreate",
+      "onChange picker",
+      "onCommit picker",
+      "onPickerOpenChange picker",
+    ]);
+  });
+
+  test("an awaited New is busy until its record arrives", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<LookupActionsHarness create="later" picker />);
+    await searchPicker(root, page, "Z-9");
+    const create = dialog(page).getByRole("button", { name: "New" });
+    await create.click();
+
+    await expect(create).toHaveAttribute("aria-busy", "true");
+    await expect(create).toHaveAttribute("aria-disabled", "true");
+    await expect(create).toBeFocused();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(hiddenValue(root)).toHaveValue("901");
+  });
+
+  test("a failed New says so in the dialog, which stays open", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<LookupActionsHarness create="fail" picker />);
+    await searchPicker(root, page, "Z-9");
+    await dialog(page).getByRole("button", { name: "New" }).click();
+
+    await expect(dialog(page).getByRole("alert")).toHaveText(
+      "Couldn't create “Z-9”",
+    );
+    await expect(
+      dialog(page).getByRole("button", { name: "New" }),
+    ).not.toHaveAttribute("aria-busy");
+    await expect(hiddenValue(root)).toHaveValue("");
+
+    await dialog(page).getByRole("button", { name: "Cancel" }).click();
+    await page.keyboard.press("F4");
+    await expect(dialog(page).getByRole("alert")).toHaveCount(0);
+  });
+
+  test("with several values, New adds the record to those ticked", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <LookupActionsHarness create="now" picker multiple value={3} />,
+    );
+    await searchPicker(root, page, "Z-9");
+    await dialog(page).getByRole("button", { name: "New" }).click();
+
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(hiddenValue(root)).toHaveCount(2);
+    await expect(hiddenValue(root).nth(0)).toHaveValue("3");
+    await expect(hiddenValue(root).nth(1)).toHaveValue("901");
+  });
+});
+
+test.describe("Lookup, open record", () => {
+  test("with onOpenRecord, a button after the code hands the handler the record", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <LookupActionsHarness openRecord="callback" value={3} />,
+    );
+    const open = root.getByRole("button", { name: "Open C-0003" });
+    await control(root).focus();
+    await page.keyboard.press("Tab");
+    await expect(open).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await open.click();
+    const opened = (await loggedEvents(root)).filter(
+      (event) => event.name === "onOpenRecord",
+    );
+    expect(opened.map((event) => [event.value, event.text])).toEqual([
+      [3, "C-0003"],
+      [3, "C-0003"],
+    ]);
+    await expect(open).toBeFocused();
+  });
+
+  test("with recordHref, a link goes to the record's page", async ({
+    mount,
+  }) => {
+    const root = await mount(
+      <LookupActionsHarness openRecord="href" value={3} />,
+    );
+    await expect(
+      root.getByRole("link", { name: "Open C-0003" }),
+    ).toHaveAttribute("href", "#customer-C-0003");
+  });
+
+  test("with both, onOpenRecord runs on the link's click and may keep it from being followed", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <LookupActionsHarness openRecord="both" value={3} />,
+    );
+    await root.getByRole("link", { name: "Open C-0003" }).click();
+
+    expect(await eventNames(root)).toEqual(["onOpenRecord"]);
+    expect(await page.evaluate(() => window.location.hash)).toBe("");
+  });
+
+  test("shows only for a record held and not typed over, and not while disabled", async ({
+    mount,
+    page,
+  }) => {
+    const empty = await mount(<LookupActionsHarness openRecord="callback" />);
+    await expect(empty.getByRole("button", { name: /^Open/ })).toHaveCount(0);
+    await empty.unmount();
+
+    const root = await mount(
+      <LookupActionsHarness openRecord="callback" value={3} />,
+    );
+    await control(root).focus();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("C-0005");
+    await expect(root.getByRole("button", { name: /^Open/ })).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect(
+      root.getByRole("button", { name: "Open C-0005" }),
+    ).toBeVisible();
+    await root.unmount();
+
+    const readOnly = await mount(
+      <LookupActionsHarness openRecord="callback" value={3} readOnly />,
+    );
+    await expect(
+      readOnly.getByRole("button", { name: "Open C-0003" }),
+    ).toBeVisible();
+    await readOnly.unmount();
+
+    const disabled = await mount(
+      <LookupActionsHarness openRecord="callback" value={3} disabled />,
+    );
+    await expect(disabled.getByRole("button", { name: /^Open/ })).toHaveCount(
+      0,
+    );
   });
 });
