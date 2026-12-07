@@ -195,4 +195,5 @@
   --gridkit-forms-drop-zone-active-bg-dark: var(--gridkit-selected-dark);
   --gridkit-forms-file-preview-size: 2.5rem;
   --gridkit-forms-progress-height: var(--gridkit-spacing);
+  --gridkit-forms-lookup-description-min-width: 6rem;
 }

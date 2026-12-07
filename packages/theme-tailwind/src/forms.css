@@ -74,6 +74,7 @@
   --gridkit-forms-card-padding: calc(var(--gridkit-spacing) * 3);
   --gridkit-forms-file-preview-size: 2.5rem;
   --gridkit-forms-progress-height: var(--gridkit-spacing);
+  --gridkit-forms-lookup-description-min-width: 6rem;
 
   --gridkit-surface-light: oklch(1 0 0);
   --gridkit-surface-dark: oklch(0.21 0.01 250);
@@ -640,6 +641,7 @@
     .gridkit-forms-duration-input,
     .gridkit-forms-select,
     .gridkit-forms-autocomplete,
+    .gridkit-forms-lookup,
     .gridkit-forms-tag-input,
     .gridkit-forms-choice-group,
     .gridkit-forms-list-box,
@@ -678,6 +680,7 @@
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
       .gridkit-forms-autocomplete,
+      .gridkit-forms-lookup,
       .gridkit-forms-tag-input,
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
@@ -717,6 +720,7 @@
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
       .gridkit-forms-autocomplete,
+      .gridkit-forms-lookup,
       .gridkit-forms-tag-input,
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
@@ -756,6 +760,7 @@
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
       .gridkit-forms-autocomplete,
+      .gridkit-forms-lookup,
       .gridkit-forms-tag-input,
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
@@ -798,6 +803,7 @@
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
       .gridkit-forms-autocomplete,
+      .gridkit-forms-lookup,
       .gridkit-forms-tag-input,
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
@@ -842,6 +848,7 @@
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
       .gridkit-forms-autocomplete,
+      .gridkit-forms-lookup,
       .gridkit-forms-tag-input,
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
@@ -1292,6 +1299,7 @@
         .gridkit-forms-duration-input-control,
         .gridkit-forms-select-control,
         .gridkit-forms-autocomplete-control,
+        .gridkit-forms-lookup-code,
         .gridkit-forms-tag-input-control,
         .gridkit-forms-list-box-search-control
       ):focus
@@ -1571,6 +1579,7 @@
    */
   .gridkit-forms-select-control,
   .gridkit-forms-autocomplete-control,
+  .gridkit-forms-lookup-code,
   .gridkit-forms-tag-input-control {
     flex: 1 1 auto;
     align-self: stretch;
@@ -1588,6 +1597,7 @@
 
   .gridkit-forms-select-control::placeholder,
   .gridkit-forms-autocomplete-control::placeholder,
+  .gridkit-forms-lookup-code::placeholder,
   .gridkit-forms-tag-input-control::placeholder {
     color: var(--gridkit-fg-muted);
     opacity: 1;
@@ -2438,6 +2448,71 @@
   }
 
   /*
+   * A lookup: the code's box, then its description fields, beside it
+   * while there is room and wrapping below it when narrow; anything else
+   * it draws (its messages, its display value) takes a row of its own. A
+   * description is a muted label over read-only text as tall as the box,
+   * at least `--gridkit-forms-lookup-description-min-width` wide.
+   */
+  .gridkit-forms-lookup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: calc(var(--gridkit-spacing) * 2) calc(var(--gridkit-spacing) * 3);
+    min-inline-size: 0;
+    font-size: var(--gridkit-font-size);
+    color: var(--gridkit-fg);
+  }
+
+  .gridkit-forms-lookup > * {
+    flex: 1 1 100%;
+    min-inline-size: 0;
+  }
+
+  .gridkit-forms-lookup > .gridkit-forms-control {
+    flex: 1 1 10rem;
+  }
+
+  .gridkit-forms-lookup-descriptions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--gridkit-spacing) * 2) calc(var(--gridkit-spacing) * 3);
+  }
+
+  .gridkit-forms-lookup > .gridkit-forms-lookup-descriptions {
+    flex: 999 1 auto;
+  }
+
+  .gridkit-forms-lookup-description {
+    display: flex;
+    flex: 1 1 var(--gridkit-forms-lookup-description-min-width);
+    flex-direction: column;
+    min-inline-size: var(--gridkit-forms-lookup-description-min-width);
+  }
+
+  .gridkit-forms-lookup-description-label {
+    font-size: var(--gridkit-hint-font-size);
+    line-height: 1.25;
+    color: var(--gridkit-fg-muted);
+  }
+
+  .gridkit-forms-lookup-description-value {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--gridkit-forms-control-height);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .gridkit-forms-lookup.is-compact .gridkit-forms-lookup-description-value {
+    min-block-size: var(--gridkit-forms-control-height-compact);
+  }
+
+  .gridkit-forms-lookup.is-comfortable .gridkit-forms-lookup-description-value {
+    min-block-size: var(--gridkit-forms-control-height-comfortable);
+  }
+
+  /*
    * A choice popup: a picker popup holding a list of options, at least as
    * wide as its field (forms-dom sets that) and growing to fit its options
    * up to `--gridkit-forms-popup-max-width`, its list scrolling past
@@ -2445,6 +2520,7 @@
    */
   .gridkit-forms-select-popup,
   .gridkit-forms-autocomplete-popup,
+  .gridkit-forms-lookup-popup,
   .gridkit-forms-tag-input-popup,
   .gridkit-forms-tree-select-popup {
     display: flex;
@@ -2487,6 +2563,7 @@
   :is(
       .gridkit-forms-select-popup,
       .gridkit-forms-autocomplete-popup,
+      .gridkit-forms-lookup-popup,
       .gridkit-forms-tag-input-popup
     ).is-compact
     .gridkit-forms-option {
@@ -2496,6 +2573,7 @@
   :is(
       .gridkit-forms-select-popup,
       .gridkit-forms-autocomplete-popup,
+      .gridkit-forms-lookup-popup,
       .gridkit-forms-tag-input-popup
     ).is-comfortable
     .gridkit-forms-option {
@@ -4446,6 +4524,7 @@
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
       .gridkit-forms-autocomplete,
+      .gridkit-forms-lookup,
       .gridkit-forms-tag-input,
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
@@ -4478,6 +4557,7 @@
       .gridkit-forms-duration-input,
       .gridkit-forms-select,
       .gridkit-forms-autocomplete,
+      .gridkit-forms-lookup,
       .gridkit-forms-tag-input,
       .gridkit-forms-choice-group,
       .gridkit-forms-list-box,
