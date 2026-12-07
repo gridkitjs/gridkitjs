@@ -1,0 +1,168 @@
+---
+title: "Lookup"
+description: "Lookup: type a record's code and get the record, with suggestions as you type and its name and other fields shown beside the code."
+---
+
+`Lookup` is a code box for choosing a record by its code. Its value is the record's key, `null` while nothing is chosen. The user types the code and presses <Kbd>Enter</Kbd> or <Kbd>Tab</Kbd>: an exact code becomes the record, and anything else stays as typed with a message, never replacing the record already chosen. The records come from `options` or a `source`, the suggestions show them in columns as the code is typed, and `descriptions` shows fields of the chosen record beside the code. It fires the same [events](/docs/forms/events) as every input, each carrying how the typed code matched, and its own `onOpenChange`, `onQueryChange` and `onHighlightChange`.
+
+## When to use it
+
+For a reference to a record the user knows by its code: a customer number, an article code, an account. People who know the code type it and move on without opening anything; people who don't type part of it, or of the name, and choose from the suggestions. When the user picks by name from a short list, use a searchable [`Select`](/docs/forms/select).
+
+## Example
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { Field } from "@gridkitjs/forms";
+import { Lookup, type LookupOption } from "@gridkitjs/forms-lookup";
+
+interface Customer {
+  readonly id: number;
+  readonly city: string;
+}
+
+const customers: LookupOption<number, Customer>[] = [
+  {
+    value: 1,
+    label: "C-0001",
+    description: "Acme Trading Ltd",
+    columns: { city: "Skopje" },
+    data: { id: 1, city: "Skopje" },
+  },
+  {
+    value: 2,
+    label: "C-0002",
+    description: "Balkan Foods LLC",
+    columns: { city: "Bitola" },
+    data: { id: 2, city: "Bitola" },
+  },
+];
+
+export function App() {
+  const [customer, setCustomer] = useState<number | null>(null);
+  return (
+    <Field label="Customer">
+      <Lookup
+        name="customer"
+        options={customers}
+        value={customer}
+        descriptions={[
+          { id: "description", label: "Name" },
+          { id: "city", label: "City", width: "8rem" },
+        ]}
+        onChange={(event) => {
+          setCustomer(event.value);
+        }}
+      />
+    </Field>
+  );
+}
+```
+
+## Props
+
+Every prop of [`TextInput`](/docs/forms/text-input#props) that is not about reading or writing the text (`value`, `defaultValue`, `name`, the events, `required`, `validate`, `mode`, `readOnly`, `disabled`, `loading`, `density`, `locale`), with a key for a value, and these:
+
+| Prop                | Type                                        | Default                              | Description                                                                                                    |
+| ------------------- | ------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `options`           | `readonly LookupOption<K, R>[]`             | `[]`                                 | The records, when they are a local list.                                                                       |
+| `source`            | `LookupSource<LookupOption<K, R>, F>`       |                                      | Where the records come from otherwise: a server, asked for the typed text, and for a code through `matchCode`. |
+| `filters`           | `F`                                         |                                      | The source's dependent filters, compared by value. A change drops a code being checked.                        |
+| `cache`             | `OptionCache<LookupOption<K, R>>`           | one per input                        | The source's pages, shared by every input on it.                                                               |
+| `valueOptions`      | `readonly LookupOption<K, R>[]`             |                                      | The records of the value, when the list does not hold them, so its code and descriptions show at once.         |
+| `descriptions`      | `readonly LookupDescription<K, R>[]`        |                                      | Read-only fields beside the code showing the chosen record. See [Descriptions](#descriptions).                 |
+| `columns`           | `readonly OptionColumn[]`                   | the code and the description         | The suggestions' columns, under a header row.                                                                  |
+| `match`             | `MatchMode \| OptionMatcher`                | `"contains"`                         | How the typed text matches a record in a local list.                                                           |
+| `matchFields`       | `readonly string[]`                         | the code, the description, keywords  | What the typed text is matched against in a local list.                                                        |
+| `renderOption`      | `(option, state: OptionState) => ReactNode` |                                      | Draws a suggestion's content your way; the row stays the input's.                                              |
+| `virtualize`        | `boolean`                                   | above 100 records, and with a source | Draws only the suggestions in view.                                                                            |
+| `disabledOptions`   | `"skip" \| "focus"`                         | `"skip"`                             | Whether the keys reach a disabled record, announced as unavailable. It is never chosen.                        |
+| `placeholder`       | `string`                                    |                                      | Shown while the code is empty. Never a label.                                                                  |
+| `clearable`         | `boolean`                                   | `false`                              | A button in the box that empties the field, shown while it has text.                                           |
+| `prefix`, `suffix`  | `ReactNode`                                 |                                      | Inside the box, at either end, read with the control.                                                          |
+| `onLoadError`       | `(event: { error, query }) => void`         |                                      | A request to the source failed.                                                                                |
+| `onOpenChange`      | `(change: { open, reason }) => void`        |                                      | The suggestions opened or closed, with why.                                                                    |
+| `onQueryChange`     | `(event: QueryChangeEvent) => void`         |                                      | The text the suggestions are filtered by changed.                                                              |
+| `onHighlightChange` | `(event: HighlightChangeEvent) => void`     |                                      | The suggestion the keys or the pointer are on changed.                                                         |
+| `ref`               | `Ref<HTMLInputElement>`                     |                                      | The code's `<input>`.                                                                                          |
+| `handleRef`         | `Ref<LookupHandle<K>>`                      |                                      | The [handle](#the-handle).                                                                                     |
+
+`K` is the records' key type, `R` the type of their `data`, `F` the type of `filters`. A record is a [`LookupOption`](/docs/forms-core/option-sources#lookup-codes): `label` is its code, `description` its name, `columns` the other texts the suggestions and the descriptions show, `data` the record itself.
+
+## Behaviour
+
+### Resolving a code
+
+Typing changes only the text. The code is read when the user commits it: <Kbd>Enter</Kbd>, <Kbd>Tab</Kbd>, leaving the box, or a submit. Codes compare trimmed and folded, so `c-0001` reads as `C-0001`, and the box then shows the record's code as the record has it. How the code matched decides what happens:
+
+| Match     | What happens                                                                                        |
+| --------- | --------------------------------------------------------------------------------------------------- |
+| `exact`   | The record is chosen, and its code and descriptions show.                                           |
+| `several` | The text stays, with "Several records have the code …". <Kbd>Enter</Kbd> opens them to choose from. |
+| `partial` | The text stays, with "No record has the code …". <Kbd>Enter</Kbd> opens the records that matched.   |
+| `none`    | The text stays, with "No record has the code …".                                                    |
+
+Text that is not a record never replaces the value: the record chosen before stays the value until the text is read as another or cleared. Emptying the box and committing sets `null`. The message shows on the [form's timing](/docs/forms/form), and a submit is refused while the text is not a record, focusing the box.
+
+### Answering from what is loaded
+
+A code is answered without a request when it can be: the record already chosen, the suggestions the typing loaded, a local list, or the same code answered a moment ago. Otherwise the source's `matchCode` is asked for it (or its `search`, without `matchCode`), and the lookup shows that it checks: the box is `aria-busy`, and the field waits. <Kbd>Tab</Kbd> moves on at once and the record arrives when the source answers; a submit meanwhile is refused with "Checking the code…". Typing again drops the check. A source that fails leaves the text with "The code could not be checked. Try again".
+
+### Suggestions
+
+Typing opens the suggestions on the records the text matches (with a source, after its debounce), in columns under a header row. The record whose code is the typed text is active, so <Kbd>Enter</Kbd> reads it; no other row is active until the keys move. A press on a suggestion, or <Kbd>Enter</Kbd> on a row the keys moved to, chooses it. Closing the list keeps the typed text. The suggestions show that they load, an empty list, and a failed load with "Try again", as a [`Select`](/docs/forms/select)'s with a source do, and load the next page as they scroll.
+
+A press on the box, or focus, opens nothing: a lookup is typed into first.
+
+### Descriptions
+
+Each `LookupDescription` is a read-only field beside the code: `label` names it, `id` is `"description"` or a key of the record's `columns`, and `text(option)` gives its text another way. `width`, a CSS length, sets its width; without one, the fields share the room left and wrap under the code when it runs out. They are blank while nothing is chosen and while the box holds text that is not the chosen record's code, and the box's accessible description reads them.
+
+## Events
+
+Typing fires `onInput` per keystroke, `source` `"typing"`. Reading a code that is a record fires `onBeforeChange`, `onChange` and `onValidate` once, `source` `"typing"`, then `onBeforeCommit` and `onCommit` with the commit's `trigger`. A suggestion chosen is `source` and `trigger` `"picker"`, and commits at once. Every event carries `SingleLookupDetails`:
+
+| Field                      | Holds                                                                                                 |
+| -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `option`, `previousOption` | The records of the value and of the one before, or `null`.                                            |
+| `record`, `previousRecord` | Their `data`, or `null`.                                                                              |
+| `records`                  | The `data` of the value's records, in order.                                                          |
+| `match`                    | How the typed code matched, a `CodeMatchKind`; `null` for a pick, a clear, the API, or before a read. |
+| `query`                    | The text the suggestions were filtered by.                                                            |
+
+## Keyboard
+
+| Key                         | Closed                                                    | Open                                                             |
+| --------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
+| Typing                      | Open the suggestions                                      | Filter them                                                      |
+| <Kbd>↓</Kbd>, <Kbd>↑</Kbd>  | Open the suggestions                                      | Move the active suggestion                                       |
+| <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> | Open the suggestions                                      |                                                                  |
+| <Kbd>Enter</Kbd>            | Read the code; open the records it matched when not exact | Choose the row the keys moved to, or read the code               |
+| <Kbd>Tab</Kbd>              | Read the code and move on                                 | Choose the row the keys moved to, or read the code; then move on |
+| <Kbd>Escape</Kbd>           | Put back the chosen record's code                         | Close, keeping the text                                          |
+
+<Kbd>Enter</Kbd> on typed text never submits the form: it reads the code. On a
+code already read, it submits as in any text box.
+
+## Accessibility
+
+The box is a `role="combobox"` named by the label, with `aria-autocomplete="list"`, `aria-expanded` and, while open, `aria-controls` naming the list and `aria-activedescendant` naming the active suggestion; `aria-busy` while a code is checked or the list loads. Its accessible description reads the description fields, then the messages. The suggestions are a `role="listbox"` named by the label, each a `role="option"`. A record chosen is announced as its code and name, and the match count, an empty list and a failed load through a live region.
+
+## The handle
+
+`handleRef` takes a `LookupHandle<K>`: every input's handle, plus `open()`, `close()` and `reload()`, as [`Select`](/docs/forms/select#the-handle)'s.
+
+## Class names
+
+The lookup's classes are `.gridkit-forms-lookup`, with `is-open`, `is-empty`, `is-checking` while a code is checked and `is-pending` while the box holds text that is not the chosen record's code, `.gridkit-forms-lookup-code` on the box, `.gridkit-forms-lookup-descriptions` and each `.gridkit-forms-lookup-description` with its `-label` and `-value`, and `.gridkit-forms-lookup-popup`. The list is [Select](/docs/forms/select#class-names)'s, and the box [TextInput](/docs/forms/text-input#class-names)'s. The token `--gridkit-forms-lookup-description-min-width` sets how narrow a description gets before the fields wrap.
+
+## Messages and localization
+
+From `FormsMessages`: `lookupNoMatch(code)`, `lookupSeveral(code)`, `lookupChecking` and `lookupFailed` word a code that is not a record, `lookupCode` and `lookupDescription` head the default columns, and `lookupChosen(code, description)` announces a record chosen; `required`, `clear`, and with a source `loading`, `optionsFailed` and `retry`, as every choice input's. Codes and matching fold case and accents in the locale.
+
+## See also
+
+- [Lookup codes](/docs/forms-core/option-sources#lookup-codes), for the record type, `matchCode` and how a code matches.
+- [Reading on commit](/docs/forms-core/field-state#reading-on-commit), how the field waits for a code.
+- [Select](/docs/forms/select), for a value chosen by name from a list.
+- [Combobox](/docs/forms-dom/combobox), the behaviour it attaches.
