@@ -72,6 +72,8 @@ export interface LookupListProps<
   readonly multi: MultipleChoice<K, R>;
   /** The lookup has a picker dialog, which F4 opens in place of the list. */
   readonly hasPicker: boolean;
+  /** Recent values head the rows while the code is empty: not in a dropdown grid, which draws records and they keep none. */
+  readonly listsRecent: boolean;
   /** Whether an element outside the root (the picker dialog) counts as inside the field. */
   readonly isInside: (element: Element) => boolean;
   /** The app's `onCreate`, which the "Create" row asks for a record. */
@@ -95,6 +97,11 @@ export interface LookupList<K extends OptionKey, R> {
     LookupOption<K, R>
   >["onActiveChange"];
   readonly onChoose: (row: number, picked: ListboxChoice, event: Event) => void;
+  /** Chooses a record from outside the list (the dropdown's grid): picked with one value, added to several. */
+  readonly addRecord: (
+    option: LookupOption<K, R>,
+    nativeEvent: Event | null,
+  ) => void;
 }
 
 /**
@@ -124,6 +131,7 @@ export function useLookupList<K extends OptionKey, R, F, V, D extends object>({
   enterPressed,
   multi,
   hasPicker,
+  listsRecent,
   isInside,
   onCreate,
 }: LookupListProps<K, R, F, V, D>): LookupList<K, R> {
@@ -138,7 +146,7 @@ export function useLookupList<K extends OptionKey, R, F, V, D extends object>({
   const emptyCode = (multiple ? search.query : choice.text).trim() === "";
   const suggested = useMemo(
     () =>
-      emptyCode
+      emptyCode && listsRecent
         ? withRecent(
             listed,
             field.recent,
@@ -146,27 +154,42 @@ export function useLookupList<K extends OptionKey, R, F, V, D extends object>({
             multiple ? chosenKeys : [],
           )
         : listed,
-    [emptyCode, listed, field.recent, strings, multiple, chosenKeys],
+    [
+      emptyCode,
+      listsRecent,
+      listed,
+      field.recent,
+      strings,
+      multiple,
+      chosenKeys,
+    ],
   );
 
-  /** A record the app made from the typed text: known from now on, and chosen. */
-  const creator = useCreateOption<LookupOption<K, R>>(
-    onCreate,
-    (option, nativeEvent) => {
-      sourceController.getCache().addOptions([option]);
-      if (!multiple) {
-        pickOne(option, nativeEvent);
-        return;
-      }
-      const held = shape.keys(controller.getState().value);
-      multi.changeKeys(
-        addKeys(held, [option.value], limit),
-        "picker",
-        nativeEvent,
-      );
-      search.setTyped("", "picker", nativeEvent);
-    },
-  );
+  /**
+   * A record chosen whole, not from a row of the list: known from now on,
+   * and picked with one value, or added to several, the typed text
+   * cleared.
+   */
+  function addRecord(
+    option: LookupOption<K, R>,
+    nativeEvent: Event | null,
+  ): void {
+    sourceController.getCache().addOptions([option]);
+    if (!multiple) {
+      pickOne(option, nativeEvent);
+      return;
+    }
+    const held = shape.keys(controller.getState().value);
+    multi.changeKeys(
+      addKeys(held, [option.value], limit),
+      "picker",
+      nativeEvent,
+    );
+    search.setTyped("", "picker", nativeEvent);
+  }
+
+  /** A record the app made from the typed text. */
+  const creator = useCreateOption<LookupOption<K, R>>(onCreate, addRecord);
 
   const optionRows = useOptionRows<K, R>({
     listed: suggested,
@@ -364,5 +387,6 @@ export function useLookupList<K extends OptionKey, R, F, V, D extends object>({
       list.onActiveChange(row, option, by);
     },
     onChoose,
+    addRecord,
   };
 }

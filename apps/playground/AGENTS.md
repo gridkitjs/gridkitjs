@@ -69,7 +69,9 @@ reuses the forms page's controls, settings and event log from `src/forms/`,
 and loads the grid, which the lookup's picker draws. Its demos live in
 `src/lookup/demos/`: `CustomerLookupDemo` types codes, with a toggle that
 draws the descriptions as fields, `CustomerPickerDemo` chooses from
-the picker's grid in client and server mode, `PlacesLookupDemo` is a
+the picker's grid in client and server mode, `CustomerDropdownDemo`
+shows the suggestions as a grid in the dropdown (`dropdown="grid"`) over
+a list in the page and over a server, `PlacesLookupDemo` is a
 city lookup filtered by a country lookup, both with recent values on, and
 `CustomerActionsDemo` creates records from the suggestions and the
 picker's New button, and opens the chosen one.
@@ -82,8 +84,9 @@ countries and cities, `createCitySource` and `createCityLoad`, which
 answer within the country their filters name and log it with each
 request. `tests-ct/support/forms/LookupHarness.tsx`,
 `MultiLookupHarness.tsx`, `LookupGridHarness.tsx`,
-`LookupFiltersHarness.tsx`, `LookupRecentHarness.tsx` and
-`LookupActionsHarness.tsx` mount them too.
+`LookupFiltersHarness.tsx`, `LookupRecentHarness.tsx`,
+`LookupActionsHarness.tsx` and `LookupDropdownHarness.tsx` (which adds a
+source of 10,000 records for the dropdown grid's timing) mount them too.
 `src/lookup/demos/lookupLog.ts` wires a demo's lookup to the event log.
 
 ## Component tests

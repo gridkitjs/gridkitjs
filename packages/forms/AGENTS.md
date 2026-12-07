@@ -301,8 +301,8 @@ completion is written in a layout effect once the list has settled on
 what was typed. It holds no lifecycle beyond the popup's and the
 source's. `forms-autocomplete.spec.tsx` covers it.
 
-`LookupBase` (`src/lookup/LookupBase.tsx`, exported from the renderer
-entry only) composes the same units around a typed code: `useLookupField`
+`LookupBase` (`src/lookup/LookupBase.tsx`, with the control itself in
+`LookupControl.tsx`, exported from the renderer entry only) composes the same units around a typed code: `useLookupField`
 binds the field with `readOn: "commit"` and a `resolveText` that asks
 forms-core's code resolver (made once by `useCodeResolver`, handed the
 latest options during render and destroyed on unmount, so a request in
@@ -341,7 +341,14 @@ detaches it too. It also makes the lookup's handle and answers F4, and
 `usePickerInside` gives the field the dialog's `isInside` before the
 picker exists. `LookupPickerDialog.tsx` draws the dialog, its search
 fields (outside the lookup's form and field contexts) and its footer; the
-records are the `renderContent` slot, which the lookup package fills. Focus
+records are the `renderContent` slot, which the lookup package fills.
+With `renderDropdown`, `LookupDropdown.tsx` draws the suggestions' popup
+around that slot's content (a grid of records) in place of the option
+list, and `useLookupDropdown` builds its slot: the combobox holds a
+stand-in listbox with no rows while it shows, through which ↓ focuses the
+content's first row; focus in the content is inside the field
+(`usePickerInside`), and Tab, a printable key, a choice and every close
+bring it back to the code field. Focus
 in the dialog is inside the lookup for the text input and the combobox,
 so the typed code is neither read nor dropped while it is open.
 `useLookupFilters` watches `filters` by value: on a change it asks the
@@ -355,8 +362,9 @@ after each write, and `withRecent` (`lookupModel.ts`) puts them first in
 the suggestions while the code is empty. It holds no lifecycle beyond the
 popup's, the source's, the resolver's, the filters check's and the
 dialog's. `forms-lookup.spec.tsx`, `forms-lookup-suggestions.spec.tsx`,
-`forms-lookup-multiple.spec.tsx`, `forms-lookup-filters.spec.tsx` and
-`forms-lookup-actions.spec.tsx` cover it through `Lookup`, and
+`forms-lookup-multiple.spec.tsx`, `forms-lookup-filters.spec.tsx`,
+`forms-lookup-actions.spec.tsx` and `forms-lookup-dropdown.spec.tsx`
+cover it through `Lookup`, and
 `forms-lookup-picker-dialog.spec.tsx` covers the dialog through
 `LookupBase` with stand-in records.
 

@@ -19,7 +19,11 @@ export type ComboboxController<V, D extends object> = Pick<
 export interface ComboboxOptions {
   /** The open popup's listbox, attached in `"active-descendant"` mode; `null` while closed. */
   readonly listbox: AttachedListbox | null;
-  /** The popup panel while open, so a press in it leaves focus in the control. */
+  /**
+   * The popup panel while open, so a press in it leaves focus in the
+   * control, and focus moving into it (a grid of rows that takes focus)
+   * leaves the popup open.
+   */
   readonly panel: HTMLElement | null;
   /**
    * A text box (a searchable select, an autocomplete, a tag input), which
@@ -162,7 +166,8 @@ function textOf(control: HTMLElement): string {
  *   Escape while closed; so does a search box with `drivesField`, which
  *   also commits on Enter while closed. Another text box leaves those to
  *   `attachTextInput`. Focus moving to an element `isInside` accepts
- *   closes the popup without leaving the field.
+ *   closes the popup without leaving the field; focus moving into the
+ *   popup's panel leaves it open.
  * - It prevents `mousedown` on the panel, which keeps focus in the control
  *   and still lets the click through (WebKit sends no click after a tap
  *   whose `pointerdown` was prevented).
@@ -431,10 +436,13 @@ export function attachCombobox<V, D extends object>(
 
   function onBlur(event: FocusEvent): void {
     pendingKeys = [];
-    if (isOpen()) {
+    const to = event.relatedTarget;
+    // A popup that takes focus itself (a grid of rows) stays open for it.
+    const intoPanel =
+      to instanceof Node && options.panel?.contains(to) === true;
+    if (isOpen() && !intoPanel) {
       options.onCloseRequest("blur", event);
     }
-    const to = event.relatedTarget;
     const staying = to instanceof Element && (options.isInside?.(to) ?? false);
     if (drivesField() && !staying) {
       controller.blur(event);

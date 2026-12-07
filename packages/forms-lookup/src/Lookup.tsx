@@ -7,6 +7,7 @@ import {
 } from "@gridkitjs/forms/renderer";
 import type { OptionKey } from "@gridkitjs/forms-core";
 import type { LookupPicker } from "./lookupPicker";
+import { DropdownGrid } from "./DropdownGrid";
 import { PickerGrid } from "./PickerGrid";
 
 /** What `Lookup` adds to `LookupBase`'s props. */
@@ -18,6 +19,13 @@ interface LookupOwnProps<K extends OptionKey, R, F> {
    * the suggestions and the box has no button.
    */
   readonly picker?: LookupPicker<K, R, F> | undefined;
+  /**
+   * What shows the records the typed code matches: `"list"` (default),
+   * the suggestion list, or `"grid"`, a compact grid in the dropdown with
+   * the picker's columns, built from each option's `data`. `"grid"`
+   * needs a `picker`; without one the list shows.
+   */
+  readonly dropdown?: "list" | "grid" | undefined;
 }
 
 /** The props of a `Lookup` holding one key, `null` when nothing is chosen. */
@@ -27,7 +35,7 @@ export interface SingleLookupProps<
   F = undefined,
 >
   extends
-    Omit<SingleLookupBaseProps<K, R, F>, "picker">,
+    Omit<SingleLookupBaseProps<K, R, F>, "picker" | "renderDropdown">,
     LookupOwnProps<K, R, F> {}
 
 /** The props of a `Lookup` holding several keys in the order chosen, `null` when none is. */
@@ -37,7 +45,7 @@ export interface MultipleLookupProps<
   F = undefined,
 >
   extends
-    Omit<MultipleLookupBaseProps<K, R, F>, "picker">,
+    Omit<MultipleLookupBaseProps<K, R, F>, "picker" | "renderDropdown">,
     LookupOwnProps<K, R, F> {}
 
 /** The props of a `Lookup`, with one value or with `multiple` several. */
@@ -73,7 +81,8 @@ function basePicker<K extends OptionKey, R, F>(
  * chosen. A code no record has, or several have, stays as typed with an
  * error that blocks the form's submit. As the code is typed, suggestions
  * list the records that match, in columns, and with a `picker`, F4 or the
- * button in the box opens a dialog to choose from a grid. Its value is the
+ * button in the box opens a dialog to choose from a grid; with
+ * `dropdown="grid"` the suggestions are a grid too. Its value is the
  * record's key (`option.value`), `null` when empty; with `multiple`, the
  * keys in the order chosen, shown as chips with each record's code and
  * description, each code resolved adding one. Its events carry the
@@ -87,6 +96,17 @@ function basePicker<K extends OptionKey, R, F>(
 export function Lookup<K extends OptionKey, R = unknown, F = undefined>(
   props: LookupProps<K, R, F>,
 ) {
-  const picker = basePicker(props.picker, props.source?.debounce);
-  return <LookupBase {...props} picker={picker} />;
+  const { dropdown = "list", ...base } = props;
+  const picker = base.picker;
+  return (
+    <LookupBase
+      {...base}
+      picker={basePicker(picker, base.source?.debounce)}
+      renderDropdown={
+        dropdown === "grid" && picker !== undefined
+          ? (slot) => <DropdownGrid picker={picker} slot={slot} />
+          : undefined
+      }
+    />
+  );
 }

@@ -1,22 +1,20 @@
 import type { LookupPickerSlot } from "@gridkitjs/forms/renderer";
-import {
-  keyText,
-  type FormsMessages,
-  type OptionKey,
-} from "@gridkitjs/forms-core";
+import { keyText, type OptionKey } from "@gridkitjs/forms-core";
 import {
   DataGrid,
   type DataGridApi,
   type DataGridProps,
   type RowSelectionChangeEvent,
 } from "@gridkitjs/react";
+import { useEffect, useMemo, useRef } from "react";
 import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  type MouseEvent as ReactMouseEvent,
-} from "react";
+  cellEnter,
+  FILL_HEIGHT,
+  focusedRow,
+  focusFirstRow,
+  LoadFailed,
+  useGridKeyDown,
+} from "./gridParts";
 import type {
   ClientLookupPicker,
   LookupPicker,
@@ -51,67 +49,6 @@ type ModeProps<R> = Pick<
 >;
 
 /**
- * The rows' height that leaves the grid's scroll area as tall as its box:
- * `height` bounds the rows alone, and the area adds the header and footer
- * to it. The forms stylesheet sizes that box to the space the dialog leaves.
- */
-const FILL_HEIGHT =
-  "calc(100% - var(--gridkit-header-height, 0px) - var(--gridkit-footer-height, 0px))";
-
-/**
- * What Enter on a body cell of `grid` itself, not on a control a template
- * drew in it, means: `"row"` for a plain Enter, `"choose"` for Ctrl+Enter
- * (Cmd+Enter on a Mac), the dialog's own key to choose; `null` otherwise.
- */
-function cellEnter<R>(
-  event: KeyboardEvent,
-  grid: DataGridApi<R>,
-): "row" | "choose" | null {
-  const { target } = event;
-  if (
-    event.key !== "Enter" ||
-    event.altKey ||
-    event.shiftKey ||
-    event.isComposing ||
-    !(target instanceof Element) ||
-    target.getAttribute("role") !== "gridcell" ||
-    grid.table?.contains(target) !== true
-  ) {
-    return null;
-  }
-  return event.ctrlKey || event.metaKey ? "choose" : "row";
-}
-
-/**
- * A failed load in place of the rows, with a button that asks again.
- * WebKit focuses no button it clicks, so the button takes focus itself.
- */
-function LoadFailed({
-  strings,
-  onRetry,
-}: {
-  readonly strings: FormsMessages;
-  readonly onRetry: () => void;
-}) {
-  return (
-    <span className="gridkit-forms-lookup-grid-failed">
-      {strings.optionsFailed}{" "}
-      <button
-        type="button"
-        className="gridkit-forms-lookup-grid-retry"
-        onMouseDown={(event: ReactMouseEvent<HTMLButtonElement>) => {
-          event.preventDefault();
-          event.currentTarget.focus();
-        }}
-        onClick={onRetry}
-      >
-        {strings.retry}
-      </button>
-    </span>
-  );
-}
-
-/**
  * The `DataGrid` of a lookup's picker, whichever mode its rows come in:
  * the picker's columns and `gridProps`, labelled by the dialog's title,
  * with its row selection held as the picker's keys both ways. With one
@@ -134,21 +71,12 @@ function PickerDataGrid<K extends OptionKey, R, F>({
 }) {
   const { toOption, gridProps } = picker;
   const api = useRef<DataGridApi<R>>(null);
-  const latest = useRef({ slot, toOption });
-  useLayoutEffect(() => {
-    latest.current = { slot, toOption };
-  });
 
   const { setHandle } = slot;
   useEffect(() => {
     setHandle({
       focusFirst: () => {
-        const grid = api.current;
-        grid?.focusCell(
-          grid.getPageRows().length > 0
-            ? { area: "body", rowIndex: 0, columnIndex: 0 }
-            : { area: "header", columnIndex: 0 },
-        );
+        focusFirstRow(api.current);
       },
     });
     return () => {
@@ -156,39 +84,20 @@ function PickerDataGrid<K extends OptionKey, R, F>({
     };
   }, [setHandle]);
 
-  useLayoutEffect(() => {
-    const element = api.current?.element;
-    if (element === null || element === undefined) {
-      return undefined;
+  useGridKeyDown(api, (event, grid) => {
+    const meaning = cellEnter(event, grid);
+    if (meaning === "choose") {
+      // The grid would toggle the focused row before the dialog chose.
+      event.preventDefault();
+      event.stopPropagation();
+      slot.choose(undefined, event);
+      return;
     }
-    const onKeyDown = (event: KeyboardEvent): void => {
-      const grid = api.current;
-      const { slot: current, toOption: optionOf } = latest.current;
-      const meaning = grid === null ? null : cellEnter(event, grid);
-      if (meaning === "choose") {
-        // The grid would toggle the focused row before the dialog chose.
-        event.preventDefault();
-        event.stopPropagation();
-        current.choose(undefined, event);
-        return;
-      }
-      if (current.multiple || grid === null || meaning !== "row") {
-        return;
-      }
-      const focused = grid.getFocusedCell();
-      if (focused.area !== "body") {
-        return;
-      }
-      const row = grid.getPageRows()[focused.rowIndex];
-      if (row?.kind === "data") {
-        current.choose([optionOf(row.row)], event);
-      }
-    };
-    element.addEventListener("keydown", onKeyDown);
-    return () => {
-      element.removeEventListener("keydown", onKeyDown);
-    };
-  }, []);
+    const row = meaning === "row" && !slot.multiple ? focusedRow(grid) : null;
+    if (row !== null) {
+      slot.choose([toOption(row)], event);
+    }
+  });
 
   const rowSelection = useMemo(() => slot.keys.map(keyText), [slot.keys]);
 

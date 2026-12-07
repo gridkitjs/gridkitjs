@@ -2,7 +2,8 @@
 
 The lookup input of GridKit forms, `Lookup`: a typed code resolved to a
 record, with suggestions, description fields and a picker dialog with a
-grid to choose from. Private until its first
+grid to choose from, and a grid in the dropdown in place of the
+suggestions. Private until its first
 release, so it needs no changeset yet. Read the root
 [Structure](../../AGENTS.md#structure) section for how it fits with the
 other forms packages.
@@ -42,7 +43,13 @@ re-exported so an app imports a lookup from this package alone.
 
 `Lookup` maps its `picker` onto `LookupBase`'s: the dialog's title and
 search fields as they are, and `renderContent` drawing `PickerGrid`
-(`src/PickerGrid.tsx`), the `DataGrid` the records are chosen from.
+(`src/PickerGrid.tsx`), the `DataGrid` the records are chosen from. With
+`dropdown="grid"` and a picker it also passes `renderDropdown`, drawing
+`DropdownGrid` (`src/DropdownGrid.tsx`): the suggestions' options as a
+compact `DataGrid` under the picker's columns. What both grids share (the
+fill height, the `keydown` listener on the grid's element, Enter and ↑
+read from the focused cell, focusing the first row, the failed-load
+message) is in `src/gridParts.tsx`.
 
 ## State and teardown
 
@@ -68,6 +75,13 @@ The same listener takes Ctrl+Enter on a row before the grid sees it, which
 would toggle the row, and chooses through the slot. The grid's `height` is
 the picker's, so the forms stylesheet can fit it to the dialog.
 
+`DropdownGrid` lives while the dropdown is open and holds no state: its
+rows are the `data` of the slot's options, its selection the value's keys,
+and the source's next page comes through the grid's `infiniteScroll`. The
+same kind of `keydown` listener chooses on Enter and hands focus back to
+the code field on ↑ from the first row, both before the grid acts on the
+key; a row click chooses through `onRowClick`.
+
 ## Commands
 
 ```bash
@@ -82,7 +96,8 @@ pnpm --filter @gridkitjs/forms-lookup build       # tsup, only for publishing
 Vitest covers server rendering (`src/ssr.test.tsx`) and the client-mode
 search (`src/pickerSearch.test.ts`); everything drawn is
 tested through Playwright in `apps/playground/tests-ct/`
-(`forms-lookup*.spec.tsx`), see
+(`forms-lookup*.spec.tsx`; the dropdown grid in
+`forms-lookup-dropdown.spec.tsx`, with its 10,000-record timing), see
 [apps/playground/AGENTS.md](../../apps/playground/AGENTS.md). Its demos are
 on the playground's lookup page, `/lookup.html`.
 

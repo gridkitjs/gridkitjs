@@ -3,7 +3,7 @@ title: "Lookup"
 description: "Lookup: type a record's code and get the record, with suggestions as you type and its name and other fields shown beside the code."
 ---
 
-`Lookup` is a code box for choosing a record by its code, or several with `multiple`. Its value is the record's key, or with `multiple` the keys in the order chosen, shown as chips, `null` while nothing is chosen. The user types the code and presses <Kbd>Enter</Kbd> or <Kbd>Tab</Kbd>: an exact code becomes the record, or with `multiple` adds it, and anything else stays as typed with a message, never replacing the record already chosen. The records come from `options` or a `source`, the suggestions show them in columns as the code is typed, and `descriptions` shows fields of the chosen record beside the code. It fires the same [events](/docs/forms/events) as every input, each carrying how the typed code matched, and its own `onOpenChange`, `onQueryChange` and `onHighlightChange`.
+`Lookup` is a code box for choosing a record by its code, or several with `multiple`. Its value is the record's key, or with `multiple` the keys in the order chosen, shown as chips, `null` while nothing is chosen. The user types the code and presses <Kbd>Enter</Kbd> or <Kbd>Tab</Kbd>: an exact code becomes the record, or with `multiple` adds it, and anything else stays as typed with a message, never replacing the record already chosen. The records come from `options` or a `source`, the suggestions show them in columns as the code is typed (with `dropdown="grid"`, in a grid), and `descriptions` shows fields of the chosen record beside the code. It fires the same [events](/docs/forms/events) as every input, each carrying how the typed code matched, and its own `onOpenChange`, `onQueryChange` and `onHighlightChange`.
 
 ## When to use it
 
@@ -64,7 +64,7 @@ export function App() {
 Every prop of [`TextInput`](/docs/forms/text-input#props) that is not about reading or writing the text (`value`, `defaultValue`, `name`, the events, `required`, `validate`, `mode`, `readOnly`, `disabled`, `loading`, `density`, `locale`), with a key for a value (with `multiple`, a list of keys), and these:
 
 | Prop                    | Type                                                         | Default                              | Description                                                                                                        |
-| ----------------------- | ------------------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| ----------------------- | ------------------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | `options`               | `readonly LookupOption<K, R>[]`                              | `[]`                                 | The records, when they are a local list.                                                                           |
 | `source`                | `LookupSource<LookupOption<K, R>, F>`                        |                                      | Where the records come from otherwise: a server, asked for the typed text, and for a code through `matchCode`.     |
 | `filters`               | `F`                                                          |                                      | The source's dependent filters, compared by value. See [Filters from other fields](#filters-from-other-fields).    |
@@ -88,6 +88,7 @@ Every prop of [`TextInput`](/docs/forms/text-input#props) that is not about read
 | `clearable`             | `boolean`                                                    | `false`                              | A button in the box that empties the field, shown while it has text.                                               |
 | `prefix`, `suffix`      | `ReactNode`                                                  |                                      | Inside the box, at either end, read with the control.                                                              |
 | `picker`                | `LookupPicker<K, R, F>`                                      |                                      | Gives the lookup a picker dialog with a grid. See [The picker dialog](#the-picker-dialog).                         |
+| `dropdown`              | `"list"                                                      | "grid"`                              | `"list"`                                                                                                           | With `picker`: `"grid"` shows the suggestions as a grid with the picker's columns. See [Dropdown grid](#dropdown-grid). |
 | `onPickerOpenChange`    | `(change: { open, reason }) => void`                         |                                      | The picker dialog opened or closed, with why.                                                                      |
 | `onCreate`              | `(event: CreateEvent) => LookupOption \| null \| Promise<…>` |                                      | Creates a record from the typed text or the picker's search. See [Create new](#create-new).                        |
 | `onOpenRecord`          | `(event: LookupOpenRecordEvent<K, R>) => void`               |                                      | Without `multiple`: a button after the code opens the chosen record. See [Open record](#open-record).              |
@@ -316,6 +317,66 @@ With `multiple`, the chosen records show as chips before the box, in the order c
 
 With `picker`, the box ends with a search button, and <Kbd>F4</Kbd> or a press on it opens a modal dialog to choose records from a grid; without one, <Kbd>F4</Kbd> opens the suggestions. The dialog is titled "Choose …" with the field's label and holds search fields, a [`DataGrid`](/docs/react/data-grid) of the records, with `multiple` the records chosen as chips, and Cancel and Choose (with `onCreate`, New too). The rows are all in the page or come from a server a page at a time. Choose sets the value (`source` and `trigger` `"picker"`) and puts focus back in the box; Cancel, <Kbd>Escape</Kbd> or a press on the backdrop changes nothing. The typed text is kept while the dialog is open. [Picker](/docs/forms-lookup/picker) describes it in full.
 
+### Dropdown grid
+
+With `dropdown="grid"` and a `picker`, the suggestions are a compact [`DataGrid`](/docs/react/data-grid) under the box in place of the list, for records worth comparing column by column without opening the dialog. It opens, filters and pages as the suggestions do, from the same options or source, and draws each option's `data` as a row under the picker's `columns`, with a header row and the value's row selected. Without a `picker` the list shows.
+
+```tsx title="App.tsx"
+import { Field } from "@gridkitjs/forms";
+import {
+  Lookup,
+  type LookupOption,
+  type LookupPicker,
+} from "@gridkitjs/forms-lookup";
+
+interface Customer {
+  readonly id: number;
+  readonly code: string;
+  readonly name: string;
+  readonly city: string;
+}
+
+const rows: readonly Customer[] = [
+  { id: 1, code: "C-0001", name: "Acme Trading Ltd", city: "Skopje" },
+  { id: 2, code: "C-0002", name: "Balkan Foods LLC", city: "Bitola" },
+  { id: 3, code: "C-0003", name: "Cedar Imports DOO", city: "Ohrid" },
+];
+
+function toOption(row: Customer): LookupOption<number, Customer> {
+  return { value: row.id, label: row.code, description: row.name, data: row };
+}
+
+const picker: LookupPicker<number, Customer> = {
+  rows,
+  toOption,
+  columns: [
+    { field: "code", header: "Code", width: 110 },
+    { field: "name", header: "Name", width: 220 },
+    { field: "city", header: "City", width: 140 },
+  ],
+};
+
+export function App() {
+  return (
+    <Field label="Customer">
+      <Lookup
+        name="customer"
+        dropdown="grid"
+        options={rows.map(toOption)}
+        picker={picker}
+      />
+    </Field>
+  );
+}
+```
+
+- **Rows.** Every option the lookup lists must carry its record as `data`: an option without one is left out, and a development build warns, naming it. Recent values are kept without their records, so the grid does not list them.
+- **Sorting.** A header sorts only when the records are matched in the browser, a local list or a source whose `filtering` is `"local"`: a server's pages cannot be sorted whole, so with one the columns do not sort.
+- **Long results.** The rows are virtualized, and a source's next page loads as the grid scrolls near its end.
+- **Focus.** <Kbd>↓</Kbd> moves focus into the grid's first row, and the grid moves it among its rows with its own keys. Focus in the grid stays in the field: the typed code is neither read nor dropped while it is there. <Kbd>↑</Kbd> on the first row, <Kbd>Escape</Kbd>, <Kbd>Tab</Kbd> and a typed character bring it back to the box, the character typed there.
+- **Choosing.** <Kbd>Enter</Kbd> on a row or a press on it chooses its record, as a suggestion is chosen (`source` and `trigger` `"picker"`), closes the grid and leaves focus in the box. <Kbd>Enter</Kbd> in the box still reads the typed code.
+- **Size.** The dropdown is `--gridkit-forms-lookup-dropdown-height` tall and at least `--gridkit-forms-lookup-dropdown-min-width` wide, or as wide as the box, within the screen. Its rows are as compact as the list's options. The grid needs the grid's stylesheet, `styles.css`, as well as `forms.css`.
+
 ### A record not yet loaded
 
 A value whose record is in neither `options` nor `valueOptions` is asked of the source, by its key. Until it answers, the box shows the key, the lookup is `aria-busy` and the first description field reads "Loading…"; with `multiple`, the chip shows the key. Then the record's code and descriptions show. A key the source no longer has stays the value, shown as the key, with the warning "“9999” is no longer available"; the form still submits it.
@@ -371,6 +432,19 @@ In the picker dialog:
 
 The grid's own keys are listed on [Picker](/docs/forms-lookup/picker#keyboard-and-pointer).
 
+With `dropdown="grid"`:
+
+| Key                                             | Does                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------ |
+| <Kbd>↓</Kbd>                                    | In the box, open the grid; open, move focus to its first row |
+| <Kbd>↑</Kbd>                                    | On the grid's first row or its header, back to the box       |
+| <Kbd>Enter</Kbd>                                | On a row, choose it and close the grid                       |
+| <Kbd>Escape</Kbd>                               | Close the grid, focus back in the box, keeping the text      |
+| <Kbd>Tab</Kbd>, <Kbd>Shift</Kbd>+<Kbd>Tab</Kbd> | In the grid, close it with focus back in the box             |
+| Typing                                          | In the grid, back to the box, typed there                    |
+
+The grid's arrow keys, <Kbd>PageUp</Kbd>, <Kbd>PageDown</Kbd>, <Kbd>Home</Kbd> and <Kbd>End</Kbd> move among its rows.
+
 <Kbd>Enter</Kbd> on typed text never submits the form: it reads the code. On a
 code already read, it submits as in any text box.
 
@@ -385,6 +459,8 @@ The box is a `role="combobox"` named by the label, with `aria-autocomplete="list
 
 With `picker`, the box carries `aria-keyshortcuts="F4"`, and the search button, named "Search for …" with the field's label, is out of the <Kbd>Tab</Kbd> order, with `aria-haspopup="dialog"` and `aria-expanded`. The dialog is a `role="dialog"` with `aria-modal`, named by its title; its chosen records are a list named "Chosen records", and the reason Choose is off, or that New failed, is an alert. While New waits for its record it is `aria-busy` and `aria-disabled`, keeping focus.
 
+With `dropdown="grid"`, the box is `aria-haspopup="grid"` (else `"listbox"`), and while the grid shows, `aria-expanded` and `aria-controls` naming the grid's wrapper, with no `aria-activedescendant`: focus itself moves into the grid, a `role="grid"` named by the field's label.
+
 The "Create" row is an option of the list, `aria-busy` while its record is awaited. The open-record control is a link, or a button without `recordHref`, named "Open …" with the record's code.
 
 ## The handle
@@ -393,7 +469,7 @@ The "Create" row is an option of the list, `aria-busy` while its record is await
 
 ## Class names
 
-The lookup's classes are `.gridkit-forms-lookup`, with `is-open`, `is-empty`, `is-multiple`, `is-display`, `is-checking` while a code is checked, `is-resolving` while a record of the value is asked for and `is-pending` while the box holds text that is not the chosen record's code, `.gridkit-forms-lookup-code` on the box, `.gridkit-forms-lookup-record-link` on the open-record link or button, `.gridkit-forms-lookup-descriptions` and each `.gridkit-forms-lookup-description` with its `-label` and `-value`, `is-description-field` on the root with `descriptionAppearance="field"`, `.gridkit-forms-lookup-chip-description` in each chip, and `.gridkit-forms-lookup-popup`. With `picker`, the root is `is-picker-open` while the dialog shows, `.gridkit-forms-lookup-button` is the search button, and the dialog is `.gridkit-forms-lookup-dialog` over `.gridkit-forms-lookup-backdrop`, with its `-header`, `-title`, `.gridkit-forms-lookup-search`, `.gridkit-forms-lookup-grid` around the grid, `.gridkit-forms-lookup-grid-failed` and `-retry` for a failed load, `.gridkit-forms-lookup-chosen`, and its `-footer`, `-message`, `-actions` and `-button` (New, Cancel and Choose), Choose being `is-primary`. The "Create" row is the list's `is-create` action row. The list and the chips are [Select](/docs/forms/select#class-names)'s, and the box [TextInput](/docs/forms/text-input#class-names)'s. The token `--gridkit-forms-lookup-description-min-width` sets how narrow a description gets before the fields wrap, `--gridkit-forms-lookup-dialog-width` and `-height` bound the dialog, and `--gridkit-forms-lookup-backdrop` colours its backdrop.
+The lookup's classes are `.gridkit-forms-lookup`, with `is-open`, `is-empty`, `is-multiple`, `is-display`, `is-checking` while a code is checked, `is-resolving` while a record of the value is asked for and `is-pending` while the box holds text that is not the chosen record's code, `.gridkit-forms-lookup-code` on the box, `.gridkit-forms-lookup-record-link` on the open-record link or button, `.gridkit-forms-lookup-descriptions` and each `.gridkit-forms-lookup-description` with its `-label` and `-value`, `is-description-field` on the root with `descriptionAppearance="field"`, `.gridkit-forms-lookup-chip-description` in each chip, and `.gridkit-forms-lookup-popup`, or with `dropdown="grid"` `.gridkit-forms-lookup-dropdown` with the grid in `.gridkit-forms-lookup-dropdown-content`. With `picker`, the root is `is-picker-open` while the dialog shows, `.gridkit-forms-lookup-button` is the search button, and the dialog is `.gridkit-forms-lookup-dialog` over `.gridkit-forms-lookup-backdrop`, with its `-header`, `-title`, `.gridkit-forms-lookup-search`, `.gridkit-forms-lookup-grid` around the grid, `.gridkit-forms-lookup-grid-failed` and `-retry` for a failed load, `.gridkit-forms-lookup-chosen`, and its `-footer`, `-message`, `-actions` and `-button` (New, Cancel and Choose), Choose being `is-primary`. The "Create" row is the list's `is-create` action row. The list and the chips are [Select](/docs/forms/select#class-names)'s, and the box [TextInput](/docs/forms/text-input#class-names)'s. The token `--gridkit-forms-lookup-description-min-width` sets how narrow a description gets before the fields wrap, `--gridkit-forms-lookup-dialog-width` and `-height` bound the dialog, and `--gridkit-forms-lookup-backdrop` colours its backdrop; `--gridkit-forms-lookup-dropdown-height` and `-min-width` size the dropdown grid.
 
 ## Messages and localization
 
@@ -404,6 +480,6 @@ From `FormsMessages`: `lookupNoMatch(code)`, `lookupSeveral(code)`, `lookupCheck
 - [Lookup codes](/docs/forms-core/option-sources#lookup-codes), for the record type, `matchCode` and how a code matches.
 - [Reading on commit](/docs/forms-core/field-state#reading-on-commit), how the field waits for a code.
 - [Lookup recent values](/docs/forms-core/option-sources#lookup-recent-values), the list logic and how it is stored.
-- [Picker](/docs/forms-lookup/picker), the dialog that chooses records from a grid.
+- [Picker](/docs/forms-lookup/picker), the dialog that chooses records from a grid, whose columns the dropdown grid shows too.
 - [Select](/docs/forms/select), for a value chosen by name from a list.
 - [Combobox](/docs/forms-dom/combobox), the behaviour it attaches.
