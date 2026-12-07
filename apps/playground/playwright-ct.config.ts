@@ -30,6 +30,7 @@ const coveragePlugin = istanbul({
     "packages/dom/src/**/*.ts",
     "packages/forms-dom/src/**/*.ts",
     "packages/forms/src/**/*.{ts,tsx}",
+    "packages/forms-lookup/src/**/*.{ts,tsx}",
   ],
   extension: [".ts", ".tsx"],
   requireEnv: true,

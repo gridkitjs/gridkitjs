@@ -23,7 +23,12 @@ const PACKAGES = path.resolve(import.meta.dirname, "..", "..");
 const sourceDirs = (names) =>
   names.map((name) => path.join(PACKAGES, name, "src"));
 const SOURCE_DIRS = sourceDirs(["core", "dom", "react"]);
-const FORMS_SOURCE_DIRS = sourceDirs(["forms-core", "forms-dom", "forms"]);
+const FORMS_SOURCE_DIRS = sourceDirs([
+  "forms-core",
+  "forms-dom",
+  "forms",
+  "forms-lookup",
+]);
 const FORMS_NAME = /^(?:gridkit-forms-|is-|data-gridkit-)/;
 /** An attribute of a shared behaviour, which the grid renders as well. */
 const SHARED_NAME = /^data-gridkit-(?!forms-)/;

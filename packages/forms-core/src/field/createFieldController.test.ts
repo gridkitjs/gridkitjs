@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { defaultFormsMessages } from "../messages/formsMessages";
-import { parsed } from "../parse";
+import { parsed, unreadable, type ParseResult } from "../parse";
 import type { Schedule } from "../schedule";
 import { formatText, textParser } from "../text";
 import { requiredRule } from "../validation/validators";
@@ -980,5 +980,459 @@ describe("read", () => {
     expect(controller.read("b")).toEqual({ kind: "value", value: "b" });
     expect(controller.getState()).toBe(before);
     expect(field.names()).toEqual([]);
+  });
+});
+
+describe("readOn commit", () => {
+  test("leaves typing unread, onInput per keystroke, and reads on Enter", () => {
+    const field = textField({ readOn: "commit" });
+    const { controller } = field;
+    controller.focus(null);
+    field.clear();
+    controller.input(typed("a"));
+    controller.input(typed("ab"));
+    expect(field.names()).toEqual(["onInput", "onInput"]);
+    expect(controller.getState().draft).toEqual({
+      kind: "text",
+      text: "ab",
+      reading: { kind: "pending" },
+    });
+
+    field.clear();
+    expect(controller.commit("enter", "Enter")).toEqual({ kind: "accepted" });
+    expect(field.names()).toEqual([
+      "onBeforeChange",
+      "onChange",
+      "onValidate",
+      "onBeforeCommit",
+      "onCommit",
+    ]);
+    expect(field.event("onChange")).toMatchObject({
+      value: "ab",
+      previousText: "",
+      source: "typing",
+    });
+  });
+
+  test("reads on blur, then onBlur", () => {
+    const field = textField({ readOn: "commit" });
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("a"));
+    field.clear();
+    controller.blur("focusout");
+    expect(field.names()).toEqual([
+      "onBeforeChange",
+      "onChange",
+      "onValidate",
+      "onBeforeCommit",
+      "onCommit",
+      "onBlur",
+    ]);
+    expect(controller.getState().value).toBe("a");
+  });
+
+  test("holds no timer, even with a change delay", () => {
+    const timers = fakeSchedule();
+    const field = textField({
+      readOn: "commit",
+      changeDelay: 300,
+      schedule: timers.schedule,
+    });
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("a"));
+    expect(timers.timers).toEqual([]);
+  });
+
+  test("reads once an input method ends composing only at the commit", () => {
+    const field = textField({ readOn: "commit" });
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("か", true));
+    controller.endComposition("compositionend");
+    expect(controller.getState().draft).toMatchObject({
+      reading: { kind: "pending" },
+    });
+    controller.commit("enter", null);
+    expect(controller.getState().value).toBe("か");
+  });
+});
+
+describe("resolveText", () => {
+  /** A field whose `resolveText` answers each text when the test says. */
+  function resolvingField(options: Options = {}) {
+    const asked: {
+      text: string;
+      answer: PromiseWithResolvers<ParseResult<string>>;
+    }[] = [];
+    const field = textField({
+      readOn: "commit",
+      resolveText: (text) => {
+        const answer = Promise.withResolvers<ParseResult<string>>();
+        asked.push({ text, answer });
+        return answer.promise;
+      },
+      ...options,
+    });
+    /** Answers the request for `text` made last with `reading`. */
+    const answer = async (reading: ParseResult<string>, index = -1) => {
+      asked.at(index)?.answer.resolve(reading);
+      await settle();
+    };
+    return { ...field, asked, answer };
+  }
+
+  test("answering at once reads the text in place of the parser, and read keeps the parser", () => {
+    const field = textField({
+      readOn: "commit",
+      resolveText: (text) => parsed(text.toUpperCase()),
+    });
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("ab12"));
+    expect(controller.commit("enter", null)).toEqual({ kind: "accepted" });
+    expect(controller.getState().value).toBe("AB12");
+    expect(controller.getText()).toBe("AB12");
+    expect(controller.read("ab12")).toEqual({ kind: "value", value: "ab12" });
+  });
+
+  test("answering later, Enter waits in checking with the reading resolving, then changes and commits", async () => {
+    const field = resolvingField();
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("ab12"));
+    field.clear();
+    expect(controller.commit("enter", "Enter")).toEqual({ kind: "checking" });
+    expect(field.asked.map((request) => request.text)).toEqual(["ab12"]);
+    expect(controller.getState().phase).toMatchObject({
+      kind: "checking",
+      trigger: "enter",
+      leaving: false,
+    });
+    expect(controller.getState().draft).toMatchObject({
+      text: "ab12",
+      reading: { kind: "resolving" },
+    });
+    expect(field.names()).toEqual([]);
+
+    await field.answer(parsed("AB12"));
+    expect(field.names()).toEqual([
+      "onBeforeChange",
+      "onChange",
+      "onValidate",
+      "onBeforeCommit",
+      "onCommit",
+    ]);
+    expect(field.event("onChange")).toMatchObject({
+      value: "AB12",
+      source: "typing",
+    });
+    expect(field.event("onCommit")).toMatchObject({
+      trigger: "enter",
+      value: "AB12",
+      nativeEvent: "Enter",
+    });
+    expect(controller.getState().phase).toEqual({
+      kind: "editing",
+      initialValue: null,
+      committedValue: "AB12",
+    });
+    expect(controller.getText()).toBe("AB12");
+  });
+
+  test("on Tab, the answer commits, then onBlur, and the blur commits nothing more", async () => {
+    const field = resolvingField();
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("ab12"));
+    field.clear();
+    controller.commit("tab", "Tab");
+    expect(controller.getState().phase).toMatchObject({
+      kind: "checking",
+      trigger: "tab",
+      leaving: true,
+    });
+    controller.blur("focusout");
+    expect(field.names()).toEqual([]);
+
+    await field.answer(parsed("AB12"));
+    expect(field.names()).toEqual([
+      "onBeforeChange",
+      "onChange",
+      "onValidate",
+      "onBeforeCommit",
+      "onCommit",
+      "onBlur",
+    ]);
+    expect(field.event("onCommit")).toMatchObject({ trigger: "tab" });
+    expect(field.event("onBlur")).toMatchObject({ nativeEvent: "focusout" });
+    expect(controller.getState().phase.kind).toBe("idle");
+
+    controller.blur("focusout again");
+    expect(field.names()).toHaveLength(6);
+  });
+
+  test("on blur, the answer commits, then onBlur", async () => {
+    const field = resolvingField();
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("ab12"));
+    field.clear();
+    controller.blur("focusout");
+    expect(controller.getState().phase).toMatchObject({
+      kind: "checking",
+      trigger: "blur",
+      leaving: true,
+    });
+
+    await field.answer(parsed("AB12"));
+    expect(field.names()).toEqual([
+      "onBeforeChange",
+      "onChange",
+      "onValidate",
+      "onBeforeCommit",
+      "onCommit",
+      "onBlur",
+    ]);
+    expect(field.event("onCommit")).toMatchObject({ trigger: "blur" });
+    expect(controller.getState().phase.kind).toBe("idle");
+  });
+
+  test("an unreadable answer on Enter keeps focus and the text, and reveals why", async () => {
+    const field = resolvingField({ defaultValue: "AB12" });
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("zz"));
+    field.clear();
+    controller.commit("enter", null);
+
+    await field.answer(unreadable("No record has the code “zz”"));
+    expect(field.names()).toEqual(["onValidate"]);
+    expect(field.event("onValidate")).toMatchObject({
+      valid: false,
+      value: "AB12",
+      text: "zz",
+    });
+    const state = controller.getState();
+    expect(state.value).toBe("AB12");
+    expect(state.phase.kind).toBe("editing");
+    expect(state.revealed).toBe(true);
+    expect(shownMessages(state)).toMatchObject([
+      { severity: "error", text: "No record has the code “zz”" },
+    ]);
+  });
+
+  test("an unreadable answer on Tab ends the edit with the error, then onBlur", async () => {
+    const field = resolvingField();
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("zz"));
+    field.clear();
+    controller.commit("tab", "Tab");
+    controller.blur("focusout");
+
+    await field.answer(unreadable("No record has the code “zz”"));
+    expect(field.names()).toEqual(["onValidate", "onBlur"]);
+    const state = controller.getState();
+    expect(state.phase.kind).toBe("idle");
+    expect(state.draft).toMatchObject({
+      text: "zz",
+      reading: { kind: "unreadable" },
+    });
+    expect(controller.getMessages()).toHaveLength(1);
+  });
+
+  test("a rejected answer reads as checkFailed", async () => {
+    const field = textField({
+      readOn: "commit",
+      resolveText: () => Promise.reject(new Error("offline")),
+    });
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("ab12"));
+    controller.commit("enter", null);
+    await settle();
+    expect(controller.getMessages()).toMatchObject([
+      { text: defaultFormsMessages.checkFailed, code: "unreadable" },
+    ]);
+  });
+
+  test("a newer edit supersedes the answer", async () => {
+    const field = resolvingField();
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("ab"));
+    controller.commit("enter", null);
+    controller.input(typed("ab1"));
+    expect(controller.getState().phase.kind).toBe("editing");
+    expect(controller.getState().draft).toMatchObject({
+      reading: { kind: "pending" },
+    });
+    field.clear();
+
+    await field.answer(parsed("AB"), 0);
+    expect(field.names()).toEqual([]);
+    expect(controller.getState().value).toBeNull();
+
+    controller.commit("enter", null);
+    await field.answer(parsed("AB1"));
+    expect(controller.getState().value).toBe("AB1");
+  });
+
+  test("Escape puts the committed text back and supersedes the answer", async () => {
+    const field = resolvingField({ defaultValue: "AB12" });
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("zz"));
+    controller.commit("enter", null);
+    field.clear();
+    expect(controller.revert("Escape")).toBe(true);
+    expect(controller.getText()).toBe("AB12");
+    expect(controller.getState().phase.kind).toBe("editing");
+    expect(field.event("onInput")).toMatchObject({ source: "revert" });
+
+    await field.answer(parsed("ZZ"));
+    expect(controller.getState().value).toBe("AB12");
+    expect(field.names()).not.toContain("onChange");
+  });
+
+  test("a pick supersedes the answer, the value held picked included", async () => {
+    const field = resolvingField({ defaultValue: "AB12" });
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("zz"));
+    controller.commit("enter", null);
+    expect(controller.pick("AB12", "picker", "picker", null)).toEqual({
+      kind: "accepted",
+    });
+    expect(controller.getState().draft).toEqual({ kind: "current" });
+    field.clear();
+
+    await field.answer(parsed("ZZ"));
+    expect(field.names()).toEqual([]);
+    expect(controller.getState().value).toBe("AB12");
+  });
+
+  test("a controlled value is held off until the answer settles", async () => {
+    const field = resolvingField({ value: "AB12" });
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("cd"));
+    controller.commit("enter", null);
+    controller.sync("EF34");
+    expect(controller.getState().value).toBe("AB12");
+
+    await field.answer(parsed("CD"));
+    expect(controller.getState().value).toBe("CD");
+    expect(field.event("onCommit")).toMatchObject({ value: "CD" });
+  });
+
+  test("a second commit while waiting asks nothing more", () => {
+    const field = resolvingField();
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("ab"));
+    controller.commit("enter", null);
+    expect(controller.commit("tab", null)).toEqual({ kind: "checking" });
+    expect(field.asked).toHaveLength(1);
+  });
+
+  test("a slow onBeforeCommit after the answer is waited for in turn", async () => {
+    const gate = Promise.withResolvers<undefined>();
+    const field = resolvingField({ onBeforeCommit: () => gate.promise });
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("ab"));
+    controller.commit("tab", null);
+    controller.blur("focusout");
+    field.clear();
+
+    await field.answer(parsed("AB"));
+    expect(field.names()).toEqual([
+      "onBeforeChange",
+      "onChange",
+      "onValidate",
+      "onBeforeCommit",
+    ]);
+    expect(controller.getState().phase).toMatchObject({
+      kind: "checking",
+      leaving: true,
+    });
+
+    gate.resolve(undefined);
+    await settle();
+    expect(field.names().slice(-2)).toEqual(["onCommit", "onBlur"]);
+    expect(field.event("onBlur")).toMatchObject({ nativeEvent: "focusout" });
+  });
+
+  test("ignores the answer after destroy", async () => {
+    const field = resolvingField();
+    const { controller } = field;
+    controller.focus(null);
+    controller.input(typed("ab"));
+    controller.commit("enter", null);
+    controller.destroy();
+    field.clear();
+    await field.answer(parsed("AB"));
+    expect(field.names()).toEqual([]);
+  });
+
+  test("autofill waits as a quiet check, with no onFocus or onBlur", async () => {
+    const field = resolvingField();
+    const { controller } = field;
+    expect(field.asked).toHaveLength(0);
+    controller.input({ ...typed("ab"), source: "autofill" });
+    expect(field.asked.map((request) => request.text)).toEqual(["ab"]);
+    expect(controller.getState().phase).toMatchObject({
+      kind: "checking",
+      trigger: "autofill",
+      leaving: true,
+    });
+
+    await field.answer(parsed("AB"));
+    expect(field.names()).toEqual([
+      "onInput",
+      "onBeforeChange",
+      "onChange",
+      "onValidate",
+      "onBeforeCommit",
+      "onCommit",
+    ]);
+    expect(field.event("onCommit")).toMatchObject({ trigger: "autofill" });
+    expect(controller.getState().phase.kind).toBe("idle");
+  });
+});
+
+describe("revalidate", () => {
+  test("asks the validators again and fires onValidate, with no change", () => {
+    const outside = { taken: false };
+    const field = textField({
+      defaultValue: "ab",
+      validators: [
+        () => (outside.taken ? { severity: "error", text: "Taken" } : null),
+      ],
+    });
+    const { controller } = field;
+    const listened: string[] = [];
+    controller.subscribe(() => {
+      listened.push("state");
+    });
+
+    outside.taken = true;
+    controller.revalidate();
+    expect(field.names()).toEqual(["onValidate"]);
+    expect(field.event("onValidate")).toMatchObject({
+      value: "ab",
+      previousValue: "ab",
+      text: "ab",
+      source: "api",
+      valid: false,
+    });
+    expect(controller.getMessages()).toMatchObject([{ text: "Taken" }]);
+    expect(listened).toEqual(["state"]);
+
+    controller.revalidate();
+    expect(field.names()).toEqual(["onValidate", "onValidate"]);
   });
 });

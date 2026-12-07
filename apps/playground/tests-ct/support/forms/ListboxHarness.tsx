@@ -48,6 +48,8 @@ export interface ListboxHarnessProps {
   readonly tabChooses?: boolean;
   /** Popup only: nothing opens the list. */
   readonly readOnly?: boolean;
+  /** Popup only: F4 opens and closes the list. */
+  readonly openOnF4?: boolean;
   readonly dir?: "ltr" | "rtl";
 }
 
@@ -364,7 +366,8 @@ class ListboxModel {
   }
 
   private comboboxOptions() {
-    const { editable, multiple, tabChooses, readOnly } = this.settings;
+    const { editable, multiple, tabChooses, readOnly, openOnF4 } =
+      this.settings;
     return {
       listbox: this.listbox,
       panel: this.listbox?.element.parentElement ?? null,
@@ -372,6 +375,7 @@ class ListboxModel {
       multiple,
       tabChooses,
       readOnly,
+      openOnF4,
       onOpenRequest: this.open,
       onCloseRequest: this.close,
       onChipKey: (key: string) => {
@@ -532,6 +536,7 @@ export default function ListboxHarness({
   selectionFollowsFocus = false,
   tabChooses = false,
   readOnly = false,
+  openOnF4 = true,
   dir = "ltr",
 }: ListboxHarnessProps) {
   const [model] = useState(
@@ -545,6 +550,7 @@ export default function ListboxHarness({
         selectionFollowsFocus,
         tabChooses,
         readOnly,
+        openOnF4,
         dir,
       }),
   );

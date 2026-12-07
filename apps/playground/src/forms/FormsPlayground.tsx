@@ -69,8 +69,14 @@ export function FormsPlayground() {
                   Every forms component in every state, without the grid.
                 </p>
                 <a
-                  href="./"
+                  href="./lookup.html"
                   className="ms-auto text-sm text-gridkit-accent underline underline-offset-2"
+                >
+                  Lookup playground
+                </a>
+                <a
+                  href="./"
+                  className="text-sm text-gridkit-accent underline underline-offset-2"
                 >
                   Grid playground
                 </a>

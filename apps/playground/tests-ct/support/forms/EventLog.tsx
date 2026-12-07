@@ -51,6 +51,8 @@ export interface AnyFieldEvent {
   /** An autocomplete's details. */
   readonly option?: unknown;
   readonly query?: string;
+  /** A lookup's details, beside `option`. */
+  readonly match?: string | null;
   /** A tag input's details. */
   readonly added?: readonly unknown[];
   readonly removed?: readonly unknown[];
@@ -105,6 +107,8 @@ export interface LoggedEvent {
   /** An autocomplete's details. */
   readonly option?: unknown;
   readonly query?: string;
+  /** A lookup's details, beside `option`. */
+  readonly match?: string | null;
   /** A tag input's details. */
   readonly added?: readonly unknown[];
   readonly removed?: readonly unknown[];

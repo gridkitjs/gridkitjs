@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
   type Ref,
 } from "react";
 import { classNames } from "../field/parts";
@@ -26,6 +27,8 @@ export interface Chip {
   readonly removable: boolean;
   /** A tag kept though `validateTag` refuses it, marked and read as not valid. */
   readonly invalid?: boolean | undefined;
+  /** Drawn after the label: a lookup's record description. */
+  readonly description?: ReactNode;
 }
 
 /** What the input asks of its chips. */
@@ -191,6 +194,7 @@ export function ChipList({
           role="listitem"
         >
           <span className="gridkit-forms-chip-label">{chip.label}</span>
+          {chip.description}
           {chip.invalid === true && (
             <span className="gridkit-forms-sr-only">{` (${strings.notValid})`}</span>
           )}

@@ -20,7 +20,9 @@ import {
  *
  * - `focus`: the field gained focus.
  * - `edit`: the user changed the text; it is not read yet.
- * - `read`: how the typed text reads.
+ * - `resolve`: a commit (`attempt`) waits for the field's `resolveText` to
+ *   read the text, as for an asynchronous check.
+ * - `read`: how the typed text reads; it ends a `resolve` wait.
  * - `change`: the value changes; `text` is typed text that reads as it, or
  *   `null` to show the value formatted.
  * - `revert`: the draft is put back (a refused change, Escape).
@@ -40,6 +42,12 @@ import {
 export type FieldAction<V> =
   | { readonly type: "focus" }
   | { readonly type: "edit"; readonly text: string }
+  | {
+      readonly type: "resolve";
+      readonly trigger: CommitTrigger;
+      readonly attempt: number;
+      readonly leaving: boolean;
+    }
   | { readonly type: "read"; readonly reading: ParseResult<V> }
   | {
       readonly type: "change";
@@ -119,10 +127,39 @@ export function fieldReducer<V>(
             phase: editing(phase),
           };
 
-    case "read":
-      return state.draft.kind === "text"
-        ? { ...state, draft: { ...state.draft, reading: action.reading } }
+    case "resolve":
+      return phase.kind === "editing" &&
+        state.draft.kind === "text" &&
+        state.draft.reading.kind === "pending"
+        ? {
+            ...state,
+            draft: {
+              ...state.draft,
+              reading: { kind: "resolving", attempt: action.attempt },
+            },
+            phase: {
+              kind: "checking",
+              initialValue: phase.initialValue,
+              committedValue: phase.committedValue,
+              trigger: action.trigger,
+              attempt: action.attempt,
+              leaving: action.leaving,
+            },
+          }
         : state;
+
+    case "read":
+      if (state.draft.kind !== "text") {
+        return state;
+      }
+      return {
+        ...state,
+        draft: { ...state.draft, reading: action.reading },
+        phase:
+          phase.kind === "checking" && isResolving(state.draft)
+            ? editing(phase)
+            : phase,
+      };
 
     case "change":
       return {
@@ -142,9 +179,14 @@ export function fieldReducer<V>(
       };
 
     case "revert":
-      return phase.kind === "checking"
-        ? state
-        : { ...state, draft: action.draft };
+      if (phase.kind !== "checking") {
+        return { ...state, draft: action.draft };
+      }
+      // A pending check is about the value, which a revert leaves; text
+      // still being read is what a revert puts back.
+      return isResolving(state.draft)
+        ? { ...state, draft: action.draft, phase: editing(phase) }
+        : state;
 
     case "validated":
       return { ...state, validation: action.messages };
@@ -210,6 +252,11 @@ export function fieldReducer<V>(
 
 const PENDING = { kind: "pending" } as const;
 
+/** Whether `draft`'s text is being read by an asynchronous `resolveText`. */
+function isResolving<V>(draft: FieldDraft<V>): boolean {
+  return draft.kind === "text" && draft.reading.kind === "resolving";
+}
+
 /**
  * Focus went. A focused field goes idle, `revealed` as a commit attempt
  * leaves it; this is reached only when leaving commits nothing (unreadable
@@ -232,7 +279,8 @@ function blur<V>(state: FieldState<V>, revealed: boolean): FieldState<V> {
 /**
  * A controlled value is adopted whenever the user is not typing: always in
  * an idle field, and in a focused one while its draft shows the value. A
- * pending check holds it off; the next `sync` after the edit ends adopts it.
+ * pending check, or text still being read, holds it off; the next `sync`
+ * after the edit ends adopts it.
  */
 function sync<V>(
   state: FieldState<V>,

@@ -250,6 +250,23 @@ export interface FormsMessages {
   createFailed: (text: string) => string;
   /** A chosen key whose option no longer exists; `label` is the key as text. */
   optionMissing: (label: string) => string;
+  /** A lookup's typed code that no record has. */
+  lookupNoMatch: (code: string) => string;
+  /** A lookup's typed code that more than one record has. */
+  lookupSeveral: (code: string) => string;
+  /**
+   * A lookup's custom validity while its code is checked, so a submit then
+   * is refused; never shown as a message.
+   */
+  lookupChecking: string;
+  /** A lookup's code the source failed to check. */
+  lookupFailed: string;
+  /** The header of a lookup's code column. */
+  lookupCode: string;
+  /** The header of a lookup's description column. */
+  lookupDescription: string;
+  /** A record chosen in a lookup, as a chip's name and announcements read it. */
+  lookupChosen: (code: string, description: string) => string;
   /** More options chosen than `maxCount` allows. */
   tooManyChoices: (max: number) => string;
   /** Fewer options chosen than `minCount` asks for. */
@@ -562,6 +579,14 @@ export function createDefaultFormsMessages(
     createOption: (text) => `Create “${text}”`,
     createFailed: (text) => `Couldn't create “${text}”`,
     optionMissing: (label) => `“${label}” is no longer available`,
+    lookupNoMatch: (code) => `No record has the code “${code}”`,
+    lookupSeveral: (code) =>
+      `Several records have the code “${code}”. Choose one`,
+    lookupChecking: "Checking the code…",
+    lookupFailed: "The code could not be checked. Try again",
+    lookupCode: "Code",
+    lookupDescription: "Description",
+    lookupChosen: (code, description) => `${code}, ${description}`,
     tooManyChoices: (max) => `Choose no more than ${n(max)}`,
     tooFewChoices: (min) => `Choose at least ${n(min)}`,
     maxChoicesReached: (max) =>

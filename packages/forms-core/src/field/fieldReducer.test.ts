@@ -45,6 +45,12 @@ const garbled: FieldDraft<string> = {
   reading: { kind: "unreadable", message: "Can't read" },
 };
 
+const resolving: FieldDraft<string> = {
+  kind: "text",
+  text: "ab",
+  reading: { kind: "resolving", attempt: 1 },
+};
+
 /** A field holding "now" in `phase`, with anything else `extra` sets. */
 function field(
   phase: PhaseKind,
@@ -142,6 +148,56 @@ describe("read", () => {
       expect(reduce(state, read)).toBe(state);
     },
   );
+
+  test("ends the wait for text being resolved, keeping both values", () => {
+    const next = reduce(field("checking", { draft: resolving }), read);
+    expect(next.draft).toMatchObject({ reading: read.reading });
+    expect(next.phase).toEqual(PHASES.editing);
+  });
+});
+
+describe("resolve", () => {
+  const resolve = {
+    type: "resolve",
+    trigger: "tab",
+    attempt: 7,
+    leaving: true,
+  } as const;
+  const unread: FieldDraft<string> = {
+    kind: "text",
+    text: "ab",
+    reading: { kind: "pending" },
+  };
+
+  test("marks unread text resolving and waits in checking", () => {
+    const next = reduce(field("editing", { draft: unread }), resolve);
+    expect(next.draft).toEqual({
+      kind: "text",
+      text: "ab",
+      reading: { kind: "resolving", attempt: 7 },
+    });
+    expect(next.phase).toEqual({
+      kind: "checking",
+      initialValue: "start",
+      committedValue: "last",
+      trigger: "tab",
+      attempt: 7,
+      leaving: true,
+    });
+  });
+
+  test("is ignored for text already read", () => {
+    const state = field("editing", { draft: typed });
+    expect(reduce(state, resolve)).toBe(state);
+  });
+
+  test.each(["idle", "checking", "leaving"] as const)(
+    "is ignored while %s",
+    (kind) => {
+      const state = field(kind, { draft: unread });
+      expect(reduce(state, resolve)).toBe(state);
+    },
+  );
 });
 
 describe("change", () => {
@@ -199,6 +255,12 @@ describe("revert", () => {
   test("is ignored while checking", () => {
     const state = field("checking", { draft: typed });
     expect(reduce(state, revert)).toBe(state);
+  });
+
+  test("supersedes text being resolved", () => {
+    const next = reduce(field("checking", { draft: resolving }), revert);
+    expect(next.draft).toEqual({ kind: "current" });
+    expect(next.phase).toEqual(PHASES.editing);
   });
 });
 

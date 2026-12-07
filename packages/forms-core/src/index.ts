@@ -161,6 +161,23 @@ export {
   type TreeTickOptions,
   type TreeValueMode,
 } from "./choice/tree";
+export { matchCodeIn, sameCode } from "./lookup/codeMatch";
+export {
+  CODE_IDLE,
+  codeResolutionReducer,
+  createCodeResolver,
+  type CodeAnswer,
+  type CodeResolutionAction,
+  type CodeResolver,
+  type CodeResolverOptions,
+} from "./lookup/codeResolver";
+export type {
+  CodeMatch,
+  CodeMatchKind,
+  CodeResolution,
+  LookupOption,
+  LookupSource,
+} from "./lookup/types";
 export {
   calendarMonth,
   calendarMonthParts,
