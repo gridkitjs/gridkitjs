@@ -23,8 +23,9 @@ const SIDES = /** @type {const} */ (["light", "dark"]);
  * The text and background pairs a preset has to keep readable: the menus'
  * text on their background, a choice list's text on its active option, a
  * calendar's chosen day, a chosen card, a pressed toggle and a segmented
- * control's track, and secondary text on every background it sits on, a
- * group row and its hover and a chosen card's description included.
+ * control's track, a file input's drop zone with files over it, and
+ * secondary text on every background it sits on, a group row and its hover,
+ * a chosen card's description and a drop zone's hint included.
  */
 const CONTRAST_PAIRS = [
   ["fg", "surface"],
@@ -37,6 +38,8 @@ const CONTRAST_PAIRS = [
   ["fg-muted", "forms-card-selected-bg"],
   ["fg", "forms-toggle-pressed-bg"],
   ["fg", "forms-segmented-bg"],
+  ["fg", "forms-drop-zone-active-bg"],
+  ["fg-muted", "forms-drop-zone-active-bg"],
 ];
 
 /** WCAG's AA minimum for body text, and AAA's for the presets held to it. */
@@ -56,12 +59,14 @@ const NON_TEXT = 3;
 /**
  * The edges of a form control against the backgrounds they sit on: a box's
  * border against its own background and the muted surface of a read-only
- * box, and a switch's track, when off, against the surface.
+ * box, a switch's track, when off, against the surface, and a file input's
+ * drop zone border against its background.
  */
 const CONTROL_EDGE_PAIRS = [
   ["forms-control-border", "forms-control-bg"],
   ["forms-control-border", "surface-muted"],
   ["forms-switch-track-bg", "surface"],
+  ["forms-drop-zone-border", "forms-control-bg"],
 ];
 
 const { tokens } = readManifest();
