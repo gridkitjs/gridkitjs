@@ -266,3 +266,61 @@ test.describe("DateTimeRangeInput: states", () => {
     await expect(text).toContainText("5:00");
   });
 });
+
+test.describe("DateTimeRangeInput: a narrow box", () => {
+  for (const width of [420, 340]) {
+    test(`cuts no segment off at ${String(width)}px`, async ({ mount }) => {
+      const root = await mount(
+        <DateRangeInputHarness
+          input="dateTime"
+          width={width}
+          showSpan
+          clearable
+          defaultValue={{ start: "2026-11-02T09:00", end: "2026-11-06T17:00" }}
+        />,
+      );
+
+      // A segment is cut off where it reaches past its segments or the box.
+      const clipped = await root
+        .locator("input[data-gridkit-forms-segment]")
+        .evaluateAll((inputs) =>
+          inputs.flatMap((input) => {
+            const rect = input.getBoundingClientRect();
+            const outside = [
+              input.closest(".gridkit-forms-segments"),
+              input.closest(".gridkit-forms-range-control"),
+            ].some((outer) => {
+              const bounds = outer?.getBoundingClientRect();
+              return (
+                bounds === undefined ||
+                rect.left < bounds.left - 0.5 ||
+                rect.right > bounds.right + 0.5 ||
+                rect.top < bounds.top - 0.5 ||
+                rect.bottom > bounds.bottom + 0.5
+              );
+            });
+            return outside ? [input.id] : [];
+          }),
+        );
+      expect(clipped).toEqual([]);
+    });
+  }
+
+  test("puts the end on a line of its own where both ends do not fit", async ({
+    mount,
+  }) => {
+    const root = await mount(
+      <DateRangeInputHarness
+        input="dateTime"
+        width={340}
+        defaultValue={{ start: "2026-11-02T09:00", end: "2026-11-06T17:00" }}
+      />,
+    );
+
+    const top = (locator: Locator) =>
+      locator.evaluate((element) => element.getBoundingClientRect().top);
+    expect(await top(segment(root, "To", "month"))).toBeGreaterThan(
+      await top(segment(root, "From", "month")),
+    );
+  });
+});

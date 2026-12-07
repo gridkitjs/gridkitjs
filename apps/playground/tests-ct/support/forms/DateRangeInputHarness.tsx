@@ -61,6 +61,8 @@ export interface DateRangeInputHarnessProps {
   readonly presets?: readonly object[];
   /** A date range's `onBeforeChange` turns a rule into the days it stands for. */
   readonly fixRules?: boolean;
+  /** The width of the box the input sits in, in pixels. */
+  readonly width?: number;
 }
 
 /** Keeps focus where it is, as a toolbar button would. */
@@ -105,6 +107,7 @@ export default function DateRangeInputHarness({
   minuteStep,
   presets,
   fixRules = false,
+  width,
   ...props
 }: DateRangeInputHarnessProps) {
   const { events, record, clear } = useEventRecorder();
@@ -211,7 +214,7 @@ export default function DateRangeInputHarness({
   })();
 
   return (
-    <div dir={dir}>
+    <div dir={dir} style={width === undefined ? undefined : { width }}>
       <label>
         Before <input />
       </label>
