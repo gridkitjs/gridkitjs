@@ -128,7 +128,7 @@ Every text, number, masked, date, time, period and duration input draws its cont
 
 ## Date, time and period inputs
 
-`DateInput`, `TimeInput`, `DateTimeInput`, `PeriodInput` and each end of `DateRangeInput` and `DateTimeRangeInput` type into one input per part (the day, the month, the hour, the quarter):
+`DateInput`, `TimeInput`, `DateTimeInput`, `PeriodInput` and each end of `DateRangeInput`, `DateTimeRangeInput` and `TimeRangeInput` type into one input per part (the day, the month, the hour, the quarter):
 
 | Class                                  | Element                    | Description                                                                                                                      |
 | -------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -138,6 +138,8 @@ Every text, number, masked, date, time, period and duration input draws its cont
 | `.gridkit-forms-period-input`          | `<div>`                    | A `PeriodInput`. States: a density.                                                                                              |
 | `.gridkit-forms-date-range-input`      | `<div>`                    | A `DateRangeInput`, `role="group"`, with a [range](#number-inputs)'s box, ends, separator and span. States: a density.           |
 | `.gridkit-forms-date-time-range-input` | `<div>`                    | A `DateTimeRangeInput`, `role="group"`, with the same parts as a `DateRangeInput`. States: a density.                            |
+| `.gridkit-forms-time-range-input`      | `<div>`                    | A `TimeRangeInput`, `role="group"`, with the same parts as a `DateRangeInput`. States: a density.                                |
+| `.gridkit-forms-range-next-day`        | `<span>`                   | The "+1" after a time range end on the day after its start, `aria-hidden`.                                                       |
 | `.gridkit-forms-segments`              | `<span>`                   | The parts, in a row. Carries `data-gridkit-forms-segments`.                                                                      |
 | `.gridkit-forms-segment-run`           | `<span>`                   | Number parts that read left to right, `dir="ltr"`.                                                                               |
 | `.gridkit-forms-segment`               | `<input>`                  | One part. States: is-year, is-month, is-day, is-hour, is-minute, is-second, is-day-period, is-quarter, is-period.                |

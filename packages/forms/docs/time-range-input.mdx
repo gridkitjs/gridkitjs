@@ -1,0 +1,131 @@
+---
+title: "TimeRangeInput"
+description: "TimeRangeInput: two times of day typed segment by segment under one label, with a window, a minute step and ranges that cross midnight."
+---
+
+`TimeRangeInput` holds a range of times of day typed as two [`TimeInput`](/docs/forms/time-input)s in one box, a start and an end: opening hours, a shift, a quiet period. The value is a `TimeRange`, `{ start, end, overnight }`, whose end is stored as shown: 09:00 to 17:00 is `{ start: "09:00", end: "17:00", overnight: false }`. With `overnight`, an end before its start is on the next day (22:00 to 06:00, shown "06:00 +1"). `min` and `max` bound each end to a window of the day, `minuteStep` steps the minutes, and `allowEmpty` takes a range of no length. It fires one set of forms [events](/docs/forms/events), each saying which end it is about.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+For a span within a day, or a night across midnight, with no date. For a span with dates use [`DateTimeRangeInput`](/docs/forms/date-time-range-input), which also measures a night across a daylight-saving change in its zone; for one time, [`TimeInput`](/docs/forms/time-input). [Ranges](/docs/forms/ranges) explains how every range input stores its ends.
+
+## Example
+
+```tsx title="App.tsx"
+import { Field, Form, TimeRangeInput } from "@gridkitjs/forms";
+
+export function App() {
+  return (
+    <Form>
+      <Field label="Night shift">
+        <TimeRangeInput
+          name="shift"
+          overnight
+          minuteStep={15}
+          showSpan
+          defaultValue={{ start: "22:00", end: "06:00", overnight: true }}
+          onCommit={({ value, span }) => {
+            console.log(value, span);
+          }}
+        />
+      </Field>
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+```
+
+## Props
+
+Besides the props every input takes (see [TextInput](/docs/forms/text-input#props): `value`, `defaultValue`, `validate`, `required`, `name`, `message`, `invalid`, `mode`, `readOnly`, `disabled`, `prefix`, `suffix`, `clearable`, `loading`, `density`, the handlers and `handleRef`), the time props a `TimeInput` takes, each applying to both ends (`hourCycle`, `precision`, `minuteStep`, `displayFormat`, `numberingSystem`, `revertOnEscape`), and:
+
+| Prop                 | Type                    | Default  | Description                                                                                             |
+| -------------------- | ----------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `overnight`          | `boolean`               | `false`  | An end before its start, or at 00:00, is on the next day. Without it, such an end is reversed.          |
+| `min`, `max`         | `PlainTime`             |          | The earliest and latest time either end may be, inclusive: a window such as 08:00 to 20:00.             |
+| `reversed`           | `"swap" \| "error"`     | `"swap"` | An end typed before its start, without `overnight`: the ends are swapped, or the field shows an error.  |
+| `allowEmpty`         | `boolean`               | `false`  | Allows equal ends, a range of no length.                                                                |
+| `minSpan`, `maxSpan` | `DurationLike`          |          | The shortest and longest span: `{ hours: 1 }`, `{ hours: 12 }`. Outside them the field says so.         |
+| `showSpan`           | `boolean`               | `false`  | Writes the span after the end ("8 hr"), read with the end.                                              |
+| `bounds`             | `"[)" \| "[]"`          | `"[)"`   | Whether the end belongs to the range. The end is stored as shown either way; it decides `allowEmpty`'s. |
+| `startRef`, `endRef` | `Ref<HTMLInputElement>` |          | Each end's first segment. `handleRef`'s `focus` moves to the start.                                     |
+
+It takes no `parse`, `format` or `placeholder`: each end reads as a `TimeInput` does, and each segment shows its own placeholder.
+
+## The value
+
+`{ start, end, overnight }` with `PlainTime` ends, the flag always present, `null` when both ends are empty. The end is the end shown, and with the default `bounds="[)"` it is not in the range: 09:00 to 17:00 holds 16:59 and not 17:00, so two shifts that meet at 17:00 do not overlap.
+
+| Typed          | `overnight` | Value                                                         | Shown              | Span    |
+| -------------- | ----------- | ------------------------------------------------------------- | ------------------ | ------- |
+| 09:00 to 17:00 | either      | `{ start: "09:00", end: "17:00", overnight: false }`          | `09:00 – 17:00`    | 480 min |
+| 22:00 to 06:00 | on          | `{ start: "22:00", end: "06:00", overnight: true }`           | `22:00 – 06:00 +1` | 480 min |
+| 22:00 to 06:00 | off         | swapped: `{ start: "06:00", end: "22:00", overnight: false }` |                    | 960 min |
+| 18:00 to 00:00 | on          | `{ start: "18:00", end: "00:00", overnight: true }`           | `18:00 – 00:00 +1` | 360 min |
+| 09:00 to 09:00 | either      | "The range is empty", unless `allowEmpty`                     |                    | 0       |
+
+- **Open ends.** An end left empty is `null`, with `overnight: false`.
+- **Reversed.** Without `overnight`, an end before its start swaps at once in the value, and the texts change places when the range commits; with `reversed="error"` the field shows "The end comes before the start" and marks both ends.
+- **The window.** `min` and `max` are times of day, inclusive, checked on each end: an end outside them is marked alone. A window over midnight (20:00 to 06:00) cannot be given; check such ends with `validate`.
+- **Spans.** Wall-clock minutes, so a night shift is 8 hours even across a daylight-saving change, which only a `DateTimeRangeInput` in a zone can measure. `minSpan` and `maxSpan` take a `DurationLike` as every range input does.
+
+With `name`, the form submits `name.start` and `name.end` as ISO times (`""` for an open end) and `name.overnight` as `"true"` or `"false"`.
+
+## Events
+
+The forms events, once for the whole input: `onInput` for each keystroke in either end, `onChange` when the range changes, `onCommit` once when focus leaves the input or on <Kbd>Enter</Kbd>, and `onFocus` and `onBlur` as focus enters and leaves the input. Moving from one end to the other fires neither. Every event carries `TimeRangeDetails`:
+
+| Field                        | Type                                 | Description                                                                                                                                      |
+| ---------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `changedEnd`                 | `"start" \| "end" \| "both" \| null` | The end typed in; `"both"` for a value set whole (a preset, a revert, a clear, `setValue`); on a commit, the end that differs from the last one. |
+| `resolved`                   | `TimeRange \| null`                  | The value.                                                                                                                                       |
+| `rule`                       | `null`                               | Always `null`: a time range holds no rule.                                                                                                       |
+| `span`                       | `number \| null`                     | Minutes from the start to the end, a night included; `null` while an end is open.                                                                |
+| `bounds`                     | `"[)" \| "[]"`                       | The bounds.                                                                                                                                      |
+| `startText`, `endText`       | `string`                             | Each end's text as shown.                                                                                                                        |
+| `startDetails`, `endDetails` | `TimeDetails`                        | Each end's [time details](/docs/forms/time-input#events).                                                                                        |
+
+## Keyboard
+
+| Key                                | Does                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| Digits, <Kbd>A</Kbd>, <Kbd>P</Kbd> | Type into the segment, as in [TimeInput](/docs/forms/time-input#keyboard). |
+| <Kbd>←</Kbd>, <Kbd>→</Kbd>         | The segment beside it, within an end.                                      |
+| <Kbd>↑</Kbd>, <Kbd>↓</Kbd>         | Step the segment, the minutes by `minuteStep`.                             |
+| <Kbd>Tab</Kbd>                     | From the start to the end, with no commit; leaving the input commits.      |
+| <Kbd>Shift</Kbd>+<Kbd>Tab</Kbd>    | Back from the end to the start.                                            |
+| <Kbd>Enter</Kbd>                   | Commit the range.                                                          |
+| <Kbd>Escape</Kbd>                  | Put back the last committed range in both ends.                            |
+
+## Accessibility
+
+The root is a `role="group"` named by the field's label. Each segment is a spinbutton named by the label, its end's "From" or "To" and its own name ("Night shift, To, hour"). The "+1" is hidden from screen readers; the end is described as "next day" instead. A message about one end sets `aria-invalid` on that end's segments; one about the range on both.
+
+## States
+
+- **Display mode** shows "22:00 – 06:00 +1", an open range as "from 22:00" or "up to 06:00", or the empty dash.
+- **Read-only**, **disabled**, **invalid** with its severity, **loading** and the densities: as [DateRangeInput](/docs/forms/date-range-input#states).
+
+## Class names
+
+| Class                             | Element  | Description                                                   |
+| --------------------------------- | -------- | ------------------------------------------------------------- |
+| `.gridkit-forms-time-range-input` | `<div>`  | The root, `role="group"`. States: is-compact, is-comfortable. |
+| `.gridkit-forms-range-next-day`   | `<span>` | The "+1" after an overnight end, `aria-hidden`.               |
+
+The box, the ends, the separator and the span are [DateRangeInput](/docs/forms/date-range-input#class-names)'s `gridkit-forms-range-*` classes, each end holding [TimeInput](/docs/forms/time-input#class-names)'s segment classes.
+
+## Messages and localization
+
+From `FormsMessages`: `rangeNextDay` ("+1") and `rangeNextDayLabel` ("next day"), `rangeStart`, `rangeEnd`, `rangeSeparator`, `rangeReversed`, `rangeEmpty`, `rangeTooShort`, `rangeTooLong`, `rangeFrom` and `rangeUpTo`, and each end's time messages as [TimeInput](/docs/forms/time-input#messages-and-localization)'s. The span is written by `Intl.DurationFormat` ("8 hr", "1 hr, 30 min"). The locale is the prop's, the `Field`'s, the form's or the [`FormsProvider`](/docs/forms/overview)'s.
+
+## See also
+
+- [Ranges](/docs/forms/ranges) for half-open storage, open ends and overriding the end.
+- [Date ranges](/docs/forms-core/date-ranges) for the time range kind in forms-core.
+- [TimeInput](/docs/forms/time-input) for how each end types.
+- [DateRangeInput](/docs/forms/date-range-input) and [DateTimeRangeInput](/docs/forms/date-time-range-input), the other range inputs typed in segments.

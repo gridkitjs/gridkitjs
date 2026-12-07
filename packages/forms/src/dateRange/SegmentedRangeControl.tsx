@@ -43,6 +43,7 @@ import {
   RangeEndSegments,
   type EndSettings,
 } from "./RangeEndSegments";
+import { RangeHiddenInputs } from "./RangeHiddenInputs";
 
 /** How a range input typed in segments reads, measures and writes its range. */
 export interface SegmentedRangeKind<
@@ -74,6 +75,8 @@ export interface SegmentedRangeKind<
   readonly display: (range: Range<T, F>) => string;
   /** A span as the span text writes it: "14 days", "23 hr". */
   readonly formatSpan: (span: number) => string;
+  /** Whether the range's end is on the day after its start, marked "+1" after the end. */
+  readonly nextDay?: ((range: Range<T, F>) => boolean) | undefined;
 }
 
 /**
@@ -224,20 +227,14 @@ export function SegmentedRangeControl<
   );
   const resolved = resolve(state.field.value);
 
-  const { name } = props;
-  const hiddenInputs =
-    name === undefined
-      ? null
-      : (["start", "end"] as const).map((end) => (
-          <input
-            key={end}
-            type="hidden"
-            name={`${name}.${end}`}
-            form={props.form}
-            disabled={disabled}
-            value={resolved?.[end] ?? ""}
-          />
-        ));
+  const hiddenInputs = (
+    <RangeHiddenInputs
+      name={props.name}
+      form={props.form}
+      disabled={disabled}
+      resolved={resolved}
+    />
+  );
 
   if (input.mode === "display") {
     return (
@@ -267,6 +264,8 @@ export function SegmentedRangeControl<
     showSpan && resolved !== null
       ? rangeSpan(rangeKind, resolved, context)
       : null;
+  const nextDay = resolved !== null && kind.nextDay?.(resolved) === true;
+  const nextDayId = `${id}-next-day`;
   const spanId = `${id}-span`;
   const nameId = `${id}-name`;
   const prefixId = `${id}-prefix`;
@@ -294,6 +293,7 @@ export function SegmentedRangeControl<
       hasNode(suffix) && suffixId,
       input.describedBy,
       ownMessagesId,
+      end === "end" && nextDay && nextDayId,
       end === "end" && span !== null && spanId,
       ariaDescribedBy,
     ),
@@ -378,6 +378,11 @@ export function SegmentedRangeControl<
           {strings.rangeSeparator}
         </span>
         {endSegments("end")}
+        {nextDay && (
+          <span className="gridkit-forms-range-next-day" aria-hidden="true">
+            {strings.rangeNextDay}
+          </span>
+        )}
         {span !== null && (
           <span className="gridkit-forms-range-span" id={spanId}>
             {kind.formatSpan(span)}
@@ -398,6 +403,11 @@ export function SegmentedRangeControl<
       <span className="gridkit-forms-sr-only" id={`${id}-end-label`}>
         {strings.rangeEnd}
       </span>
+      {nextDay && (
+        <span className="gridkit-forms-sr-only" id={nextDayId}>
+          {strings.rangeNextDayLabel}
+        </span>
+      )}
       <SegmentNames layout={kind.ends.start.layout} controlId={id} />
       <SegmentNames layout={kind.ends.end.layout} controlId={endId} />
       {hiddenInputs}

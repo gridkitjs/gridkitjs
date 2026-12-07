@@ -18,6 +18,7 @@
     "ranges",
     "date-range-input",
     "date-time-range-input",
+    "time-range-input",
     "period-input",
     "duration-input",
     "choosing-a-choice-input",

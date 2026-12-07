@@ -3,6 +3,7 @@ import {
   DateRangeInput,
   DateTimeRangeInput,
   Field,
+  TimeRangeInput,
   type DateTimeRangeDetails,
   type DateTimeRangeValue,
   type DurationLike,
@@ -15,8 +16,12 @@ import {
 import { EventList, useEventRecorder, type AnyFieldEvent } from "./EventLog";
 
 export interface DateRangeInputHarnessProps {
-  /** Which input: `DateRangeInput` (default), or `DateTimeRangeInput` local or instant. */
-  readonly input?: "date" | "dateTime" | "instant";
+  /** Which input: `DateRangeInput` (default), `DateTimeRangeInput` local or instant, or `TimeRangeInput`. */
+  readonly input?: "date" | "dateTime" | "instant" | "time";
+  /** A time range's: an end before its start is the next day. */
+  readonly overnight?: boolean;
+  readonly hourCycle?: "h12" | "h23";
+  readonly minuteStep?: number;
   /** Draws the input bare, with its own `label`, not in a `Field`. */
   readonly bare?: boolean;
   readonly locale?: string;
@@ -68,7 +73,7 @@ function inclusiveEndOf(end: PlainDateTime): PlainDateTime {
 }
 
 /**
- * A date or date-time range input in a `Field` labelled "Trip" (or drawn
+ * A date, date-time or time range input in a `Field` labelled "Trip" (or drawn
  * bare), inside a `<form>`, with a "Before" field above it and a "Next"
  * field after it. Every handler call is logged in order in the "Events"
  * list with the range's details; "Clear events" empties it without
@@ -89,6 +94,9 @@ export default function DateRangeInputHarness({
   defaultTimes,
   timeZone,
   inclusiveEnd = false,
+  overnight,
+  hourCycle,
+  minuteStep,
   ...props
 }: DateRangeInputHarnessProps) {
   const { events, record, clear } = useEventRecorder();
@@ -133,6 +141,18 @@ export default function DateRangeInputHarness({
   // The harness hands every input its ISO strings as they come from a spec.
   const element = (() => {
     switch (input) {
+      case "time":
+        return (
+          <TimeRangeInput
+            {...shared}
+            defaultValue={defaultValue as never}
+            min={min as never}
+            max={max as never}
+            overnight={overnight}
+            hourCycle={hourCycle}
+            minuteStep={minuteStep}
+          />
+        );
       case "dateTime":
         return (
           <DateTimeRangeInput

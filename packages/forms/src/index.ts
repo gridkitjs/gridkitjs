@@ -108,6 +108,11 @@ export {
   type DateTimeRangeInputProps,
   type DateTimeRangeValue,
 } from "./dateRange/DateTimeRangeInput";
+export {
+  TimeRangeInput,
+  type TimeRangeDetails,
+  type TimeRangeInputProps,
+} from "./dateRange/TimeRangeInput";
 export type {
   RangeShape,
   SegmentedRangeDetails,
@@ -251,6 +256,7 @@ export {
   type NumberValueType,
   type NoDetails,
   type NoFlags,
+  type OvernightFlags,
   type OptionCache,
   type OptionKey,
   type OptionMatch,
@@ -292,6 +298,7 @@ export {
   type TextRange,
   type TextReading,
   type TimeDetails,
+  type TimeRange,
   type TimeZoneDisambiguation,
   type TransferDetails,
   type TransferMove,
