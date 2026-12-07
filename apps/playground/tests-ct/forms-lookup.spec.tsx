@@ -420,3 +420,176 @@ test.describe("Lookup, states", () => {
     await expect(description(root, 0)).toHaveText("Lumen Trading LLC");
   });
 });
+
+/** The top, bottom and height of `locator`'s box, rounded. */
+async function edges(locator: Locator) {
+  const box = await locator.boundingBox();
+  expect(box).not.toBeNull();
+  const top = box?.y ?? 0;
+  const height = box?.height ?? 0;
+  return {
+    top: Math.round(top),
+    bottom: Math.round(top + height),
+    middle: Math.round(top + height / 2),
+    left: Math.round(box?.x ?? 0),
+    right: Math.round((box?.x ?? 0) + (box?.width ?? 0)),
+    height: Math.round(height),
+  };
+}
+
+function codeBox(root: MountResult): Locator {
+  return lookup(root).locator(".gridkit-forms-control").first();
+}
+
+function descriptionLabel(root: MountResult, index: number): Locator {
+  return root.locator(".gridkit-forms-lookup-description-label").nth(index);
+}
+
+test.describe("Lookup, descriptions as fields", () => {
+  for (const density of ["compact", "standard", "comfortable"] as const) {
+    test(`each box is as tall as the code box and level with it, its label above it, ${density}`, async ({
+      mount,
+    }) => {
+      const root = await mount(
+        <LookupHarness
+          defaultValue={3}
+          descriptions
+          descriptionAppearance="field"
+          density={density}
+        />,
+      );
+      await expect(lookup(root)).toHaveClass(/is-description-field/);
+      const code = await edges(codeBox(root));
+      for (const index of [0, 1]) {
+        const value = await edges(description(root, index));
+        expect(value.height).toBe(code.height);
+        expect(value.top).toBe(code.top);
+        expect(
+          (await edges(descriptionLabel(root, index))).bottom,
+        ).toBeLessThanOrEqual(value.top);
+      }
+      await expect(description(root, 0)).toHaveCSS("border-top-style", "solid");
+    });
+  }
+
+  test("the text look keeps the descriptions as plain text", async ({
+    mount,
+  }) => {
+    const root = await mount(<LookupHarness defaultValue={3} descriptions />);
+
+    await expect(lookup(root)).not.toHaveClass(/is-description-field/);
+    await expect(description(root, 0)).toHaveCSS("border-top-width", "0px");
+  });
+
+  test("under a floating label, each label sits on its box's top border", async ({
+    mount,
+  }) => {
+    const root = await mount(
+      <LookupHarness
+        defaultValue={3}
+        descriptions
+        descriptionAppearance="field"
+        labelPosition="floating"
+      />,
+    );
+    const code = await edges(codeBox(root));
+    const value = await edges(description(root, 0));
+    const label = await edges(descriptionLabel(root, 0));
+
+    expect(value.top).toBe(code.top);
+    expect(Math.abs(label.middle - value.top)).toBeLessThanOrEqual(1);
+    expect(label.left).toBeGreaterThan(value.left);
+  });
+
+  test("under a floating label raised above the box, each label sits above its box", async ({
+    mount,
+  }) => {
+    const root = await mount(
+      <LookupHarness
+        defaultValue={3}
+        descriptions
+        descriptionAppearance="field"
+        labelPosition="floating"
+        floatingAbove
+      />,
+    );
+    const code = await edges(codeBox(root));
+    const value = await edges(description(root, 0));
+    const label = await edges(descriptionLabel(root, 0));
+
+    expect(value.top).toBe(code.top);
+    expect(label.bottom).toBeLessThanOrEqual(value.top);
+  });
+
+  test("right to left under a floating label, each label starts at its box's right", async ({
+    mount,
+  }) => {
+    const root = await mount(
+      <LookupHarness
+        defaultValue={3}
+        descriptions
+        descriptionAppearance="field"
+        labelPosition="floating"
+        dir="rtl"
+      />,
+    );
+    const value = await edges(description(root, 0));
+    const label = await edges(descriptionLabel(root, 0));
+
+    expect(label.right).toBeLessThan(value.right);
+    expect(value.right - label.right).toBeLessThan(16);
+  });
+
+  test("the boxes are text, not controls: they take no focus and describe the code", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <LookupHarness
+        defaultValue={3}
+        descriptions
+        descriptionAppearance="field"
+      />,
+    );
+    await control(root).focus();
+    await page.keyboard.press("Tab");
+
+    await expect(root.getByRole("textbox", { name: "After" })).toBeFocused();
+    await expect(
+      root.locator(".gridkit-forms-lookup-descriptions input"),
+    ).toHaveCount(0);
+    await expect(control(root)).toHaveAccessibleDescription(
+      /Cedar Trading DOO/,
+    );
+  });
+
+  test("a box shows Loading… while the record loads, and display mode draws no boxes", async ({
+    mount,
+  }) => {
+    const root = await mount(
+      <LookupHarness
+        source={{ delay: 400 }}
+        defaultValue={42}
+        knownValue={false}
+        descriptions
+        descriptionAppearance="field"
+      />,
+    );
+    await expect(description(root, 0)).toHaveText("Loading…");
+    expect((await edges(description(root, 0))).height).toBe(
+      (await edges(codeBox(root))).height,
+    );
+    await expect(description(root, 0)).toHaveText("Balkan Logistics LLC");
+
+    await root.unmount();
+    const shown = await mount(
+      <LookupHarness
+        defaultValue={3}
+        descriptions
+        descriptionAppearance="field"
+        mode="display"
+      />,
+    );
+    await expect(description(shown, 0)).toHaveCSS("border-top-width", "0px");
+  });
+});

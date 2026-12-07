@@ -3,12 +3,15 @@ import {
   Field,
   Form,
   TextInput,
+  type Density,
   type FieldMode,
+  type LabelPosition,
   type ShowMessages,
 } from "@gridkitjs/forms";
 import {
   Lookup,
   type LookupDescription,
+  type LookupDescriptionAppearance,
   type LookupHandle,
 } from "@gridkitjs/forms-lookup";
 import {
@@ -38,6 +41,12 @@ export interface LookupHarnessProps {
   readonly readOnly?: boolean;
   readonly disabled?: boolean;
   readonly dir?: "ltr" | "rtl";
+  readonly descriptionAppearance?: LookupDescriptionAppearance;
+  /** The "Customer" field's density and label position. */
+  readonly density?: Density;
+  readonly labelPosition?: LabelPosition;
+  /** A raised floating label sits above the box, as under the theme's `gridkit-forms-floating-above`. */
+  readonly floatingAbove?: boolean;
 }
 
 const DESCRIPTIONS: readonly LookupDescription<number, Customer>[] = [
@@ -76,6 +85,10 @@ export default function LookupHarness({
   readOnly,
   disabled,
   dir,
+  descriptionAppearance,
+  density,
+  labelPosition,
+  floatingAbove = false,
 }: LookupHarnessProps) {
   const { events, record, clear } = useEventRecorder();
   const [submitted, setSubmitted] = useState("");
@@ -88,7 +101,10 @@ export default function LookupHarness({
     .filter((customer) => knownValue && customer.id === defaultValue)
     .map(customerOption);
   return (
-    <div dir={dir}>
+    <div
+      dir={dir}
+      className={floatingAbove ? "gridkit-forms-floating-above" : undefined}
+    >
       <p data-testid="submitted">{submitted}</p>
       <button
         type="button"
@@ -121,7 +137,12 @@ export default function LookupHarness({
         }}
       >
         <TextInput label="Before" />
-        <Field label="Customer" required={required}>
+        <Field
+          label="Customer"
+          required={required}
+          density={density}
+          labelPosition={labelPosition}
+        >
           <Lookup
             name="customer"
             options={
@@ -132,6 +153,7 @@ export default function LookupHarness({
             defaultValue={defaultValue}
             clearable={clearable}
             descriptions={descriptions ? DESCRIPTIONS : undefined}
+            descriptionAppearance={descriptionAppearance}
             mode={mode}
             readOnly={readOnly}
             disabled={disabled}

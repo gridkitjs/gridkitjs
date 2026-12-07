@@ -1957,6 +1957,38 @@ const selectScans: readonly {
     },
   },
   {
+    name: "a lookup with its descriptions drawn as fields",
+    label: "Customer",
+    noList: true,
+    field: () => (
+      <LookupHarness
+        defaultValue={3}
+        clearable
+        descriptions
+        descriptionAppearance="field"
+      />
+    ),
+    open: async () => {
+      // Scanned closed, as it shows.
+    },
+  },
+  {
+    name: "a lookup with its descriptions drawn as fields under a floating label",
+    label: "Customer",
+    noList: true,
+    field: () => (
+      <LookupHarness
+        defaultValue={3}
+        descriptions
+        descriptionAppearance="field"
+        labelPosition="floating"
+      />
+    ),
+    open: async () => {
+      // Scanned closed, as it shows.
+    },
+  },
+  {
     name: "a lookup with several records as chips and a code no record has",
     label: "Recipients",
     noList: true,
