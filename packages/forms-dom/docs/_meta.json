@@ -11,6 +11,7 @@
     "toggles",
     "listbox",
     "combobox",
+    "dialog",
     "file-drop",
     "form-navigation"
   ]

@@ -1,4 +1,11 @@
 import {
+  initialFocusTarget,
+  keepFocusThroughPress,
+  keepTabInside,
+  takesFocus,
+  type OverlayInitialFocus,
+} from "./overlayFocus";
+import {
   isInsideOverlayAbove,
   pushOverlay,
   removeOverlay,
@@ -14,12 +21,6 @@ import { writingDirection } from "../writingDirection";
 /** What an overlay opens beside: an element, or a point in viewport coordinates. */
 export type OverlayAnchor =
   Element | { readonly x: number; readonly y: number };
-
-/**
- * Where focus goes when an overlay attaches: its first focusable descendant,
- * the panel itself, nowhere — focus stays where it was — or a given element.
- */
-export type OverlayInitialFocus = "first" | "panel" | "none" | HTMLElement;
 
 /** Why an overlay asked to close. */
 export type OverlayDismissReason =
@@ -87,86 +88,12 @@ export interface OverlayOptions extends OverlayPlacementOptions {
   readonly keepFocusOnBarePress?: boolean | undefined;
 }
 
-/** Everything focusable by script, so a menu's `tabindex="-1"` items count. */
-const FOCUSABLE =
-  "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]";
-
-/** What a press moves focus to: it, or an ancestor that matches. */
-const TAKES_FOCUS = `${FOCUSABLE}, [contenteditable]:not([contenteditable="false"]), summary, iframe, audio[controls], video[controls]`;
-
-/**
- * Keeps the `mousedown` of the press under way from moving focus. The
- * press's own `pointerdown` has already reached the document, so the next
- * `pointerdown` is a new press, which ends the hold, as that `mousedown`
- * does.
- */
-function keepFocusThroughPress(): void {
-  const hold = new AbortController();
-  const options = { capture: true, signal: hold.signal };
-  document.addEventListener(
-    "mousedown",
-    (event) => {
-      event.preventDefault();
-      hold.abort();
-    },
-    options,
-  );
-  document.addEventListener(
-    "pointerdown",
-    () => {
-      hold.abort();
-    },
-    options,
-  );
-}
-
-/**
- * What Tab stops on in `panel`, in document order: what is focusable without
- * a negative `tabindex`, enabled and shown.
- */
-function tabbables(panel: HTMLElement): HTMLElement[] {
-  return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    (element) =>
-      element.tabIndex >= 0 &&
-      !element.matches(":disabled") &&
-      element.checkVisibility({ visibilityProperty: true }),
-  );
-}
-
 function anchorRect(anchor: OverlayAnchor): OverlayRect {
   if (anchor instanceof Element) {
     const { top, left, width, height } = anchor.getBoundingClientRect();
     return { top, left, width, height };
   }
   return { top: anchor.y, left: anchor.x, width: 0, height: 0 };
-}
-
-/**
- * The element `initialFocus` names, or `null` for none. The panel stands in
- * for a first focusable descendant it does not have, given `tabindex="-1"`
- * when it has no `tabindex` of its own so that it can take focus.
- */
-function initialFocusTarget(
-  panel: HTMLElement,
-  initialFocus: OverlayInitialFocus,
-): HTMLElement | null {
-  if (initialFocus === "none") {
-    return null;
-  }
-  if (initialFocus instanceof HTMLElement) {
-    return initialFocus;
-  }
-  const first =
-    initialFocus === "first"
-      ? panel.querySelector<HTMLElement>(FOCUSABLE)
-      : null;
-  if (first !== null) {
-    return first;
-  }
-  if (!panel.hasAttribute("tabindex")) {
-    panel.tabIndex = -1;
-  }
-  return panel;
 }
 
 /**
@@ -258,13 +185,7 @@ export function attachOverlay(
     if (belongs(event.target)) {
       return;
     }
-    if (
-      options.keepFocusOnBarePress === true &&
-      !(
-        event.target instanceof Element &&
-        event.target.closest(TAKES_FOCUS) !== null
-      )
-    ) {
+    if (options.keepFocusOnBarePress === true && !takesFocus(event.target)) {
       keepFocusThroughPress();
     }
     onDismiss("outside");
@@ -320,42 +241,8 @@ export function attachOverlay(
     }
   }
 
-  // Only the moves that would leave the panel are made here — Tab with
-  // nothing tabbable after the focused element, Shift+Tab with nothing before
-  // it — and every other Tab is the browser's own, in its own order. What is
-  // tabbable is read on each key, so controls drawn since attaching count; an
-  // overlay above that sits inside the panel keeps its own Tab.
   function onTrapKeyDown(event: KeyboardEvent): void {
-    if (
-      event.key !== "Tab" ||
-      event.defaultPrevented ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      !(event.target instanceof Node) ||
-      isInsideOverlayAbove(stacked, event.target)
-    ) {
-      return;
-    }
-    const stops = tabbables(panel).filter(
-      (element) => !isInsideOverlayAbove(stacked, element),
-    );
-    const first = stops[0];
-    const last = stops.at(-1);
-    if (first === undefined || last === undefined) {
-      event.preventDefault();
-      return;
-    }
-    const position = event.target.compareDocumentPosition(
-      event.shiftKey ? first : last,
-    );
-    const leaving = event.shiftKey
-      ? (position & Node.DOCUMENT_POSITION_PRECEDING) === 0
-      : (position & Node.DOCUMENT_POSITION_FOLLOWING) === 0;
-    if (leaving) {
-      event.preventDefault();
-      (event.shiftKey ? last : first).focus();
-    }
+    keepTabInside(stacked, event);
   }
 
   function onWindowBlur(): void {
