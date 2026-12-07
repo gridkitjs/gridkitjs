@@ -147,6 +147,13 @@ export {
   type NumberRangeInputProps,
 } from "./number/NumberRangeInput";
 export { PercentInput, type PercentInputProps } from "./number/PercentInput";
+export {
+  QuantityInput,
+  type Quantity,
+  type QuantityDetails,
+  type QuantityInputProps,
+  type UnitOption,
+} from "./number/QuantityInput";
 export { PeriodInput, type PeriodInputProps } from "./period/PeriodInput";
 export { SearchInput, type SearchInputProps } from "./text/SearchInput";
 export { TextInput, type TextInputProps } from "./text/TextInput";
