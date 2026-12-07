@@ -267,6 +267,18 @@ export interface FormsMessages {
   lookupDescription: string;
   /** A record chosen in a lookup, as a chip's name and announcements read it. */
   lookupChosen: (code: string, description: string) => string;
+  /** The name of a lookup's button that opens its picker; `label` is the field's, `""` without one. */
+  lookupOpenPicker: (label: string) => string;
+  /** The title of a lookup's picker dialog; `label` is the field's, `""` without one. */
+  lookupPickerTitle: (label: string) => string;
+  /** The label of a lookup picker's search field when the app defines none. */
+  lookupSearch: string;
+  /** The button that commits a lookup picker's choice. */
+  lookupChoose: string;
+  /** The button that closes a lookup picker with nothing chosen. */
+  lookupCancel: string;
+  /** The name of a lookup picker's strip of chosen records. */
+  lookupChosenRecords: string;
   /** More options chosen than `maxCount` allows. */
   tooManyChoices: (max: number) => string;
   /** Fewer options chosen than `minCount` asks for. */
@@ -587,6 +599,14 @@ export function createDefaultFormsMessages(
     lookupCode: "Code",
     lookupDescription: "Description",
     lookupChosen: (code, description) => `${code}, ${description}`,
+    lookupOpenPicker: (label) =>
+      label === "" ? "Search for a record" : `Search for ${label}`,
+    lookupPickerTitle: (label) =>
+      label === "" ? "Choose a record" : `Choose ${label}`,
+    lookupSearch: "Search",
+    lookupChoose: "Choose",
+    lookupCancel: "Cancel",
+    lookupChosenRecords: "Chosen records",
     tooManyChoices: (max) => `Choose no more than ${n(max)}`,
     tooFewChoices: (min) => `Choose at least ${n(min)}`,
     maxChoicesReached: (max) =>
