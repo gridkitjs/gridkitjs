@@ -8,8 +8,6 @@ import {
   sameRange,
   type ChangeCause,
   type FieldState,
-  type FormsMessages,
-  type PartController,
   type Range,
   type RangeBounds,
   type RangeEnd,
@@ -17,7 +15,7 @@ import {
   type RangeKind,
   type RangeValue,
 } from "@gridkitjs/forms-core";
-import { useState, type MouseEvent } from "react";
+import type { MouseEvent } from "react";
 import { DisplayValue } from "../DisplayValue";
 import { useFieldContext } from "../field/fieldContext";
 import { classNames } from "../field/parts";
@@ -37,19 +35,14 @@ import {
   type CompositeInputSpec,
 } from "../useCompositeInput";
 import { useInputSettings } from "../useFieldInput";
-import {
-  SegmentFields,
-  SegmentNames,
-  type SegmentShared,
-} from "../date/segmentParts";
-import {
-  segmentsOptionsOf,
-  useAttachedSegments,
-  type SegmentsAccess,
-  type SegmentsPicker,
-  type SegmentTyping,
-} from "../date/useSegmentedInput";
+import { SegmentNames, type SegmentShared } from "../date/segmentParts";
+import type { SegmentsAccess, SegmentTyping } from "../date/useSegmentedInput";
 import type { SegmentedRangeDetails, SegmentedRangeProps } from "./rangeProps";
+import {
+  isBesideEnds,
+  RangeEndSegments,
+  type EndSettings,
+} from "./RangeEndSegments";
 
 /** How a range input typed in segments reads, measures and writes its range. */
 export interface SegmentedRangeKind<
@@ -81,64 +74,6 @@ export interface SegmentedRangeKind<
   readonly display: (range: Range<T, F>) => string;
   /** A span as the span text writes it: "14 days", "23 hr". */
   readonly formatSpan: (span: number) => string;
-}
-
-/** Whether `target` is a control of its own, which a press on keeps for itself. */
-function isOwnControl(target: EventTarget | null): boolean {
-  return (
-    target instanceof Element &&
-    target.closest("input, button, select, textarea, a, label") !== null
-  );
-}
-
-/** What both ends' segments share. */
-interface EndSettings {
-  readonly locale: Intl.LocalesArgument;
-  readonly messages: FormsMessages;
-  readonly revertOnEscape: boolean | undefined;
-  readonly picker: SegmentsPicker | undefined;
-}
-
-/**
- * One end of the range: its segments and free-text box in a group of
- * their own, which forms-dom's segments drive as the end's part of the
- * composite. Tab from it commits the end alone; Enter and Escape act on
- * the whole range.
- */
-function RangeEndSegments<T>({
-  end,
-  part,
-  typing,
-  segments,
-  settings,
-  shared,
-  textLabelledBy,
-}: {
-  readonly end: RangeEnd;
-  readonly part: PartController<T, Event>;
-  readonly typing: SegmentTyping<T>;
-  readonly segments: SegmentsAccess;
-  readonly settings: EndSettings;
-  readonly shared: SegmentShared;
-  readonly textLabelledBy: string | undefined;
-}) {
-  const [group, setGroup] = useState<HTMLElement | null>(null);
-  useAttachedSegments(
-    group,
-    part,
-    segmentsOptionsOf(typing, part.read, settings),
-    segments,
-  );
-  return (
-    <span ref={setGroup} className={`gridkit-forms-range-${end}`}>
-      <SegmentFields
-        layout={typing.layout}
-        text={part.getText()}
-        shared={shared}
-        textLabel={{ label: undefined, labelledBy: textLabelledBy }}
-      />
-    </span>
-  );
 }
 
 /**
@@ -386,16 +321,6 @@ export function SegmentedRangeControl<
   const hasText =
     composite.parts.start.getText() !== "" ||
     composite.parts.end.getText() !== "";
-  // React bubbles the portalled popup's events through the root too.
-  const outsideEnds = (group: HTMLElement, target: EventTarget | null) =>
-    target instanceof Node &&
-    group.contains(target) &&
-    !isOwnControl(target) &&
-    !(
-      target instanceof Element &&
-      target.closest(".gridkit-forms-range-start, .gridkit-forms-range-end") !==
-        null
-    );
   const focusWithin = (element: HTMLElement) =>
     element.contains(element.ownerDocument.activeElement);
 
@@ -410,14 +335,14 @@ export function SegmentedRangeControl<
       // the click that follows goes to the first end still empty.
       onMouseDown={(event: MouseEvent<HTMLDivElement>) => {
         if (
-          outsideEnds(event.currentTarget, event.target) &&
+          isBesideEnds(event.currentTarget, event.target) &&
           focusWithin(event.currentTarget)
         ) {
           event.preventDefault();
         }
       }}
       onClick={(event: MouseEvent<HTMLDivElement>) => {
-        if (!editable || !outsideEnds(event.currentTarget, event.target)) {
+        if (!editable || !isBesideEnds(event.currentTarget, event.target)) {
           return;
         }
         const startEmpty = composite.parts.start.getState().value === null;
