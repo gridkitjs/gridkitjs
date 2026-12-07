@@ -174,6 +174,7 @@ export function useLookupDropdown<K extends OptionKey, R, F>(
       label: props.label,
       labelledBy: props.labelledBy,
       strings: props.strings,
+      scheme: popup.scope?.scheme ?? null,
       setHandle: useCallback((next: LookupPickerContentHandle | null) => {
         handle.current = next;
       }, []),

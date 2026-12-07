@@ -182,6 +182,7 @@ export function LookupPickerDialog<K extends OptionKey, R, F>({
     labelId: titleId,
     strings,
     locale: dialog.locale,
+    scheme: scope.scheme,
     setHandle: setContentHandle,
   };
 

@@ -145,6 +145,12 @@ export interface LookupDropdownSlot<K extends OptionKey, R> {
   readonly labelledBy: string | undefined;
   /** The lookup's messages, for the content's own states: a failed load and its Retry. */
   readonly strings: FormsMessages;
+  /**
+   * The colour scheme the dropdown is pinned to, its field's, or `null`
+   * when it follows the page. Content with a palette of its own (a grid)
+   * pins itself to the same scheme.
+   */
+  readonly scheme: "light" | "dark" | null;
   /** Where the content hands its handle to the lookup; `null` as it goes. */
   readonly setHandle: (handle: LookupPickerContentHandle | null) => void;
 }
@@ -188,6 +194,12 @@ export interface LookupPickerSlot<K extends OptionKey, R, F> {
   readonly strings: FormsMessages;
   /** The lookup's locale, which folds the text the content matches its records against. */
   readonly locale: Intl.LocalesArgument;
+  /**
+   * The colour scheme the dialog is pinned to, its field's, or `null`
+   * when it follows the page. Content with a palette of its own (a grid)
+   * pins itself to the same scheme.
+   */
+  readonly scheme: "light" | "dark" | null;
   /** Where the content hands its handle to the dialog; `null` as it goes. */
   readonly setHandle: (handle: LookupPickerContentHandle | null) => void;
 }
