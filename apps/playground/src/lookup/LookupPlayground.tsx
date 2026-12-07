@@ -7,6 +7,7 @@ import {
   PlaygroundSettingsProvider,
   usePlaygroundSettings,
 } from "../forms/settings";
+import { CustomerActionsDemo } from "./demos/CustomerActionsDemo";
 import { CustomerLookupDemo } from "./demos/CustomerLookupDemo";
 import { CustomerPickerDemo } from "./demos/CustomerPickerDemo";
 import { PlacesLookupDemo } from "./demos/PlacesLookupDemo";
@@ -63,6 +64,7 @@ export function LookupPlayground() {
                 <CustomerLookupDemo />
                 <CustomerPickerDemo />
                 <PlacesLookupDemo />
+                <CustomerActionsDemo />
               </main>
               <aside className="flex h-96 flex-col border-t border-gridkit-line lg:h-auto lg:w-1/2 lg:border-t-0 xl:w-[46rem] lg:border-s">
                 <EventLogPanel />
