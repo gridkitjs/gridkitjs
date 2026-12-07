@@ -172,6 +172,10 @@ The grid does not move to the page holding the value's record on opening: the re
 
 `gridProps` takes every `DataGrid` prop but those the lookup sets: `dataSource`, `columns`, `getRowId`, `selectable`, `rowSelection`, `defaultRowSelection`, `onRowSelectionChange`, `dataMode`, `rowCount`, `loading`, `height` and `ref`. Column templates go in `columns` as on any grid; a toolbar, sortable columns, a context menu with the header's column menu and column filters come through `gridProps`. The grid's menus open above the dialog, and <Kbd>Escape</Kbd> closes one of them before the dialog. `onRowDoubleClick` is called after a double-click chooses. The grid fills the room the dialog leaves between the search fields and the footer, its header staying in view as the rows scroll.
 
+### Colour scheme
+
+The dialog is drawn in the document's body, in the lookup's colour scheme: a lookup inside a `.gridkit-light` or `.gridkit-dark` wrapper opens a dialog in that scheme even where the page is in the other one. The grid and its menus take it too, from the grid's own palette class on the element around the grid. A lookup that follows the page opens a dialog that follows it.
+
 ### Filters
 
 The lookup's `filters` reach `load` as `query.filters`, compared by value: a change asks again at once. In client mode, narrow `rows` by them yourself.

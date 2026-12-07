@@ -9,6 +9,7 @@ import type {
 } from "@gridkitjs/core";
 import type { CellSelectEvent } from "@gridkitjs/react";
 import { DataGrid } from "@gridkitjs/react";
+import type { Locator } from "@playwright/test";
 import { expect, test } from "./support/coverage";
 import { mountGrid, updateGrid } from "./support/mountGrid";
 import ButtonCellGrid from "./support/ButtonCellGrid";
@@ -767,4 +768,102 @@ test("a click on a pinned cell scrolled over another selects the pinned cell", a
     await expect(selected).toHaveCount(1);
     await expect(cell).toHaveAttribute("aria-selected", "true");
   }
+});
+
+test.describe("selection under forced colours", () => {
+  /**
+   * Whether `target` (or its `pseudo` element) is drawn in the system's
+   * selection colours, `HighlightText` on `Highlight`, resolved by a probe
+   * since each browser computes them to its own values.
+   */
+  function inHighlight(target: Locator, pseudo?: "::after"): Promise<boolean> {
+    return target.evaluate((element, pseudoElement) => {
+      const probe = document.createElement("span");
+      probe.style.color = "HighlightText";
+      probe.style.backgroundColor = "Highlight";
+      document.body.append(probe);
+      const system = getComputedStyle(probe);
+      const own = getComputedStyle(element, pseudoElement);
+      const matches =
+        own.color === system.color &&
+        own.backgroundColor === system.backgroundColor;
+      probe.remove();
+      return matches;
+    }, pseudo ?? null);
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+  });
+
+  test("a selected row and its cells take the system's selection colours, hovered or not", async ({
+    mount,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <DataGrid
+        columns={columns}
+        dataSource={buildRows(3)}
+        label="Forced rows"
+        selectable={{ rows: "multiple" }}
+      />,
+    );
+    const rows = root.locator("tbody tr");
+    await rows.nth(0).locator("td").first().click();
+    await expect(rows.nth(0)).toHaveAttribute("aria-selected", "true");
+
+    expect(await inHighlight(rows.nth(0))).toBe(true);
+    expect(await inHighlight(rows.nth(0).locator("td").nth(1))).toBe(true);
+    expect(await inHighlight(rows.nth(1))).toBe(false);
+
+    await rows.nth(0).locator("td").nth(1).hover();
+    expect(await inHighlight(rows.nth(0))).toBe(true);
+    expect(await inHighlight(rows.nth(0).locator("td").nth(1))).toBe(true);
+  });
+
+  test("a selected cell and a selected column header take them too", async ({
+    mount,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <DataGrid
+        columns={columns}
+        dataSource={buildRows(2)}
+        label="Forced cells"
+        selectable={{ cells: "single", columns: "single" }}
+      />,
+    );
+    const cell = root.locator("tbody tr").nth(1).locator("td").nth(1);
+    await cell.click();
+    await expect(cell).toHaveAttribute("aria-selected", "true");
+    expect(await inHighlight(cell)).toBe(true);
+    expect(
+      await inHighlight(root.locator("tbody tr").nth(0).locator("td").nth(1)),
+    ).toBe(false);
+
+    const header = root.locator("thead th").nth(0);
+    await header.click();
+    await expect(header).toHaveAttribute("aria-selected", "true");
+    expect(await inHighlight(header)).toBe(true);
+  });
+
+  test("a pinned cell of a selected row paints the selection over its own surface", async ({
+    mount,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <PinnedColumnsGrid
+        height={300}
+        rowCount={5}
+        selectable={{ rows: "single" }}
+      />,
+    );
+    const row = root.locator('[data-gridkit-row-id="r1"]');
+    await row.locator('[data-gridkit-column="c3"]').click();
+    await expect(row).toHaveAttribute("aria-selected", "true");
+
+    const pinned = row.locator('[data-gridkit-column="c1"]');
+    expect(await inHighlight(pinned)).toBe(true);
+    expect(await inHighlight(pinned, "::after")).toBe(true);
+  });
 });

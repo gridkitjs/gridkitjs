@@ -186,7 +186,8 @@ name that starts with its prefix. Rename or add a class, and its row on that
 page changes in the same commit. It holds `docs/forms-class-names.mdx` to
 `forms-core`, `forms-dom` and `forms` the same way, the shared attributes
 included, and fails when the forms write a class that does not start with
-`gridkit-forms-`.
+`gridkit-forms-`, apart from the grid's `gridkit-light` and `gridkit-dark`,
+which `forms-lookup` alone puts around its grids.
 
 The Playwright suite mounts `DataGrid` against this stylesheet, so measured
 widths and paddings come from it; see

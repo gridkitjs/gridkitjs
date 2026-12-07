@@ -11,6 +11,7 @@ import {
   FILL_HEIGHT,
   focusedRow,
   focusFirstRow,
+  GridFrame,
   LoadFailed,
   upFromTop,
   useGridKeyDown,
@@ -96,37 +97,39 @@ export function DropdownGrid<K extends OptionKey, R>({
   });
 
   return (
-    <DataGrid<R>
-      ref={api}
-      label={slot.label}
-      labelledBy={slot.labelledBy}
-      columns={columns}
-      dataSource={rows}
-      getRowId={(row) => {
-        const option = records.get(row);
-        return option === undefined ? "" : keyText(option.value);
-      }}
-      height={FILL_HEIGHT}
-      virtualized
-      sortableColumns={slot.local}
-      selectable={{ rows: "single" }}
-      rowSelection={rowSelection}
-      infiniteScroll={{
-        hasMore: slot.hasMore,
-        onLoadMore: slot.loadMore,
-        isLoadingMore: slot.busy,
-      }}
-      emptyTemplate={
-        slot.failed
-          ? () => <LoadFailed strings={slot.strings} onRetry={slot.retry} />
-          : () => null
-      }
-      onRowClick={(event) => {
-        const option = records.get(event.row.row);
-        if (option !== undefined) {
-          slot.choose(option, null);
+    <GridFrame scheme={slot.scheme}>
+      <DataGrid<R>
+        ref={api}
+        label={slot.label}
+        labelledBy={slot.labelledBy}
+        columns={columns}
+        dataSource={rows}
+        getRowId={(row) => {
+          const option = records.get(row);
+          return option === undefined ? "" : keyText(option.value);
+        }}
+        height={FILL_HEIGHT}
+        virtualized
+        sortableColumns={slot.local}
+        selectable={{ rows: "single" }}
+        rowSelection={rowSelection}
+        infiniteScroll={{
+          hasMore: slot.hasMore,
+          onLoadMore: slot.loadMore,
+          isLoadingMore: slot.busy,
+        }}
+        emptyTemplate={
+          slot.failed
+            ? () => <LoadFailed strings={slot.strings} onRetry={slot.retry} />
+            : () => null
         }
-      }}
-    />
+        onRowClick={(event) => {
+          const option = records.get(event.row.row);
+          if (option !== undefined) {
+            slot.choose(option, null);
+          }
+        }}
+      />
+    </GridFrame>
   );
 }

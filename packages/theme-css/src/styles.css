@@ -1219,6 +1219,37 @@
   }
 
   /*
+   * Forced colours drop the selected fill, which would leave a selected
+   * row, column or cell looking like any other, so the selection takes the
+   * system's own selection colours, as a list marks its chosen option.
+   * Kept out of forced colours, a selection would show any colour of the
+   * theme it is drawn with, so the two selected fills become `Highlight`,
+   * hovered or not, and so do the cells of a selected row: a pinned cell
+   * paints its own background over the row's, and a hovered one the hover
+   * fill. The rings of a hovered or focused cell take `HighlightText`.
+   */
+  @media (forced-colors: active) {
+    .gridkit-data-grid {
+      --gridkit-selected: Highlight;
+      --gridkit-selected-strong: Highlight;
+    }
+
+    .gridkit-data-grid .gridkit-grid-row.is-selected,
+    .gridkit-data-grid .gridkit-grid-row.is-selected > .gridkit-grid-cell,
+    .gridkit-data-grid .gridkit-header-cell.is-selected,
+    .gridkit-data-grid .gridkit-grid-cell.is-selected {
+      color: HighlightText;
+      background-color: Highlight;
+      outline-color: HighlightText;
+      forced-color-adjust: none;
+    }
+
+    .gridkit-data-grid .gridkit-grid-cell.is-selected:hover {
+      outline-color: HighlightText;
+    }
+  }
+
+  /*
    * Only where a press does something. A grid that merely displays data keeps
    * the default cursor, which is what says it is not interactive.
    *

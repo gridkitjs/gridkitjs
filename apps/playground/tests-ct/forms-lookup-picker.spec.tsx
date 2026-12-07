@@ -5,6 +5,7 @@ import type { MountResult } from "@playwright/experimental-ct-react";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./support/coverage";
 import LookupGridHarness from "./support/forms/LookupGridHarness";
+import { backgroundIn } from "./support/forms/palette";
 import { loggedEvents } from "./support/forms/loggedEvents";
 import { typeInto } from "./support/forms/typeInto";
 
@@ -596,4 +597,39 @@ test.describe("Lookup picker grid under forced colours", () => {
     expect(await colours(cell(page, "C-0003"))).toBe(true);
     expect(await colours(cell(page, "C-0004"))).toBe(false);
   });
+});
+
+test.describe("Lookup picker grid in a wrapper's colour scheme", () => {
+  for (const { page: pageScheme, wrapper, other } of [
+    { page: "light", wrapper: "gridkit-dark", other: "gridkit-light" },
+    { page: "dark", wrapper: "gridkit-light", other: "gridkit-dark" },
+  ] as const) {
+    test(`on a ${pageScheme} page, the grid and its column menu draw the palette of a .${wrapper} wrapper`, async ({
+      mount,
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: pageScheme });
+      const root = await mount(
+        <div className={wrapper}>
+          <LookupGridHarness customGrid />
+        </div>,
+      );
+      await openPicker(root, page);
+
+      const header = dialog(page).locator(".gridkit-grid-header");
+      expect(await backgroundIn(header, "--gridkit-header-bg", wrapper)).toBe(
+        true,
+      );
+      expect(await backgroundIn(header, "--gridkit-header-bg", other)).toBe(
+        false,
+      );
+
+      await grid(page)
+        .getByRole("columnheader", { name: "City" })
+        .click({ button: "right" });
+      const menu = page.getByRole("menu", { name: "City column menu" });
+      await expect(menu).toBeVisible();
+      expect(await backgroundIn(menu, "--gridkit-surface", wrapper)).toBe(true);
+    });
+  }
 });

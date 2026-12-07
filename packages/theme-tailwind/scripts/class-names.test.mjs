@@ -12,6 +12,7 @@
  * `docs/forms-class-names.mdx` the same way, shared attributes included,
  * and to their own prefix: every class they write starts with
  * `gridkit-forms-`, beside `is-*` states and `data-gridkit-*` attributes.
+ * `forms-lookup` alone also writes the grid's palette classes.
  */
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -30,6 +31,14 @@ const FORMS_SOURCE_DIRS = sourceDirs([
   "forms-lookup",
 ]);
 const FORMS_NAME = /^(?:gridkit-forms-|is-|data-gridkit-)/;
+const LOOKUP_SOURCE_DIR = path.join(PACKAGES, "forms-lookup", "src");
+/**
+ * The grid's palette classes, which `forms-lookup`, the one forms package
+ * that draws a grid, puts around its grids: its dialog and dropdown pin
+ * only the forms' palette to the field's colour scheme, and the grid
+ * inside, with its menus, reads the grid's.
+ */
+const LOOKUP_GRID_NAMES = new Set(["gridkit-light", "gridkit-dark"]);
 /** An attribute of a shared behaviour, which the grid renders as well. */
 const SHARED_NAME = /^data-gridkit-(?!forms-)/;
 /** @param {string} name */
@@ -190,9 +199,13 @@ describe("docs/forms-class-names.mdx", () => {
 
 describe("the forms packages", () => {
   test("write no class without the gridkit-forms- prefix", () => {
-    assert.deepEqual(
-      names(FORMS_SOURCE_DIRS).filter((name) => !FORMS_NAME.test(name)),
-      [],
+    const unprefixed = FORMS_SOURCE_DIRS.flatMap((dir) =>
+      names([dir]).filter(
+        (name) =>
+          !FORMS_NAME.test(name) &&
+          !(dir === LOOKUP_SOURCE_DIR && LOOKUP_GRID_NAMES.has(name)),
+      ),
     );
+    assert.deepEqual(unprefixed, []);
   });
 });
