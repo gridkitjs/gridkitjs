@@ -1,23 +1,24 @@
 ---
 title: "Choosing packages"
-description: "What each GridKit package does, which ones a React app installs, and when to add core, dom, export-xlsx or the forms yourself."
+description: "What each GridKit package does, which ones a React app installs, and when to add core, dom, export-xlsx, the forms or the lookup yourself."
 ---
 
-GridKit is split into nine published packages, so an app installs only what it uses. A React app needs two of them: `@gridkitjs/react` and a theme, `@gridkitjs/theme-tailwind` or `@gridkitjs/theme-css`.
+GridKit is split into ten published packages, so an app installs only what it uses. A React app needs two of them: `@gridkitjs/react` and a theme, `@gridkitjs/theme-tailwind` or `@gridkitjs/theme-css`.
 
 ## The packages
 
-| Package                     | What it holds                                                                                                                     | Install it                                                                                  |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `@gridkitjs/react`          | The `DataGrid` component, its hooks and its types.                                                                                | In every React app.                                                                         |
-| `@gridkitjs/theme-tailwind` | The stylesheet: palette tokens, dark mode and the grid's styles, for Tailwind CSS v4.                                             | In every app that uses Tailwind. See [theming](/docs/theme-tailwind).                       |
-| `@gridkitjs/theme-css`      | The same stylesheet as plain CSS, generated from `theme-tailwind`.                                                                | In place of `theme-tailwind`, in an app without Tailwind. See [plain CSS](/docs/theme-css). |
-| `@gridkitjs/core`           | The grid's logic in plain TypeScript: column definitions, sorting, filtering, row grouping, aggregates, pagination and the state. | Comes with `react`. Add it yourself to import from it, as below.                            |
-| `@gridkitjs/dom`            | Browser behaviours with no framework: pointer gestures, keyboard focus, observers, the virtualizer, overlays and menus.           | Comes with `react`. Needed directly only to build a renderer of your own.                   |
-| `@gridkitjs/export-xlsx`    | The Excel export writer.                                                                                                          | Only to offer "Export to Excel". See [Excel export](/docs/export-xlsx).                     |
-| `@gridkitjs/forms`          | Form inputs and form structure for React, styled by the themes' `forms.css` to match the grid.                                    | Only to draw forms. See [Forms](/docs/forms).                                               |
-| `@gridkitjs/forms-core`     | The forms' logic in plain TypeScript: values, events, parsing, validation and messages.                                           | Comes with `forms`, and with `core`, which shares a few helpers with it.                    |
-| `@gridkitjs/forms-dom`      | The forms' browser behaviours with no framework, the overlays and virtualizer the grid shares among them.                         | Comes with `forms`, and with `dom`. Needed directly only to build a forms renderer.         |
+| Package                     | What it holds                                                                                                                     | Install it                                                                                    |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `@gridkitjs/react`          | The `DataGrid` component, its hooks and its types.                                                                                | In every React app.                                                                           |
+| `@gridkitjs/theme-tailwind` | The stylesheet: palette tokens, dark mode and the grid's styles, for Tailwind CSS v4.                                             | In every app that uses Tailwind. See [theming](/docs/theme-tailwind).                         |
+| `@gridkitjs/theme-css`      | The same stylesheet as plain CSS, generated from `theme-tailwind`.                                                                | In place of `theme-tailwind`, in an app without Tailwind. See [plain CSS](/docs/theme-css).   |
+| `@gridkitjs/core`           | The grid's logic in plain TypeScript: column definitions, sorting, filtering, row grouping, aggregates, pagination and the state. | Comes with `react`. Add it yourself to import from it, as below.                              |
+| `@gridkitjs/dom`            | Browser behaviours with no framework: pointer gestures, keyboard focus, observers, the virtualizer, overlays and menus.           | Comes with `react`. Needed directly only to build a renderer of your own.                     |
+| `@gridkitjs/export-xlsx`    | The Excel export writer.                                                                                                          | Only to offer "Export to Excel". See [Excel export](/docs/export-xlsx).                       |
+| `@gridkitjs/forms`          | Form inputs and form structure for React, styled by the themes' `forms.css` to match the grid.                                    | Only to draw forms. See [Forms](/docs/forms).                                                 |
+| `@gridkitjs/forms-lookup`   | `Lookup`, the form input that chooses a record by its code, with suggestions and a picker dialog holding a grid.                  | Only for lookups in forms. Needs `forms` and `react`. See [Forms lookup](/docs/forms-lookup). |
+| `@gridkitjs/forms-core`     | The forms' logic in plain TypeScript: values, events, parsing, validation and messages.                                           | Comes with `forms`, and with `core`, which shares a few helpers with it.                      |
+| `@gridkitjs/forms-dom`      | The forms' browser behaviours with no framework, the overlays and virtualizer the grid shares among them.                         | Comes with `forms`, and with `dom`. Needed directly only to build a forms renderer.           |
 
 The split follows what each layer needs to run. `core` needs no DOM, so it runs in Node, in tests and on a server. `dom` needs a browser but no framework. `react` only draws: every decision the grid makes comes from `core`, and every browser behaviour from `dom`, so a renderer for another framework reuses both.
 
@@ -47,6 +48,10 @@ Register its writer on the grid with `exportWriters`, and "Export to Excel" join
 
 Form inputs, `Form`, `Field` and layout for React. They need no grid package, and beside a grid they take the same theme: import the theme's `forms.css` beside its `styles.css`, in either order. See [Forms](/docs/forms).
 
+<PackageInstall pkg="@gridkitjs/forms-lookup" />
+
+The lookup input, `Lookup`: the user types a record's code, a customer or an article, and gets the record, or finds it in a dialog with a grid. It is the one forms package that uses the grid, so it needs `@gridkitjs/forms` and `@gridkitjs/react` beside it, and the theme's `styles.css` as well as `forms.css`. See [Forms lookup](/docs/forms-lookup).
+
 ## Without Tailwind
 
 `@gridkitjs/theme-tailwind` is compiled by your app's Tailwind CSS v4 build. Without Tailwind, install `@gridkitjs/theme-css` in its place: the same stylesheet as plain CSS, with the same tokens and class names. See [plain CSS](/docs/theme-css).
@@ -63,5 +68,6 @@ Each package carries its own version and changelog, so `react` and `theme-tailwi
 - [Core overview](/docs/core) for the logic `DataGrid` is built on.
 - [Dom overview](/docs/dom) for the browser behaviours, and for writing a renderer.
 - [Forms overview](/docs/forms) for the form inputs and their stylesheet.
+- [Forms lookup overview](/docs/forms-lookup) for the lookup input.
 - [Stability](/docs/react/stability) for what an upgrade may change.
 - [Theming](/docs/theme-tailwind) for the stylesheet's tokens and class names.

@@ -1,11 +1,22 @@
 import { defineColumnsFromRows } from "@gridkitjs/core";
 import { Checkbox, Field, Form, TextInput } from "@gridkitjs/forms";
+import {
+  Lookup,
+  type LookupOption,
+  type LookupPicker,
+} from "@gridkitjs/forms-lookup";
 import { DataGrid } from "@gridkitjs/react";
 
 interface Order {
   id: number;
   customer: string;
   amount: number;
+}
+
+interface Customer {
+  id: number;
+  code: string;
+  name: string;
 }
 
 const orders: Order[] = [
@@ -15,6 +26,29 @@ const orders: Order[] = [
 ];
 
 const columns = defineColumnsFromRows(orders);
+
+const customers: Customer[] = [
+  { id: 1, code: "C-0001", name: "Alpha" },
+  { id: 2, code: "C-0002", name: "Beta" },
+];
+
+function toOption(customer: Customer): LookupOption<number, Customer> {
+  return {
+    value: customer.id,
+    label: customer.code,
+    description: customer.name,
+    data: customer,
+  };
+}
+
+const picker: LookupPicker<number, Customer> = {
+  rows: customers,
+  toOption,
+  columns: [
+    { field: "code", header: "Code" },
+    { field: "name", header: "Name" },
+  ],
+};
 
 export function App() {
   return (
@@ -34,6 +68,14 @@ export function App() {
       >
         <Field label="Name" required>
           <TextInput name="name" />
+        </Field>
+        <Field label="Customer">
+          <Lookup
+            name="customer"
+            options={customers.map(toOption)}
+            descriptions={[{ id: "description", label: "Name" }]}
+            picker={picker}
+          />
         </Field>
         <Checkbox name="newsletter" label="Send me the newsletter" />
         <button type="submit">Save</button>

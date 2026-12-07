@@ -3,8 +3,7 @@
 The lookup input of GridKit forms, `Lookup`: a typed code resolved to a
 record, with suggestions, description fields and a picker dialog with a
 grid to choose from, and a grid in the dropdown in place of the
-suggestions. Private until its first
-release, so it needs no changeset yet. Read the root
+suggestions. Published. Read the root
 [Structure](../../AGENTS.md#structure) section for how it fits with the
 other forms packages.
 
@@ -99,16 +98,24 @@ tested through Playwright in `apps/playground/tests-ct/`
 (`forms-lookup*.spec.tsx`; the dropdown grid in
 `forms-lookup-dropdown.spec.tsx`, with its 10,000-record timing), see
 [apps/playground/AGENTS.md](../../apps/playground/AGENTS.md). Its demos are
-on the playground's lookup page, `/lookup.html`.
+on the playground's lookup page, `/lookup.html`. The packed tarball is
+installed by the `vite-react`, `vite-css` and `next-app` smoke apps, which
+draw a lookup with a picker (see
+[scripts/AGENTS.md](../../scripts/AGENTS.md#package-verification)).
 
 ## Docs
 
-`packages/forms-lookup/docs/`: the overview and one page per component.
-The writing rules are in [.claude/rules/docs.md](../../.claude/rules/docs.md).
+`packages/forms-lookup/docs/`: `overview.mdx` (installing it, when to use
+it instead of `Select`, its parts, a complete example on a server, dependent
+lookups, events, and changing a default with `onBeforeChange`,
+`onBeforeCommit` and `matchCode`), `lookup.mdx` for `Lookup` with its
+suggestions and dropdown grid, and `picker.mdx` for the picker dialog. Its
+overview's "Exports" table names every export of `src/index.ts` with the
+page that documents it, and every page links back to the overview. The
+writing rules are in [.claude/rules/docs.md](../../.claude/rules/docs.md).
 
 ## Releasing
 
-Private until its first release, which drops `"private"` and adds a
-first-release changeset. From then on a change to what it ships needs a
-changeset, as for every published package; see
+Published, so a change to what it ships needs a changeset; tests, docs and
+README edits do not. See
 [.claude/rules/versioning.md](../../.claude/rules/versioning.md).

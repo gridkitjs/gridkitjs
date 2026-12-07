@@ -12,6 +12,7 @@
     "@gridkitjs/forms": "*",
     "@gridkitjs/forms-core": "*",
     "@gridkitjs/forms-dom": "*",
+    "@gridkitjs/forms-lookup": "*",
     "@gridkitjs/react": "*",
     "@gridkitjs/theme-css": "*",
     "react": "19.2.4",

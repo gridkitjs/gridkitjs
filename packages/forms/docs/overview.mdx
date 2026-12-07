@@ -7,13 +7,14 @@ description: "React form inputs and form structure for GridKit, styled by the Gr
 
 ## Which package
 
-| Package                 | Holds                                                                                           | Install it when                                       |
-| ----------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `@gridkitjs/forms`      | The React components and hooks: inputs, `Form`, `Field`, layout, the message summary.           | Your app draws forms in React. This is the usual one. |
-| `@gridkitjs/forms-core` | A field's value, draft, events, parsing, validation and messages, with no DOM and no framework. | You write a forms renderer of your own.               |
-| `@gridkitjs/forms-dom`  | The browser behaviours an input attaches: typing and pasting, toggles, Enter navigation, focus. | You write a forms renderer of your own.               |
+| Package                   | Holds                                                                                           | Install it when                                              |
+| ------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `@gridkitjs/forms`        | The React components and hooks: inputs, `Form`, `Field`, layout, the message summary.           | Your app draws forms in React. This is the usual one.        |
+| `@gridkitjs/forms-core`   | A field's value, draft, events, parsing, validation and messages, with no DOM and no framework. | You write a forms renderer of your own.                      |
+| `@gridkitjs/forms-dom`    | The browser behaviours an input attaches: typing and pasting, toggles, Enter navigation, focus. | You write a forms renderer of your own.                      |
+| `@gridkitjs/forms-lookup` | `Lookup`, a record chosen by its code, with suggestions and a grid to pick from.                | Your forms reference records: customers, articles, accounts. |
 
-`@gridkitjs/forms` depends on the other two and re-exports the types an app writes against, so an app installs and imports it alone. None of them imports a grid package: a forms-only app does not ship the grid.
+`@gridkitjs/forms` depends on the other two and re-exports the types an app writes against, so an app installs and imports it alone. None of them imports a grid package: a forms-only app does not ship the grid. The lookup package is the one exception: it draws its picker with the grid, so it is a package of its own, which an app adds beside `@gridkitjs/forms` and `@gridkitjs/react`. See the [forms lookup overview](/docs/forms-lookup/overview).
 
 ## Install
 
@@ -84,6 +85,7 @@ Saving with an empty name shows its error and moves focus to it; nothing reaches
 - Inputs: [TextInput](/docs/forms/text-input), [SearchInput](/docs/forms/search-input), [NumberInput](/docs/forms/number-input), [PercentInput](/docs/forms/percent-input), [NumberRangeInput](/docs/forms/number-range-input), [AmountInput](/docs/forms/amount-input), [QuantityInput](/docs/forms/quantity-input), [MaskedInput](/docs/forms/masked-input), [DateInput](/docs/forms/date-input), [TimeInput](/docs/forms/time-input), [DateTimeInput](/docs/forms/date-time-input), [Calendar](/docs/forms/calendar), [RangeCalendar](/docs/forms/range-calendar), [DateRangeInput](/docs/forms/date-range-input), [DateTimeRangeInput](/docs/forms/date-time-range-input), [TimeRangeInput](/docs/forms/time-range-input), [PeriodInput](/docs/forms/period-input), [DurationInput](/docs/forms/duration-input), [Select](/docs/forms/select), [Autocomplete](/docs/forms/autocomplete), [TagInput](/docs/forms/tag-input), [TreeSelect](/docs/forms/tree-select), [ChoiceGroup](/docs/forms/choice-group), [ListBox](/docs/forms/list-box), [TransferList](/docs/forms/transfer-list), [ToggleGroup](/docs/forms/toggle-group), [FileInput](/docs/forms/file-input), [Checkbox](/docs/forms/checkbox), [Switch](/docs/forms/switch).
 - Structure: [Form and FormsProvider](/docs/forms/form), [Field](/docs/forms/field), [Layout](/docs/forms/layout) (`FormLayout`, `FormSection`, `Fieldset`, `FieldGroup`), [Message summary](/docs/forms/message-summary).
 - Dates and times: [Dates and times](/docs/forms/dates-and-times) for what the ten date and time inputs share (`DateInput`, `TimeInput`, `DateTimeInput`, `Calendar`, `RangeCalendar`, `DateRangeInput`, `DateTimeRangeInput`, `TimeRangeInput`, `PeriodInput`, `DurationInput`), and [Ranges](/docs/forms/ranges) for every range input.
+- A record chosen by its code: [Lookup](/docs/forms-lookup/lookup), in `@gridkitjs/forms-lookup`, with its [picker](/docs/forms-lookup/picker); see the [forms lookup overview](/docs/forms-lookup/overview).
 - How every input behaves: [Events](/docs/forms/events); building an input of your own: [useFieldInput](/docs/forms/use-field-input).
 
 ## Exports
@@ -193,5 +195,6 @@ Until their 1.0, as for the grid, a minor release may also change what is covere
 - [Events](/docs/forms/events) for what every input fires, and in what order.
 - [Stability](/docs/react/stability) for the grid's policy, which the forms follow.
 - [Forms class names](/docs/theme-tailwind/forms-class-names) and [forms tokens](/docs/theme-tailwind/tokens#forms) for restyling them.
+- [Forms lookup overview](/docs/forms-lookup/overview) for `Lookup`, the input that chooses a record by its code.
 - [Forms core overview](/docs/forms-core/overview) for the logic behind every input.
 - [Forms DOM overview](/docs/forms-dom/overview) for the browser behaviours they attach.
