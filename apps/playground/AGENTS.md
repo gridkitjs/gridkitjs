@@ -2,23 +2,24 @@
 
 The Vite app GridKit is developed against, and the home of the Playwright
 component tests for `@gridkitjs/react`, `@gridkitjs/dom`,
-`@gridkitjs/forms-dom` and `@gridkitjs/forms`. Private, never published, so
-it needs no changeset.
+`@gridkitjs/forms-dom`, `@gridkitjs/forms` and `@gridkitjs/forms-lookup`.
+Private, never published, so it needs no changeset.
 
 ## Layout
 
-| Path                       | What it holds                                                                                                                            |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/App.tsx`              | The grid page `pnpm dev` serves at `/`, built from the grids in `src/demos/`.                                                            |
-| `src/index.css`            | Tailwind plus `@gridkitjs/theme-tailwind/styles.css` and `forms.css`, as an app with a grid and forms loads them, shared with the tests. |
-| `src/PresetSwitcher.tsx`   | Picks a theme preset; `?preset=<id>` links to one.                                                                                       |
-| `src/presets.ts`           | The theme's presets and `usePresetStyle`, which loads one after the stylesheets.                                                         |
-| `src/Walkthrough.tsx`      | One grid alone on a page: `/?demo=tour`, `grouped`, `pinned` or `server`, `&dir=rtl`.                                                    |
-| `forms.html`, `src/forms/` | The [forms page](#forms-page) at `/forms.html`: page controls, an event log and one section per forms component.                         |
-| `tests-ct/`                | Playwright component tests, one spec file per area.                                                                                      |
-| `tests-ct/support/`        | Test-only grids and harnesses the specs mount, plus coverage setup.                                                                      |
-| `playwright/index.tsx`     | The component-test entry; it imports `src/index.css`.                                                                                    |
-| `playwright-ct.config.ts`  | The suite's config: the browsers and phones, the Vite plugins, coverage.                                                                 |
+| Path                         | What it holds                                                                                                                            |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/App.tsx`                | The grid page `pnpm dev` serves at `/`, built from the grids in `src/demos/`.                                                            |
+| `src/index.css`              | Tailwind plus `@gridkitjs/theme-tailwind/styles.css` and `forms.css`, as an app with a grid and forms loads them, shared with the tests. |
+| `src/PresetSwitcher.tsx`     | Picks a theme preset; `?preset=<id>` links to one.                                                                                       |
+| `src/presets.ts`             | The theme's presets and `usePresetStyle`, which loads one after the stylesheets.                                                         |
+| `src/Walkthrough.tsx`        | One grid alone on a page: `/?demo=tour`, `grouped`, `pinned` or `server`, `&dir=rtl`.                                                    |
+| `forms.html`, `src/forms/`   | The [forms page](#forms-page) at `/forms.html`: page controls, an event log and one section per forms component.                         |
+| `lookup.html`, `src/lookup/` | The [lookup page](#lookup-page) at `/lookup.html`: the same controls and event log, with lookups on a slow record source.                |
+| `tests-ct/`                  | Playwright component tests, one spec file per area.                                                                                      |
+| `tests-ct/support/`          | Test-only grids and harnesses the specs mount, plus coverage setup.                                                                      |
+| `playwright/index.tsx`       | The component-test entry; it imports `src/index.css`.                                                                                    |
+| `playwright-ct.config.ts`    | The suite's config: the browsers and phones, the Vite plugins, coverage.                                                                 |
 
 Packages resolve to source, so editing a package hot-reloads the app; run it
 from the repo root with `pnpm dev` (see the root
@@ -61,6 +62,16 @@ view as well as getting its own section.
 The component-test build generates no Tailwind utilities, so it reads a
 utility class where the page would show a size.
 
+## Lookup page
+
+`lookup.html` is a third Vite entry, for `@gridkitjs/forms-lookup`. It
+reuses the forms page's controls, settings and event log from `src/forms/`,
+and may load the grid, which the lookup's picker will use. Its demos live
+in `src/lookup/demos/`; `src/lookup/records.ts` holds the customer records
+and `createRecordSource`, a server over them that answers after a delay
+and logs each request, which `tests-ct/support/forms/LookupHarness.tsx`
+mounts too.
+
 ## Component tests
 
 The suite in `tests-ct/` mounts `DataGrid` in isolation through
@@ -78,7 +89,7 @@ desktop projects leave out; `touch.spec.tsx` holds them.
 pnpm --filter playground test:e2e                     # run the suite in every project
 pnpm --filter playground test:e2e --project=firefox   # one browser
 pnpm --filter playground test:e2e:ui                  # same, with Playwright's UI
-pnpm --filter playground test:e2e:coverage            # Chromium, instrumented; enforces 80% line/statement/function coverage over DataGrid/, dom, forms-dom and forms
+pnpm --filter playground test:e2e:coverage            # Chromium, instrumented; enforces 80% line/statement/function coverage over DataGrid/, dom, forms-dom, forms and forms-lookup
 pnpm --filter playground exec playwright install chromium firefox webkit   # once, on a fresh machine
 ```
 
