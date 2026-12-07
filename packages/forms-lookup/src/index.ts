@@ -20,12 +20,14 @@ export type {
   LookupDescription,
   LookupDescriptionAppearance,
   LookupDetails,
+  LookupOpenRecordEvent,
   LookupSource,
   PickerSearchSlot,
   SingleLookupDetails,
 } from "@gridkitjs/forms/renderer";
 export type {
   CodeMatchKind,
+  CreateEvent,
   LookupOption,
   PickerPage,
 } from "@gridkitjs/forms-core";
