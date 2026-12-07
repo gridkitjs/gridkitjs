@@ -10,7 +10,7 @@ and `react`.
 ## What must not go in it
 
 ESLint rejects any `react`, `react-dom`, `@gridkitjs/react`,
-`@gridkitjs/forms` or `@gridkitjs/forms-lookup` import from `dom` (the `packages/dom/**` block of `eslint.config.mjs`). Each behaviour
+`@gridkitjs/forms`, `@gridkitjs/forms-lookup` or `@gridkitjs/forms-react-hook-form` import from `dom` (the `packages/dom/**` block of `eslint.config.mjs`). Each behaviour
 owns its listeners and observers and reports through callbacks, so it names
 no framework's types. Logic that does not need the DOM belongs in `core`.
 

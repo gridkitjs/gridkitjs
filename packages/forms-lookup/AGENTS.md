@@ -18,7 +18,8 @@ This package adds the grid parts and the public `Lookup`.
 
 The boundary is enforced, not just agreed: the `packages/forms-lookup/**`
 block of `eslint.config.mjs` refuses `@gridkitjs/core`, `@gridkitjs/dom`
-and `@gridkitjs/export-xlsx`, every other package's block refuses
+and `@gridkitjs/export-xlsx` and the form-library adapter
+`@gridkitjs/forms-react-hook-form`, every other package's block refuses
 `@gridkitjs/forms-lookup`, and TypeScript resolves only what
 `package.json` declares. `@gridkitjs/forms` and `@gridkitjs/react` are peer
 dependencies, so the app's one copy of their React contexts and

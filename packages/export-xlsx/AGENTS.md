@@ -9,9 +9,10 @@ groups and totals. Published.
 `export-xlsx` is held to `core`'s rule, so the writer runs in Node too: no
 DOM in its `tsconfig.json` `lib`, and the `packages/export-xlsx/**` block of
 `eslint.config.mjs` rejects `react`, `react-dom`, `@gridkitjs/react`,
-`@gridkitjs/dom`, `@gridkitjs/forms-dom`, `@gridkitjs/forms` and
-`@gridkitjs/forms-lookup` imports. Its only dependencies are `@gridkitjs/core` (for
-the `ExportWriter` types) and `fflate` (zipping the workbook).
+`@gridkitjs/dom`, `@gridkitjs/forms-dom`, `@gridkitjs/forms`,
+`@gridkitjs/forms-lookup` and `@gridkitjs/forms-react-hook-form` imports. Its
+only dependencies are `@gridkitjs/core` (for the `ExportWriter` types) and
+`fflate` (zipping the workbook).
 
 ## Layout
 

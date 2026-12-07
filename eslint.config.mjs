@@ -10,6 +10,9 @@ const GRID_PACKAGES = [
   "@gridkitjs/export-xlsx",
 ];
 
+// The form-library adapters, built on the forms. No other package imports one.
+const FORMS_ADAPTERS = ["@gridkitjs/forms-react-hook-form"];
+
 /** Import patterns matching each package and every subpath of it. */
 const banned = (names) => names.flatMap((name) => [name, `${name}/*`]);
 
@@ -37,6 +40,7 @@ export default tseslint.config(
       "packages/react/**",
       "packages/forms/**",
       "packages/forms-lookup/**",
+      "packages/forms-*-form/**",
       "apps/**",
     ],
   },
@@ -59,6 +63,7 @@ export default tseslint.config(
                 "@gridkitjs/forms-dom",
                 "@gridkitjs/forms",
                 "@gridkitjs/forms-lookup",
+                ...FORMS_ADAPTERS,
               ]),
               message: "core is framework- and DOM-free, see AGENTS.md",
             },
@@ -83,6 +88,7 @@ export default tseslint.config(
                 "@gridkitjs/react",
                 "@gridkitjs/forms",
                 "@gridkitjs/forms-lookup",
+                ...FORMS_ADAPTERS,
               ]),
               message: "dom is framework-free, see AGENTS.md",
             },
@@ -109,6 +115,7 @@ export default tseslint.config(
                 "@gridkitjs/forms-dom",
                 "@gridkitjs/forms",
                 "@gridkitjs/forms-lookup",
+                ...FORMS_ADAPTERS,
               ]),
               message: "export-xlsx is framework- and DOM-free, see AGENTS.md",
             },
@@ -134,6 +141,7 @@ export default tseslint.config(
                 "@gridkitjs/forms-dom",
                 "@gridkitjs/forms",
                 "@gridkitjs/forms-lookup",
+                ...FORMS_ADAPTERS,
               ]),
               message:
                 "forms-core is framework-, DOM- and grid-free, see AGENTS.md",
@@ -159,6 +167,7 @@ export default tseslint.config(
                 ...GRID_PACKAGES,
                 "@gridkitjs/forms",
                 "@gridkitjs/forms-lookup",
+                ...FORMS_ADAPTERS,
               ]),
               message: "forms-dom is framework- and grid-free, see AGENTS.md",
             },
@@ -180,8 +189,9 @@ export default tseslint.config(
               message: "forms never imports the grid, see AGENTS.md",
             },
             {
-              group: banned(["@gridkitjs/forms-lookup"]),
-              message: "forms-lookup builds on forms, see AGENTS.md",
+              group: banned(["@gridkitjs/forms-lookup", ...FORMS_ADAPTERS]),
+              message:
+                "forms-lookup and the form-library adapters build on forms, see AGENTS.md",
             },
           ],
         },
@@ -206,13 +216,19 @@ export default tseslint.config(
               message:
                 "forms-lookup uses the grid only through @gridkitjs/react, see AGENTS.md",
             },
+            {
+              group: banned(FORMS_ADAPTERS),
+              message:
+                "forms-lookup never imports a form-library adapter, see AGENTS.md",
+            },
           ],
         },
       ],
     },
   },
   {
-    // The grid never depends on the forms lookup built on it.
+    // The grid never depends on the forms lookup built on it, nor on the
+    // form-library adapters.
     files: ["packages/react/**"],
     rules: {
       "no-restricted-imports": [
@@ -220,8 +236,38 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: banned(["@gridkitjs/forms-lookup"]),
-              message: "react never imports forms-lookup, see AGENTS.md",
+              group: banned(["@gridkitjs/forms-lookup", ...FORMS_ADAPTERS]),
+              message:
+                "react never imports forms-lookup or an adapter, see AGENTS.md",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // An adapter reaches every forms input and type through
+    // @gridkitjs/forms alone, never the grid, and no other library's form.
+    files: ["packages/forms-react-hook-form/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: banned([
+                ...GRID_PACKAGES,
+                "@gridkitjs/forms-lookup",
+                "@gridkitjs/forms-core",
+                "@gridkitjs/forms-dom",
+              ]),
+              message:
+                "forms-react-hook-form builds on @gridkitjs/forms alone, see AGENTS.md",
+            },
+            {
+              group: ["@tanstack/*"],
+              message:
+                "forms-react-hook-form binds react-hook-form only, see AGENTS.md",
             },
           ],
         },
