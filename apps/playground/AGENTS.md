@@ -51,7 +51,9 @@ URL, so a combination can be linked to.
 The View control (`?view=choices`) swaps the sections for
 `src/forms/ChoiceInputsView.tsx`: every choice input in one `Form` laid out
 with `FormLayout`, under the same controls, for comparing them side by side.
-A new choice input joins it as well as getting its own section.
+`?view=numbers` does the same for every number and mask input, in
+`src/forms/NumberInputsView.tsx`. A new choice or number input joins its
+view as well as getting its own section.
 
 `tests-ct/forms-playground.spec.tsx` checks the page's controls and log.
 The component-test build generates no Tailwind utilities, so it reads a

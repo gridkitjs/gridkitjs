@@ -127,6 +127,7 @@
   --gridkit-forms-affix-color-light: var(--gridkit-fg-muted-light);
   --gridkit-forms-affix-color-dark: var(--gridkit-fg-muted-dark);
   --gridkit-forms-stepper-width: calc(var(--gridkit-spacing) * 5);
+  --gridkit-forms-unit-picker-min-width: 4.5rem;
   --gridkit-forms-range-gap: var(--gridkit-spacing);
   --gridkit-forms-segment-active-bg-light: var(--gridkit-accent-light);
   --gridkit-forms-segment-active-bg-dark: var(--gridkit-accent-dark);

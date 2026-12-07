@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 
 import { defaultFormsMessages } from "../messages/formsMessages";
+import { readMeasured, type Measured } from "../number/measured";
 import { numberFormatter, numberParser } from "../number/numberField";
+import { numberFractionDigits } from "../number/options";
 import { numberRangeKind } from "../number/numberRange";
 import {
   resolveRange,
@@ -472,6 +474,116 @@ describe("createCompositeController: a value set whole", () => {
       source: "step",
       changedEnd: "start",
     });
+  });
+});
+
+/** An amount and its currency, as `AmountInput` builds it: the amount follows the field's value. */
+function amountField(followValue: boolean) {
+  type Amount = Measured<number>;
+  const changes: Record<string, unknown>[] = [];
+  const digits = (code: string) =>
+    numberFractionDigits({ style: "currency", currency: code }).maximum;
+  const composite = createCompositeController<
+    Amount,
+    { amount: number; currency: string },
+    { changed: string },
+    string
+  >({
+    messages: defaultFormsMessages,
+    locale: "en-US",
+    parts: {
+      amount: {
+        defaultParse: numberParser({ locale: "en-US" }),
+        defaultFormat: numberFormatter<number>({ locale: "en-US" }),
+      },
+      currency: {
+        defaultParse: (text) => ({
+          kind: "value",
+          value: text === "" ? null : text,
+        }),
+        defaultFormat: (code) => code ?? "",
+      },
+    },
+    assemble: ({ amount, currency }) =>
+      readMeasured(amount, currency, {
+        fractionDigits: digits,
+        missingCode: "Choose a currency",
+      }),
+    split: (value) => ({
+      amount: value?.number ?? null,
+      currency: value?.code ?? "EUR",
+    }),
+    join: (texts) => `${texts.amount} ${texts.currency}`,
+    equals: (a, b) => a.number === b.number && a.code === b.code,
+    details: (_current, _previous, { changed }) => ({
+      changed: String(changed),
+    }),
+    followValue: followValue ? ["amount"] : undefined,
+    onChange: (event) => {
+      changes.push(event as unknown as Record<string, unknown>);
+    },
+  });
+  return { composite, changes };
+}
+
+describe("createCompositeController: parts that follow the value", () => {
+  test("a currency change rounds the amount in the same change, and the amount part takes it", () => {
+    const { composite, changes } = amountField(true);
+    const { amount, currency } = composite.parts;
+    amount.focus("focus");
+    type(amount, "12.34");
+    amount.commit("tab", "keydown");
+    currency.focus("focus");
+
+    currency.change("JPY", {
+      source: "picker",
+      nativeEvent: "click",
+      input: null,
+    });
+
+    expect(changes.at(-1)).toMatchObject({
+      value: { number: 12, code: "JPY" },
+      source: "picker",
+      changed: "currency",
+    });
+    expect(amount.getState().value).toBe(12);
+  });
+
+  test("an amount being typed in keeps its text", () => {
+    const { composite } = amountField(true);
+    const { amount, currency } = composite.parts;
+    amount.focus("focus");
+    type(amount, "12.34");
+
+    currency.change("JPY", {
+      source: "picker",
+      nativeEvent: "click",
+      input: null,
+    });
+
+    expect(composite.field.getState().value).toEqual({
+      number: 12,
+      code: "JPY",
+    });
+    expect(amount.getText()).toBe("12.34");
+  });
+
+  test("without followValue the part keeps its value until the commit", () => {
+    const { composite } = amountField(false);
+    const { amount, currency } = composite.parts;
+    amount.focus("focus");
+    type(amount, "12.34");
+    amount.commit("tab", "keydown");
+    currency.focus("focus");
+    currency.change("JPY", {
+      source: "picker",
+      nativeEvent: "click",
+      input: null,
+    });
+    expect(amount.getState().value).toBe(12.34);
+
+    composite.leave("blur", "blur");
+    expect(amount.getState().value).toBe(12);
   });
 });
 

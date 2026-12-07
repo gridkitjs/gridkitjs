@@ -61,8 +61,12 @@ export function sameNumber(a: number | string, b: number | string): boolean {
 
 const supported = new Map<string, boolean>();
 
-/** Whether Intl knows the currency code or unit; a dev warning otherwise. */
-function isSupported(style: "currency" | "unit", code: string): boolean {
+/** Whether Intl knows the currency code or unit; a development warning from `component` otherwise. */
+export function intlKnows(
+  style: "currency" | "unit",
+  code: string,
+  component = "NumberInput",
+): boolean {
   const key = `${style}:${code}`;
   let known = supported.get(key);
   if (known === undefined) {
@@ -73,7 +77,7 @@ function isSupported(style: "currency" | "unit", code: string): boolean {
       known = false;
       warnOnce(
         key,
-        `NumberInput: ${style} "${code}" is not one Intl knows, so it is ignored.`,
+        `${component}: ${style} "${code}" is not one Intl knows, so it is ignored.`,
       );
     }
     supported.set(key, known);
@@ -96,10 +100,10 @@ function numberStyle(
       "NumberInput: both currency and unit are set; the currency is shown.",
     );
   }
-  if (currency !== undefined && isSupported("currency", currency)) {
+  if (currency !== undefined && intlKnows("currency", currency)) {
     return "currency";
   }
-  if (unit !== undefined && isSupported("unit", unit)) {
+  if (unit !== undefined && intlKnows("unit", unit)) {
     return "unit";
   }
   return "decimal";

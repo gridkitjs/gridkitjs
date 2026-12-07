@@ -11,6 +11,7 @@ import { expectNoAxeViolations, FORMS_SCOPE } from "./support/axe";
 import { expect, test } from "./support/coverage";
 import { mountGrid } from "./support/mountGrid";
 import ContextMenuGrid from "./support/ContextMenuGrid";
+import AmountInputHarness from "./support/forms/AmountInputHarness";
 import AutocompleteHarness from "./support/forms/AutocompleteHarness";
 import CalendarHarness from "./support/forms/CalendarHarness";
 import DateInputHarness from "./support/forms/DateInputHarness";
@@ -25,6 +26,7 @@ import MaskedInputHarness from "./support/forms/MaskedInputHarness";
 import NumberInputHarness from "./support/forms/NumberInputHarness";
 import NumberRangeInputHarness from "./support/forms/NumberRangeInputHarness";
 import PeriodInputHarness from "./support/forms/PeriodInputHarness";
+import QuantityInputHarness from "./support/forms/QuantityInputHarness";
 import SearchInputHarness from "./support/forms/SearchInputHarness";
 import MultiSelectHarness from "./support/forms/MultiSelectHarness";
 import SelectHarness from "./support/forms/SelectHarness";
@@ -1264,6 +1266,71 @@ const fieldScans: readonly {
       />
     ),
   },
+  {
+    name: "an empty amount input, a spinbutton and a currency picker in a group",
+    field: () => (
+      <AmountInputHarness
+        locale="en-US"
+        currencies={["EUR", "USD", "JPY"]}
+        defaultCurrency="EUR"
+        stepper="end"
+      />
+    ),
+  },
+  {
+    name: "an amount input with a fixed currency, its sign a description",
+    field: () => (
+      <AmountInputHarness
+        locale="de-DE"
+        currency="KWD"
+        stepping="none"
+        defaultValue={{ amount: 1.5, currency: "KWD" }}
+      />
+    ),
+  },
+  {
+    name: "a read-only amount input",
+    field: () => (
+      <AmountInputHarness
+        locale="en-US"
+        currencies={["EUR", "USD"]}
+        readOnly
+        defaultValue={{ amount: 10, currency: "USD" }}
+      />
+    ),
+  },
+  {
+    name: "an amount input in display mode",
+    field: () => (
+      <AmountInputHarness
+        locale="ja-JP"
+        currencies={["JPY"]}
+        mode="display"
+        defaultValue={{ amount: 1200, currency: "JPY" }}
+      />
+    ),
+  },
+  {
+    name: "a disabled quantity input with its own unit",
+    field: () => (
+      <QuantityInputHarness
+        locale="en-US"
+        disabled
+        defaultValue={{ quantity: 3, unit: "pallet" }}
+      />
+    ),
+  },
+  {
+    name: "a compact quantity input with split steppers",
+    field: () => (
+      <QuantityInputHarness
+        locale="en-US"
+        stepper="split"
+        density="compact"
+        defaultUnit="pcs"
+      />
+    ),
+  },
 ];
 
 for (const palette of ["gridkit-light", "gridkit-dark"]) {
@@ -1712,6 +1779,34 @@ const selectScans: readonly {
     ),
     open: async (page) => {
       await page.keyboard.type("b");
+    },
+  },
+  {
+    name: "an amount input's open currency list",
+    label: "Price Currency",
+    field: () => (
+      <AmountInputHarness
+        locale="en-US"
+        currencies={["EUR", "USD", "JPY", "KWD"]}
+        defaultValue={{ amount: 12.5, currency: "USD" }}
+      />
+    ),
+    open: async (page) => {
+      await page.keyboard.press("Alt+ArrowDown");
+    },
+  },
+  {
+    name: "a right-to-left quantity input's open unit list",
+    label: "Stock Unit",
+    field: () => (
+      <QuantityInputHarness
+        locale="ar-EG"
+        dir="rtl"
+        defaultValue={{ quantity: 4, unit: "kg" }}
+      />
+    ),
+    open: async (page) => {
+      await page.keyboard.press("Alt+ArrowDown");
     },
   },
 ];

@@ -184,6 +184,18 @@ A field holds a JS `number` by default, or an exact `DecimalString` (`"1234.50"`
 
 `stepNumberValue(value, step, options)` takes a number field there: the same step in the field's value units, rounded to its maximum fraction digits (of the number shown, for a percent) and held as its value type, so 0.1 stepped by 0.1 is exactly 0.2 or `"0.2"`.
 
+## Amounts and quantities
+
+A number with the currency or unit it counts (an amount and its currency, a quantity and its unit) is read by `readMeasured(number, code, options)`: `null` while the number is empty, whatever the code; unreadable with `options.missingCode` ("Choose a currency") when a number has no code; otherwise `{ number, code }` with the number rounded to `options.fractionDigits(code)` digits by `options.roundingMode`, so a change to a currency with fewer decimals rounds the amount in the same change (12.34 EUR becomes 12 JPY). [AmountInput](/docs/forms/amount-input) and [QuantityInput](/docs/forms/quantity-input) read their values with it.
+
+| Function                                        | Gives                                                                                                     |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `roundNumberValue(value, fractionDigits, mode)` | The value rounded, in its own type: a number stays a number. `null` digits leave it as it is.             |
+| `currencyNames(currency, locale)`               | `{ symbol, name }` from Intl ("€", "Euro"), for a currency picker's options; the code when Intl has none. |
+| `unitNames(unit, locale)`                       | `{ short, long }` from Intl's unit formatting ("kg", "kilogram"); the unit itself when Intl has none.     |
+
+A currency's digits are `numberFractionDigits({ style: "currency", currency }).maximum`: 2 for EUR, 0 for JPY, 3 for KWD.
+
 ## Events
 
 A number input adds `NumberDetails` to every event: `decimal` (the value as an exact decimal string, whatever the value type), `formatted` (the full text) and `reading` (how the text on screen reads, `null` while it shows the value formatted). `numberDetails(state, options, pasted?)` computes them for a field's state; `pasted` is the `info` of a paste the input remembers until the next edit.
@@ -197,6 +209,9 @@ A number input adds `NumberDetails` to every event: `decimal` (the value as an e
 | `numberTooPrecise`                          | "This number has more digits than can be kept exactly"         |
 | `rangeUnderflow(min)`, `rangeOverflow(max)` | "Enter {min} or more", "Enter {max} or less"                   |
 | `stepMismatch(step)`                        | "Enter a multiple of {step}"                                   |
+| `currencyRequired`, `unitRequired`          | "Choose a currency", "Choose a unit"                           |
+| `amountLabel`, `currencyLabel`              | "Amount", "Currency": the parts of an amount input             |
+| `quantityLabel`, `unitLabel`                | "Quantity", "Unit": the parts of a quantity input              |
 
 ## See also
 

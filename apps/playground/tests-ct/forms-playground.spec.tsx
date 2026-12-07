@@ -349,7 +349,10 @@ test.describe("forms playground page", () => {
       .getByRole("table", { name: "Event log" })
       .locator("tbody tr");
     await root.getByLabel("Locale").selectOption("de-DE");
-    const amount = root.getByRole("spinbutton", { name: "Amount" });
+    const amount = root.getByRole("spinbutton", {
+      name: "Amount",
+      exact: true,
+    });
 
     await typeInto(amount, "12,5");
     await expect(amount).toHaveValue("12,50");
@@ -435,7 +438,7 @@ test.describe("forms playground page", () => {
     // which fix their own: a compact and a standard one per input.
     await expect(
       root.locator(".gridkit-forms-field:not(.is-comfortable)"),
-    ).toHaveCount(8);
+    ).toHaveCount(12);
   });
 
   test("shows no console error under any preset, scheme, direction, floating label or mode", async ({

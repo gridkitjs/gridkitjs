@@ -1,14 +1,11 @@
-import type {
-  FieldController,
-  FormsMessages,
-  PopupCloseReason,
-} from "@gridkitjs/forms-core";
+import type { FormsMessages, PopupCloseReason } from "@gridkitjs/forms-core";
 import {
   attachCombobox,
   createChoiceAnnouncer,
   type AttachedCombobox,
   type AttachedListbox,
   type ChoiceAnnouncer,
+  type ComboboxController,
   type ComboboxOptions,
 } from "@gridkitjs/forms-dom";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
@@ -16,7 +13,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 /** What `useChoiceCombobox` reads, on every render. */
 export interface ChoiceComboboxProps<V, D extends object> {
   readonly control: HTMLElement | null;
-  readonly controller: FieldController<V, D, Event>;
+  /** A field, or the part of one the control chooses. */
+  readonly controller: ComboboxController<V, D>;
   readonly enabled: boolean;
   /** The listbox while the popup shows it, else `null`. */
   readonly listbox: AttachedListbox | null;

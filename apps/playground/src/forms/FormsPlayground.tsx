@@ -5,6 +5,7 @@ import {
   DateTimeInputDemo,
   TimeInputDemo,
 } from "./demos/DateInputDemo";
+import { AmountInputDemo, QuantityInputDemo } from "./demos/AmountQuantityDemo";
 import { AutocompleteDemo } from "./demos/AutocompleteDemo";
 import { CalendarDemo, RangeCalendarDemo } from "./demos/CalendarDemo";
 import { ChoiceGroupDemo } from "./demos/ChoiceGroupDemo";
@@ -26,6 +27,7 @@ import { TransferListDemo } from "./demos/TransferListDemo";
 import { TreeSelectDemo } from "./demos/TreeSelectDemo";
 import { ChoiceInputsView } from "./ChoiceInputsView";
 import { EventLogPanel } from "./EventLogPanel";
+import { NumberInputsView } from "./NumberInputsView";
 import { EventLogProvider } from "./eventLog";
 import { PageControls } from "./PageControls";
 import { PlaygroundSettingsProvider, usePlaygroundSettings } from "./settings";
@@ -86,11 +88,14 @@ export function FormsPlayground() {
   );
 }
 
-/** What the page's view shows: a section per component, or every choice input in one form. */
+/** What the page's view shows: a section per component, or every choice or number input in one form. */
 function PageContent() {
   const { settings } = usePlaygroundSettings();
   if (settings.view === "choices") {
     return <ChoiceInputsView />;
+  }
+  if (settings.view === "numbers") {
+    return <NumberInputsView />;
   }
   return (
     <>
@@ -99,6 +104,8 @@ function PageContent() {
       <NumberInputDemo />
       <PercentInputDemo />
       <NumberRangeInputDemo />
+      <AmountInputDemo />
+      <QuantityInputDemo />
       <MaskedInputDemo />
       <DateInputDemo />
       <TimeInputDemo />

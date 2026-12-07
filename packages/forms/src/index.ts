@@ -127,6 +127,14 @@ export {
 } from "./duration/DurationInput";
 export { MaskedInput, type MaskedInputProps } from "./mask/MaskedInput";
 export {
+  AmountInput,
+  type Amount,
+  type AmountDetails,
+  type AmountInputProps,
+} from "./number/AmountInput";
+export type { MeasuredInputProps } from "./number/measuredProps";
+export type { CombinedDetails } from "./number/measuredModel";
+export {
   NumberInput,
   type NumberInputProps,
   type NumberLimit,
@@ -139,6 +147,13 @@ export {
   type NumberRangeInputProps,
 } from "./number/NumberRangeInput";
 export { PercentInput, type PercentInputProps } from "./number/PercentInput";
+export {
+  QuantityInput,
+  type Quantity,
+  type QuantityDetails,
+  type QuantityInputProps,
+  type UnitOption,
+} from "./number/QuantityInput";
 export { PeriodInput, type PeriodInputProps } from "./period/PeriodInput";
 export { SearchInput, type SearchInputProps } from "./text/SearchInput";
 export { TextInput, type TextInputProps } from "./text/TextInput";

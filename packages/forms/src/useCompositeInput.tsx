@@ -51,7 +51,7 @@ export type CompositeInputSpec<
   D extends object = NoDetails,
 > = Pick<
   CompositeFieldOptions<V, P, D, Event>,
-  "parts" | "assemble" | "split" | "join" | "equals" | "details"
+  "parts" | "assemble" | "split" | "join" | "equals" | "details" | "followValue"
 >;
 
 /** What `useCompositeInput` gives the input that calls it, to draw. */
@@ -236,7 +236,8 @@ export function useCompositeInput<
 
 /**
  * Attaches forms-dom's text pipeline to one part's control, handing it
- * every render's options, and points `ref` at the control too. Returns the
+ * every render's options and writing its text again, and points `ref` at
+ * the control too. Returns the
  * control, once it is in the page, and the ref to give it.
  */
 export function usePartControl<T>(
@@ -258,9 +259,13 @@ export function usePartControl<T>(
     };
   }, [element, part]);
   // Every render's options, the attaching render's included: this effect
-  // runs straight after the one above, before any event can arrive.
+  // runs straight after the one above, before any event can arrive. A
+  // part's format can change with another part's value (an amount's
+  // decimals with its currency) while its own value does not, so nothing
+  // else would write its text again.
   useLayoutEffect(() => {
     pipeline.current?.setOptions(options);
+    pipeline.current?.refresh();
   });
   return [element, controlRef];
 }

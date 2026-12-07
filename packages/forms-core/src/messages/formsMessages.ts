@@ -158,6 +158,18 @@ export interface FormsMessages {
   rangeTooLong: (span: string) => string;
   /** A range input's span, shown after its end. */
   rangeSpanLabel: (span: string) => string;
+  /** An amount input's number, read with the field's label. */
+  amountLabel: string;
+  /** An amount input's currency picker, read with the field's label. */
+  currencyLabel: string;
+  /** An amount was entered with no currency chosen. */
+  currencyRequired: string;
+  /** A quantity input's number, read with the field's label. */
+  quantityLabel: string;
+  /** A quantity input's unit picker, read with the field's label. */
+  unitLabel: string;
+  /** A quantity was entered with no unit chosen. */
+  unitRequired: string;
   /** A masked field's text leaves required slots empty. */
   maskIncomplete: string;
   /** An IBAN has the wrong length for its country, or fails its check digits. */
@@ -496,6 +508,12 @@ export function createDefaultFormsMessages(
     rangeTooShort: (span) => `The range must span at least ${span}`,
     rangeTooLong: (span) => `The range must span no more than ${span}`,
     rangeSpanLabel: (span) => `Span: ${span}`,
+    amountLabel: "Amount",
+    currencyLabel: "Currency",
+    currencyRequired: "Choose a currency",
+    quantityLabel: "Quantity",
+    unitLabel: "Unit",
+    unitRequired: "Choose a unit",
     maskIncomplete: "Complete this field",
     ibanInvalid: "Enter a valid IBAN",
     cardNumberInvalid: "Enter a valid card number",
