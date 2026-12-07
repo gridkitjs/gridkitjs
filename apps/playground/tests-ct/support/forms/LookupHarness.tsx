@@ -1,5 +1,11 @@
 import { useRef, useState } from "react";
-import { Field, Form, TextInput, type ShowMessages } from "@gridkitjs/forms";
+import {
+  Field,
+  Form,
+  TextInput,
+  type FieldMode,
+  type ShowMessages,
+} from "@gridkitjs/forms";
 import {
   Lookup,
   type LookupDescription,
@@ -26,6 +32,12 @@ export interface LookupHarnessProps {
   readonly disabledId?: number;
   /** Name and City fields beside the code. */
   readonly descriptions?: boolean;
+  /** With a source, `defaultValue`'s record is given as `valueOptions`. Default true. */
+  readonly knownValue?: boolean;
+  readonly mode?: FieldMode;
+  readonly readOnly?: boolean;
+  readonly disabled?: boolean;
+  readonly dir?: "ltr" | "rtl";
 }
 
 const DESCRIPTIONS: readonly LookupDescription<number, Customer>[] = [
@@ -59,6 +71,11 @@ export default function LookupHarness({
   showMessages,
   disabledId,
   descriptions = false,
+  knownValue = true,
+  mode,
+  readOnly,
+  disabled,
+  dir,
 }: LookupHarnessProps) {
   const { events, record, clear } = useEventRecorder();
   const [submitted, setSubmitted] = useState("");
@@ -68,10 +85,10 @@ export default function LookupHarness({
     source === undefined ? undefined : createRecordSource(source, controls),
   );
   const valueOptions = customers
-    .filter((customer) => customer.id === defaultValue)
+    .filter((customer) => knownValue && customer.id === defaultValue)
     .map(customerOption);
   return (
-    <div>
+    <div dir={dir}>
       <p data-testid="submitted">{submitted}</p>
       <button
         type="button"
@@ -115,6 +132,9 @@ export default function LookupHarness({
             defaultValue={defaultValue}
             clearable={clearable}
             descriptions={descriptions ? DESCRIPTIONS : undefined}
+            mode={mode}
+            readOnly={readOnly}
+            disabled={disabled}
             handleRef={handle}
             onFocus={record("onFocus")}
             onInput={record("onInput")}

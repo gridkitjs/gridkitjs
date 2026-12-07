@@ -25,6 +25,7 @@ import FormHarness from "./support/forms/FormHarness";
 import GroupHarness from "./support/forms/GroupHarness";
 import LayoutHarness from "./support/forms/LayoutHarness";
 import LookupHarness from "./support/forms/LookupHarness";
+import MultiLookupHarness from "./support/forms/MultiLookupHarness";
 import MaskedInputHarness from "./support/forms/MaskedInputHarness";
 import NumberInputHarness from "./support/forms/NumberInputHarness";
 import NumberRangeInputHarness from "./support/forms/NumberRangeInputHarness";
@@ -1931,6 +1932,37 @@ const selectScans: readonly {
     label: "Customer",
     noList: true,
     field: () => <LookupHarness descriptions showMessages="always" />,
+    open: async (page) => {
+      await page.keyboard.type("C-9999");
+      await page.keyboard.press("Enter");
+      await expect(
+        page.getByText("No record has the code “C-9999”"),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "a lookup's record still loading",
+    label: "Customer",
+    noList: true,
+    field: () => (
+      <LookupHarness
+        source={{ delay: 2000 }}
+        defaultValue={42}
+        knownValue={false}
+        descriptions
+      />
+    ),
+    open: async (page) => {
+      await expect(page.getByText("Loading…")).toBeVisible();
+    },
+  },
+  {
+    name: "a lookup with several records as chips and a code no record has",
+    label: "Recipients",
+    noList: true,
+    field: () => (
+      <MultiLookupHarness defaultValue={[3, 12]} showMessages="always" />
+    ),
     open: async (page) => {
       await page.keyboard.type("C-9999");
       await page.keyboard.press("Enter");

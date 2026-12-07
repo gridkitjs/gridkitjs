@@ -298,3 +298,125 @@ test.describe("Lookup, typing a code", () => {
     await expect(submitted(root)).toHaveText("");
   });
 });
+
+test.describe("Lookup, states", () => {
+  test("display mode shows the code and the descriptions as text", async ({
+    mount,
+  }) => {
+    const root = await mount(
+      <LookupHarness defaultValue={3} descriptions mode="display" />,
+    );
+
+    await expect(root.getByRole("combobox")).toHaveCount(0);
+    await expect(root.locator(".gridkit-forms-display-value")).toHaveText(
+      "C-0003",
+    );
+    await expect(description(root, 0)).toHaveText("Cedar Trading DOO");
+    await expect(lookup(root)).toHaveClass(/is-display/);
+    await expect(hiddenValue(root)).toHaveValue("3");
+  });
+
+  test("read-only, the code can be focused but not typed over, and nothing opens", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <LookupHarness defaultValue={3} clearable readOnly />,
+    );
+    await control(root).focus();
+    await page.keyboard.type("C-00");
+    await page.keyboard.press("ArrowDown");
+
+    await expect(control(root)).toHaveValue("C-0003");
+    await expect(listbox(page)).toHaveCount(0);
+    await expect(
+      root.getByRole("button", { name: "Clear", exact: true }),
+    ).toHaveCount(0);
+    await expect(hiddenValue(root)).toHaveValue("3");
+  });
+
+  test("disabled, the code is off and a required lookup is not validated", async ({
+    mount,
+  }) => {
+    const root = await mount(<LookupHarness required disabled />);
+
+    await expect(control(root)).toBeDisabled();
+    await root.getByRole("button", { name: "Submit" }).click();
+    await expect(submitted(root)).toHaveText("[]");
+    await expect(control(root)).not.toHaveAttribute("aria-invalid", "true");
+  });
+
+  test("a value whose record is not loaded shows its key while it loads, then the record", async ({
+    mount,
+  }) => {
+    const root = await mount(
+      <LookupHarness
+        source={{ delay: 400 }}
+        defaultValue={42}
+        knownValue={false}
+        descriptions
+      />,
+    );
+
+    await expect(lookup(root)).toHaveClass(/is-resolving/);
+    await expect(control(root)).toHaveAttribute("aria-busy", "true");
+    await expect(control(root)).toHaveValue("42");
+    await expect(description(root, 0)).toHaveText("Loading…");
+
+    await expect(control(root)).toHaveValue("C-0042");
+    await expect(lookup(root)).not.toHaveClass(/is-resolving/);
+    await expect(control(root)).not.toHaveAttribute("aria-busy", "true");
+    await expect(description(root, 0)).toHaveText("Balkan Logistics LLC");
+    await expect(requests(root)).toContainText(["resolve 42", "answer 42"]);
+  });
+
+  test("a value whose record the source no longer has keeps its key, with a warning", async ({
+    mount,
+  }) => {
+    const root = await mount(
+      <LookupHarness
+        source={{ delay: 50 }}
+        defaultValue={9999}
+        knownValue={false}
+        descriptions
+        showMessages="always"
+      />,
+    );
+
+    await expect(requests(root)).toContainText(["answer 9999"]);
+    await expect(messageText(root)).toHaveText("“9999” is no longer available");
+    await expect(control(root)).toHaveValue("9999");
+    await expect(lookup(root)).not.toHaveClass(/is-resolving/);
+    await expect(description(root, 0)).toHaveText("");
+
+    await root.getByRole("button", { name: "Submit" }).click();
+    await expect(submitted(root)).toHaveText('[["customer","9999"]]');
+  });
+
+  test("right to left, the descriptions follow the code to its left", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <LookupHarness defaultValue={3} descriptions dir="rtl" />,
+    );
+    const box = await lookup(root)
+      .locator(".gridkit-forms-control")
+      .boundingBox();
+    const descriptions = await root
+      .locator(".gridkit-forms-lookup-descriptions")
+      .boundingBox();
+    expect(box).not.toBeNull();
+    expect(descriptions).not.toBeNull();
+    expect((descriptions?.x ?? 0) + (descriptions?.width ?? 0)).toBeLessThan(
+      (box?.x ?? 0) + 1,
+    );
+
+    await control(root).click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("C-0012");
+    await page.keyboard.press("Enter");
+    await expect(hiddenValue(root)).toHaveValue("12");
+    await expect(description(root, 0)).toHaveText("Lumen Trading LLC");
+  });
+});
