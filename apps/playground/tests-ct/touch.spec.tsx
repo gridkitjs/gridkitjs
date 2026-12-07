@@ -9,6 +9,7 @@ import { expect, test } from "./support/coverage";
 import RightToLeft from "./support/RightToLeft";
 import FileInputHarness from "./support/forms/FileInputHarness";
 import GroupHarness from "./support/forms/GroupHarness";
+import LookupGridHarness from "./support/forms/LookupGridHarness";
 import MaskedInputHarness from "./support/forms/MaskedInputHarness";
 import MultiSelectHarness from "./support/forms/MultiSelectHarness";
 import NumberInputHarness from "./support/forms/NumberInputHarness";
@@ -696,6 +697,45 @@ test.describe("touch", { tag: "@touch" }, () => {
       await expectTappable(remove);
       await tap(page, remove);
       await expect(item).toHaveCount(0);
+    });
+
+    test("a tap on a lookup's picker button opens the dialog, a tap selects a row and a tap on Choose commits it", async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(<LookupGridHarness compare />);
+      const button = root.getByRole("button", { name: "Search for Customer" });
+      await expectTappable(button);
+      const calendar = await boxOf(
+        root.locator(".gridkit-forms-calendar-button"),
+      );
+      const own = await boxOf(button);
+      expect(Math.round(own.width)).toBe(Math.round(calendar.width));
+      expect(Math.round(own.height)).toBe(Math.round(calendar.height));
+
+      await tap(page, button);
+      const dialog = page.getByRole("dialog", { name: "Choose Customer" });
+      await expect(dialog).toBeVisible();
+      await expectWithinPage(page, dialog);
+      const cell = dialog.getByRole("gridcell", {
+        name: "C-0003",
+        exact: true,
+      });
+      await tap(page, cell);
+      await expect(
+        dialog.getByRole("row").filter({ hasText: "C-0003" }),
+      ).toHaveAttribute("aria-selected", "true");
+      const choose = dialog.getByRole("button", {
+        name: "Choose",
+        exact: true,
+      });
+      await expectTappable(choose);
+      await tap(page, choose);
+
+      await expect(dialog).toBeHidden();
+      await expect(
+        root.locator('input[type="hidden"][name="customer"]'),
+      ).toHaveValue("3");
     });
   });
 });

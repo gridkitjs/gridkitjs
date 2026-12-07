@@ -24,6 +24,7 @@ import FileInputHarness from "./support/forms/FileInputHarness";
 import FormHarness from "./support/forms/FormHarness";
 import GroupHarness from "./support/forms/GroupHarness";
 import LayoutHarness from "./support/forms/LayoutHarness";
+import LookupGridHarness from "./support/forms/LookupGridHarness";
 import LookupHarness from "./support/forms/LookupHarness";
 import MultiLookupHarness from "./support/forms/MultiLookupHarness";
 import MaskedInputHarness from "./support/forms/MaskedInputHarness";
@@ -2070,6 +2071,65 @@ for (const palette of ["gridkit-light", "gridkit-dark"]) {
         await expect(page.getByRole("listbox", { name: label })).toBeVisible();
       }
       await expectNoAxeViolations(page, DATE_PICKER_SCOPE);
+    });
+  }
+}
+
+const LOOKUP_DIALOG_SCOPE = [
+  ...FORMS_SCOPE,
+  ".gridkit-forms-lookup-dialog",
+  ".gridkit-overlay",
+];
+
+const lookupDialogScans: readonly {
+  readonly name: string;
+  readonly field: () => React.JSX.Element;
+}[] = [
+  {
+    name: "a lookup's open picker dialog over rows in the page, a row selected",
+    field: () => <LookupGridHarness value={[3]} searchFields />,
+  },
+  {
+    name: "a lookup's open picker dialog over a server, with several chosen and the grid's toolbar",
+    field: () => (
+      <LookupGridHarness server multiple value={[2, 4]} customGrid />
+    ),
+  },
+];
+
+// The palette goes on the page's root, as an app's dark mode sets it: the
+// grid in the dialog takes the grid's palette from there, since the dialog
+// pins only the forms' own colours to a scheme set on an ancestor.
+for (const palette of ["gridkit-light", "gridkit-dark"]) {
+  for (const { name, field } of lookupDialogScans) {
+    test(`an axe scan of ${name} finds no violations under .${palette}`, async ({
+      mount,
+      page,
+    }) => {
+      await page.evaluate((name) => {
+        document.documentElement.classList.add(name);
+      }, palette);
+      const root = await mount(
+        <div
+          className={palette}
+          style={{
+            color: "var(--gridkit-fg)",
+            backgroundColor: "var(--gridkit-surface)",
+          }}
+        >
+          {field()}
+        </div>,
+      );
+      await root.getByRole("combobox", { name: "Customer" }).focus();
+      await page.keyboard.press("F4");
+      const dialog = page.getByRole("dialog", { name: "Choose Customer" });
+      await expect(dialog).toHaveClass(
+        new RegExp(palette.replace("gridkit-", "is-")),
+      );
+      await expect(
+        dialog.getByRole("gridcell", { name: "C-0002", exact: true }),
+      ).toBeVisible();
+      await expectNoAxeViolations(page, LOOKUP_DIALOG_SCOPE);
     });
   }
 }
