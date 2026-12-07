@@ -24,6 +24,7 @@ import FileInputHarness from "./support/forms/FileInputHarness";
 import FormHarness from "./support/forms/FormHarness";
 import GroupHarness from "./support/forms/GroupHarness";
 import LayoutHarness from "./support/forms/LayoutHarness";
+import LookupHarness from "./support/forms/LookupHarness";
 import MaskedInputHarness from "./support/forms/MaskedInputHarness";
 import NumberInputHarness from "./support/forms/NumberInputHarness";
 import NumberRangeInputHarness from "./support/forms/NumberRangeInputHarness";
@@ -1905,6 +1906,37 @@ const selectScans: readonly {
     field: () => <AutocompleteHarness inlineComplete disabledLyon />,
     open: async (page) => {
       await page.keyboard.type("L");
+    },
+  },
+  {
+    name: "a lookup holding a record, with its descriptions",
+    label: "Customer",
+    noList: true,
+    field: () => <LookupHarness defaultValue={3} clearable descriptions />,
+    open: async () => {
+      // Scanned closed, as it shows.
+    },
+  },
+  {
+    name: "a lookup's open suggestions under their headers",
+    label: "Customer",
+    field: () => <LookupHarness disabledId={11} descriptions />,
+    open: async (page) => {
+      await page.keyboard.type("C-001");
+      await page.keyboard.press("ArrowDown");
+    },
+  },
+  {
+    name: "a lookup holding a code no record has",
+    label: "Customer",
+    noList: true,
+    field: () => <LookupHarness descriptions showMessages="always" />,
+    open: async (page) => {
+      await page.keyboard.type("C-9999");
+      await page.keyboard.press("Enter");
+      await expect(
+        page.getByText("No record has the code “C-9999”"),
+      ).toBeVisible();
     },
   },
   {
