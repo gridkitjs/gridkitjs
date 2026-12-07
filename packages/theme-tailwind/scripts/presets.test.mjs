@@ -22,7 +22,9 @@ const SIDES = /** @type {const} */ (["light", "dark"]);
 /**
  * The text and background pairs a preset has to keep readable: the menus'
  * text on their background, a choice list's text on its active option, a
- * calendar's chosen day, a chosen card, a pressed toggle and a segmented
+ * calendar's chosen day and the days inside a chosen range, a date field's
+ * focused segment and an empty segment's placeholder, a chosen card, a
+ * pressed toggle and a segmented
  * control's track, a file input's drop zone with files over it, and
  * secondary text on every background it sits on, a group row and its hover,
  * a chosen card's description and a drop zone's hint included.
@@ -31,6 +33,9 @@ const CONTRAST_PAIRS = [
   ["fg", "surface"],
   ["fg", "forms-option-active-bg"],
   ["forms-picker-selected-fg", "forms-picker-selected-bg"],
+  ["fg", "forms-calendar-range-bg"],
+  ["forms-segment-active-fg", "forms-segment-active-bg"],
+  ["forms-segment-placeholder-color", "forms-control-bg"],
   ["fg-muted", "surface"],
   ["fg-muted", "surface-muted"],
   ["fg-muted", "selected"],
