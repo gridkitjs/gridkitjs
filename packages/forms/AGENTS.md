@@ -301,8 +301,8 @@ completion is written in a layout effect once the list has settled on
 what was typed. It holds no lifecycle beyond the popup's and the
 source's. `forms-autocomplete.spec.tsx` covers it.
 
-`LookupBase` (`src/lookup/LookupBase.tsx`, exported from the renderer
-entry only) composes the same units around a typed code: `useLookupField`
+`LookupBase` (`src/lookup/LookupBase.tsx`, with the control itself in
+`LookupControl.tsx`, exported from the renderer entry only) composes the same units around a typed code: `useLookupField`
 binds the field with `readOn: "commit"` and a `resolveText` that asks
 forms-core's code resolver (made once by `useCodeResolver`, handed the
 latest options during render and destroyed on unmount, so a request in
