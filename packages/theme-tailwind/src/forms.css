@@ -46,6 +46,7 @@
   --gridkit-forms-control-height-comfortable: calc(var(--gridkit-spacing) * 10);
   --gridkit-forms-control-padding-x: calc(var(--gridkit-spacing) * 2);
   --gridkit-forms-stepper-width: calc(var(--gridkit-spacing) * 5);
+  --gridkit-forms-unit-picker-min-width: 4.5rem;
   --gridkit-forms-range-gap: var(--gridkit-spacing);
   --gridkit-forms-mask-font-family:
     ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -624,6 +625,8 @@
     .gridkit-forms-search-input,
     .gridkit-forms-number-input,
     .gridkit-forms-number-range-input,
+    .gridkit-forms-amount-input,
+    .gridkit-forms-quantity-input,
     .gridkit-forms-masked-input,
     .gridkit-forms-date-input,
     .gridkit-forms-time-input,
@@ -657,6 +660,8 @@
       .gridkit-forms-search-input,
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
+      .gridkit-forms-amount-input,
+      .gridkit-forms-quantity-input,
       .gridkit-forms-masked-input,
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
@@ -691,6 +696,8 @@
       .gridkit-forms-search-input,
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
+      .gridkit-forms-amount-input,
+      .gridkit-forms-quantity-input,
       .gridkit-forms-masked-input,
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
@@ -725,6 +732,8 @@
       .gridkit-forms-search-input,
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
+      .gridkit-forms-amount-input,
+      .gridkit-forms-quantity-input,
       .gridkit-forms-masked-input,
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
@@ -762,6 +771,8 @@
       .gridkit-forms-search-input,
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
+      .gridkit-forms-amount-input,
+      .gridkit-forms-quantity-input,
       .gridkit-forms-masked-input,
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
@@ -801,6 +812,8 @@
       .gridkit-forms-search-input,
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
+      .gridkit-forms-amount-input,
+      .gridkit-forms-quantity-input,
       .gridkit-forms-masked-input,
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
@@ -1262,6 +1275,13 @@
   ),
   .gridkit-forms-control:has(
     :is(.gridkit-forms-segment, .gridkit-forms-date-text):focus
+  ),
+  .gridkit-forms-control:has(
+    > :is(
+        .gridkit-forms-amount-input-currency,
+        .gridkit-forms-quantity-input-unit
+      )
+      > .gridkit-forms-select-control:focus
   ) {
     outline-width: var(--gridkit-focus-ring-width);
     outline-style: solid;
@@ -3263,6 +3283,74 @@
     block-size: var(--gridkit-icon-size);
   }
 
+  /*
+   * An amount's currency or a quantity's unit, chosen inside the box: a
+   * compact select at its inline end, divided from the number by a line
+   * and reaching the box's edge. A stepper before it closes up to that
+   * line and gives it the box's corner.
+   */
+  .gridkit-forms-amount-input-currency,
+  .gridkit-forms-quantity-input-unit {
+    display: flex;
+    flex: none;
+    align-self: stretch;
+    min-inline-size: var(--gridkit-forms-unit-picker-min-width);
+    margin-inline-end: calc(var(--gridkit-forms-control-padding-x) * -1);
+    border-inline-start: var(--gridkit-border-width) solid var(--gridkit-line);
+  }
+
+  :is(.gridkit-forms-amount-input-currency, .gridkit-forms-quantity-input-unit)
+    > .gridkit-forms-select-control {
+    padding-inline: var(--gridkit-forms-control-padding-x);
+    border-start-end-radius: var(--gridkit-control-radius);
+    border-end-end-radius: var(--gridkit-control-radius);
+  }
+
+  :is(.gridkit-forms-amount-input-currency, .gridkit-forms-quantity-input-unit)
+    > .gridkit-forms-select-control:is(:hover, :focus-visible):not(:disabled) {
+    background-color: var(--gridkit-surface-muted);
+  }
+
+  :is(
+      .gridkit-forms-amount-input-currency,
+      .gridkit-forms-quantity-input-unit
+    ).is-open
+    .gridkit-forms-select-chevron {
+    color: var(--gridkit-accent);
+  }
+
+  .gridkit-forms-control
+    > :is(
+      .gridkit-forms-stepper,
+      .gridkit-forms-stepper-button.is-increment
+    ):has(
+      + :is(
+        .gridkit-forms-amount-input-currency,
+        .gridkit-forms-quantity-input-unit
+      )
+    ) {
+    margin-inline-end: calc(var(--gridkit-spacing) * -1.5);
+  }
+
+  .gridkit-forms-control
+    > .gridkit-forms-stepper:has(
+      + :is(
+        .gridkit-forms-amount-input-currency,
+        .gridkit-forms-quantity-input-unit
+      )
+    )
+    > .gridkit-forms-stepper-button,
+  .gridkit-forms-control
+    > .gridkit-forms-stepper-button.is-increment:has(
+      + :is(
+        .gridkit-forms-amount-input-currency,
+        .gridkit-forms-quantity-input-unit
+      )
+    ) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
   /* Two buttons share the box's height, so their chevrons are smaller. */
   .gridkit-forms-stepper .gridkit-forms-stepper-icon {
     inline-size: calc(var(--gridkit-icon-size) * 0.75);
@@ -4209,6 +4297,8 @@
       .gridkit-forms-search-input,
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
+      .gridkit-forms-amount-input,
+      .gridkit-forms-quantity-input,
       .gridkit-forms-masked-input,
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
@@ -4236,6 +4326,8 @@
       .gridkit-forms-search-input,
       .gridkit-forms-number-input,
       .gridkit-forms-number-range-input,
+      .gridkit-forms-amount-input,
+      .gridkit-forms-quantity-input,
       .gridkit-forms-masked-input,
       .gridkit-forms-date-input,
       .gridkit-forms-time-input,
@@ -4387,7 +4479,9 @@
     }
 
     .gridkit-forms-stepper,
-    .gridkit-forms-stepper-button {
+    .gridkit-forms-stepper-button,
+    .gridkit-forms-amount-input-currency,
+    .gridkit-forms-quantity-input-unit {
       border-color: CanvasText;
     }
 
