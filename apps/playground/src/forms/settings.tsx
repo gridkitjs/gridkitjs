@@ -22,6 +22,8 @@ import {
 export type ColorScheme = "system" | "light" | "dark";
 export type Direction = "ltr" | "rtl";
 export type FloatingLabel = "border" | "above";
+/** What the page shows: a section per component, or every choice input in one form. */
+export type PageView = "sections" | "choices";
 
 /**
  * What the page controls set. `necessityIndicator` says which labels are
@@ -47,6 +49,7 @@ export interface PlaygroundSettings {
   readonly readOnly: boolean;
   /** A BCP 47 tag, for the components' `locale` and the page's `lang`. */
   readonly locale: string;
+  readonly view: PageView;
 }
 
 export interface Option<T extends string> {
@@ -89,6 +92,11 @@ export const FLOATING_LABELS: readonly Option<FloatingLabel>[] = [
   { value: "above", label: "Above" },
 ];
 
+export const PAGE_VIEWS: readonly Option<PageView>[] = [
+  { value: "sections", label: "Every component" },
+  { value: "choices", label: "Choice inputs in a form" },
+];
+
 const localeNames = new Intl.DisplayNames(["en"], { type: "language" });
 
 // Locales that differ in digits, separators, date order and script.
@@ -115,6 +123,7 @@ const DEFAULTS: PlaygroundSettings = {
   disabled: false,
   readOnly: false,
   locale: "en-US",
+  view: "sections",
 };
 
 const PARAMS: Readonly<Record<keyof PlaygroundSettings, string>> = {
@@ -129,6 +138,7 @@ const PARAMS: Readonly<Record<keyof PlaygroundSettings, string>> = {
   disabled: "disabled",
   readOnly: "readonly",
   locale: "locale",
+  view: "view",
 };
 
 const TEXT_SETTINGS = [
@@ -141,6 +151,7 @@ const TEXT_SETTINGS = [
   "showMessages",
   "floatingLabel",
   "locale",
+  "view",
 ] as const;
 
 const FLAG_SETTINGS = ["disabled", "readOnly"] as const;
@@ -183,6 +194,7 @@ function settingsFromUrl(): PlaygroundSettings {
     disabled: params.has(PARAMS.disabled),
     readOnly: params.has(PARAMS.readOnly),
     locale: optionOr(LOCALES, params.get(PARAMS.locale), DEFAULTS.locale),
+    view: optionOr(PAGE_VIEWS, params.get(PARAMS.view), DEFAULTS.view),
   };
 }
 

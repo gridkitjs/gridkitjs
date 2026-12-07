@@ -472,4 +472,52 @@ test.describe("forms playground page", () => {
 
     expect(errors).toEqual([]);
   });
+
+  test("the choice view shows every choice input in one form, logs their events and follows the page controls", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<FormsPlayground />);
+    const controls = root.getByLabel("Page controls");
+    const rows = root
+      .getByRole("table", { name: "Event log" })
+      .locator("tbody tr");
+
+    await controls.getByLabel("View").selectOption("choices");
+    await expect(page).toHaveURL(/[?&]view=choices/);
+    const form = root.getByRole("form", { name: "Project request" });
+    await expect(form).toBeVisible();
+    await expect(
+      root.getByRole("form", { name: "Customer order" }),
+    ).toHaveCount(0);
+    await expect(form.locator(".gridkit-forms-layout")).toHaveCount(1);
+    for (const selector of [
+      ".gridkit-forms-select",
+      ".gridkit-forms-autocomplete",
+      ".gridkit-forms-tree-select",
+      ".gridkit-forms-tag-input",
+      ".gridkit-forms-choice-group",
+      ".gridkit-forms-toggle-group",
+      ".gridkit-forms-list-box",
+      ".gridkit-forms-file-input",
+      ".gridkit-forms-transfer-list",
+    ]) {
+      await expect(form.locator(selector).first()).toBeVisible();
+    }
+
+    await form.getByRole("radio", { name: "Company" }).click();
+    await expect(rows.filter({ hasText: "onChange: Visible to" })).toHaveCount(
+      1,
+    );
+
+    await controls.getByLabel("Right to left").check();
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await controls.getByLabel("Disabled").check();
+    await expect(form.getByRole("radio", { name: "Company" })).toBeDisabled();
+
+    await controls.getByLabel("View").selectOption("sections");
+    await expect(
+      root.getByRole("form", { name: "Customer order" }),
+    ).toBeVisible();
+  });
 });

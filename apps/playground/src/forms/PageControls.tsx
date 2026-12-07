@@ -8,6 +8,7 @@ import {
   LOCALES,
   MESSAGE_TIMINGS,
   NECESSITY_INDICATORS,
+  PAGE_VIEWS,
   usePlaygroundSettings,
   type Option,
 } from "./settings";
@@ -104,6 +105,14 @@ export function PageControls() {
       aria-label="Page controls"
       className="flex flex-wrap items-end gap-x-5 gap-y-3"
     >
+      <SelectControl
+        label="View"
+        value={settings.view}
+        options={PAGE_VIEWS}
+        onChange={(view) => {
+          change({ view });
+        }}
+      />
       <SelectControl
         label="Preset"
         value={settings.preset}

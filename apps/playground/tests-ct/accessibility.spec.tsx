@@ -6,6 +6,7 @@ import type React from "react";
 import type { Page } from "@playwright/test";
 import type { MountResult } from "@playwright/experimental-ct-react";
 import { DataGrid, type DataGridProps } from "@gridkitjs/react";
+import { FormsPlayground } from "../src/forms/FormsPlayground";
 import { expectNoAxeViolations, FORMS_SCOPE } from "./support/axe";
 import { expect, test } from "./support/coverage";
 import { mountGrid } from "./support/mountGrid";
@@ -1933,6 +1934,40 @@ const groupScans: readonly {
     ),
   },
 ];
+
+test("an axe scan of the forms page's choice view finds no violations, light, dark and right to left", async ({
+  mount,
+  page,
+}) => {
+  // The page's body takes these from forms.html's stylesheet, which the
+  // component tests do not load.
+  const root = await mount(
+    <div
+      style={{
+        color: "var(--gridkit-fg)",
+        backgroundColor: "var(--gridkit-surface)",
+      }}
+    >
+      <FormsPlayground />
+    </div>,
+  );
+  const controls = root.getByLabel("Page controls");
+  await controls.getByLabel("View").selectOption("choices");
+  await expect(
+    root.getByRole("form", { name: "Project request" }),
+  ).toBeVisible();
+  for (const scheme of ["light", "dark"]) {
+    await controls.getByLabel("Colour scheme").selectOption(scheme);
+    await expect(page.locator("html")).toContainClass(`gridkit-${scheme}`);
+    // The controls' colours ease into the new scheme; axe would read them
+    // halfway.
+    await page.waitForFunction(() => document.getAnimations().length === 0);
+    await expectNoAxeViolations(page, FORMS_SCOPE);
+  }
+  await controls.getByLabel("Right to left").check();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expectNoAxeViolations(page, FORMS_SCOPE);
+});
 
 /** Files the file input scans choose, as the file dialog would. */
 function chosenFiles(...sizes: number[]) {

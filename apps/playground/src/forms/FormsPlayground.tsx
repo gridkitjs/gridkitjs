@@ -24,6 +24,7 @@ import { CheckboxDemo, SwitchDemo } from "./demos/ToggleDemo";
 import { ToggleGroupDemo } from "./demos/ToggleGroupDemo";
 import { TransferListDemo } from "./demos/TransferListDemo";
 import { TreeSelectDemo } from "./demos/TreeSelectDemo";
+import { ChoiceInputsView } from "./ChoiceInputsView";
 import { EventLogPanel } from "./EventLogPanel";
 import { EventLogProvider } from "./eventLog";
 import { PageControls } from "./PageControls";
@@ -72,32 +73,7 @@ export function FormsPlayground() {
             </header>
             <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
               <main className="flex flex-1 flex-col gap-6 p-6 lg:overflow-y-auto">
-                <TextInputDemo />
-                <SearchInputDemo />
-                <NumberInputDemo />
-                <PercentInputDemo />
-                <NumberRangeInputDemo />
-                <MaskedInputDemo />
-                <DateInputDemo />
-                <TimeInputDemo />
-                <DateTimeInputDemo />
-                <CalendarDemo />
-                <RangeCalendarDemo />
-                <PeriodInputDemo />
-                <DurationInputDemo />
-                <SelectDemo />
-                <AutocompleteDemo />
-                <TagInputDemo />
-                <TreeSelectDemo />
-                <ChoiceGroupDemo />
-                <ListBoxDemo />
-                <TransferListDemo />
-                <ToggleGroupDemo />
-                <FileInputDemo />
-                <CheckboxDemo />
-                <SwitchDemo />
-                <FieldDemo />
-                <FormStructureDemo />
+                <PageContent />
               </main>
               <aside className="flex h-96 flex-col border-t border-gridkit-line lg:h-auto lg:w-1/2 lg:border-t-0 xl:w-[46rem] lg:border-s">
                 <EventLogPanel />
@@ -107,5 +83,43 @@ export function FormsPlayground() {
         </EventLogProvider>
       </PageFormsProvider>
     </PlaygroundSettingsProvider>
+  );
+}
+
+/** What the page's view shows: a section per component, or every choice input in one form. */
+function PageContent() {
+  const { settings } = usePlaygroundSettings();
+  if (settings.view === "choices") {
+    return <ChoiceInputsView />;
+  }
+  return (
+    <>
+      <TextInputDemo />
+      <SearchInputDemo />
+      <NumberInputDemo />
+      <PercentInputDemo />
+      <NumberRangeInputDemo />
+      <MaskedInputDemo />
+      <DateInputDemo />
+      <TimeInputDemo />
+      <DateTimeInputDemo />
+      <CalendarDemo />
+      <RangeCalendarDemo />
+      <PeriodInputDemo />
+      <DurationInputDemo />
+      <SelectDemo />
+      <AutocompleteDemo />
+      <TagInputDemo />
+      <TreeSelectDemo />
+      <ChoiceGroupDemo />
+      <ListBoxDemo />
+      <TransferListDemo />
+      <ToggleGroupDemo />
+      <FileInputDemo />
+      <CheckboxDemo />
+      <SwitchDemo />
+      <FieldDemo />
+      <FormStructureDemo />
+    </>
   );
 }
