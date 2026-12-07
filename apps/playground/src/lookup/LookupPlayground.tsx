@@ -8,6 +8,7 @@ import {
   usePlaygroundSettings,
 } from "../forms/settings";
 import { CustomerActionsDemo } from "./demos/CustomerActionsDemo";
+import { CustomerDropdownDemo } from "./demos/CustomerDropdownDemo";
 import { CustomerLookupDemo } from "./demos/CustomerLookupDemo";
 import { CustomerPickerDemo } from "./demos/CustomerPickerDemo";
 import { PlacesLookupDemo } from "./demos/PlacesLookupDemo";
@@ -63,6 +64,7 @@ export function LookupPlayground() {
               <main className="flex flex-1 flex-col gap-6 p-6 lg:overflow-y-auto">
                 <CustomerLookupDemo />
                 <CustomerPickerDemo />
+                <CustomerDropdownDemo />
                 <PlacesLookupDemo />
                 <CustomerActionsDemo />
               </main>
