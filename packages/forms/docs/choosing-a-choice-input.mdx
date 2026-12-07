@@ -1,0 +1,44 @@
+---
+title: "Choosing a choice input"
+description: "Which choice input to use: Select, Autocomplete, TagInput, TreeSelect, ChoiceGroup, ListBox, TransferList, ToggleGroup or FileInput, by what each holds."
+---
+
+The forms package has several inputs for choosing: from a list in a popup, from options always in view, and from texts or files the user brings. They differ in what their value holds and how much room they take, so the first question is what the form needs back, and the second how many options the user chooses from.
+
+## At a glance
+
+| Component                                   | Value                                                  | What it is for                                                                                | Room it takes                       |
+| ------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------- | ----------------------------------- |
+| [`Select`](/docs/forms/select)              | `K \| null`, or `readonly K[] \| null` with `multiple` | One or several options from a known set, of any length, local or loaded from a `source`.      | One box, the list in a popup        |
+| [`Autocomplete`](/docs/forms/autocomplete)  | `string \| null`                                       | Free text, often one of the suggestions, never limited to them.                               | One box, the suggestions in a popup |
+| [`TagInput`](/docs/forms/tag-input)         | `readonly string[] \| null`                            | Several short free texts, each checked as it is added, with suggestions or without.           | One box that grows with the tags    |
+| [`TreeSelect`](/docs/forms/tree-select)     | `K \| null`, or `readonly K[] \| null` with `multiple` | One or several nodes of a hierarchy, narrowed down level by level or found by typing.         | One box, the tree in a popup        |
+| [`ChoiceGroup`](/docs/forms/choice-group)   | `K \| null`, or `readonly K[] \| null` with `multiple` | Two to seven options to compare before choosing, as radios, checkboxes, cards or buttons.     | Every option in view                |
+| [`ListBox`](/docs/forms/list-box)           | `K \| null`, or `readonly K[] \| null` with `multiple` | A choice made while seeing many options at once, searchable, grouped and virtualized.         | A list of a set height              |
+| [`TransferList`](/docs/forms/transfer-list) | `readonly K[] \| null`, in the chosen order            | A set chosen out of many, seeing both what is chosen and what is left, with an order to set.  | Two lists side by side              |
+| [`ToggleGroup`](/docs/forms/toggle-group)   | `K \| null`, or `readonly K[] \| null` with `multiple` | A setting from a few short options, often with icons: a view, an alignment, text styles.      | A row of buttons                    |
+| [`FileInput`](/docs/forms/file-input)       | `readonly FileItem[] \| null`                          | Files chosen, dropped or pasted, checked by type and size, with the upload status you report. | A drop zone above the files         |
+
+`K` is the option's key type, a string or a number. Every key-holding input takes the same [`ChoiceOption`](/docs/forms-core/options) objects, so the same options can move from one input to another as a form changes.
+
+## Which one to use
+
+- **The answer is one of a known set.** Under eight options the user should see side by side, a [`ChoiceGroup`](/docs/forms/choice-group); a few short ones that set a mode, a [`ToggleGroup`](/docs/forms/toggle-group). More, or where room is short, a [`Select`](/docs/forms/select), `searchable` once the list is long enough to scroll, with a `source` when it is too long to send to the browser.
+- **The options form a hierarchy.** A [`TreeSelect`](/docs/forms/tree-select). When one level of grouping is enough, a `Select` with `group` reads better.
+- **Several answers out of many.** A `multiple` [`Select`](/docs/forms/select) keeps the choice in one box with chips. A [`ListBox`](/docs/forms/list-box) keeps every option in view, for a form built around the choice. A [`TransferList`](/docs/forms/transfer-list) keeps the chosen ones in view as well, and lets the user set their order.
+- **The answer is text the user types.** One text with suggestions, an [`Autocomplete`](/docs/forms/autocomplete): any text is a value. Several texts, such as e-mail addresses, a [`TagInput`](/docs/forms/tag-input).
+- **The answer is a file.** A [`FileInput`](/docs/forms/file-input), for files on the user's device; to pick from files already on your server, a `Select` or a `ListBox` of them.
+
+## What they share
+
+- **Events.** Each fires the same [events](/docs/forms/events), in the same order. A pick, a toggle, a move or a file added commits at once.
+- **Submitting.** With `name`, each takes part in a plain `<form>`: hidden inputs hold the keys, and a `FileInput`'s native file input holds its files. A form's reset puts back `defaultValue`.
+- **Messages.** `required` and `validate` work the same on all of them, and the field shows their messages under the rule `showMessages` sets.
+- **Modes.** `readOnly`, `disabled` and display mode, set on the input, the `Field`, the `Form` or a `FormsProvider`.
+
+## See also
+
+- [Options](/docs/forms-core/options) for the option type, matching and the files' checks.
+- [Option sources](/docs/forms-core/option-sources) for options loaded as the user types.
+- [Events](/docs/forms/events) for what every input fires, and in what order.
+- [Form](/docs/forms/form) and [Layout](/docs/forms/layout) for putting them together.
