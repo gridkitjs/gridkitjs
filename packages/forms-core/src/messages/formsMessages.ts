@@ -279,6 +279,14 @@ export interface FormsMessages {
   lookupCancel: string;
   /** The name of a lookup picker's strip of chosen records. */
   lookupChosenRecords: string;
+  /** A lookup's value that the app's current filters no longer admit; `code` is its code. */
+  lookupFilteredOut: (code: string) => string;
+  /** The header of a lookup's recently chosen records, above its suggestions. */
+  lookupRecent: string;
+  /** The button in a lookup's picker that creates a record from the search text. */
+  lookupNew: string;
+  /** The name of a lookup's link or button that opens its record; `code` is the record's code. */
+  lookupOpenRecord: (code: string) => string;
   /** More options chosen than `maxCount` allows. */
   tooManyChoices: (max: number) => string;
   /** Fewer options chosen than `minCount` asks for. */
@@ -607,6 +615,11 @@ export function createDefaultFormsMessages(
     lookupChoose: "Choose",
     lookupCancel: "Cancel",
     lookupChosenRecords: "Chosen records",
+    lookupFilteredOut: (code) =>
+      `“${code}” is not available with the current choices`,
+    lookupRecent: "Recent",
+    lookupNew: "New",
+    lookupOpenRecord: (code) => `Open ${code}`,
     tooManyChoices: (max) => `Choose no more than ${n(max)}`,
     tooFewChoices: (min) => `Choose at least ${n(min)}`,
     maxChoicesReached: (max) =>

@@ -181,6 +181,19 @@ Every action but `open` leaves a closed picker closed. `"cancel"` is a `PopupClo
 
 Its state is a `PickerLoad`: `idle`, `waiting` (the debounce), `loading` (with its `request`), `loaded` or `failed` (with the `error`). Every state but `idle` holds the `query` and the last `page` answered, so the rows stay on screen while a newer query waits or loads. Every transition is in `pickerLoadReducer`.
 
+## Lookup recent values
+
+A lookup can list the records chosen recently at the top of its suggestions. The list is plain data, a `RecentValue[]`, newest first: each entry's key, its `label`, `description` and `columns`, and the filters it was chosen under, as `filtersKey` writes them. The record's `data` is never kept, since records may hold personal data and the list draws only text.
+
+| Function                                          | Does                                                                                                                                       |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `rememberRecent(recent, options, filters, count)` | Moves `options` to the front in their order, each key once, chosen under `filters`, and keeps at most `count` (`DEFAULT_RECENT_COUNT`, 5). |
+| `recentOptions(recent, filters, count)`           | The entries chosen under the same `filters` (by value), at most `count`, as options with no `data`.                                        |
+| `readRecent(storage, recentKey)`                  | The entries kept under `recentStorageKey(recentKey)`, `"gridkit-forms-lookup:<recentKey>"`.                                                |
+| `writeRecent(storage, recentKey, recent)`         | Keeps them there, as JSON.                                                                                                                 |
+
+`storage` is a `RecentStorage`, anything with `getItem` and `setItem`: the browser's `localStorage`, or a stand-in in a test. Each key is kept beside its type, so a `number`, `bigint` or `boolean` key comes back as it went in. Reading never throws: a storage that throws, text that is not JSON and entries of another shape all read as nothing, and a write that throws (a blocked or full storage) keeps nothing. A lookup without its `recentKey` reads and writes nothing.
+
 ## See also
 
 - [Options](/docs/forms-core/options) for the option type, matching and several values.

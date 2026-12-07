@@ -49,6 +49,7 @@ at the top level.
 | `SourceState` (forms-core's)    | `src/choice/useOptionSource.ts`         | `idle`, `waiting`, `loading` (hold the debounce timer and the request's abort), `loaded`, `failed`           | `forms-select-source.spec.tsx`                                                                                                                                                                                              |
 | `CodeResolution` (forms-core's) | `src/lookup/useLookupField.ts`          | `idle`, `resolving` (holds the request's abort), `resolved`, `failed`                                        | `forms-lookup.spec.tsx`                                                                                                                                                                                                     |
 | `PickerState` (forms-core's)    | `src/lookup/useLookupPicker.ts`         | `closed`, `open` (holds the dialog)                                                                          | `forms-lookup-picker-dialog.spec.tsx`                                                                                                                                                                                       |
+| `FiltersCheck`                  | `src/lookup/useLookupFilters.ts`        | `idle`, `checking` (holds the request's abort), each with the keys flagged                                   | `forms-lookup-filters.spec.tsx`                                                                                                                                                                                             |
 | `ChildrenLoad` (forms-core's)   | `src/choice/useTreeChildren.ts`         | `unloaded`, `loading` (holds the request's abort), `loaded`, `failed`, one per tree node                     | `forms-tree-select.spec.tsx`                                                                                                                                                                                                |
 | `HelpState`                     | `src/field/FieldHelp.tsx`               | `closed`, `opening` (holds the overlay and the frame that fills the live region), `open` (holds the overlay) | `forms-field.spec.tsx`                                                                                                                                                                                                      |
 
@@ -322,9 +323,16 @@ a pointer leaving the box from a `blur` listener in the capture phase,
 so the code is read before the combobox commits; an exact code adds its
 key, and anything else is the error a validator reports while the query
 holds it. `LookupShape` in `lookupModel.ts` holds what differs between
-one value and several (keys, details, equality). `LookupDescriptions.tsx`
-draws the description fields and the chips' descriptions; `lookupModel.ts`
-holds the readings, details and default columns. With `picker`,
+one value and several (keys, details, equality). `LookupCodeBox.tsx`
+draws the code `<input>` in the shared choice box with the picker button;
+`LookupDescriptions.tsx` draws the description fields, the chips'
+descriptions and display mode; `lookupModel.ts` holds the readings,
+details and default columns. With `onCreate`, `useLookupList` adds the
+"Create" row through `useCreateOption`, whose awaited record outlives the
+list closing (the app may be showing a form of its own), and the dialog's
+New button has a `useCreateOption` of its own in `useLookupPicker`,
+dropped as the dialog closes. `LookupRecordLink.tsx` draws the
+open-record link or button after the box. With `picker`,
 `useLookupPicker` holds forms-core's `PickerState` through
 `pickerReducer`: it attaches forms-dom's `attachDialog` while open, and
 detaches it inside the transition that closes the dialog, not in an effect
@@ -335,10 +343,20 @@ picker exists. `LookupPickerDialog.tsx` draws the dialog, its search
 fields (outside the lookup's form and field contexts) and its footer; the
 records are the `renderContent` slot, which the lookup package fills. Focus
 in the dialog is inside the lookup for the text input and the combobox,
-so the typed code is neither read nor dropped while it is open. It holds
-no lifecycle beyond the popup's, the source's, the resolver's and the
-dialog's. `forms-lookup.spec.tsx`, `forms-lookup-suggestions.spec.tsx`
-and `forms-lookup-multiple.spec.tsx` cover it through `Lookup`, and
+so the typed code is neither read nor dropped while it is open.
+`useLookupFilters` watches `filters` by value: on a change it asks the
+source's `resolve` for the value's keys under the new filters and flags
+those missing with a validator, through `revalidate()`, or clears the
+value with `clearOnFiltersChange`; every move goes through its `settle`,
+which aborts the request a `checking` state holds, and unmount aborts it
+too. `useLookupRecent` keeps the recent values in `localStorage` through
+forms-core's `recentValues`, reading them once per `recentKey` and again
+after each write, and `withRecent` (`lookupModel.ts`) puts them first in
+the suggestions while the code is empty. It holds no lifecycle beyond the
+popup's, the source's, the resolver's, the filters check's and the
+dialog's. `forms-lookup.spec.tsx`, `forms-lookup-suggestions.spec.tsx`,
+`forms-lookup-multiple.spec.tsx`, `forms-lookup-filters.spec.tsx` and
+`forms-lookup-actions.spec.tsx` cover it through `Lookup`, and
 `forms-lookup-picker-dialog.spec.tsx` covers the dialog through
 `LookupBase` with stand-in records.
 

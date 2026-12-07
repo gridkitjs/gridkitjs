@@ -2,6 +2,7 @@ import type {
   ChoiceDetails,
   ChoiceOption,
   CodeMatchKind,
+  CreateEvent,
   FormsMessages,
   LookupOption,
   LookupSource as CoreLookupSource,
@@ -65,6 +66,15 @@ export interface SingleLookupDetails<
   readonly previousOption: LookupOption<K, R> | null;
   readonly record: R | null;
   readonly previousRecord: R | null;
+}
+
+/** What a lookup's open-record link or button hands `onOpenRecord`. */
+export interface LookupOpenRecordEvent<K extends OptionKey, R> {
+  readonly option: LookupOption<K, R>;
+  /** The option's `data`, or `null` when it has none. */
+  readonly record: R | null;
+  /** The click; with `recordHref`, `preventDefault()` keeps the link from being followed. */
+  readonly nativeEvent: Event;
 }
 
 /** A search field of a lookup's picker, drawn as a text input in the search row. */
@@ -172,6 +182,24 @@ export interface LookupCommonProps<
   readonly source?: LookupSource<LookupOption<K, R>, F> | undefined;
   /** What the typed text is matched against in a local list. Default the code, the description and the keywords. */
   readonly matchFields?: readonly string[] | undefined;
+  /**
+   * When `filters` change by value, clear the value (`onChange` with
+   * `source: "api"`), unless the app changes `value` in the same render.
+   * By default the value stays: the source's `resolve` is asked for its
+   * keys under the new filters, and a key missing from the answer is
+   * flagged with `lookupFilteredOut`, an error that blocks submit.
+   */
+  readonly clearOnFiltersChange?: boolean | undefined;
+  /**
+   * Turns on recent values: the records chosen by typing or picking are
+   * kept in `localStorage` under `"gridkit-forms-lookup:<recentKey>"`,
+   * without their `data`, and listed at the top of the suggestions while
+   * the code is empty, those chosen under the current `filters` only.
+   * Without it nothing is kept.
+   */
+  readonly recentKey?: string | undefined;
+  /** The most recent values kept and listed. Default 5. */
+  readonly recentCount?: number | undefined;
   /** The options of the value, when the list does not hold them: their codes and descriptions show at once. */
   readonly valueOptions?: readonly LookupOption<K, R>[] | undefined;
   /** The suggestions' columns, under a header row. Default the code and the description. */
@@ -193,6 +221,19 @@ export interface LookupCommonProps<
   readonly picker?: LookupBasePicker<K, R, F> | undefined;
   /** The picker dialog opened or closed, with why: `"picker"` once records were chosen, `"cancel"` with none. */
   readonly onPickerOpenChange?: ((change: PopupOpenChange) => void) | undefined;
+  /**
+   * Adds a "Create" row to the suggestions, for typed text no loaded
+   * record's code matches, and a New button to the picker, which creates
+   * from the first search field's text. The record it returns, at once or
+   * awaited, joins the lookup's records and is chosen (`source`
+   * `"picker"`), closing the picker; `null` creates nothing, and a
+   * rejection shows `createFailed`.
+   */
+  readonly onCreate?:
+    | ((
+        event: CreateEvent<Event>,
+      ) => LookupOption<K, R> | null | Promise<LookupOption<K, R> | null>)
+    | undefined;
   /** The code's `<input>`. */
   readonly ref?: Ref<HTMLInputElement> | undefined;
 }
@@ -222,6 +263,19 @@ export interface SingleLookupBaseProps<
    * labelled as the form's fields are.
    */
   readonly descriptionAppearance?: LookupDescriptionAppearance | undefined;
+  /**
+   * Adds a button after the code that opens the chosen record your way:
+   * a form or a page of your app. With `recordHref` it runs on the
+   * link's click.
+   */
+  readonly onOpenRecord?:
+    ((event: LookupOpenRecordEvent<K, R>) => void) | undefined;
+  /**
+   * Adds a link after the code to the chosen record's page; `null` for a
+   * record with none.
+   */
+  readonly recordHref?:
+    ((option: LookupOption<K, R>) => string | null) | undefined;
   readonly handleRef?: Ref<LookupBaseHandle<K>> | undefined;
 }
 
@@ -266,6 +320,10 @@ export type LookupControlProps<
     readonly multiple?: boolean | undefined;
     readonly descriptions?: readonly LookupDescription<K, R>[] | undefined;
     readonly descriptionAppearance?: LookupDescriptionAppearance | undefined;
+    readonly onOpenRecord?:
+      ((event: LookupOpenRecordEvent<K, R>) => void) | undefined;
+    readonly recordHref?:
+      ((option: LookupOption<K, R>) => string | null) | undefined;
     readonly maxCount?: number | undefined;
     readonly maxChips?: number | undefined;
     readonly handleRef?: Ref<LookupBaseHandle<V>> | undefined;

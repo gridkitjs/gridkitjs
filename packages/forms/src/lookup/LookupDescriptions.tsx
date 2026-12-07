@@ -1,4 +1,6 @@
 import type { LookupOption, OptionKey } from "@gridkitjs/forms-core";
+import type { CSSProperties, ReactNode } from "react";
+import { DisplayValue } from "../DisplayValue";
 import type { Chip } from "../choice/ChipList";
 import type { LookupDescription } from "./lookupBaseProps";
 import { descriptionText } from "./lookupModel";
@@ -61,6 +63,46 @@ export function LookupDescriptions<K extends OptionKey, R>({
           </span>
         </div>
       ))}
+    </div>
+  );
+}
+
+/**
+ * A lookup in display mode: the code (or several codes) as text, as a
+ * document shows it, and the chosen record's descriptions.
+ */
+export function LookupDisplay<K extends OptionKey, R>({
+  className,
+  style,
+  text,
+  emptyText,
+  descriptions,
+  option,
+  controlId,
+  hiddenInputs,
+}: {
+  readonly className: string;
+  readonly style: CSSProperties | undefined;
+  readonly text: string;
+  readonly emptyText: string;
+  /** None to draw no description fields. */
+  readonly descriptions: readonly LookupDescription<K, R>[];
+  readonly option: LookupOption<K, R> | null;
+  readonly controlId: string;
+  readonly hiddenInputs: ReactNode;
+}) {
+  return (
+    <div className={className} style={style}>
+      <DisplayValue text={text} emptyText={emptyText} />
+      {descriptions.length > 0 && option !== null && (
+        <LookupDescriptions
+          descriptions={descriptions}
+          option={option}
+          loading={null}
+          controlId={controlId}
+        />
+      )}
+      {hiddenInputs}
     </div>
   );
 }

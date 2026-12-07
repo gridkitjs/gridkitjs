@@ -142,7 +142,7 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
  * `abort <label>` when `signal` aborts first, and `fail <label>` (with a
  * rejection) when the harness armed a failure.
  */
-async function answerAfter<T>(
+export async function answerAfter<T>(
   delay: number,
   controls: RecordSourceControls,
   label: string,

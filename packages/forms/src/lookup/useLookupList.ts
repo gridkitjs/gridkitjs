@@ -1,4 +1,5 @@
 import {
+  addKeys,
   matchCodeIn,
   type CodeAnswer,
   type DisabledOptions,
@@ -14,11 +15,16 @@ import type {
   ListboxActivation,
   ListboxChoice,
 } from "@gridkitjs/forms-dom";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { COMMITTING_CLOSES } from "../choice/selectModel";
 import type { ChoicePopupState } from "../choice/useChoicePopup";
 import { useChoiceCombobox } from "../choice/useCombobox";
-import { useOptionsByLabel } from "../choice/useCreateOption";
+import {
+  useCreateOption,
+  useOptionsByLabel,
+  type CreateHandler,
+  type Creation,
+} from "../choice/useCreateOption";
 import { useListActivation } from "../choice/useListActivation";
 import type { MultipleChoice } from "../choice/useMultipleChoice";
 import {
@@ -26,7 +32,7 @@ import {
   useOptionRows,
   type OptionRows,
 } from "../choice/useOptionRows";
-import type { LookupShape } from "./lookupModel";
+import { withRecent, type LookupShape } from "./lookupModel";
 import type { LookupField } from "./useLookupField";
 
 /** Whether `event` is the key `key`, pressed with no modifier but Shift. */
@@ -68,11 +74,15 @@ export interface LookupListProps<
   readonly hasPicker: boolean;
   /** Whether an element outside the root (the picker dialog) counts as inside the field. */
   readonly isInside: (element: Element) => boolean;
+  /** The app's `onCreate`, which the "Create" row asks for a record. */
+  readonly onCreate: CreateHandler<LookupOption<K, R>> | undefined;
 }
 
 /** What `useLookupList` gives the lookup. */
 export interface LookupList<K extends OptionKey, R> {
   readonly optionRows: OptionRows<K, R>;
+  /** A record the "Create" row asked for: awaited, or failed. */
+  readonly creation: Creation;
   /** How the active row became active: Tab and Enter take only one the keys or the pointer moved to. */
   readonly activeBy: ListboxActivation | null;
   /** The popup is opening: where its active row starts. */
@@ -92,7 +102,12 @@ export interface LookupList<K extends OptionKey, R> {
  * starts (the one record whose code is typed, which Enter reads rather
  * than picks), what choosing a row does, and the combobox on the code
  * box. Enter on a code several records have, or only partly match, opens
- * them to choose from.
+ * them to choose from. With `onCreate`, a "Create" row follows text no
+ * loaded record's code matches.
+ *
+ * A creation still awaited outlives the list closing, since the app may
+ * be showing a form of its own to make the record; a failure shown is
+ * dropped as the list closes.
  */
 export function useLookupList<K extends OptionKey, R, F, V, D extends object>({
   field,
@@ -110,6 +125,7 @@ export function useLookupList<K extends OptionKey, R, F, V, D extends object>({
   multi,
   hasPicker,
   isInside,
+  onCreate,
 }: LookupListProps<K, R, F, V, D>): LookupList<K, R> {
   const { multiple } = shape;
   const { choice, catalog, search, chosenKeys, locale, resolver } = field;
@@ -117,11 +133,43 @@ export function useLookupList<K extends OptionKey, R, F, V, D extends object>({
   const { controller, control, strings } = choice;
   const { popup, listbox } = list;
   const [activeBy, setActiveBy] = useState<ListboxActivation | null>(null);
-  // A lookup creates nothing, so no label stops a creation.
-  const noLabels = useOptionsByLabel(listed, locale, false);
+  // A code a loaded record has creates nothing.
+  const byCode = useOptionsByLabel(listed, locale, onCreate !== undefined);
+  const emptyCode = (multiple ? search.query : choice.text).trim() === "";
+  const suggested = useMemo(
+    () =>
+      emptyCode
+        ? withRecent(
+            listed,
+            field.recent,
+            strings.lookupRecent,
+            multiple ? chosenKeys : [],
+          )
+        : listed,
+    [emptyCode, listed, field.recent, strings, multiple, chosenKeys],
+  );
+
+  /** A record the app made from the typed text: known from now on, and chosen. */
+  const creator = useCreateOption<LookupOption<K, R>>(
+    onCreate,
+    (option, nativeEvent) => {
+      sourceController.getCache().addOptions([option]);
+      if (!multiple) {
+        pickOne(option, nativeEvent);
+        return;
+      }
+      const held = shape.keys(controller.getState().value);
+      multi.changeKeys(
+        addKeys(held, [option.value], limit),
+        "picker",
+        nativeEvent,
+      );
+      search.setTyped("", "picker", nativeEvent);
+    },
+  );
 
   const optionRows = useOptionRows<K, R>({
-    listed,
+    listed: suggested,
     query: search.query,
     match,
     matchFields,
@@ -129,13 +177,13 @@ export function useLookupList<K extends OptionKey, R, F, V, D extends object>({
     sourced,
     chosenKeys,
     limit,
-    byLabel: noLabels,
-    canCreate: false,
+    byLabel: byCode,
+    canCreate: onCreate !== undefined,
     selectAll: null,
     retry: catalog.failed,
     strings,
     selectingAll: false,
-    creating: false,
+    creating: creator.creation.kind === "waiting",
   });
   const { rows, shownOptions, isDisabled } = optionRows;
 
@@ -194,7 +242,10 @@ export function useLookupList<K extends OptionKey, R, F, V, D extends object>({
   );
 
   /** A record chosen from the list with one value: picked, and the list closed. */
-  function pickOne(option: LookupOption<K, R>, nativeEvent: Event): void {
+  function pickOne(
+    option: LookupOption<K, R>,
+    nativeEvent: Event | null,
+  ): void {
     // A Tab that chooses is the commit: the one that follows commits nothing more.
     choice.pick(
       shape.fromKeys([option.value]),
@@ -207,7 +258,7 @@ export function useLookupList<K extends OptionKey, R, F, V, D extends object>({
   function onChoose(row: number, picked: ListboxChoice, event: Event): void {
     chooseRow(optionRows, row, event, {
       selectAll: () => undefined,
-      create: () => undefined,
+      create: creator.create,
       retry: sourceController.retry,
       option: (option, nativeEvent) => {
         const disabled = isDisabled(option);
@@ -275,11 +326,15 @@ export function useLookupList<K extends OptionKey, R, F, V, D extends object>({
 
   return {
     optionRows,
+    creation: creator.creation,
     activeBy,
     opening: activation.opened,
     // Closing keeps the typed text, which a commit reads.
     closed: (reason, changed) => {
       announcer()?.cancel();
+      if (creator.creation.kind === "failed") {
+        creator.cancel();
+      }
       sourceController.close();
       setActiveBy(null);
       dropList();

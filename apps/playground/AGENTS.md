@@ -68,13 +68,22 @@ utility class where the page would show a size.
 reuses the forms page's controls, settings and event log from `src/forms/`,
 and loads the grid, which the lookup's picker draws. Its demos live in
 `src/lookup/demos/`: `CustomerLookupDemo` types codes, with a toggle that
-draws the descriptions as fields, and `CustomerPickerDemo` chooses from
-the picker's grid in client and server mode. `src/lookup/records.ts`
+draws the descriptions as fields, `CustomerPickerDemo` chooses from
+the picker's grid in client and server mode, `PlacesLookupDemo` is a
+city lookup filtered by a country lookup, both with recent values on, and
+`CustomerActionsDemo` creates records from the suggestions and the
+picker's New button, and opens the chosen one.
+`src/lookup/records.ts`
 holds the customer records, `createRecordSource`, a server over them that
 answers after a delay and logs each request, and `createCustomerLoad`, a
 picker's server-mode `load` over them that logs each query, with
-`customerColumns` for its grid. `tests-ct/support/forms/LookupHarness.tsx`,
-`MultiLookupHarness.tsx` and `LookupGridHarness.tsx` mount them too.
+`customerColumns` for its grid. `src/lookup/places.ts` holds the
+countries and cities, `createCitySource` and `createCityLoad`, which
+answer within the country their filters name and log it with each
+request. `tests-ct/support/forms/LookupHarness.tsx`,
+`MultiLookupHarness.tsx`, `LookupGridHarness.tsx`,
+`LookupFiltersHarness.tsx`, `LookupRecentHarness.tsx` and
+`LookupActionsHarness.tsx` mount them too.
 `src/lookup/demos/lookupLog.ts` wires a demo's lookup to the event log.
 
 ## Component tests
