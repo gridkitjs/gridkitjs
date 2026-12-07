@@ -47,24 +47,26 @@ field.getText(); // "Ada": the commit normalized the text
 
 ## Options
 
-| Option                 | Type                                    | Default     | Description                                                                                  |
-| ---------------------- | --------------------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
-| `value`                | `V \| null`                             |             | Present means controlled: see [Controlled values](#controlled-values).                       |
-| `defaultValue`         | `V \| null`                             | `null`      | The starting value of an uncontrolled field, and what `reset` returns to.                    |
-| `defaultParse`         | `(text, context) => ParseResult<V>`     |             | The input's own reading of text. Required.                                                   |
-| `defaultFormat`        | `(value, context) => string`            |             | The input's own writing of the value. Required.                                              |
-| `parse`                | `Parser<V>`                             |             | The app's reading; `context.defaultParse` is the input's own, to fall back on.               |
-| `format`               | `Formatter<V>`                          |             | The app's writing; `context.defaultFormat` is the input's own.                               |
-| `equals`               | `(a: V, b: V) => boolean`               | `Object.is` | When two values are one, so that typing a trailing zero fires no `onChange`.                 |
-| `filterInput`          | `InputFilter<N>`                        |             | The input's own judgement of each edit, after `onBeforeInput`; see below.                    |
-| `validators`           | `readonly Validator<V>[]`               | `[]`        | See [Validation](/docs/forms-core/validation).                                               |
-| `details`              | `(current, previous, cause) => D`       |             | The input's own details, added to every event; `cause` is the change's cause.                |
-| `changeDelay`          | `number`                                | `0`         | Milliseconds typing must pause before the text is read; needs `schedule`.                    |
-| `schedule`             | `Schedule`                              |             | The timer `changeDelay` runs on (forms-dom passes the browser's).                            |
-| `commitOnLeave`        | `boolean`                               | `true`      | False for a toggle, which commits as it flips.                                               |
-| `showMessages`         | `ShowMessages`                          | `"touched"` | What reveals the messages; see [Validation](/docs/forms-core/validation#when-messages-show). |
-| `locale`, `messages`   | `Intl.LocalesArgument`, `FormsMessages` |             | For parsing, formatting and messages. `messages` is required.                                |
-| `onFocus` ... `onBlur` | handlers                                |             | The nine handlers below.                                                                     |
+| Option                 | Type                                                  | Default     | Description                                                                                                       |
+| ---------------------- | ----------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| `value`                | `V \| null`                                           |             | Present means controlled: see [Controlled values](#controlled-values).                                            |
+| `defaultValue`         | `V \| null`                                           | `null`      | The starting value of an uncontrolled field, and what `reset` returns to.                                         |
+| `defaultParse`         | `(text, context) => ParseResult<V>`                   |             | The input's own reading of text. Required.                                                                        |
+| `defaultFormat`        | `(value, context) => string`                          |             | The input's own writing of the value. Required.                                                                   |
+| `parse`                | `Parser<V>`                                           |             | The app's reading; `context.defaultParse` is the input's own, to fall back on.                                    |
+| `format`               | `Formatter<V>`                                        |             | The app's writing; `context.defaultFormat` is the input's own.                                                    |
+| `equals`               | `(a: V, b: V) => boolean`                             | `Object.is` | When two values are one, so that typing a trailing zero fires no `onChange`.                                      |
+| `filterInput`          | `InputFilter<N>`                                      |             | The input's own judgement of each edit, after `onBeforeInput`; see below.                                         |
+| `validators`           | `readonly Validator<V>[]`                             | `[]`        | See [Validation](/docs/forms-core/validation).                                                                    |
+| `details`              | `(current, previous, cause) => D`                     |             | The input's own details, added to every event; `cause` is the change's cause.                                     |
+| `changeDelay`          | `number`                                              | `0`         | Milliseconds typing must pause before the text is read; needs `schedule`.                                         |
+| `readOn`               | `"input" \| "commit"`                                 | `"input"`   | When typed text is read: as it is typed, or only by a commit; see [Reading on commit](#reading-on-commit).        |
+| `resolveText`          | `(text) => ParseResult<V> \| Promise<ParseResult<V>>` |             | Reads typed text for a commit in place of the parser, perhaps later; see [Reading on commit](#reading-on-commit). |
+| `schedule`             | `Schedule`                                            |             | The timer `changeDelay` runs on (forms-dom passes the browser's).                                                 |
+| `commitOnLeave`        | `boolean`                                             | `true`      | False for a toggle, which commits as it flips.                                                                    |
+| `showMessages`         | `ShowMessages`                                        | `"touched"` | What reveals the messages; see [Validation](/docs/forms-core/validation#when-messages-show).                      |
+| `locale`, `messages`   | `Intl.LocalesArgument`, `FormsMessages`               |             | For parsing, formatting and messages. `messages` is required.                                                     |
+| `onFocus` ... `onBlur` | handlers                                              |             | The nine handlers below.                                                                                          |
 
 `filterInput(edit, before)` runs after the app's `onBeforeInput` lets an edit through, outside an input method's composition (which cannot be refused); once a composition ends, forms-dom asks it again through `filterComposition` for the composed text as one insert. `edit.text` is the text the edit would leave, the app's rewrite included, and `before` the text before it. It returns an `InputFilterDecision`: `allow` (the app's decision stands), `prevent`, `rewrite` with the data to insert instead, or `replace` with the whole `text` and the `caret`. A number input refuses letters this way and cleans a paste.
 
@@ -74,41 +76,83 @@ Both formatters receive `context.purpose`: `"edit"` while the field has focus (`
 
 ## The order events fire in
 
-While typing, per edit: `onBeforeInput`, the edit, `onInput`, then reading the text, `onBeforeChange`, `onChange` and `onValidate`. A commit: `onBeforeCommit` (waited for when it returns a promise), then `onCommit`. Leaving: the commit, then `onBlur`. A step with nothing to report is skipped, never reordered: text that reads as the value held fires no `onChange`, and text that cannot be read fires `onValidate` only when that changes. A request made from inside a handler runs after the current sequence. The [events page](/docs/forms/events) covers each event's fields.
+While typing, per edit: `onBeforeInput`, the edit, `onInput`, then reading the text, `onBeforeChange`, `onChange` and `onValidate` (with `readOn: "commit"`, the reading and the change chain wait for the commit). A commit: `onBeforeCommit` (waited for when it returns a promise), then `onCommit`. Leaving: the commit, then `onBlur`. A step with nothing to report is skipped, never reordered: text that reads as the value held fires no `onChange`, and text that cannot be read fires `onValidate` only when that changes. A request made from inside a handler runs after the current sequence. The [events page](/docs/forms/events) covers each event's fields.
+
+## Reading on commit
+
+`readOn: "commit"` leaves typed text unread until a commit (Enter, Tab, blur, `commit()`) needs its value: `onInput` fires per keystroke, and `onChange` once, at the commit, before `onBeforeCommit`. A lookup reads its code this way, so a half-typed code never replaces the record.
+
+`resolveText(text)` reads the text for a commit, and for autofill, in place of the parser; `read(text)` still uses the parser. When it returns a `ParseResult`, the commit goes on at once. When it returns a promise, the commit answers `checking`: the field waits in the `checking` phase with its draft's reading `{ kind: "resolving", attempt }`, as it does for an asynchronous `onBeforeCommit`. Once the promise settles:
+
+- a value runs the change chain, then the commit, then `onBlur` if focus has gone, so the order is `onBeforeChange`, `onChange`, `onValidate`, `onBeforeCommit`, `onCommit`, `onBlur`;
+- an unreadable reading fires `onValidate` and reveals its message as a commit attempt does: focus stays after Enter, and after Tab or a blur the edit ends with the error and `onBlur` fires;
+- a rejection reads as unreadable with `messages.checkFailed`.
+
+An edit, Escape, a pick or a clear made while it waits supersedes the reading, and its answer is ignored. A controlled value is held until it settles, as while typing. Autofill that waits ends idle, with no `onFocus` or `onBlur`.
+
+```ts
+import {
+  createFieldController,
+  defaultFormsMessages,
+  formatText,
+  parsed,
+  textParser,
+  unreadable,
+} from "@gridkitjs/forms-core";
+
+const known = new Set(["AB12", "CD34"]);
+
+const code = createFieldController<string>({
+  defaultParse: textParser({ trim: true }),
+  defaultFormat: formatText,
+  messages: defaultFormsMessages,
+  readOn: "commit",
+  resolveText: async (text) => {
+    await new Promise((resolve) => setTimeout(resolve, 100)); // a server, say
+    const upper = text.trim().toUpperCase();
+    return known.has(upper) ? parsed(upper) : unreadable(`No code “${text}”`);
+  },
+});
+
+code.focus(null);
+code.input({ text: "ab12", source: "typing", nativeEvent: null, input: null });
+code.commit("enter", null); // { kind: "checking" }; the value becomes "AB12" once answered
+```
 
 ## Requests
 
-| Member                                      | Description                                                                                                                                               |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getState()`, `getText()`, `getMessages()`  | The state, the text on screen, and every message in display order (the same array until the state changes).                                               |
-| `subscribe(listener)`                       | Called once after each request that changed the state. Returns the unsubscribe function.                                                                  |
-| `setOptions(options)`                       | The latest options, silently.                                                                                                                             |
-| `beforeInput(edit)`                         | `onBeforeInput`, then `filterInput`; returns `allow`, `prevent`, `rewrite` with the data to insert, or the filter's `replace`.                            |
-| `input(edit)`                               | The text changed. Read at once, after `changeDelay`, or when an input method ends composing. On an idle field it is autofill: read and committed at once. |
-| `endComposition(nativeEvent)`               | Composition ended: the text is read.                                                                                                                      |
-| `filterComposition(edit, before)`           | `filterInput` alone, for the text a composition left, as one insert over the range it replaced; `before` is the text from before it. `allow` without one. |
-| `read(text)`                                | How `text` reads with the field's parser (the app's `parse` around the input's own), changing nothing: a date field checks a paste with it.               |
-| `focus(nativeEvent)`, `blur(nativeEvent)`   | Focus came or went. A blur commits unless Tab already did.                                                                                                |
-| `commit(trigger, nativeEvent)`              | Reads unread text, then commits. Returns `accepted`, `refused`, `unreadable` or `checking`.                                                               |
-| `revert(nativeEvent)`                       | Escape: back to the last commit. False when there is nothing to put back.                                                                                 |
-| `clear(nativeEvent)`                        | Empties the field, then commits.                                                                                                                          |
-| `pick(value, source, trigger, nativeEvent)` | A value chosen whole (a toggle, an option), then a commit.                                                                                                |
-| `change(value, cause)`                      | A value set whole (a step, a part of a composite input): the change chain with the cause's `source` and native event; no commit.                          |
-| `setValue(value)`, `reset()`                | The change chain with `source: "api"`; no commit.                                                                                                         |
-| `sync(value)`                               | The controlled value; see below.                                                                                                                          |
-| `reveal()`                                  | Messages show from now on, whatever `showMessages` says.                                                                                                  |
-| `destroy()`                                 | Cancels a waiting read and ignores a pending check's answer.                                                                                              |
+| Member                                      | Description                                                                                                                                                                                           |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getState()`, `getText()`, `getMessages()`  | The state, the text on screen, and every message in display order (the same array until the state changes).                                                                                           |
+| `subscribe(listener)`                       | Called once after each request that changed the state. Returns the unsubscribe function.                                                                                                              |
+| `setOptions(options)`                       | The latest options, silently.                                                                                                                                                                         |
+| `beforeInput(edit)`                         | `onBeforeInput`, then `filterInput`; returns `allow`, `prevent`, `rewrite` with the data to insert, or the filter's `replace`.                                                                        |
+| `input(edit)`                               | The text changed. Read at once, after `changeDelay`, at the next commit with `readOn: "commit"`, or when an input method ends composing. On an idle field it is autofill: read and committed at once. |
+| `endComposition(nativeEvent)`               | Composition ended: the text is read.                                                                                                                                                                  |
+| `filterComposition(edit, before)`           | `filterInput` alone, for the text a composition left, as one insert over the range it replaced; `before` is the text from before it. `allow` without one.                                             |
+| `read(text)`                                | How `text` reads with the field's parser (the app's `parse` around the input's own), changing nothing: a date field checks a paste with it.                                                           |
+| `focus(nativeEvent)`, `blur(nativeEvent)`   | Focus came or went. A blur commits unless Tab already did.                                                                                                                                            |
+| `commit(trigger, nativeEvent)`              | Reads unread text, then commits. Returns `accepted`, `refused`, `unreadable` or `checking`.                                                                                                           |
+| `revert(nativeEvent)`                       | Escape: back to the last commit. False when there is nothing to put back.                                                                                                                             |
+| `clear(nativeEvent)`                        | Empties the field, then commits.                                                                                                                                                                      |
+| `pick(value, source, trigger, nativeEvent)` | A value chosen whole (a toggle, an option), then a commit.                                                                                                                                            |
+| `change(value, cause)`                      | A value set whole (a step, a part of a composite input): the change chain with the cause's `source` and native event; no commit.                                                                      |
+| `setValue(value)`, `reset()`                | The change chain with `source: "api"`; no commit.                                                                                                                                                     |
+| `sync(value)`                               | The controlled value; see below.                                                                                                                                                                      |
+| `reveal()`                                  | Messages show from now on, whatever `showMessages` says.                                                                                                                                              |
+| `revalidate()`                              | Runs the validators again on the value held and fires `onValidate` (`source: "api"`), with no change: for validators that read state outside the value.                                               |
+| `destroy()`                                 | Cancels a waiting read and ignores a pending check's or reading's answer.                                                                                                                             |
 
 ## The state
 
-`getState()` returns a `FieldState<V>`: `value` (the last valid value, `null` for empty), `draft`, `validation`, `refusal`, `revealed` and `phase`. `draft` is `current` (the value, formatted) or `text` (what the user typed, with its `reading`: `pending`, a `value`, or `unreadable` with a message). Text that cannot be read leaves `value` at its last valid value.
+`getState()` returns a `FieldState<V>`: `value` (the last valid value, `null` for empty), `draft`, `validation`, `refusal`, `revealed` and `phase`. `draft` is `current` (the value, formatted) or `text` (what the user typed, with its `reading`: `pending`, `resolving` while `resolveText` answers, a `value`, or `unreadable` with a message). `TextReading` may gain members in a minor release. Text that cannot be read leaves `value` at its last valid value.
 
-| `phase.kind` | Means                                                                                                           |
-| ------------ | --------------------------------------------------------------------------------------------------------------- |
-| `idle`       | Not being edited.                                                                                               |
-| `editing`    | Focused. `initialValue` is the value at focus, `committedValue` the value at the last commit.                   |
-| `checking`   | An asynchronous `onBeforeCommit` is deciding. Typing or a change supersedes it, and its answer is then ignored. |
-| `leaving`    | Tab committed; the blur that follows commits nothing more.                                                      |
+| `phase.kind` | Means                                                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `idle`       | Not being edited.                                                                                                                                     |
+| `editing`    | Focused. `initialValue` is the value at focus, `committedValue` the value at the last commit.                                                         |
+| `checking`   | An asynchronous `onBeforeCommit` is deciding, or `resolveText` is reading the text. Typing or a change supersedes it, and its answer is then ignored. |
+| `leaving`    | Tab committed; the blur that follows commits nothing more.                                                                                            |
 
 Every transition is in `fieldReducer(state, action, showMessages?)`, a pure reducer; `showMessages` decides which moments set `revealed`. `fieldText(state, format)`, `fieldMessages(state)`, `messagesShown(state, showMessages?)` and `shownMessages(state, showMessages?)` derive the text and messages from a state.
 

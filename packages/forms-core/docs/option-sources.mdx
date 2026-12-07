@@ -133,7 +133,34 @@ An `OptionPage` holds `options`, `next` (passed back as `cursor` for more; absen
 
 The cache's `getVersion()` grows each time a label arrives, for a renderer that reads `lookup` while rendering.
 
+## Lookup codes
+
+A lookup is the input where the user types a record's code. Its records are `LookupOption`s, `ChoiceOption`s whose `label` is the code, and its source is a `LookupSource`: an `OptionSource` with an optional `matchCode(code, { filters, signal })` returning the records whose code is `code`, as the app defines "is" (case, padding). Without `matchCode`, a code is checked with `search`.
+
+`matchCodeIn(options, code, locale)` says how a code matches records a search returned, as a `CodeMatch`:
+
+| `kind`    | Holds     | Means                                                       |
+| --------- | --------- | ----------------------------------------------------------- |
+| `exact`   | `option`  | One record has the code.                                    |
+| `several` | `options` | More than one has it.                                       |
+| `partial` | `options` | None has it, but these matched the text (a prefix, a name). |
+| `none`    |           | Nothing matched.                                            |
+
+Codes compare trimmed, each inner run of white space as one space, and folded as choice labels are ([folding](/docs/forms-core/options#folding)): `ab12`, `AB12` and full-width `ＡＢ１２` are one code. `sameCode(a, b, locale)` compares two the same way.
+
+`createCodeResolver({ source?, options?, filters, abort, cache, locale, matchFields?, maxAge?, now?, onError? })` answers one lookup's typed code. `resolve(text, held)` decides at once when it can, from the first that does:
+
+1. `held`, the options of the value: its code is the text.
+2. A fresh first page in `cache` for this text and filters (the suggestions the typing loaded): an exact match, or a page with no `next`.
+3. A whole list: `options` with no source, or a `filtering: "local"` source's cached list, matched on `matchFields` (default `label`, `description`, `keywords`) for a `partial` answer.
+4. An answer the source gave for the same code and filters within `maxAge` (default 300 000 ms).
+
+Otherwise it asks the source (`matchCode`, else `search`, whose page joins the cache) and returns a promise of the answer. Each request has its own signal and number: a newer `resolve`, `reset()`, filters that differ by value (through `setOptions`) and `destroy()` abort it, settle its promise with `null`, and ignore its late answer. A rejection answers `failed` and reaches `onError` with the query.
+
+Its state is a `CodeResolution`: `idle`, `resolving` (with the `code` and its `request`), `resolved` (with the `match`) or `failed` (with the `error`). Every transition is in `codeResolutionReducer`. A lookup hands the resolver's answer to its field controller through `resolveText`, with `readOn: "commit"` ([Reading on commit](/docs/forms-core/field-state#reading-on-commit)), so the field waits while the source answers.
+
 ## See also
 
 - [Options](/docs/forms-core/options) for the option type, matching and several values.
+- [Field state](/docs/forms-core/field-state) for reading typed text on commit.
 - [Forms core overview](/docs/forms-core/overview) for every export.
