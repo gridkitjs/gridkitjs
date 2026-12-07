@@ -289,6 +289,22 @@ and, for a long tree, `createRowVirtualizer`, in a layout effect that
 detaches and destroys both. It holds no lifecycle beyond the popup's, the
 source's and the children's loads. `forms-tree-select.spec.tsx` covers it.
 
+`FileInput` (`src/file/`) holds a list of `FileItem`s. `useFileInputField`
+binds it to a field controller through `useChoiceField`, with no commit
+on leaving (every add and removal commits) and the kind and validators
+from `fileInputModel.ts`, where forms-core's checks sort the files added
+into the value and the rejected; the rejections of the last action are
+state, shown at once as the field's `replies`. The native file input is
+the validity carrier and holds the value's files for a plain form,
+written by forms-dom's `writeInputFiles` in a layout effect after every
+change. `useFileArrivals` attaches forms-dom's `attachFileDrop` to the
+drop target and `attachFilePaste` to the root, and `useFileInputField`
+`createLiveAnnouncer` to the root, each in an effect that releases it.
+`FileList.tsx` draws the items; an image's object URL is made by its
+`<img>`'s ref callback and revoked in that callback's cleanup, so none
+outlives its item. It holds no lifecycle of its own beyond forms-dom's
+`FileDragState`. `forms-file-input.spec.tsx` covers it.
+
 `Checkbox` and `Switch` (`src/toggle/`) share one internal `ToggleInput`,
 which calls `useFieldInput` with the `toggle` option: the hook then
 attaches forms-dom's `attachToggle` in place of the text pipeline, turns

@@ -64,6 +64,14 @@ export {
   type TreeSelectProps,
   type TreeSource,
 } from "./choice/TreeSelect";
+export { FileInput } from "./file/FileInput";
+export type {
+  FileDetails,
+  FileItem,
+  FileRejection,
+  FileStatus,
+} from "./file/fileInputModel";
+export type { FileInputProps, FileRejectEvent } from "./file/fileInputProps";
 export {
   ToggleGroup,
   type MultipleToggleGroupProps,
@@ -222,6 +230,7 @@ export {
   type PercentScale,
   type Period,
   type PeriodDetails,
+  type FileProblem,
   type PeriodGranularity,
   type PlainDate,
   type PlainDateTime,
