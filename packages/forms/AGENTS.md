@@ -53,6 +53,7 @@ at the top level.
 | `FiltersCheck`                  | `src/lookup/useLookupFilters.ts`        | `idle`, `checking` (holds the request's abort), each with the keys flagged                                   | `forms-lookup-filters.spec.tsx`                                                                                                                                                                                             |
 | `ChildrenLoad` (forms-core's)   | `src/choice/useTreeChildren.ts`         | `unloaded`, `loading` (holds the request's abort), `loaded`, `failed`, one per tree node                     | `forms-tree-select.spec.tsx`                                                                                                                                                                                                |
 | `HelpState`                     | `src/field/FieldHelp.tsx`               | `closed`, `opening` (holds the overlay and the frame that fills the live region), `open` (holds the overlay) | `forms-field.spec.tsx`                                                                                                                                                                                                      |
+| `WarningCheck` (forms-core's)   | `src/warnings/useWarningField.ts`       | `idle`, `running` (the store holds the run's abort), one per field                                           | `forms-warnings.spec.tsx`                                                                                                                                                                                                   |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root
 [State](../../AGENTS.md#state) section.
@@ -490,6 +491,23 @@ sections around a control the same way before focusing it. A
 navigation is forms-dom's `attachEnterNavigation`, attached in a layout
 effect that detaches it. `forms-form.spec.tsx`, `forms-layout.spec.tsx` and
 `forms-message-summary.spec.tsx` cover them.
+
+Warnings (`src/warnings/`) run apart from validation, in forms-core's
+`WarningStore`, made with forms-dom's `abortSignals` and reporting a
+failing rule to the console (`makeWarningStore`). `useWarnings` makes one
+for a component's lifetime and destroys it on unmount. `useWarningField`
+registers one field's rules in a layout effect whose cleanup removes them
+with their warnings, reads its warnings with `useSyncExternalStore`, and
+keeps the rules, the values reader and the value the rules read in a ref,
+so a field passes new ones on every render. `useFieldWarnings` builds on
+it for an input without a form library, and clears the field's warnings
+when its `value` changes to one the input did not hand over.
+`useFieldBinding` (`src/binding/`) builds on it too, with the store an
+adapter hands it from `warningStoreFor`, one per library form in a
+`WeakMap`, and clears the field's warnings when it restarts on a library
+reset. `forms-warnings.spec.tsx` covers them, the binding through the
+fake library in `tests-ct/support/formLibraries/`, and
+`src/warnings/warningStore.test.ts` the store lookup.
 
 ## Commands
 

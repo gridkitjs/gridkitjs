@@ -185,6 +185,85 @@ export function App() {
 }
 ```
 
+## Warnings
+
+A warning is a message that never blocks: "Over the credit limit" lets the user save anyway. Give an input warning rules, which run apart from its validation, and its warnings show under it with the warning severity, after any error, and a [`MessageSummary`](/docs/forms/message-summary) lists them. Without a form library, `useWarnings()` makes a store for the form and `useFieldWarnings` runs one input's rules in it; with a form library, the adapter's `warn` option does the same, see [Form libraries](/docs/forms/form-libraries#warnings).
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import {
+  Form,
+  MessageSummary,
+  NumberInput,
+  useFieldWarnings,
+  useWarnings,
+  type WarningRule,
+} from "@gridkitjs/forms";
+
+const overCreditLimit: WarningRule<number> = (amount) =>
+  amount !== null && amount > 1000 ? "Over the 1000 EUR credit limit" : null;
+
+export function App() {
+  const warnings = useWarnings();
+  const [amount, setAmount] = useState<number | null>(null);
+  const [saved, setSaved] = useState<number | null>(null);
+  const amountWarnings = useFieldWarnings<number>({
+    store: warnings,
+    name: "amount",
+    rules: [overCreditLimit],
+    value: amount,
+    onChange: (event) => {
+      setAmount(event.value);
+    },
+  });
+
+  return (
+    <Form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void warnings.check().then((found) => {
+          if (found.length === 0 || window.confirm("Save with warnings?")) {
+            setSaved(amount);
+          }
+        });
+      }}
+    >
+      <MessageSummary />
+      <NumberInput label="Amount" value={amount} {...amountWarnings} />
+      <button type="submit">Save</button>
+      <output>{saved === null ? "" : `Saved ${String(saved)}`}</output>
+    </Form>
+  );
+}
+```
+
+### Warning rules
+
+A `WarningRule<V, Values>` is a function of the input's value (`V | null`) and a context, returning a message, or `null` for none, at once or as a promise. A string, a message with no severity and an `"error"` all show as a `"warning"`; a rule may answer `"info"` instead. The context holds the field's `name`, the form's `values` (a form library's, through an adapter; `undefined` without one, since there is no form state to read) and an `AbortSignal`, aborted when a newer run of the field's rules starts or its warnings go, which an async rule hands to `fetch`. A rule that throws or rejects is reported to the console and counts as no warning.
+
+### When rules run
+
+When an edit commits (focus leaves, <Kbd>Enter</Kbd>, a pick), by default, the moment the user has finished typing; `warnOn: "change"` runs them on every change instead. A newer run aborts the one before, and its late answer is dropped, so a slow rule never shows a warning for a value already gone. The last warnings stay shown while a new run answers. A warning never makes the control `aria-invalid` and never reaches its validity, so a `Form` submits with one showing. Without a library, a `value` the input did not hand over (a reset, a value set from code) clears the field's warnings; through an adapter, the library's reset does, and a field that leaves the page (a removed line) takes its warnings with it.
+
+### Reading warnings at submit
+
+`await store.check()` runs every field's rules and resolves with what they found, as `FieldWarnings[]` (`{ name, messages }`, in the order the fields registered), a value never committed included, such as a starting amount already over the limit. It is the moment to ask "save anyway?", as the example does. `store.list()` is the same list as it stands now, without running anything; `store.subscribe(listener)` tells of each change, so `useSyncExternalStore(store.subscribe, store.list)` re-renders with it. The store's other members are forms-core's [`WarningStore`](/docs/forms-core/validation#warning-rules).
+
+### useFieldWarnings
+
+`useFieldWarnings(options)` returns `{ message, onChange, onCommit }`, to spread onto the input after its other props. Pass the input's own handlers and messages through the options, which it calls and shows beside its own.
+
+| Option     | Type                                                | Default    | Description                                                                                                         |
+| ---------- | --------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| `store`    | `WarningStore`                                      |            | From `useWarnings()`, made once for the form and destroyed when the component unmounts.                             |
+| `name`     | `string`                                            |            | The field's name in the store, unique in the form.                                                                  |
+| `rules`    | `readonly WarningRule<V>[]`                         |            | Read at each run, so a new array on every render is fine.                                                           |
+| `warnOn`   | `WarnOn`: `"commit" \| "change"`                    | `"commit"` | When the rules run.                                                                                                 |
+| `value`    | `V \| null`                                         |            | The input's value, for a controlled input, or the one it starts with: `check()` reads it for a field never changed. |
+| `onChange` | `(event: FieldChangeEvent<Readonly<V>>) => void`    |            | The app's own handler, called after the warnings'.                                                                  |
+| `onCommit` | `(event: FieldCommitEvent<Readonly<V>>) => void`    |            | The same.                                                                                                           |
+| `message`  | `FieldMessageInput \| readonly FieldMessageInput[]` |            | The app's own messages, shown before the warnings.                                                                  |
+
 ## Your own input
 
 `useField()` gives an input inside a `Field` what it needs; outside one it gives the form's settings and an `id` of its own. Inside a `Form`, `useField({ onReveal })` is called when a submit reveals every field's messages: show your input's messages then, as you would when the user leaves it. Its `showMessages` says when the forms inputs around it show theirs, for yours to follow. The form looks for an invalid control right after, so a native constraint or `setCustomValidity` set by then refuses the submit.

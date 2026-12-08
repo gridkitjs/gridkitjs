@@ -1,8 +1,10 @@
 import {
   useFieldBinding,
   useInputCheck,
+  warningStoreFor,
   type BindingOptions,
   type BoundInputProps,
+  type WarningStore,
 } from "@gridkitjs/forms";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
@@ -42,6 +44,10 @@ export interface FakeForm {
   /** Back to the defaults, untouched, with no errors and no submit. */
   readonly reset: () => void;
   readonly register: (name: string, rules: readonly FakeRule[]) => void;
+  /** Every field's value now. */
+  readonly values: () => Record<string, unknown>;
+  /** The form's warning store, as an adapter keys one by its form. */
+  readonly warnings: WarningStore;
 }
 
 function fresh(value: unknown): FakeFieldState {
@@ -64,6 +70,8 @@ export function useFakeForm(
   // The latest state, for rules run in the same event as a change.
   const latest = useRef(state);
   const rules = useRef(new Map<string, readonly FakeRule[]>());
+  // What a library keeps for the form's lifetime, to key its warnings by.
+  const [formKey] = useState(() => ({}));
 
   const update = useCallback((next: (state: FakeState) => FakeState) => {
     latest.current = next(latest.current);
@@ -88,6 +96,16 @@ export function useFakeForm(
       .filter((error) => error !== undefined)
       .slice(0, 1);
   }, []);
+  const values = useCallback(
+    (): Record<string, unknown> =>
+      Object.fromEntries(
+        Object.entries(latest.current.fields).map(([name, field]) => [
+          name,
+          field.value,
+        ]),
+      ),
+    [],
+  );
 
   return {
     state,
@@ -134,14 +152,7 @@ export function useFakeForm(
         ),
       }));
       if ([...errors.values()].every((found) => found.length === 0)) {
-        onValid(
-          Object.fromEntries(
-            Object.entries(latest.current.fields).map(([name, field]) => [
-              name,
-              field.value,
-            ]),
-          ),
-        );
+        onValid(values());
       }
     },
     reset: () => {
@@ -150,11 +161,16 @@ export function useFakeForm(
     register: (name, fieldRules) => {
       rules.current.set(name, fieldRules);
     },
+    values,
+    warnings: warningStoreFor(formKey),
   };
 }
 
 /** How a field of the fake library binds, beside the app's `BindingOptions`. */
-export interface FakeFieldOptions<V> extends BindingOptions<V> {
+export interface FakeFieldOptions<V> extends BindingOptions<
+  V,
+  Record<string, unknown>
+> {
   readonly rules?: readonly FakeRule[];
   readonly errorTiming?: "library" | "showMessages";
 }
@@ -162,7 +178,8 @@ export interface FakeFieldOptions<V> extends BindingOptions<V> {
 /**
  * Binds one forms input to a field of `form`, as an adapter does: the
  * input check is the field's first rule, so an error the input holds
- * blocks the fake submit.
+ * blocks the fake submit, and its warning rules run in the form's store
+ * with the form's values.
  */
 export function useFakeField<V>(
   form: FakeForm,
@@ -174,7 +191,7 @@ export function useFakeField<V>(
     form.register(name, [() => check.error() ?? undefined, ...rules]);
   });
   const field = form.field(name);
-  return useFieldBinding<V>({
+  return useFieldBinding<V, Record<string, unknown>>({
     ...binding,
     check,
     name,
@@ -195,5 +212,7 @@ export function useFakeField<V>(
     blurred: field.blurred,
     dirty: field.dirty,
     submitted: form.state.submitted,
+    warnings: form.warnings,
+    values: form.values,
   });
 }

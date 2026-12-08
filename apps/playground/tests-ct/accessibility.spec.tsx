@@ -2405,7 +2405,7 @@ for (const { view, form } of [
   });
 }
 
-test("an axe scan of the form libraries page's order forms showing their errors finds no violations, light and dark", async ({
+test("an axe scan of the form libraries page's order forms showing their errors and a warning finds no violations, light and dark", async ({
   mount,
   page,
 }) => {
@@ -2423,9 +2423,19 @@ test("an axe scan of the form libraries page's order forms showing their errors 
   );
   for (const library of ["react-hook-form", "TanStack Form"]) {
     const form = root.getByRole("form", { name: `Order with ${library}` });
+    await form
+      .getByRole("spinbutton", { name: "Quantity", exact: true })
+      .pressSequentially("10");
+    await form
+      .getByRole("spinbutton", { name: "Price Amount", exact: true })
+      .pressSequentially("150");
+    await form.getByRole("button", { name: "Save" }).focus();
     await form.getByRole("button", { name: "Save" }).click();
     await expect(form.getByText("Enter a customer").first()).toBeVisible();
     await expect(form.getByText("Enter an account").first()).toBeVisible();
+    await expect(
+      form.locator(".gridkit-forms-message.is-warning").first(),
+    ).toBeVisible();
   }
   const controls = root.getByLabel("Page controls");
   for (const scheme of ["light", "dark"]) {

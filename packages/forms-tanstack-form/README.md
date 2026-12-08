@@ -46,6 +46,10 @@ const quantity = useFormsField({
 `FormsField` is the same binding as a component, for an array field's
 lines.
 
+Warnings, which TanStack Form has not: give a field `warn` rules, and
+read them with `useFormWarnings(form)`, whose `store.check()` at submit
+lets the app ask "save anyway?". A warning never blocks the submit.
+
 Full documentation: [github.com/gridkitjs/gridkitjs](https://github.com/gridkitjs/gridkitjs#readme)
 
 ## License

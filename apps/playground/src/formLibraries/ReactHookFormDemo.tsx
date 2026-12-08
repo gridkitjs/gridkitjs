@@ -12,7 +12,10 @@ import {
   TextInput,
 } from "@gridkitjs/forms";
 import { Lookup } from "@gridkitjs/forms-lookup";
-import { useFormsController } from "@gridkitjs/forms-react-hook-form";
+import {
+  useFormWarnings,
+  useFormsController,
+} from "@gridkitjs/forms-react-hook-form";
 import { useForm } from "react-hook-form";
 import { DemoSection } from "../forms/DemoSection";
 import { Toggle } from "../forms/demos/TextInputDemo";
@@ -23,6 +26,7 @@ import {
   STARTING_ORDER,
   TAGS,
   WAREHOUSES,
+  overCreditLimit,
   useAccountSource,
   useOrderLog,
   type Order,
@@ -38,8 +42,10 @@ const BUTTON_CLASS =
  * one field of each kind, inside `<Form noValidate>` under the page's
  * mode, marked fields, `readOnly` and `disabled`. Four fields carry the
  * library's own `required` rule, no resolver; Quantity adds the input's
- * own `min`. Save runs `handleSubmit`, which shows the values it submits
- * and logs them, or logs the fields that refused it; Reset calls
+ * own `min`, and Price warns, through `useFormWarnings`, when the order
+ * passes the credit limit. Save runs `handleSubmit`, which reads the
+ * warnings with `store.check()`, shows the values it submits and logs
+ * them with any warning, or logs the fields that refused it; Reset calls
  * `reset()`. Each field's events go to the log named with its label.
  */
 export function ReactHookFormDemo() {
@@ -52,6 +58,7 @@ export function ReactHookFormDemo() {
   const { control, handleSubmit, reset } = useForm<Order>({
     defaultValues: STARTING_ORDER,
   });
+  const warnings = useFormWarnings(control);
 
   const customer = useFormsController({
     control,
@@ -69,6 +76,7 @@ export function ReactHookFormDemo() {
   const price = useFormsController({
     control,
     name: "price",
+    warn: [overCreditLimit],
     ...log.field("Price"),
   });
   const delivery = useFormsController({
@@ -107,7 +115,7 @@ export function ReactHookFormDemo() {
   return (
     <DemoSection
       title="react-hook-form"
-      description="Type 12,3,4 or 0 in Quantity and save: the input's own error blocks the submit, as the library's required rules do. Type a code in Account (C-0042) and save while it is being checked: the submit is refused until the answer lands. The first field with an error takes focus."
+      description="Type 12,3,4 or 0 in Quantity and save: the input's own error blocks the submit, as the library's required rules do. Type a code in Account (C-0042) and save while it is being checked: the submit is refused until the answer lands. The first field with an error takes focus. Enter a quantity of 10 and a price of 150: Price warns that the order passes the credit limit, and the warning never blocks the save."
     >
       <div className="mb-4 flex flex-wrap gap-4">
         <Toggle
@@ -131,9 +139,14 @@ export function ReactHookFormDemo() {
         disabled={settings.disabled}
         onSubmit={(event) => {
           void handleSubmit(
-            (order) => {
+            async (order) => {
+              // A warning never blocks: read them now, and save anyway.
+              const found = await warnings.store.check();
               setSubmitted(order);
               log.submitted(order);
+              if (found.length > 0) {
+                log.warned(found);
+              }
             },
             (errors) => {
               log.refused(Object.keys(errors));

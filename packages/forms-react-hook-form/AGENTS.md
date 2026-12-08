@@ -1,7 +1,7 @@
 # @gridkitjs/forms-react-hook-form
 
 Binds the forms inputs to react-hook-form: `useFormsController`,
-`FormsController` and `withInputErrors`. Private until its first release,
+`FormsController`, `withInputErrors` and `useFormWarnings`. Private until its first release,
 so it needs no changeset yet. Read the root
 [Structure](../../AGENTS.md#structure) section for how it fits with the
 other forms packages.
@@ -32,8 +32,10 @@ renders no class of its own, so it is not on the forms class-name list.
 
 `src/index.ts` is the only entry point: `useFormsController` and
 `FormsController` with their props and return types
-(`useFormsController.ts`), `withInputErrors` (`withInputErrors.ts`) and
-`INPUT_RULE` (`inputRule.ts`). `revalidate.ts` and `dev.ts` are internal.
+(`useFormsController.ts`), `withInputErrors` (`withInputErrors.ts`),
+`INPUT_RULE` (`inputRule.ts`) and `useFormWarnings` with `FormWarnings`
+(`useFormWarnings.ts`). `revalidate.ts`, `dev.ts` and `useFormControl`
+are internal.
 
 ## How it works
 
@@ -61,13 +63,21 @@ renders no class of its own, so it is not on the forms class-name list.
 - **The handle.** `useHandleRef` gives the input's handle to
   `field.ref`, which `shouldFocusError` focuses, and to the app's
   `handleRef`.
+- **Warnings.** The form's warning store is `warningStoreFor(control)`
+  from `@gridkitjs/forms`, found by `useFormControl` (the `control` given,
+  else the `FormProvider`'s). `useFormsController` hands it to
+  `useFieldBinding` with the field's `warn` and `warnOn` and
+  `control._formValues` as the rules' `values`; `useFormWarnings` reads
+  the same store's `list` through `useSyncExternalStore`. The runner is
+  forms-core's; react-hook-form never sees a warning.
 
 ## State and teardown
 
 No lifecycle of its own: the input's is the forms-core controller's, the
 binding's is `useFieldBinding`'s, and the form's is react-hook-form's.
 The module-level `WeakMap` and `WeakSet`s hold no listeners and let go
-of a rule, a resolver or a form with it.
+of a rule, a resolver or a form with it. A field's warning rules leave
+the form's store when its binding unmounts.
 
 ## Commands
 
@@ -85,7 +95,7 @@ rule (`inputRule.test.ts`), `withInputErrors` (`withInputErrors.test.ts`),
 `revalidateEvent` (`revalidate.test.ts`) and the warning
 (`dev.test.ts`). Everything bound to an input is tested through
 Playwright in `apps/playground/tests-ct/forms-react-hook-form.spec.tsx`,
-with the harnesses in `tests-ct/support/formLibraries/`, see
+and its warnings in `forms-warnings.spec.tsx`, with the harnesses in `tests-ct/support/formLibraries/`, see
 [apps/playground/AGENTS.md](../../apps/playground/AGENTS.md); `src/`
 counts toward the coverage threshold. Its demo is on the playground's
 form libraries page, `/form-libraries.html`, whose form

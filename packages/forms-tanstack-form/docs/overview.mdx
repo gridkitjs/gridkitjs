@@ -3,7 +3,7 @@ title: "Overview"
 description: "Binds GridKit forms inputs to TanStack Form: value, change, blur, errors and focus, with text an input cannot read blocking the submit."
 ---
 
-@gridkitjs/forms-tanstack-form binds every [forms](/docs/forms/overview) input, `Lookup` included, to a [TanStack Form](https://tanstack.com/form) form. `useFormsField` is `useField` for a forms input: it returns `props` to spread onto the input, with the value, the change and blur handlers, the name, the handle and the field's errors as the input's `message`. `FormsField` is the same as a component, and `focusFirstInvalid` focuses the first field with an error after a refused submit, which TanStack Form leaves to the app. The library holds every value, error, dirty and touched flag and the submit; the adapter adds no form state.
+@gridkitjs/forms-tanstack-form binds every [forms](/docs/forms/overview) input, `Lookup` included, to a [TanStack Form](https://tanstack.com/form) form. `useFormsField` is `useField` for a forms input: it returns `props` to spread onto the input, with the value, the change and blur handlers, the name, the handle and the field's errors as the input's `message`. `FormsField` is the same as a component, and `focusFirstInvalid` focuses the first field with an error after a refused submit, which TanStack Form leaves to the app. `useFormWarnings` reads the warnings the fields' `warn` rules report, which never block the submit. The library holds every value, error, dirty and touched flag and the submit; the adapter adds no form state beyond those warnings.
 
 <Callout type="note" title="Not yet published">
   This package is private while it is built: it is not on npm yet, and its API
@@ -125,8 +125,10 @@ Typing "12,3,4" or "0" in Quantity blocks the submit as an empty Customer does, 
 | `onValidate` | `(event: FieldValidateEvent<Readonly<V>>) => void`  |            | The same.                                                                                                                                                       |
 | `message`    | `FieldMessageInput \| readonly FieldMessageInput[]` |            | The app's own messages, shown before the form's errors.                                                                                                         |
 | `handleRef`  | `Ref<InputHandle<Readonly<V>>>`                     |            | The input's [handle](/docs/forms/use-field-input#the-handle), which `focusFirstInvalid` focuses; this ref gets it as well.                                      |
+| `warn`       | `readonly WarningRule<V, T>[]`                      |            | Warning rules for the field's value, which never block the submit. See [Warnings](#warnings).                                                                   |
+| `warnOn`     | `"commit" \| "change"`                              | `"commit"` | When the warning rules run: once an edit commits, or on every change.                                                                                           |
 
-`V` is the field's value type in the form, without `null`. Pass the handlers here, not on the input: `props` carries the binding's own, which call these after them.
+`V` is the field's value type in the form, without `null`, and `T` the form's values. Pass the handlers here, not on the input: `props` carries the binding's own, which call these after them.
 
 ## What it returns
 
@@ -135,7 +137,7 @@ Typing "12,3,4" or "0" in Quantity blocks the submit as an empty Customer does, 
 | `props` | `BoundInputProps<V>`  | Spread onto the input: `name`, `value`, `onChange`, `onCommit`, `onBlur`, `onValidate`, `handleRef`, `message`, `invalid`, `disabled`. [What it returns](/docs/forms/form-libraries#what-it-returns) describes each. |
 | `field` | `FormsFieldApi<F, N>` | The field's `FieldApi`, as `useField` returns it: `field.state.meta`, `field.setValue`, `field.validate` and the rest.                                                                                               |
 
-Spread `props` after the input's other props, so the binding's value and handlers win. TanStack Form has no disabled field, so `props.disabled` is always `undefined`: disable an input with its own `disabled` after the spread, or through `Form`.
+Spread `props` after the input's other props, so the binding's value and handlers win. TanStack Form has no disabled field, so `props` carries no `disabled`: disable an input with its own `disabled`, before or after the spread, or through `Form`.
 
 The types name the form by its type, `F`, as `typeof form`: `FormsFormValues<F>` is its values, `FormsFieldName<F>` a field's name (dotted and bracketed, as in `lines[0].quantity`) and `FormsFieldValue<F, N>` the value of the field `N`.
 
@@ -247,6 +249,92 @@ TanStack Form does not focus a field after a refused submit. Pass `focusFirstInv
 
 Only fields bound with `useFormsField` or `FormsField` can take focus. Focus does not move to a `MessageSummary`: the library owns the submit.
 
+## Warnings
+
+TanStack Form has errors, which block the submit, but no warnings, which never do: "The order passes the credit limit" should let the user save anyway. Give a field rules in `warn`. Each is a function of the field's value and a context, `name`, the form's `values` (`form.state.values`) and an abort `signal`, returning a message, or `null` for none, at once or as a promise. The rules run when an edit commits (`warnOn: "change"` runs them on every change), their messages show under the input with the warning severity, after any error, and `MessageSummary` lists them. TanStack Form never sees a warning, so it never refuses the submit for one. [Warnings](/docs/forms/field#warnings) on the `Field` page describes the rules and when they run.
+
+`useFormWarnings(form)` returns the form's warnings: `list`, the fields showing one, which re-renders the component as it changes, and `store`. In `onSubmit`, `await store.check()` runs every field's rules and resolves with what they found, a default value never committed included: the moment to ask "save anyway?".
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { useForm } from "@tanstack/react-form";
+import { Form, MessageSummary, NumberInput } from "@gridkitjs/forms";
+import {
+  focusFirstInvalid,
+  useFormWarnings,
+  useFormsField,
+} from "@gridkitjs/forms-tanstack-form";
+
+interface Order {
+  readonly creditLimit: number;
+  readonly quantity: number | null;
+  readonly price: number | null;
+}
+
+const startingOrder: Order = { creditLimit: 1000, quantity: null, price: null };
+
+export function App() {
+  const [saved, setSaved] = useState<Order | null>(null);
+  const form = useForm({
+    defaultValues: startingOrder,
+    onSubmit: async ({ value }) => {
+      const found = await warnings.store.check();
+      if (found.length > 0 && !window.confirm("Save with warnings?")) {
+        return;
+      }
+      setSaved(value);
+    },
+    onSubmitInvalid: focusFirstInvalid,
+  });
+  const warnings = useFormWarnings(form);
+  const quantity = useFormsField({
+    form,
+    name: "quantity",
+    validators: {
+      onChange: ({ value }) =>
+        value === null ? "Enter a quantity" : undefined,
+    },
+  });
+  const price = useFormsField({
+    form,
+    name: "price",
+    warn: [
+      (value, { values }) =>
+        value !== null &&
+        values.quantity !== null &&
+        value * values.quantity > values.creditLimit
+          ? "The order passes the credit limit"
+          : null,
+    ],
+  });
+
+  return (
+    <Form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <MessageSummary />
+      <NumberInput label="Quantity" min={1} {...quantity.props} />
+      <NumberInput label="Price" {...price.props} />
+      <button type="submit">Save</button>
+      <output>{saved === null ? "" : JSON.stringify(saved)}</output>
+    </Form>
+  );
+}
+```
+
+`onSubmit` reads `warnings`, made on the line after `useForm`: it runs only at a submit, by when the component has made it.
+
+| Member  | Type                       | Description                                                                                                                            |
+| ------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `list`  | `readonly FieldWarnings[]` | The fields showing a warning, each `{ name, messages }`, in the order they registered; the same array until something changes.         |
+| `store` | `WarningStore`             | The form's [warning store](/docs/forms-core/validation#warning-rules): `check()` at submit, and `clear()`, `subscribe()` and the rest. |
+
+Every copy of the form `useForm` returns shares one store, keyed by `form.store`. `form.reset()` clears a field's warnings, and a field that unmounts, such as a removed array line, takes its warnings with it.
+
 ## Exports
 
 | Export                                                                    | Section                                                  |
@@ -255,8 +343,9 @@ Only fields bound with `useFormsField` or `FormsField` can take focus. Focus doe
 | `FormsFormValues`, `FormsFieldName`, `FormsFieldValue`                    | [What it returns](#what-it-returns)                      |
 | `FormsField`, `FormsFieldProps`                                           | [FormsField](#formsfield)                                |
 | `focusFirstInvalid`                                                       | [Focus](#focus)                                          |
+| `useFormWarnings`, `FormWarnings`                                         | [Warnings](#warnings)                                    |
 
-The types the props are written in (`BoundInputProps`, `BindingOptions`, `UpdateOn`, the events) come from `@gridkitjs/forms`.
+The types the props are written in (`BoundInputProps`, `BindingOptions`, `UpdateOn`, `WarningRule`, `WarningStore`, `FieldWarnings`, the events) come from `@gridkitjs/forms`.
 
 ## See also
 
