@@ -282,6 +282,13 @@ test.describe("useFieldBinding", () => {
     await expect(status(root, "Submitted")).toHaveText('"a"');
   });
 
+  test("keeps the input's own disabled, set before the bound props, when the library sets none", async ({
+    mount,
+  }) => {
+    const root = await mount(<BindingHarness kind="text" disabled />);
+    await expect(control(root)).toBeDisabled();
+  });
+
   test("the handle's focus opens a collapsed section around the input", async ({
     mount,
   }) => {

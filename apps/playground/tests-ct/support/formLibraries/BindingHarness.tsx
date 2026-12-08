@@ -54,6 +54,8 @@ export interface BindingHarnessProps {
   readonly showMessages?: ShowMessages;
   /** The input's own `required`. */
   readonly required?: boolean;
+  /** The text input's own `disabled`, set before the bound props. */
+  readonly disabled?: boolean;
   /** A library rule: "Enter a value" while the value is empty. */
   readonly libraryRequired?: boolean;
   /** The library's starting value. */
@@ -83,6 +85,7 @@ interface BoundProps {
   readonly errorTiming: "library" | "showMessages";
   readonly libraryRequired: boolean;
   readonly required: boolean;
+  readonly disabled: boolean;
   readonly handleRef: RefCallback<InputHandle<unknown>>;
   /** Logs one of the app's own handler calls. */
   readonly log: (entry: string) => void;
@@ -156,6 +159,7 @@ function BoundText(props: BoundProps) {
     <TextInput
       label="Bound"
       required={props.required}
+      disabled={props.disabled}
       {...useBound<string>(props)}
     />
   );
@@ -314,6 +318,7 @@ export default function BindingHarness({
   errorTiming = "library",
   showMessages,
   required = false,
+  disabled = false,
   libraryRequired = false,
   defaultValue = null,
   collapsed = false,
@@ -351,6 +356,7 @@ export default function BindingHarness({
         kind={kind}
         form={form}
         required={required}
+        disabled={disabled}
         handleRef={setHandle}
         updateOn={updateOn}
         errorTiming={errorTiming}
