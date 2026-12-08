@@ -18,6 +18,7 @@ A change to any of these that breaks a correct app waits for a major release:
 - The [class names](/docs/theme-tailwind/class-names) the grid renders, its `is-*` state classes and its `data-gridkit-*` attributes, as that page lists them.
 - The ARIA roles and attributes on the [accessibility](/docs/react/accessibility) page.
 - The `--gridkit-*` [theme tokens](/docs/theme-tailwind/tokens) and the [preset](/docs/theme-tailwind/presets) file names, in both themes.
+- The shared [field definition](/docs/forms/shared-definitions), `FieldDefinition`, which `ColumnDefinition` extends: its `field`, `label`, `type`, `format`, `valueFormatter`, `valueParser`, `validate`, `options` and `required`, as a column reads them. `@gridkitjs/react` and `@gridkitjs/core` re-export it from `@gridkitjs/forms-core`, so a change to it is a change to `ColumnDefinition` and waits for a major release of the grid too.
 - The [saved-state format](/docs/react/state#saving-and-restoring-a-layout). It carries a `version`, so a layout saved by one release restores in every later one.
 
 ## Renderer tier
@@ -26,6 +27,7 @@ These are for writing a renderer of your own, and may change in a minor release.
 
 - `@gridkitjs/core/renderer`, the [second entry point](/docs/core#entry-points) of `@gridkitjs/core`.
 - `@gridkitjs/dom`, which stays at 0.x after the other packages reach 1.0.
+- `@gridkitjs/forms/renderer`, whose `FormsScope` and `definedInput` the grid draws its own inputs with. The forms components inside the grid are covered by the [forms' policy](/docs/forms/overview#stability).
 
 If you build a renderer on them, pin their exact versions and read the changelog before each upgrade. An app that renders with `DataGrid` does not import them, and is not affected.
 
@@ -44,6 +46,7 @@ These may change in any release, including a patch:
 GridKit ships additions in a minor release. These are the additions a minor release may make:
 
 - New optional props and options.
+- New optional fields on `FieldDefinition`, which every column definition and `DefinedField` then accepts.
 - New exports.
 - New fields on objects GridKit hands you: events, template contexts, `GridState`, `GridView`, resolved rows and columns, the command context and the results of the hooks.
 - New methods on `DataGridApi` and `GridController`.

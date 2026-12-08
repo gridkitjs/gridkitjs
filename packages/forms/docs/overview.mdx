@@ -199,7 +199,7 @@ A second entry, `@gridkitjs/forms/renderer`, is for packages that draw more of a
 
 The forms packages follow the grid's [stability policy](/docs/react/stability), with these packages in place of the grid's:
 
-- **Covered** from their 1.0: every export of `@gridkitjs/forms`, `useFieldInput` for an input of your own among them, everything in `@gridkitjs/forms-core` an app writes against (the event and message types, the parse and format contract, the validators), the props and the `handleRef` handle of every component, the `gridkit-forms-*` class names and `is-*` state classes each component page lists, the ARIA roles and attributes those pages describe, and the `--gridkit-*` tokens `forms.css` reads.
+- **Covered** from their 1.0: every export of `@gridkitjs/forms`, `useFieldInput` for an input of your own among them, and `DefinedField` with the input each definition `type` draws, everything in `@gridkitjs/forms-core` an app writes against (the event and message types, the parse and format contract, the validators), the props and the `handleRef` handle of every component, the `gridkit-forms-*` class names and `is-*` state classes each component page lists, the ARIA roles and attributes those pages describe, and the `--gridkit-*` tokens `forms.css` reads.
 - **Renderer tier**: `@gridkitjs/forms-dom`, `@gridkitjs/forms/renderer` (`LookupBase`, which the lookup package draws `Lookup` with, `FormsScope`, which the grid draws its inputs in, and `definedInput`, which picks them), and the parts of `@gridkitjs/forms-core` only a renderer calls (`createFieldController`, `fieldReducer`, the field registry). These may change in a minor release, called out in the changelog.
 - **Not covered**: the DOM structure beyond the documented classes and attributes, the default English text of `FormsMessages`, and the exact sizes and colours behind a token's default.
 
@@ -217,6 +217,8 @@ A minor release may add members to these unions, so a `switch` over one needs a 
 - `FieldDraft` (by `kind`) and `TextReading` (by `kind`), what a field shows while it is edited.
 
 It may also add keys to `FormsMessages`: `messages` takes a partial set, so a translation without a new key shows its English default.
+
+`FieldDefinition`, with its `field`, `label`, `type`, `format`, `valueFormatter`, `valueParser`, `validate`, `options` and `required`, is covered by both policies: a grid column extends it, so a change to an existing field waits for a major release of the grid as well as of the forms. A minor release may add optional fields to it, which `DefinedField` and every column definition then accept; a definition written before keeps working.
 
 Until their 1.0, as for the grid, a minor release may also change what is covered, and its changelog says so.
 
