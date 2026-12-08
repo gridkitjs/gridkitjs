@@ -33,7 +33,7 @@ and into the docs as described under [Docs](#docs).
 | `HoldRepeatState`             | `src/step/attachHoldRepeat.ts`     | `idle`, `waiting`, `repeating`, `detached`                          | `forms-number-input.spec.tsx`                          |
 | `SegmentEntry` (forms-core's) | `src/segments/attachSegments.ts`   | `idle`, `active`, `typing`, `composing`, `text`                     | `forms-segments.spec.tsx`, `forms-date-input.spec.tsx` |
 | `VirtualizerPhase`            | `src/rowVirtualizer.ts`            | `ready`, `awaiting-row`, `destroyed`                                | `row-virtualization.spec.tsx`                          |
-| `ChecklistState`              | `src/listbox/attachChecklist.ts`   | `settled`, `awaiting-item`, `detached`                              | `checklist.spec.tsx`                                   |
+| `ChecklistState`              | `src/listbox/attachChecklist.ts`   | `settled`, `awaiting-item`, `detached`                              | `attach-checklist.spec.tsx`                            |
 | `ListboxState`                | `src/listbox/attachListbox.ts`     | `inactive`, `active`, `awaiting`, `detached`                        | `forms-listbox.spec.tsx`                               |
 | `ResultAnnouncement`          | `src/listbox/choiceAnnouncer.ts`   | `quiet`, `settling`, `destroyed`                                    | `forms-listbox.spec.tsx`                               |
 | `DragReorderState`            | `src/listbox/attachDragReorder.ts` | `idle`, `pressed`, `dragging` (holds pointer capture), `detached`   | `forms-transfer-list.spec.tsx`                         |
@@ -124,7 +124,7 @@ one shared by the rows; `destroy` releases them and drops a
 `MutationObserver` on the list and a move waiting for its item to mount;
 `detach` releases them. `createLiveAnnouncer` (`src/announcer.ts`) holds
 only its live region, which `destroy` removes. The grid's
-`row-virtualization`, `checklist` and `accessibility` specs cover them.
+`row-virtualization`, `attach-checklist` and `accessibility` specs cover them.
 
 `attachListbox` (`src/listbox/attachListbox.ts`) holds its listeners on
 one `AbortController`, a `MutationObserver` on the list, the
