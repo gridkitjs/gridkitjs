@@ -1,4 +1,4 @@
-import { useEffect, useRef, type SubmitEvent } from "react";
+import { use, useEffect, useRef, type SubmitEvent } from "react";
 import {
   resolveColumnHeaderText,
   resolveMenu,
@@ -12,6 +12,7 @@ import { MenuIcon } from "../menu/menuIcons";
 import type { GridPanelProps } from "../panels/GridPanels";
 import ExcelFilterEditor from "./ExcelFilterEditor";
 import type { FilterEditorHandle, FilterEditorProps } from "./filterEditor";
+import { loadDateOperandBoxes } from "./loadDateOperandBoxes";
 import SimpleFilterEditor from "./SimpleFilterEditor";
 
 /** The sort commands offered above the editor, each hidden where its column cannot sort. */
@@ -44,6 +45,7 @@ export default function FilterMenu<Row>({
   controller,
   commands,
   messages,
+  locale,
   close,
   initialFocusRef,
   applyFilter,
@@ -69,6 +71,13 @@ export default function FilterMenu<Row>({
     }
   });
 
+  // A date column's boxes load apart from the grid. The menu waits for them
+  // as it opens, held back by the `Suspense` around it, rather than a box
+  // waiting later and hiding the open menu.
+  if (menu?.family === "date") {
+    use(loadDateOperandBoxes());
+  }
+
   if (column === undefined || menu === null) {
     return null;
   }
@@ -93,6 +102,7 @@ export default function FilterMenu<Row>({
     menu,
     controller,
     messages,
+    locale,
     initialFocusRef,
     applyFilter,
   };
@@ -113,21 +123,22 @@ export default function FilterMenu<Row>({
       className="gridkit-filter-menu"
     >
       {/*
-       * Not validated by the browser: core reads every operand an editor
-       * holds, so a `type="number"` input's whole-number step never blocks
-       * an apply with a tooltip of the browser's own.
+       * Not validated by the browser: the editor checks its boxes itself as
+       * it applies, so the error a forms box holds as its custom validity
+       * never blocks an apply with a tooltip of the browser's own.
        */}
       <form
         className="gridkit-filter-menu-form"
         noValidate
         onSubmit={apply}
         onKeyDown={(event) => {
-          // Enter submits a form from its text boxes but not from a picker —
-          // a select, or a checklist's list; here it applies from any.
+          // Enter submits a form from its text boxes but not from a
+          // checklist's list; here it applies from either. On a select it
+          // opens the list, as a select-only combobox does.
           if (
             event.key === "Enter" &&
             event.target instanceof Element &&
-            event.target.closest("select, [role=listbox]") !== null
+            event.target.closest("[role=listbox]") !== null
           ) {
             event.preventDefault();
             event.currentTarget.requestSubmit();

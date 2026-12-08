@@ -357,7 +357,10 @@ test.describe("touch", { tag: "@touch" }, () => {
       await expect(chooser).toBeVisible();
       await expectWithinPage(page, chooser);
 
-      const notes = chooser.getByRole("checkbox", { name: "Notes" });
+      const notes = chooser.getByRole("option", {
+        name: "Notes",
+        exact: true,
+      });
       await tap(page, notes);
       await expect(notes).not.toBeChecked();
       await expect(header(root, "Notes")).toHaveCount(0);

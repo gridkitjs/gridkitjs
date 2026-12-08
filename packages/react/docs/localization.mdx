@@ -198,6 +198,50 @@ Functions are called with numbers that count from one, and receive a column by i
 | `cellEditUnreadable`       | `(family) => string`                               | "Enter a number", "Enter a date", "Enter a value" or "Choose a value", by its column's kind: shown and announced when a cell edit's text doesn't read.              |
 | `cellEditRequired`         | `string`                                           | "Enter a value" — shown and announced when a cell edit would leave a `required` column's cell blank.                                                                |
 
+## The grid's inputs
+
+The grid draws its own inputs with [`@gridkitjs/forms`](/docs/forms): the toolbar's search box, the column chooser's search box, "Show all" and list of columns, and the pager's page-size select. Their names and placeholders are grid messages (`searchLabel`, `columnChooserSearchLabel`, `pageSizeLabel` and the rest), but the text an input draws itself, such as the clear button's name, comes from the forms messages, `FormsMessages`. They read in the grid's `locale`.
+
+An app that translates `messages` translates those too, with a `FormsProvider` from `@gridkitjs/forms` around the grid. Import it from the version `@gridkitjs/react` depends on (`npm ls @gridkitjs/forms` shows it), so the grid and the provider share one copy:
+
+```tsx title="App.tsx"
+import { DataGrid, type ColumnDefinition } from "@gridkitjs/react";
+import { FormsProvider, type FormsMessages } from "@gridkitjs/forms";
+
+interface Order {
+  id: string;
+  customer: string;
+}
+
+const orders: Order[] = [
+  { id: "1", customer: "Müller" },
+  { id: "2", customer: "Schmidt" },
+];
+
+const columns: ColumnDefinition<Order>[] = [
+  { field: "id", label: "Nr." },
+  { field: "customer", label: "Kunde" },
+];
+
+const formsGerman: Partial<FormsMessages> = { clear: "Leeren" };
+
+export function App() {
+  return (
+    <FormsProvider messages={formsGerman}>
+      <DataGrid
+        columns={columns}
+        dataSource={orders}
+        locale="de-DE"
+        messages={{ searchLabel: "Suchen", searchPlaceholder: "Suchen…" }}
+        toolbar
+      />
+    </FormsProvider>
+  );
+}
+```
+
+The grid's inputs belong to no form: an app's `Form` around the grid neither collects their values nor makes them read-only.
+
 ## What messages don't cover
 
 - **A `pager.template` or `infiniteScroll.loadingTemplate`** replaces the built-in UI outright, so its text is whatever you render.

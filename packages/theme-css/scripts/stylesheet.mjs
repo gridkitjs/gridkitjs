@@ -10,6 +10,9 @@
  *    `.gridkit-dark`, which match `<html>` with at least its specificity,
  *    still come later and win there.
  *  - `@theme inline`, which only registers Tailwind utilities, is dropped.
+ *  - A top-level `@import` of another stylesheet generated here, by a
+ *    relative URL (`@import "./forms.css"`), is kept, since this package
+ *    ships that file beside it.
  *
  * Anything else Tailwind-only, or CSS nesting a consumer's build may not
  * flatten, throws rather than shipping: teach this file to rewrite it, or
@@ -91,6 +94,9 @@ export const STYLESHEETS = [
  *
  * ${generatedFrom("styles.css")}
  *
+ * It imports forms.css, the forms stylesheet beside it, which draws the
+ * grid's inputs, so a grid app loads this one file.
+ *
  * The theme tokens are the \`--gridkit-*\` custom properties declared on
  * \`:root\` below. A theme overrides them on \`:root\`, in a stylesheet loaded
  * after this one.
@@ -109,11 +115,11 @@ export const STYLESHEETS = [
  *
  * ${generatedFrom("forms.css")}
  *
- * Import it alone, in an app with forms but no grid, or beside styles.css,
- * before or after it. It reads the grid's theme tokens and declares the
- * ones it needs, with the grid's defaults, on \`:where(:root)\` below. That
- * has no specificity, so a preset or a theme's own tokens on \`:root\` win
- * wherever they are loaded.
+ * styles.css imports it, so a grid app has it already. Import it alone in
+ * an app with forms but no grid. It reads the grid's theme tokens and
+ * declares the ones it needs, with the grid's defaults, on \`:where(:root)\`
+ * below. That has no specificity, so a preset or a theme's own tokens on
+ * \`:root\` win wherever they are loaded.
  *
  * ${paletteNote(":where(:root)", "a grid or a form")}
  */
@@ -235,12 +241,31 @@ function describe(node) {
 }
 
 /**
+ * Whether an at-rule imports a stylesheet this package ships beside the one
+ * holding it, by its relative URL.
+ *
+ * @param {AtRule} node
+ */
+function importsSibling(node) {
+  return (
+    node.name === "import" &&
+    node.parent?.type === "root" &&
+    STYLESHEETS.some(
+      ({ target }) => node.params === `"./${path.basename(target)}"`,
+    )
+  );
+}
+
+/**
  * Throws on any at-rule, nesting or function plain CSS lacks.
  *
  * @param {Container} container
  */
 function assertPlainCss(container) {
   container.each((node) => {
+    if (node.type === "atrule" && importsSibling(node)) {
+      return;
+    }
     if (node.type === "atrule" && !PLAIN_AT_RULES.has(node.name)) {
       throw new Error(`Unknown at-rule ${describe(node)}`);
     }
@@ -258,7 +283,9 @@ function assertPlainCss(container) {
 
 /**
  * Rewrites one of theme-tailwind's stylesheets as plain CSS, comments and
- * layout kept as they are, less the source's own header comments.
+ * layout kept as they are, less the source's own header comments: every
+ * comment before its first rule, the `@import` statements aside, since
+ * they describe its Tailwind setup.
  *
  * @param {string} source
  * @param {string} [paletteRoot] The selector of the rule declaring its
@@ -268,8 +295,12 @@ function assertPlainCss(container) {
 export function toPlainCss(source, paletteRoot = ":root") {
   const root = postcss.parse(source);
 
-  while (root.first?.type === "comment") {
-    root.first.remove();
+  for (const node of [...root.nodes]) {
+    if (node.type === "comment") {
+      node.remove();
+    } else if (node.type !== "atrule" || node.name !== "import") {
+      break;
+    }
   }
   for (const node of [...root.nodes]) {
     if (node.type !== "atrule" || node.name !== "theme") {

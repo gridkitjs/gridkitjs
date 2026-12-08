@@ -29,7 +29,9 @@ a new or renamed one is listed there.
 and into the docs as described under [Docs](#docs). `src/renderer.ts` is a
 second entry, `@gridkitjs/forms/renderer`, in the renderer tier: the parts a
 package that draws more of an input builds on (`LookupBase` for
-`@gridkitjs/forms-lookup`), which may change in a minor release. It keeps
+`@gridkitjs/forms-lookup`, `FormsScope` and `definedInput` for
+`@gridkitjs/react`), which may
+change in a minor release. It keeps
 the choice units internal while another package composes them; nothing an
 app needs goes there. The types an app writes
 against (messages, events) are re-exported from `forms-core`, so an app
@@ -39,6 +41,19 @@ The bundle is marked `"sideEffects": false` so that a bundler drops every
 component an app does not import. Keep it true: no module-level calls a
 bundler must assume have effects, such as `memo(...)` or `forwardRef(...)`
 at the top level.
+
+`tsup.config.ts` builds every module `src/index.ts` exports a value from as
+an entry of its own, so the bundle splits by component. An app's bundler
+assigns whole modules to chunks, so this is what lets it keep an input
+loaded lazily (the grid's date inputs, with the calendar) out of the
+chunks the page loads first; `scripts/smoke/vite-react/verify.mjs` checks
+it. Only `index` and `renderer` get type declarations.
+
+Two copies of the package on one page share no context. `noteCopy` in
+`src/dev.ts`, called from `useFormSettings` on the first draw rather than at
+import for the reason above, marks the page with a `Symbol.for` key and
+warns once, in a development build, when another copy marked it first;
+`src/dev.test.ts` covers it.
 
 ## State and teardown
 
@@ -463,6 +478,11 @@ back in the effect's cleanup, so nothing outlives the input. The settings
 every level of a form shares (mode, density, label position, `readOnly`,
 `disabled`, locale, messages, `showMessages`) live in `src/settings.tsx`,
 one memoized context per level, the outermost an optional `FormsProvider`.
+`FormsScope` (`src/FormsScope.tsx`, renderer entry) starts a level apart
+from any form: it sets `FormContext` and `FieldContext` to `null` and puts
+what a form sets for its fields back at the defaults (`resetFormSettings`),
+keeping the locale, strings, density and message timing from above;
+`forms-scope.spec.tsx` covers it.
 Every binding hook passes `showMessages` to its controller and decides
 what it shows through forms-core's `messagesShown` (`ownMessages` in
 `src/useFieldInput.tsx` wraps it), so no input keeps a timing rule of its

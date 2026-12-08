@@ -15,13 +15,13 @@ for its grid parts, [`@gridkitjs/react`](https://www.npmjs.com/package/@gridkitj
 pnpm add @gridkitjs/forms-lookup @gridkitjs/forms @gridkitjs/react @gridkitjs/theme-tailwind
 ```
 
-Import the theme's grid and forms stylesheets, `@gridkitjs/theme-tailwind`
-after Tailwind or `@gridkitjs/theme-css` without it:
+Import the theme's grid stylesheet, which includes the forms one,
+`@gridkitjs/theme-tailwind` after Tailwind or `@gridkitjs/theme-css`
+without it:
 
 ```css
 @import "tailwindcss";
 @import "@gridkitjs/theme-tailwind/styles.css";
-@import "@gridkitjs/theme-tailwind/forms.css";
 ```
 
 ```tsx

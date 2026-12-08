@@ -317,6 +317,18 @@ test.describe("DateInput: value and states", () => {
     );
   });
 
+  test("Enter in a segment submits the form", async ({ mount }) => {
+    const root = await mount(
+      <DateInputHarness name="due" locale="de-DE" defaultValue="2026-03-14" />,
+    );
+
+    await root.getByRole("spinbutton").first().press("Enter");
+
+    await expect(root.getByTestId("submitted")).toHaveText(
+      '[["due","2026-03-14"]]',
+    );
+  });
+
   test("display mode shows the value as text", async ({ mount, page }) => {
     const root = await mount(
       <DateInputHarness mode="display" defaultValue="2026-03-14" />,

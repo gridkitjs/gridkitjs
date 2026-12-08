@@ -13,12 +13,34 @@ The stylesheet is written for Tailwind CSS v4 and needs `tailwindcss` 4.3.3 or l
 
 <PackageInstall pkg="@gridkitjs/theme-tailwind" />
 
-Import it in your app's CSS entry, after Tailwind itself:
+Import one stylesheet in your app's CSS entry, after Tailwind itself:
+
+| Your app                      | Import                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------ |
+| A grid, with or without forms | `@gridkitjs/theme-tailwind/styles.css`, which includes the [forms stylesheet](#forms-stylesheet) |
+| Forms, with no grid           | `@gridkitjs/theme-tailwind/forms.css`                                                            |
+
+```css title="src/index.css"
+/* A grid app, with or without forms */
+@import "tailwindcss";
+@import "@gridkitjs/theme-tailwind/styles.css";
+```
+
+```css title="src/index.css"
+/* A forms app with no grid */
+@import "tailwindcss";
+@import "@gridkitjs/theme-tailwind/forms.css";
+```
+
+A [preset](/docs/theme-tailwind/presets) goes after the stylesheet:
 
 ```css title="src/index.css"
 @import "tailwindcss";
 @import "@gridkitjs/theme-tailwind/styles.css";
+@import "@gridkitjs/theme-tailwind/presets/spreadsheet.css";
 ```
+
+An app that imports `forms.css` beside `styles.css` can drop the `forms.css` line. Left in, it loads the forms rules a second time, after the grid's: the grid still draws the same, but the CSS is larger.
 
 The [quick start](/docs/react) walks through the whole setup, Tailwind included, in a new Vite app.
 
@@ -40,7 +62,7 @@ Because an overlay sits outside the grid, it takes its colours from the tokens o
 
 ## Scrollbars
 
-The viewport, the tables' scroll area, the menus, the column chooser list and the filter checklist show thin scrollbars (`scrollbar-width: thin`) whose thumb is `--gridkit-scrollbar-thumb`, by default `--gridkit-fg-muted` at 45%, on a transparent track, so they follow light and dark with the other tokens. Engines without `scrollbar-color` get an 8px rounded `::-webkit-scrollbar` equivalent. Only the grid's own elements are styled, never `html` or `body`. To recolour the thumb, override the token's light and dark pair; to change the rest, set `scrollbar-width` or `scrollbar-color` on any of those classes.
+The viewport, the tables' scroll area, and the menus show thin scrollbars (`scrollbar-width: thin`) whose thumb is `--gridkit-scrollbar-thumb`, by default `--gridkit-fg-muted` at 45%, on a transparent track, so they follow light and dark with the other tokens. Engines without `scrollbar-color` get an 8px rounded `::-webkit-scrollbar` equivalent. Only the grid's own elements are styled, never `html` or `body`. To recolour the thumb, override the token's light and dark pair; to change the rest, set `scrollbar-width` or `scrollbar-color` on any of those classes.
 
 ## Printing
 
@@ -113,15 +135,11 @@ A colour's dark value is the `-dark` side of its pair, which the grid reads wher
 
 ## Forms stylesheet
 
-`@gridkitjs/theme-tailwind/forms.css` is a second entry: the stylesheet for GridKit's [forms](/docs/forms). It declares the palette's nine colours with their light and dark pairs, follows dark mode and `.gridkit-light`/`.gridkit-dark` as the grid does, and registers the same colour utilities, so an app with forms but no grid has them too. Import it after Tailwind, alone or beside `styles.css`, in either order:
-
-```css title="src/index.css"
-@import "tailwindcss";
-@import "@gridkitjs/theme-tailwind/styles.css";
-@import "@gridkitjs/theme-tailwind/forms.css";
-```
+`@gridkitjs/theme-tailwind/forms.css` is a second entry: the stylesheet for GridKit's [forms](/docs/forms). `styles.css` imports it first thing, since the grid draws its own search boxes, pickers and filter inputs with the forms components, so a grid app has it already. An app with forms but no grid imports it alone, after Tailwind, as [Install](#install) shows. It declares the palette's nine colours with their light and dark pairs, follows dark mode and `.gridkit-light`/`.gridkit-dark` as the grid does, and registers the same colour utilities, so an app with forms but no grid has them too.
 
 Its tokens are the grid's, with the same defaults, so a form and a grid change together, plus the [`--gridkit-forms-*` tokens](/docs/theme-tailwind/tokens#forms) only forms read, and it styles the classes on [forms class names](/docs/theme-tailwind/forms-class-names). It declares them on `:where(:root)`, at no specificity, where `styles.css` uses `:root`, so a [preset](/docs/theme-tailwind/presets) or your own overrides on `:root` win wherever they are loaded, even before `forms.css`.
+
+A forms popup (a select's list, a date picker, a field's help) sits at z-index 60, the level of the grid's [overlays](#overlays-and-menus), so one opened from a grid menu draws above it. Where a grid part draws a forms input, the grid's rule on the input's root sets only its layout, with two classes (`.gridkit-filter-menu .gridkit-filter-menu-value`), so it wins over the forms' one-class rules whichever stylesheet loads last, and the forms rules draw the rest.
 
 ## See also
 

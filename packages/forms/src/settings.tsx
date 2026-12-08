@@ -5,6 +5,7 @@ import {
   type ShowMessages,
 } from "@gridkitjs/forms-core";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { noteCopy } from "./dev";
 
 /** How tightly fields are drawn. */
 export type Density = "compact" | "standard" | "comfortable";
@@ -72,6 +73,7 @@ const FormSettingsContext = createContext<FormSettings>(DEFAULT_SETTINGS);
 
 /** The settings of the nearest level above, or the defaults outside any. */
 export function useFormSettings(): FormSettings {
+  noteCopy();
   return useContext(FormSettingsContext);
 }
 
@@ -103,6 +105,23 @@ export function resolveFormSettings(
       locale === parent.locale && messageOverrides === parent.messageOverrides
         ? parent.messages
         : resolveFormsMessages(messageOverrides, locale),
+  };
+}
+
+/**
+ * `parent` with what a form or field sets for the inputs it holds back at
+ * the defaults: `mode`, `labelPosition`, `necessityIndicator`, `readOnly`
+ * and `disabled`. What the whole page shares (the locale, the strings, the
+ * density and the message timing) stays.
+ */
+export function resetFormSettings(parent: FormSettings): FormSettings {
+  return {
+    ...parent,
+    mode: DEFAULT_SETTINGS.mode,
+    labelPosition: DEFAULT_SETTINGS.labelPosition,
+    necessityIndicator: DEFAULT_SETTINGS.necessityIndicator,
+    readOnly: DEFAULT_SETTINGS.readOnly,
+    disabled: DEFAULT_SETTINGS.disabled,
   };
 }
 

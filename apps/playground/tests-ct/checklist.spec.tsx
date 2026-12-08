@@ -1,248 +1,247 @@
 // Coverage is only collected when tests import `test`/`expect` from
 // ./support/coverage rather than directly from the CT package — see that
 // file for why.
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import type { MountResult } from "@playwright/experimental-ct-react";
 import { expect, test } from "./support/coverage";
-import ChecklistHarness from "./support/ChecklistHarness";
+import FilterMenuGrid from "./support/FilterMenuGrid";
+import ManyValuesGrid from "./support/ManyValuesGrid";
 import { waitForFocusReveal } from "./support/focusReveal";
+import { mountGrid } from "./support/mountGrid";
 
-/** Far more values than the list's window mounts. */
-const CHECKLIST_SIZE = 5000;
+/** More values than a list draws whole: past a hundred, it draws a window. */
+const WINDOWED_SIZE = 150;
 
-/** The option for value `n`, counted from 1 as the labels are. */
-function option(root: MountResult, n: number): Locator {
-  return root.getByRole("option", { name: `Value ${String(n)}`, exact: true });
+/** Opens a column's filter menu from its header's filter button. */
+async function openChecklist(
+  root: MountResult,
+  page: Page,
+  columnName: string,
+): Promise<Locator> {
+  await root
+    .getByRole("columnheader", { name: columnName, exact: true })
+    .locator(".gridkit-header-filter-toggle")
+    .click();
+  const menu = page.getByRole("dialog", { name: `${columnName} filter` });
+  await expect(menu).toBeVisible();
+  return menu;
 }
 
-/**
- * Focuses the list's first item by tabbing into it from the search box, and
- * waits for the browser to have scrolled it into view.
- */
-async function tabIntoList(root: MountResult): Promise<void> {
-  await root.getByRole("searchbox", { name: "Search" }).focus();
-  await root.page().keyboard.press("Tab");
-  await expect(option(root, 1)).toBeFocused();
-  await waitForFocusReveal(root.page());
+function searchOf(menu: Locator): Locator {
+  return menu.getByRole("searchbox", { name: "Search values" });
 }
 
-test.describe("markup", () => {
-  test("is a labelled multi-select listbox of options with their place in the whole list", async ({
-    mount,
-  }) => {
-    const root = await mount(<ChecklistHarness size={CHECKLIST_SIZE} />);
-    const list = root.getByRole("listbox");
+function selectAllOf(menu: Locator): Locator {
+  return menu.getByRole("checkbox", { name: "Select all" });
+}
 
-    await expect(list).toHaveAccessibleName("Values");
-    await expect(list).toHaveAttribute("aria-multiselectable", "true");
-    await expect(list).toHaveAttribute("tabindex", "-1");
-    const first = option(root, 1);
-    await expect(first).toHaveAttribute("aria-checked", "false");
-    await expect(first).toHaveAttribute("aria-posinset", "1");
-    await expect(first).toHaveAttribute("aria-setsize", String(CHECKLIST_SIZE));
-  });
-});
+function checklistOf(menu: Locator): Locator {
+  return menu.getByRole("listbox", { name: "Values" });
+}
 
-test.describe("tab stop", () => {
-  test("the list is one tab stop, on its first item to begin with", async ({
-    mount,
-    page,
-  }) => {
-    const root = await mount(<ChecklistHarness size={CHECKLIST_SIZE} />);
-    await tabIntoList(root);
-    await expect(root.locator('[role="option"][tabindex="0"]')).toHaveCount(1);
+function optionsOf(menu: Locator): Locator {
+  return checklistOf(menu).getByRole("option");
+}
 
-    await page.keyboard.press("Tab");
-    await expect(root.getByRole("button", { name: "Apply" })).toBeFocused();
+function option(menu: Locator, name: string): Locator {
+  return checklistOf(menu).getByRole("option", { name, exact: true });
+}
 
-    await page.keyboard.press("Shift+Tab");
-    await expect(option(root, 1)).toBeFocused();
-  });
+/** `ManyValuesGrid`'s label for value `n`, counted from 1. */
+function valueLabel(n: number): string {
+  return `Value ${String(n).padStart(5, "0")}`;
+}
 
-  test("the tab stop follows focus, and Tab comes back to it", async ({
+/** Tabs from the search box, past "Select all", into the list. */
+async function tabIntoList(page: Page, menu: Locator): Promise<void> {
+  await expect(searchOf(menu)).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(selectAllOf(menu)).toBeFocused();
+  await page.keyboard.press("Tab");
+  await waitForFocusReveal(page);
+}
+
+test.describe("the filter checklist", () => {
+  test("is a forms list box of options checked by aria-checked, its count and label in grid classes", async ({
     mount,
     page,
   }) => {
-    const root = await mount(<ChecklistHarness size={CHECKLIST_SIZE} />);
-    await tabIntoList(root);
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("ArrowDown");
-    await expect(option(root, 3)).toHaveAttribute("tabindex", "0");
-    await expect(option(root, 1)).toHaveAttribute("tabindex", "-1");
-
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Shift+Tab");
-
-    await expect(option(root, 3)).toBeFocused();
-  });
-});
-
-test.describe("keys", () => {
-  test("ArrowDown and ArrowUp move one item, stopping at the ends", async ({
-    mount,
-    page,
-  }) => {
-    const root = await mount(<ChecklistHarness size={CHECKLIST_SIZE} />);
-    await tabIntoList(root);
-
-    await page.keyboard.press("ArrowDown");
-    await expect(option(root, 2)).toBeFocused();
-    await expect(root.getByTestId("focused")).toHaveText("1");
-
-    await page.keyboard.press("ArrowUp");
-    await page.keyboard.press("ArrowUp");
-    await expect(option(root, 1)).toBeFocused();
-    await expect(root.getByTestId("focused")).toHaveText("0");
-  });
-
-  test("End focuses the last item, mounting it first, and Home the first", async ({
-    mount,
-    page,
-  }) => {
-    const root = await mount(<ChecklistHarness size={CHECKLIST_SIZE} />);
-    await tabIntoList(root);
-    await expect(option(root, CHECKLIST_SIZE)).toHaveCount(0);
-
-    await page.keyboard.press("End");
-
-    const last = option(root, CHECKLIST_SIZE);
-    await expect(last).toBeFocused();
-    await expect(last).toHaveAttribute("aria-posinset", String(CHECKLIST_SIZE));
-    await expect(last).toBeInViewport();
-    await expect(root.getByTestId("focused")).toHaveText(
-      String(CHECKLIST_SIZE - 1),
+    const root = await mountGrid(
+      mount,
+      <FilterMenuGrid filterMenu={{ ui: "excel", showCounts: true }} />,
     );
-    await expect(option(root, 1)).toHaveCount(0);
+    const menu = await openChecklist(root, page, "Active");
+    const list = checklistOf(menu);
 
+    await expect(list).toHaveAttribute("aria-multiselectable", "true");
+    await expect(
+      menu.locator(".gridkit-filter-menu-checklist.gridkit-forms-list-box"),
+    ).toHaveCount(1);
+    await expect(
+      menu.locator(".gridkit-filter-menu-search.gridkit-forms-search-input"),
+    ).toHaveCount(1);
+    await expect(
+      menu.locator(".gridkit-filter-menu-select-all.gridkit-forms-checkbox"),
+    ).toHaveCount(1);
+    const first = option(menu, "false 1");
+    await expect(first).toHaveClass(/gridkit-forms-option/);
+    await expect(first).toHaveAttribute("data-gridkit-forms-row", "0");
+    await expect(first).toHaveAttribute("aria-checked", "true");
+    await expect(first.locator(".gridkit-filter-menu-option-label")).toHaveText(
+      "false",
+    );
+    await expect(list.locator(".gridkit-filter-menu-option-count")).toHaveText([
+      "1",
+      "2",
+    ]);
+  });
+
+  test("the list is one tab stop; arrows, Home, End and PageDown move, Space checks and unchecks", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(mount, <ManyValuesGrid size={40} />);
+    const menu = await openChecklist(root, page, "Value");
+
+    await tabIntoList(page, menu);
+    await expect(option(menu, valueLabel(1))).toBeFocused();
+    await expect(checklistOf(menu).locator('[tabindex="0"]')).toHaveCount(1);
     await page.keyboard.press("ArrowDown");
-    await expect(last).toBeFocused();
+    await expect(option(menu, valueLabel(2))).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(option(menu, valueLabel(40))).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(option(menu, valueLabel(39))).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(option(menu, valueLabel(1))).toBeFocused();
+    await page.keyboard.press("PageDown");
+    await expect(option(menu, valueLabel(1))).not.toBeFocused();
 
     await page.keyboard.press("Home");
-    await expect(option(root, 1)).toBeFocused();
+    await page.keyboard.press(" ");
+    await expect(option(menu, valueLabel(1))).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    await expect(selectAllOf(menu)).toBeChecked({ indeterminate: true });
+    await page.keyboard.press(" ");
+    await expect(option(menu, valueLabel(1))).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await expect(selectAllOf(menu)).toBeChecked();
+
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(option(menu, valueLabel(1))).toBeFocused();
   });
 
-  test("PageDown and PageUp move by the items the list shows whole", async ({
+  test("typing a value's first letters moves to it", async ({
     mount,
     page,
   }) => {
-    const root = await mount(<ChecklistHarness size={CHECKLIST_SIZE} />);
-    await tabIntoList(root);
+    const root = await mountGrid(
+      mount,
+      <FilterMenuGrid filterMenu={{ ui: "excel" }} />,
+    );
+    const menu = await openChecklist(root, page, "Name");
 
-    await page.keyboard.press("PageDown");
-    await expect(option(root, 9)).toBeFocused();
-    await page.keyboard.press("PageDown");
-    await expect(option(root, 17)).toBeFocused();
-
-    await page.keyboard.press("PageUp");
-    await expect(option(root, 9)).toBeFocused();
-    await page.keyboard.press("PageUp");
-    await page.keyboard.press("PageUp");
-    await expect(option(root, 1)).toBeFocused();
+    await tabIntoList(page, menu);
+    await page.keyboard.type("ch");
+    await expect(option(menu, "Charlie")).toBeFocused();
+    await expect(option(menu, "Charlie")).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
   });
 
-  test("Space toggles the focused item, which the renderer marks checked", async ({
+  test("past a hundred values only a window is drawn, and End and scrolling reach the last", async ({
     mount,
     page,
   }) => {
-    const root = await mount(<ChecklistHarness size={CHECKLIST_SIZE} />);
-    await tabIntoList(root);
-    await page.keyboard.press("ArrowDown");
+    const root = await mountGrid(
+      mount,
+      <ManyValuesGrid size={WINDOWED_SIZE} />,
+    );
+    const menu = await openChecklist(root, page, "Value");
+    const first = option(menu, valueLabel(1));
+    const last = option(menu, valueLabel(WINDOWED_SIZE));
 
-    await page.keyboard.press(" ");
-    await expect(option(root, 2)).toHaveAttribute("aria-checked", "true");
-    await expect(root.getByTestId("toggled")).toHaveText("1");
+    await expect(first).toHaveAttribute("aria-setsize", String(WINDOWED_SIZE));
+    await expect(first).toHaveAttribute("aria-posinset", "1");
+    expect(await optionsOf(menu).count()).toBeLessThan(WINDOWED_SIZE);
+    await expect(last).toHaveCount(0);
 
+    await tabIntoList(page, menu);
+    await page.keyboard.press("End");
+    await expect(last).toBeFocused();
+    await expect(last).toHaveAttribute("aria-posinset", String(WINDOWED_SIZE));
+    await expect(last).toBeInViewport();
     await page.keyboard.press(" ");
-    await expect(option(root, 2)).toHaveAttribute("aria-checked", "false");
-    await expect(option(root, 2)).toBeFocused();
+    await expect(last).toHaveAttribute("aria-checked", "false");
+
+    await page.keyboard.press("Home");
+    await expect(first).toBeFocused();
+    await checklistOf(menu).evaluate((list) => {
+      list.scrollTop = list.scrollHeight;
+    });
+    await expect(last).toBeVisible();
+    await expect(last).toHaveAttribute("aria-checked", "false");
   });
 
-  test("Enter is left to the form around the list", async ({ mount, page }) => {
-    const root = await mount(<ChecklistHarness size={CHECKLIST_SIZE} />);
-    await tabIntoList(root);
+  test("a search narrows the list, and Select all acts on the values it shows", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <ManyValuesGrid size={WINDOWED_SIZE} />,
+    );
+    const menu = await openChecklist(root, page, "Value");
 
+    await searchOf(menu).fill("Value 0001");
+    await expect(optionsOf(menu)).toHaveCount(10);
+    await expect(optionsOf(menu).first()).toHaveText(valueLabel(10));
+    await selectAllOf(menu).click();
+    await expect(selectAllOf(menu)).not.toBeChecked();
+    await expect(option(menu, valueLabel(10))).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+
+    await menu.getByRole("button", { name: "Clear", exact: true }).click();
+    await expect(searchOf(menu)).toHaveValue("");
+    await expect(selectAllOf(menu)).toBeChecked({ indeterminate: true });
+    await expect(option(menu, valueLabel(1))).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+
+    await searchOf(menu).fill("nothing like it");
+    await expect(optionsOf(menu)).toHaveCount(0);
+    await expect(selectAllOf(menu)).toBeDisabled();
+  });
+
+  test("the blanks come last, toggled like any value", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <FilterMenuGrid filterMenu={{ ui: "excel" }} />,
+    );
+    const menu = await openChecklist(root, page, "Joined");
+
+    await tabIntoList(page, menu);
+    await page.keyboard.press("End");
+    const blanks = option(menu, "(Blanks)");
+    await expect(blanks).toBeFocused();
+    await page.keyboard.press(" ");
+    await expect(blanks).toHaveAttribute("aria-checked", "false");
     await page.keyboard.press("Enter");
 
-    await expect(root.getByTestId("submitted")).toHaveText("1");
-    await expect(root.getByTestId("toggled")).toHaveText("none");
-  });
-
-  test("a move past the end of a list narrowed under it lands on the new last item", async ({
-    mount,
-  }) => {
-    const root = await mount(<ChecklistHarness size={CHECKLIST_SIZE} />);
-    await tabIntoList(root);
-
-    await root.getByRole("button", { name: "End, then narrow" }).click();
-    await expect(option(root, 100)).toBeFocused();
-
-    // The value the move first asked for mounting later takes no focus.
-    await root.getByRole("button", { name: "Show all" }).click();
-    const list = root.getByRole("listbox");
-    await list.evaluate((element) => {
-      element.scrollTop = element.scrollHeight;
-    });
-    await expect(option(root, CHECKLIST_SIZE)).toBeVisible();
-    await expect(option(root, CHECKLIST_SIZE)).not.toBeFocused();
-  });
-
-  test("a key with a modifier is left alone", async ({ mount, page }) => {
-    const root = await mount(<ChecklistHarness size={CHECKLIST_SIZE} />);
-    await tabIntoList(root);
-
-    await page.keyboard.press("Shift+ArrowDown");
-
-    await expect(option(root, 1)).toBeFocused();
-    await expect(root.getByTestId("focused")).toHaveText("none");
-  });
-});
-
-test.describe("pointer", () => {
-  test("a click toggles an item and focuses it", async ({ mount }) => {
-    const root = await mount(<ChecklistHarness size={CHECKLIST_SIZE} />);
-
-    await option(root, 4).click();
-
-    await expect(option(root, 4)).toBeFocused();
-    await expect(option(root, 4)).toHaveAttribute("aria-checked", "true");
-    await expect(option(root, 4)).toHaveAttribute("tabindex", "0");
-    await expect(root.getByTestId("toggled")).toHaveText("3");
-    await expect(root.getByTestId("focused")).toHaveText("3");
-  });
-
-  test("the tab stop moves to a mounted item while the focused one is scrolled away", async ({
-    mount,
-    page,
-  }) => {
-    const root = await mount(<ChecklistHarness size={CHECKLIST_SIZE} />);
-    await option(root, 2).click();
-    await root.getByRole("searchbox", { name: "Search" }).focus();
-
-    await root.getByRole("listbox").evaluate((list) => {
-      list.scrollTop = 2400;
-    });
-    await expect(option(root, 2)).toHaveCount(0);
-    await expect(root.locator('[role="option"][tabindex="0"]')).toHaveCount(1);
-
-    await page.keyboard.press("Tab");
-    await expect(root.locator('[role="option"]:focus')).toBeInViewport();
-  });
-});
-
-test.describe("detach", () => {
-  test("a detached checklist neither scrolls nor focuses", async ({
-    mount,
-  }) => {
-    const root = await mount(<ChecklistHarness size={CHECKLIST_SIZE} />);
-    await tabIntoList(root);
-
-    await root.getByRole("button", { name: "Detach, then End" }).click();
-    await root.getByRole("button", { name: "Show all" }).click();
-
-    expect(
-      await root.getByRole("listbox").evaluate((list) => list.scrollTop),
-    ).toBe(0);
-    await expect(option(root, 1)).toBeFocused();
-    await expect(root.getByTestId("focused")).toHaveText("none");
+    await expect(menu).toHaveCount(0);
+    await expect(root.getByTestId("filter")).toContainText('"operator":"in"');
+    await expect(root.getByTestId("filter")).not.toContainText("isEmpty");
   });
 });

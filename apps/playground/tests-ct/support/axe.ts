@@ -3,10 +3,14 @@ import type { Page } from "@playwright/test";
 import { expect } from "./coverage";
 
 /**
- * The grid, from its toolbar to its pager, and the menus and panels it
- * portals into `document.body`, outside it.
+ * The grid, from its toolbar to its pager, and the menus, panels and forms
+ * popups it portals into `document.body`, outside it.
  */
-const GRID_SCOPE = [".gridkit-data-grid-viewport", ".gridkit-overlay"];
+const GRID_SCOPE = [
+  ".gridkit-data-grid-viewport",
+  ".gridkit-overlay",
+  ".gridkit-forms-picker-popup",
+];
 
 /** Every form on the page, and every forms field outside one. */
 export const FORMS_SCOPE = [".gridkit-forms-form", ".gridkit-forms-field"];

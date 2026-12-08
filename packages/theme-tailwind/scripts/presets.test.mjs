@@ -92,6 +92,7 @@ function presetRoot({ file }) {
   const sheet = parseCss(readPreset(file));
   const [root] = sheet.blocks;
   assert.equal(sheet.declarations.length, 0, "a declaration outside :root");
+  assert.equal(sheet.imports.length, 0, "an @import");
   assert.ok(
     root !== undefined && sheet.blocks.length === 1 && root.prelude === ":root",
     "not one :root block",

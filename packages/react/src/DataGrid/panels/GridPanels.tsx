@@ -1,6 +1,7 @@
-import { useRef, type ReactNode, type RefCallback } from "react";
+import { Suspense, useRef, type ReactNode, type RefCallback } from "react";
 import type {
   FilterState,
+  FormatLocale,
   GridCommandTarget,
   GridMessages,
   GridPanelKind,
@@ -24,6 +25,8 @@ export interface GridPanelProps<Row> {
   /** The grid's commands, for a panel running one so `onCommand` hears it. */
   readonly commands: GridCommandsApi<Row>;
   readonly messages: GridMessages;
+  /** The grid's `locale`, which the panel's inputs read in. */
+  readonly locale: FormatLocale;
   /** Closes the panel, giving focus back to where it was opened from. */
   readonly close: () => void;
   /**
@@ -70,6 +73,7 @@ interface GridPanelsProps<Row> {
   controller: DataGridController<Row>;
   commands: GridCommandsApi<Row>;
   messages: GridMessages;
+  locale: FormatLocale;
 }
 
 /**
@@ -82,6 +86,7 @@ export default function GridPanels<Row>({
   controller,
   commands,
   messages,
+  locale,
 }: GridPanelsProps<Row>) {
   const initialFocus = useRef<HTMLElement>(null);
   const applyFilter = useApplyFilter(
@@ -96,32 +101,38 @@ export default function GridPanels<Row>({
   }
   const { component: Panel, trapFocus } = panelKinds[panel.kind];
   return (
-    <Overlay
-      key={panel.key}
-      anchor={panel.anchor}
-      placement={panel.placement}
-      gap={panel.anchor instanceof Element ? ANCHOR_GAP : 0}
-      initialFocus={initialFocus}
-      returnFocusTo={panel.returnFocusTo}
-      returnFocusFallback={returnFocusFallback}
-      // A column the chooser hides can scroll the grid back under it.
-      ignoreScrollAfterInput
-      trapFocus={trapFocus}
-      scope={panel.scope}
-      onDismiss={close}
-    >
-      <Panel<Row>
-        target={panel.target}
-        controller={controller}
-        commands={commands}
-        messages={messages}
-        close={close}
-        initialFocusRef={(element) => {
-          initialFocus.current = element;
-        }}
-        applyFilter={applyFilter}
-        columnValues={columnValues}
-      />
-    </Overlay>
+    // A panel whose inputs load apart from the grid, a date column's filter
+    // menu, shows once they have: the overlay then opens on its controls,
+    // focus on the first, as any panel does.
+    <Suspense fallback={null}>
+      <Overlay
+        key={panel.key}
+        anchor={panel.anchor}
+        placement={panel.placement}
+        gap={panel.anchor instanceof Element ? ANCHOR_GAP : 0}
+        initialFocus={initialFocus}
+        returnFocusTo={panel.returnFocusTo}
+        returnFocusFallback={returnFocusFallback}
+        // A column the chooser hides can scroll the grid back under it.
+        ignoreScrollAfterInput
+        trapFocus={trapFocus}
+        scope={panel.scope}
+        onDismiss={close}
+      >
+        <Panel<Row>
+          target={panel.target}
+          controller={controller}
+          commands={commands}
+          messages={messages}
+          locale={locale}
+          close={close}
+          initialFocusRef={(element) => {
+            initialFocus.current = element;
+          }}
+          applyFilter={applyFilter}
+          columnValues={columnValues}
+        />
+      </Overlay>
+    </Suspense>
   );
 }

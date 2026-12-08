@@ -1181,6 +1181,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
         controller={controller}
         commands={commands}
         messages={messages}
+        locale={locale}
         announce={announce}
       />
       {showGroupByBar && (
@@ -1398,12 +1399,18 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
         controller={controller}
         commands={commands}
         messages={messages}
+        locale={locale}
       />
       {paginated &&
         (pager?.template ? (
           pager.template(pagerContext)
         ) : (
-          <GridPager pager={pagerContext} config={pager} messages={messages} />
+          <GridPager
+            pager={pagerContext}
+            config={pager}
+            messages={messages}
+            locale={locale}
+          />
         ))}
     </div>
   );

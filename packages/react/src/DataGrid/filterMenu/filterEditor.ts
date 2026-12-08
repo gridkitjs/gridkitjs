@@ -1,5 +1,10 @@
 import type { ReactNode, Ref, RefCallback } from "react";
-import type { DataColumn, FilterState, GridMessages } from "@gridkitjs/core";
+import type {
+  DataColumn,
+  FilterState,
+  FormatLocale,
+  GridMessages,
+} from "@gridkitjs/core";
 import type { ResolvedColumnFilterMenu } from "@gridkitjs/core/renderer";
 import type { DataGridController } from "../useGridController";
 
@@ -20,6 +25,8 @@ export interface FilterEditorProps<Row> {
   readonly menu: ResolvedColumnFilterMenu;
   readonly controller: DataGridController<Row>;
   readonly messages: GridMessages;
+  /** The grid's `locale`, which the editor's inputs read and write in. */
+  readonly locale: FormatLocale;
   /** Sets the filter the draft stands for, announcing the rows it keeps. */
   readonly applyFilter: (filter: FilterState<Row>) => void;
   /** The `ref` of the control focus starts on as the menu opens. */

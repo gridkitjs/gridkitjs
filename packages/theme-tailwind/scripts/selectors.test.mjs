@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
-import { parseCss } from "./css.mjs";
+import { parseCss, selectorList } from "./css.mjs";
 
 /** @import { CssBlock } from "./css.mjs" */
 
@@ -17,33 +17,6 @@ const SRC = path.resolve(import.meta.dirname, "..", "src");
 const STYLESHEETS = ["styles.css", "forms.css"];
 const TOKEN_ROOTS = new Set([":root", ":where(:root)"]);
 const GRIDKIT_CLASS = /\.gridkit-[a-z0-9]/;
-
-/**
- * A selector list split at its top-level commas, leaving those inside
- * `:is()`, `:where()` and the like alone.
- *
- * @param {string} prelude
- * @returns {string[]}
- */
-function selectors(prelude) {
-  /** @type {string[]} */
-  const list = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < prelude.length; i++) {
-    const char = prelude.charAt(i);
-    if (char === "(") {
-      depth++;
-    } else if (char === ")") {
-      depth--;
-    } else if (char === "," && depth === 0) {
-      list.push(prelude.slice(start, i).trim());
-      start = i + 1;
-    }
-  }
-  list.push(prelude.slice(start).trim());
-  return list;
-}
 
 /**
  * Whether a selector matches only inside the grid: it names a `gridkit-`
@@ -72,7 +45,7 @@ function unscopedSelectors(block) {
     const own =
       child.prelude.startsWith("@") || TOKEN_ROOTS.has(child.prelude)
         ? []
-        : selectors(child.prelude).filter((selector) => !isScoped(selector));
+        : selectorList(child.prelude).filter((selector) => !isScoped(selector));
     return [...own, ...unscopedSelectors(child)];
   });
 }

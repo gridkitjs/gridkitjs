@@ -736,12 +736,46 @@ const scans: readonly Scan[] = [
     },
   },
   {
+    name: "the toolbar's search box holding a search, with its clear button",
+    grid: () => (
+      <ToolbarGrid defaultFilter={[{ kind: "text", query: "%a%" }]} />
+    ),
+    width: 900,
+    prepare: async (root) => {
+      await expect(
+        root.getByRole("button", { name: "Clear", exact: true }),
+      ).toBeVisible();
+    },
+  },
+  {
     name: "the compact pager",
     grid: () =>
       scanGrid({
         paginated: true,
         defaultPagination: { pageIndex: 1, pageSize: 2 },
       }),
+  },
+  {
+    name: "the pager with its page-size select",
+    grid: () =>
+      scanGrid({
+        paginated: true,
+        pager: { sizeOptions: [2, 5] },
+        defaultPagination: { pageIndex: 0, pageSize: 2 },
+      }),
+  },
+  {
+    name: "the pager's page-size list, open",
+    grid: () =>
+      scanGrid({
+        paginated: true,
+        pager: { sizeOptions: [2, 5] },
+        defaultPagination: { pageIndex: 0, pageSize: 2 },
+      }),
+    prepare: async (root, page) => {
+      await root.getByRole("combobox", { name: "Rows per page" }).click();
+      await expect(page.getByRole("option", { name: "5" })).toBeVisible();
+    },
   },
   {
     name: "the numbered pager",

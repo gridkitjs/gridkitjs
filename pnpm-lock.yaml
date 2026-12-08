@@ -366,6 +366,12 @@ importers:
       '@gridkitjs/dom':
         specifier: workspace:*
         version: link:../dom
+      '@gridkitjs/forms':
+        specifier: workspace:^
+        version: link:../forms
+      '@gridkitjs/forms-core':
+        specifier: workspace:^
+        version: link:../forms-core
     devDependencies:
       '@types/react':
         specifier: ^19.2.18

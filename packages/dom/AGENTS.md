@@ -20,7 +20,7 @@ no framework's types. Logic that does not need the DOM belongs in `core`.
 
 The behaviours a forms input needs as much as the grid live in
 [`@gridkitjs/forms-dom`](../forms-dom/AGENTS.md): `attachOverlay` and
-`placeOverlay` with the overlay stack, `attachChecklist`,
+`placeOverlay` with the overlay stack, `attachChecklist` (deprecated),
 `createRowVirtualizer`, `writingDirection` and the live announcer. `dom`
 depends on it and re-exports each one from `src/index.ts` under the same
 name, so `@gridkitjs/dom` keeps its whole API and a re-export is the same

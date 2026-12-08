@@ -1,11 +1,10 @@
 /*
- * The form libraries page loads the grid's stylesheet and the forms', as
- * the lookup page does: its order forms hold a lookup, which may draw a
- * grid.
+ * The form libraries page loads the grid's stylesheet, which includes the
+ * forms', as the lookup page does: its order forms hold a lookup, which may
+ * draw a grid.
  */
 @import "tailwindcss";
 @import "@gridkitjs/theme-tailwind/styles.css";
-@import "@gridkitjs/theme-tailwind/forms.css";
 
 body {
   background-color: var(--gridkit-surface);

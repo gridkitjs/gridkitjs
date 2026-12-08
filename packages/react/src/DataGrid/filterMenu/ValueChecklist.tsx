@@ -1,35 +1,12 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import type {
-  FilterChecklistItem,
-  VisibleRange,
-} from "@gridkitjs/core/renderer";
-import {
-  attachChecklist,
-  createRowVirtualizer,
-  type AttachedChecklist,
-  type RowVirtualizer,
-} from "@gridkitjs/dom";
-import { CheckIcon } from "../menu/menuIcons";
+import { useMemo, useState } from "react";
+import type { FilterChecklistItem } from "@gridkitjs/core/renderer";
+import { ListBox, type ChoiceOption } from "@gridkitjs/forms";
 
-/**
- * The height assumed for an item not yet measured: the theme's, a line of
- * text and its padding. Every mounted item is measured, so it only places
- * those scrolled past.
- */
-const ESTIMATED_ITEM_HEIGHT = 28;
-
-/** Items mounted beyond each edge of the list's visible part. */
-const OVERSCAN = 4;
-
-const NO_RANGE: VisibleRange = {
-  startIndex: 0,
-  endIndex: -1,
-  offsetBefore: 0,
-  offsetAfter: 0,
-};
+/** A checklist item as the list's option: its key, its label, its count. */
+type ValueOption = ChoiceOption<string, number>;
 
 interface ValueChecklistProps {
-  /** Every item of the list, in order — only a window of them is mounted. */
+  /** Every item of the list, in order. */
   readonly items: readonly FilterChecklistItem[];
   readonly showCounts: boolean;
   /** The list's accessible name. */
@@ -38,18 +15,63 @@ interface ValueChecklistProps {
   readonly onToggle: (item: FilterChecklistItem) => void;
 }
 
+/** Whether `a` and `b` list the same values, labelled and counted alike. */
+function listsAlike(
+  a: readonly FilterChecklistItem[],
+  b: readonly FilterChecklistItem[],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every((item, index) => {
+      const other = b[index];
+      return (
+        other !== undefined &&
+        item.key === other.key &&
+        item.label === other.label &&
+        item.count === other.count
+      );
+    })
+  );
+}
+
+function optionsOf(items: readonly FilterChecklistItem[]): ValueOption[] {
+  return items.map((item) => ({
+    value: item.key,
+    label: item.label,
+    data: item.count,
+  }));
+}
+
 /**
- * A filter checklist's values: a `role="listbox"` with one tab stop, each
- * value an option whose `aria-checked` says whether the filter keeps it.
- * A column can hold thousands of values, so the list is windowed by
- * `@gridkitjs/dom`'s `createRowVirtualizer` — the list is its own scroll
- * element, holding only the items near its scroll position between two
- * spacers — and made to behave by `attachChecklist`, which moves focus by
- * the arrow keys, Home, End, PageUp and PageDown and reports Space or a
- * click on an item by its place in the whole list.
+ * The list's options, the same array while `items` list the same values.
+ * Checking a value hands over new items, and new options would have the
+ * list index, measure and fold its rows again, thousands of them.
+ */
+function useListedOptions(
+  items: readonly FilterChecklistItem[],
+): readonly ValueOption[] {
+  const [listed, setListed] = useState(() => ({
+    items,
+    options: optionsOf(items),
+  }));
+  if (items !== listed.items && !listsAlike(items, listed.items)) {
+    const next = { items, options: optionsOf(items) };
+    setListed(next);
+    return next.options;
+  }
+  return listed.options;
+}
+
+/**
+ * A filter checklist's values: a forms `ListBox` of several values, each an
+ * option checked while the filter keeps it. One tab stop; the arrow keys,
+ * Home, End, PageUp, PageDown and type-ahead move through it, and Space or
+ * a click checks or unchecks. Past a hundred values it draws only those in
+ * view. Enter is left to the menu around it, which applies.
  *
- * An item's key holds characters no DOM attribute may, so it keys React's
- * list only; the DOM knows an item by its place, `aria-posinset` one past it.
+ * The value is the keys of the checked items; each key the list adds or
+ * removes is handed back as its item, so the editor toggles it as it would
+ * any other way.
  */
 export default function ValueChecklist({
   items,
@@ -57,102 +79,44 @@ export default function ValueChecklist({
   label,
   onToggle,
 }: ValueChecklistProps) {
-  const listRef = useRef<HTMLDivElement>(null);
-  const checklistRef = useRef<AttachedChecklist | null>(null);
-  const [virtualizer, setVirtualizer] = useState<RowVirtualizer | null>(null);
-  const [range, setRange] = useState(NO_RANGE);
-
-  /**
-   * What the behaviour's callbacks read. They are handed over once, when it
-   * attaches, so they read the props of the latest render here.
-   */
-  const latest = useRef({ items, onToggle });
-  useLayoutEffect(() => {
-    latest.current = { items, onToggle };
-  });
-
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    if (list === null) {
-      return undefined;
-    }
-    const rows = createRowVirtualizer(list, {
-      estimatedRowHeight: ESTIMATED_ITEM_HEIGHT,
-      overscan: OVERSCAN,
-      onRange: setRange,
-    });
-    const checklist = attachChecklist(list, {
-      onToggle: (index) => {
-        const item = latest.current.items[index];
-        if (item !== undefined) {
-          latest.current.onToggle(item);
-        }
-      },
-      scrollToIndex: (index) => {
-        rows.scrollToIndex(index, { block: "nearest" });
-      },
-    });
-    checklistRef.current = checklist;
-    setVirtualizer(rows);
-    return () => {
-      checklistRef.current = null;
-      checklist.detach();
-      rows.destroy();
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    virtualizer?.setRowCount(items.length);
-    checklistRef.current?.setCount(items.length);
-  }, [virtualizer, items.length]);
-
-  const shown = items.slice(range.startIndex, range.endIndex + 1);
+  const options = useListedOptions(items);
+  const checked = useMemo(
+    () => items.filter((item) => item.checked).map((item) => item.key),
+    [items],
+  );
 
   return (
-    <div
-      ref={listRef}
-      role="listbox"
-      aria-multiselectable="true"
-      aria-label={label}
+    <ListBox
+      multiple
       className="gridkit-filter-menu-checklist"
-    >
-      <div role="presentation" style={{ height: range.offsetBefore }} />
-      {shown.map((item, offset) => {
-        const index = range.startIndex + offset;
-        return (
-          <div
-            key={item.key}
-            ref={virtualizer?.measureRow(index)}
-            role="option"
-            data-gridkit-checklist-item=""
-            data-gridkit-checklist-index={index}
-            aria-checked={item.checked}
-            aria-setsize={items.length}
-            aria-posinset={index + 1}
-            className="gridkit-filter-menu-option"
-          >
-            <span
-              className="gridkit-filter-menu-option-check"
-              aria-hidden="true"
-            >
-              <CheckIcon />
-            </span>
-            <span className="gridkit-filter-menu-option-label">
-              {item.label}
-            </span>
-            {/* Spaced, so the option's name reads "Alice 3", not "Alice3". */}
-            {showCounts && (
-              <>
-                {" "}
-                <span className="gridkit-filter-menu-option-count">
-                  {String(item.count)}
-                </span>
-              </>
-            )}
-          </div>
-        );
-      })}
-      <div role="presentation" style={{ height: range.offsetAfter }} />
-    </div>
+      aria-label={label}
+      options={options}
+      value={checked.length === 0 ? null : checked}
+      renderOption={(option) => (
+        <>
+          <span className="gridkit-filter-menu-option-label">
+            {option.label}
+          </span>
+          {/* Spaced, so the option's name reads "Alice 3", not "Alice3". */}
+          {showCounts && (
+            <>
+              {" "}
+              <span className="gridkit-filter-menu-option-count">
+                {String(option.data)}
+              </span>
+            </>
+          )}
+        </>
+      )}
+      onChange={(event) => {
+        const byKey = new Map(items.map((item) => [item.key, item]));
+        for (const option of [...event.added, ...event.removed]) {
+          const item = byKey.get(option.value);
+          if (item !== undefined) {
+            onToggle(item);
+          }
+        }
+      }}
+    />
   );
 }

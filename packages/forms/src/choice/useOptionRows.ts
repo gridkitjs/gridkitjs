@@ -3,7 +3,6 @@ import {
   createOptionIndex,
   flattenOptions,
   foldText,
-  hasKey,
   scopeState,
   type ChoiceOption,
   type FormsMessages,
@@ -111,16 +110,18 @@ export function useOptionRows<K extends OptionKey, T>({
     };
   }, [index, listed, query, match, sourced]);
 
+  // Asked of every row, so a set: a list of thousands, thousands of them
+  // chosen, would otherwise search the keys once per row.
+  const chosen = useMemo(() => new Set<K>(chosenKeys), [chosenKeys]);
   const atLimit = limit !== null && chosenKeys.length >= limit;
   const isDisabled = useCallback(
     (option: O): boolean =>
-      option.disabled === true ||
-      (atLimit && !hasKey(chosenKeys, option.value)),
-    [atLimit, chosenKeys],
+      option.disabled === true || (atLimit && !chosen.has(option.value)),
+    [atLimit, chosen],
   );
   const isSelected = useCallback(
-    (option: O): boolean => hasKey(chosenKeys, option.value),
-    [chosenKeys],
+    (option: O): boolean => chosen.has(option.value),
+    [chosen],
   );
 
   const exactMatch = byLabel.get(foldText(query.trim(), locale).text) ?? null;
@@ -154,10 +155,10 @@ export function useOptionRows<K extends OptionKey, T>({
   );
   const chosenRow = useMemo(() => {
     const found = rows.findIndex(
-      (row) => row.kind === "option" && hasKey(chosenKeys, row.option.value),
+      (row) => row.kind === "option" && chosen.has(row.option.value),
     );
     return found === -1 ? null : found;
-  }, [rows, chosenKeys]);
+  }, [rows, chosen]);
 
   const describeAction = useCallback(
     (action: OptionAction): ActionState => {

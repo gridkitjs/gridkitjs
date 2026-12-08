@@ -179,7 +179,7 @@ export default function App() {
 }
 ```
 
-They go on the element the item draws as: the button, the dropdown's button, the search box's input, or the custom entry's wrapper. Only an `id` and `data-*` attributes are allowed, and the toolbar's own attributes (its `data-gridkit-*`, roles, ARIA states and handlers) always win, so they can't change what an item means or does. Separators and spacers take none. An item moved into ["More"](#when-it-is-narrow) leaves its attributes behind until it comes back out, so an `id` is never on the page twice.
+They go on the element the item draws as: the button, the dropdown's button, the search box's `<input>` (not the `<div>` around it, which carries the toolbar's own `data-gridkit-toolbar-item`), or the custom entry's wrapper. Only an `id` and `data-*` attributes are allowed, and the toolbar's own attributes (its `data-gridkit-*`, roles, ARIA states and handlers) always win, so they can't change what an item means or does. Separators and spacers take none. An item moved into ["More"](#when-it-is-narrow) leaves its attributes behind until it comes back out, so an `id` is never on the page twice.
 
 ## Export
 
@@ -212,7 +212,7 @@ See [printing](/docs/react/printing) for what is printed and its options.
 
 ## Search
 
-`"search"` is a search box over every column. What is typed applies once typing rests for a moment, or at once on <Kbd>Enter</Kbd>; <Kbd>Escape</Kbd> empties the box. Once the rows are filtered, a screen reader hears how many were found: "3 rows found". Under `dataMode: "server"` that waits for the server's rows, a new `dataSource` with `loading` off, and counts `rowCount`. A controlled `filter` that doesn't take the search announces nothing, then or later.
+`"search"` is a search box over every column, a forms [`SearchInput`](/docs/forms/search-input) with a search icon and a clear button. What is typed applies once typing rests for a moment, or at once on <Kbd>Enter</Kbd>; <Kbd>Escape</Kbd> or the clear button empties the box. Once the rows are filtered, a screen reader hears how many were found: "3 rows found". Under `dataMode: "server"` that waits for the server's rows, a new `dataSource` with `loading` off, and counts `rowCount`. A controlled `filter` that doesn't take the search announces nothing, then or later.
 
 The box writes the filter's global text entry — `{ kind: "text", query: "%text%" }`, naming no column, a case-insensitive "contains" — through the grid's filter, so it fires `onFilterChange` and sends the grid back to its first page like any filter change, and leaves every column's own entry alone. It reads its text back from the filter, so anything else that changes the search changes the box: "Clear filters" empties it, and a restored layout or a controlled `filter` fills it.
 
@@ -269,7 +269,7 @@ A dropdown's menu works as the context menu's does — see its [keys](/docs/reac
 | `commands`          | `readonly GridCommand<Row>[]`        |         | Your own commands, for the toolbar and menus to list by id. One with a built-in's id replaces it.                                                                                 |
 | `onCommand`         | `(event: GridCommandEvent) => void`  |         | Called after a command or an inline item runs, with `{ commandId, target, source }`.                                                                                              |
 
-The toolbar's name, the search box's name and placeholder, the "N rows found" announcement, the "More" button and every built-in button's label are messages — `toolbarLabel`, `searchLabel`, `searchPlaceholder`, `searchResults`, `moreToolbarItems` — see [localization](/docs/react/localization). The theme's classes for it are listed under [toolbar](/docs/theme-tailwind/class-names#toolbar).
+The toolbar's name, the search box's name and placeholder, the "N rows found" announcement, the "More" button and every built-in button's label are messages — `toolbarLabel`, `searchLabel`, `searchPlaceholder`, `searchResults`, `moreToolbarItems` — see [localization](/docs/react/localization). The clear button's name is the forms message `clear`, from a [`FormsProvider`](/docs/react/localization#the-grids-inputs) around the grid. The theme's classes for it are listed under [toolbar](/docs/theme-tailwind/class-names#toolbar).
 
 ## See also
 

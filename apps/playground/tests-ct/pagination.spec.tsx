@@ -243,6 +243,7 @@ test.describe('paginationUnit="row"', () => {
 
 test("changing the page size recomputes the page count and clamps the current page", async ({
   mount,
+  page,
 }) => {
   const root = await mountGrid(
     mount,
@@ -260,7 +261,11 @@ test("changing the page size recomputes the page count and clamps the current pa
   await expect(pagerStatus(root)).toHaveText("Page 3 of 3");
 
   // The select is named by its label, which follows it.
-  await root.getByRole("combobox", { name: "Rows per page" }).selectOption("7");
+  const pageSize = root.getByRole("combobox", { name: "Rows per page" });
+  await expect(pageSize).toHaveText("3");
+  await pageSize.click();
+  await page.getByRole("option", { name: "7", exact: true }).click();
+  await expect(pageSize).toHaveText("7");
 
   // A page size covering every row leaves one page, and the stale
   // pageIndex (2) is clamped back to the only page there is (0).
@@ -274,6 +279,39 @@ test("changing the page size recomputes the page count and clamps the current pa
     "r6",
     "r7",
   ]);
+});
+
+test("the page-size select opens from the keyboard, and its keys pick a size", async ({
+  mount,
+  page,
+}) => {
+  const root = await mountGrid(
+    mount,
+    <RowIdentifiedGrid
+      columns={columns}
+      dataSource={buildRows()}
+      label="Page size keys"
+      paginated
+      defaultPagination={{ pageIndex: 0, pageSize: 3 }}
+      pager={{ sizeOptions: [3, 7] }}
+    />,
+  );
+  const pageSize = root.getByRole("combobox", { name: "Rows per page" });
+  await expect(root.locator(".gridkit-grid-pager-page-size")).toHaveJSProperty(
+    "tagName",
+    "DIV",
+  );
+
+  await pageSize.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(pageSize).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+
+  await expect(pageSize).toHaveAttribute("aria-expanded", "false");
+  await expect(pageSize).toHaveText("7");
+  await expect(pagerStatus(root)).toHaveText("Page 1 of 1");
+  await expect(pageSize).toBeFocused();
 });
 
 test("sorting resets to the first page", async ({ mount }) => {

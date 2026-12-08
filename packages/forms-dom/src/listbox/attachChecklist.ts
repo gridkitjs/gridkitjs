@@ -1,3 +1,8 @@
+/**
+ * What `attachChecklist` is told.
+ *
+ * @deprecated With `attachChecklist`: a forms `ListBox` draws a checklist.
+ */
 export interface ChecklistOptions {
   /**
    * The item at `index` — its place in the whole list — asks to be checked
@@ -16,6 +21,11 @@ export interface ChecklistOptions {
   readonly scrollToIndex: (index: number) => void;
 }
 
+/**
+ * What `attachChecklist` returns.
+ *
+ * @deprecated With `attachChecklist`: a forms `ListBox` draws a checklist.
+ */
 export interface AttachedChecklist {
   /**
    * How many items the whole list holds, mounted or not. Starts at 0, so a
@@ -84,6 +94,10 @@ function indexOf(item: Element): number {
  *
  * Enter is not handled, so a form around the list hears it and applies;
  * Escape is the overlay stack's.
+ *
+ * @deprecated A forms `ListBox` with `multiple` draws a checklist, driven
+ * by `attachListbox`, with type-ahead and its own virtualizer. This keeps
+ * working, and `@gridkitjs/dom` re-exports it until the grid's next major.
  */
 export function attachChecklist(
   list: HTMLElement,

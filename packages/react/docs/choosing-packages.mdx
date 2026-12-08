@@ -15,7 +15,7 @@ GridKit is split into twelve published packages, so an app installs only what it
 | `@gridkitjs/core`                  | The grid's logic in plain TypeScript: column definitions, sorting, filtering, row grouping, aggregates, pagination and the state. | Comes with `react`. Add it yourself to import from it, as below.                                           |
 | `@gridkitjs/dom`                   | Browser behaviours with no framework: pointer gestures, keyboard focus, observers, the virtualizer, overlays and menus.           | Comes with `react`. Needed directly only to build a renderer of your own.                                  |
 | `@gridkitjs/export-xlsx`           | The Excel export writer.                                                                                                          | Only to offer "Export to Excel". See [Excel export](/docs/export-xlsx).                                    |
-| `@gridkitjs/forms`                 | Form inputs and form structure for React, styled by the themes' `forms.css` to match the grid.                                    | Only to draw forms. See [Forms](/docs/forms).                                                              |
+| `@gridkitjs/forms`                 | Form inputs and form structure for React, styled by the themes' `forms.css` to match the grid.                                    | Comes with `react`, whose own inputs it draws. Add it yourself to draw forms, as below.                    |
 | `@gridkitjs/forms-lookup`          | `Lookup`, the form input that chooses a record by its code, with suggestions and a picker dialog holding a grid.                  | Only for lookups in forms. Needs `forms` and `react`. See [Forms lookup](/docs/forms-lookup).              |
 | `@gridkitjs/forms-react-hook-form` | `useFormsController` and `FormsController`, which bind the form inputs to a react-hook-form form.                                 | Only for forms kept in react-hook-form. Needs `forms`. See [react-hook-form](/docs/forms-react-hook-form). |
 | `@gridkitjs/forms-tanstack-form`   | `useFormsField` and `FormsField`, which bind the form inputs to a TanStack Form form.                                             | Only for forms kept in TanStack Form. Needs `forms`. See [TanStack Form](/docs/forms-tanstack-form).       |
@@ -48,11 +48,11 @@ Register its writer on the grid with `exportWriters`, and "Export to Excel" join
 
 <PackageInstall pkg="@gridkitjs/forms" />
 
-Form inputs, `Form`, `Field` and layout for React. They need no grid package, and beside a grid they take the same theme: import the theme's `forms.css` beside its `styles.css`, in either order. See [Forms](/docs/forms).
+Form inputs, `Form`, `Field` and layout for React. They need no grid package. `@gridkitjs/react` depends on them too, since they draw the grid's own search boxes and filter inputs; install the version it depends on (`npm ls @gridkitjs/forms` shows it), so the app keeps one copy. See [Forms](/docs/forms).
 
 <PackageInstall pkg="@gridkitjs/forms-lookup" />
 
-The lookup input, `Lookup`: the user types a record's code, a customer or an article, and gets the record, or finds it in a dialog with a grid. It is the one forms package that uses the grid, so it needs `@gridkitjs/forms` and `@gridkitjs/react` beside it, and the theme's `styles.css` as well as `forms.css`. See [Forms lookup](/docs/forms-lookup).
+The lookup input, `Lookup`: the user types a record's code, a customer or an article, and gets the record, or finds it in a dialog with a grid. It is the one forms package that uses the grid, so it needs `@gridkitjs/forms` and `@gridkitjs/react` beside it, and the theme's `styles.css`, which includes `forms.css`. See [Forms lookup](/docs/forms-lookup).
 
 <PackageInstall pkg="@gridkitjs/forms-react-hook-form react-hook-form" />
 

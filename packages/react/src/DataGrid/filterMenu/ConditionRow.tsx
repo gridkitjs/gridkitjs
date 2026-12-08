@@ -1,121 +1,60 @@
-import type { ChangeEvent, Ref, RefCallback } from "react";
-import type {
-  ColumnType,
-  FilterOperatorFamily,
-  GridMessages,
-} from "@gridkitjs/core";
+import type { RefCallback } from "react";
+import type { ColumnDefinition, GridMessages } from "@gridkitjs/core";
 import {
   filterOperandArity,
   parseFilterOperand,
   type ConditionRowDraft,
   type ResolvedColumnFilterMenu,
 } from "@gridkitjs/core/renderer";
+import { Select } from "@gridkitjs/forms";
+import OperandBox, { operandKind } from "./OperandBox";
+import type { OperandHandle } from "./operandBoxParts";
 
-/**
- * The input a column of `type` takes an operand in, each writing what
- * `@gridkitjs/core`'s `parseFilterOperand` reads: a day for a date column, a
- * day and a time for a date-time or time one.
- */
-function inputType(
-  family: Exclude<FilterOperatorFamily, "boolean">,
-  type: ColumnType | undefined,
-): "text" | "number" | "date" | "datetime-local" {
-  switch (family) {
-    case "text":
-      return "text";
-    case "number":
-      return "number";
-    case "date":
-      return type === "date" ? "date" : "datetime-local";
-  }
-}
-
-interface OperandFieldProps {
-  readonly family: FilterOperatorFamily;
-  readonly type: ColumnType | undefined;
-  readonly text: string;
-  /** Its accessible name: "Value", or a `between`'s "From" or "To". */
-  readonly label: string;
-  /** The id of the message describing it while it is invalid. */
-  readonly invalidMessageId: string | undefined;
-  readonly fieldRef: RefCallback<HTMLElement> | undefined;
-  readonly messages: GridMessages;
-  readonly onChange: (text: string) => void;
-}
-
-/** One operand's box — a true/false choice on a boolean column. */
-function OperandField({
-  family,
-  type,
-  text,
-  label,
-  invalidMessageId,
-  fieldRef,
-  messages,
-  onChange,
-}: OperandFieldProps) {
-  const field = {
-    ref: fieldRef,
-    className: "gridkit-filter-menu-value",
-    "aria-label": label,
-    "aria-invalid": invalidMessageId === undefined ? undefined : true,
-    "aria-describedby": invalidMessageId,
-    value: text,
-    onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-      onChange(event.currentTarget.value);
-    },
-  };
-  if (family === "boolean") {
-    // Empty to start with, as a text box is, so a second condition left
-    // alone is dropped rather than applied as "Equals true".
-    return (
-      <select {...field}>
-        <option value="" />
-        <option value="true">{messages.booleanTrue}</option>
-        <option value="false">{messages.booleanFalse}</option>
-      </select>
-    );
-  }
-  return <input {...field} type={inputType(family, type)} />;
-}
+/** A condition's value box: its only one, or a `between`'s lower or upper end. */
+export type OperandEnd = "from" | "to";
 
 interface ConditionRowProps {
   readonly row: ConditionRowDraft;
   /** Its place among the editor's conditions, from one — what names it. */
   readonly position: number;
   readonly menu: ResolvedColumnFilterMenu;
-  readonly type: ColumnType | undefined;
+  /** The column filtered: its `type`, `format` and `options` pick the boxes. */
+  readonly column: Pick<
+    ColumnDefinition<unknown, unknown>,
+    "type" | "format" | "options"
+  >;
   readonly messages: GridMessages;
   /**
-   * The id of the message saying its value is missing or doesn't read, while
-   * it is marked so: each box whose text doesn't read is then invalid, and
-   * described by it.
+   * The id of the message saying its value is missing, while it is marked
+   * so: each box left empty is then invalid, and described by it.
    */
   readonly invalidMessageId: string | undefined;
   /**
    * The `ref` of the control focus starts on: its first box, or its operator
-   * picker when its operator takes no operand.
+   * select when its operator takes no operand.
    */
   readonly focusRef: RefCallback<HTMLElement> | undefined;
+  /** The `ref` each of its boxes hands its handle to, by end. */
+  readonly boxRef: (end: OperandEnd) => RefCallback<OperandHandle>;
   readonly onChange: (row: ConditionRowDraft) => void;
-  readonly ref: Ref<HTMLDivElement>;
 }
 
 /**
- * One condition of a filter menu's editor, as typed: an operator picker,
+ * One condition of a filter menu's editor, as typed: an operator select,
  * then a box for each operand its operator takes — none for the blanks
- * operators, two for `between`'s ends.
+ * operators, two for `between`'s ends — each the forms input for the
+ * column (`operandKind`), reading and showing values in the locale.
  */
 export default function ConditionRow({
   row,
   position,
   menu,
-  type,
+  column,
   messages,
   invalidMessageId,
   focusRef,
+  boxRef,
   onChange,
-  ref,
 }: ConditionRowProps) {
   const arity = filterOperandArity(row.operator);
   // A condition set in code can use an operator the column doesn't offer; it
@@ -123,65 +62,67 @@ export default function ConditionRow({
   const operators = menu.operators.includes(row.operator)
     ? menu.operators
     : [row.operator, ...menu.operators];
-  const operand = { family: menu.family, type, messages };
+  const kind = operandKind(column, row.operator, messages);
 
   /**
-   * The message id for a box holding `text`, while the row is marked: on the
-   * box that is empty or doesn't read — a `between`'s missing end, not the
-   * one filled in.
+   * How the box holding `text` is marked while the row is: missing its
+   * value when empty — a `between`'s missing end, not the one filled in.
    */
-  function messageIdFor(text: string): string | undefined {
-    return parseFilterOperand(text, type) === undefined
-      ? invalidMessageId
-      : undefined;
+  function markOf(text: string) {
+    const invalid =
+      invalidMessageId !== undefined &&
+      parseFilterOperand(text, column.type) === undefined;
+    return { invalid, describedBy: invalid ? invalidMessageId : undefined };
   }
 
   return (
     <div
-      ref={ref}
       role="group"
       aria-label={messages.filterConditionLabel(position)}
       className="gridkit-filter-menu-condition"
     >
-      <select
+      <Select
         ref={arity === 0 ? focusRef : undefined}
         className="gridkit-filter-menu-operator"
         aria-label={messages.filterOperatorFieldLabel}
+        options={operators.map((operator) => ({
+          value: operator,
+          label: messages.filterOperatorLabel(operator, menu.family),
+        }))}
         value={row.operator}
         onChange={(event) => {
-          const operator = operators[event.currentTarget.selectedIndex];
-          if (operator !== undefined) {
-            onChange({ ...row, operator });
+          // A condition always has an operator: emptying the select is
+          // ignored, and it goes back to the one the row holds.
+          if (event.value !== null) {
+            onChange({ ...row, operator: event.value });
           }
         }}
-      >
-        {operators.map((operator) => (
-          <option key={operator} value={operator}>
-            {messages.filterOperatorLabel(operator, menu.family)}
-          </option>
-        ))}
-      </select>
+      />
       {arity > 0 && (
-        <OperandField
-          {...operand}
+        <OperandBox
+          kind={kind}
+          type={column.type}
           text={row.text}
           label={
             arity === 2 ? messages.filterFromLabel : messages.filterValueLabel
           }
-          invalidMessageId={messageIdFor(row.text)}
-          fieldRef={focusRef}
+          {...markOf(row.text)}
+          focusRef={focusRef}
+          handleRef={boxRef("from")}
           onChange={(text) => {
             onChange({ ...row, text });
           }}
         />
       )}
       {arity === 2 && (
-        <OperandField
-          {...operand}
+        <OperandBox
+          kind={kind}
+          type={column.type}
           text={row.textTo}
           label={messages.filterToLabel}
-          invalidMessageId={messageIdFor(row.textTo)}
-          fieldRef={undefined}
+          {...markOf(row.textTo)}
+          focusRef={undefined}
+          handleRef={boxRef("to")}
           onChange={(textTo) => {
             onChange({ ...row, textTo });
           }}

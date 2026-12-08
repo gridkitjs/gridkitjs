@@ -4,21 +4,24 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useReducer,
-  useRef,
+  useState,
+  type RefCallback,
 } from "react";
-import type {
-  FilterOperator,
-  GridMessages,
-  OperatorFilterEntry,
-} from "@gridkitjs/core";
+import type { FilterOperator, OperatorFilterEntry } from "@gridkitjs/core";
 import {
   conditionsFromRows,
+  filterOperandArity,
+  parseFilterOperand,
+  type ConditionRowDraft,
   draftToFilter,
   filterDraftChanged,
   filterEditorReducer,
 } from "@gridkitjs/core/renderer";
-import ConditionRow from "./ConditionRow";
+import { ChoiceGroup } from "@gridkitjs/forms";
+import { FormsScope } from "@gridkitjs/forms/renderer";
+import ConditionRow, { type OperandEnd } from "./ConditionRow";
 import type { FilterEditorProps } from "./filterEditor";
+import type { OperandHandle } from "./operandBoxParts";
 import {
   initialSimpleEditorState,
   openConditions,
@@ -27,55 +30,49 @@ import {
   type Combinator,
 } from "./simpleEditorState";
 
-const COMBINATORS: readonly Combinator[] = ["and", "or"];
+/** The boxes a row shows, by end, in the order focus reaches them. */
+function endsOf(row: ConditionRowDraft): readonly OperandEnd[] {
+  switch (filterOperandArity(row.operator)) {
+    case 0:
+      return [];
+    case 1:
+      return ["from"];
+    case 2:
+      return ["from", "to"];
+  }
+}
+
+/** The text a row's box at `end` holds. */
+function textAt(row: ConditionRowDraft, end: OperandEnd): string {
+  return end === "from" ? row.text : row.textTo;
+}
 
 /**
- * Whether a box in `row` holds what the browser can't read as a number or a
- * date — "1e", a date missing its year — which it reports as empty, so the
- * row would otherwise pass for one left blank.
+ * The handles of the editor's value boxes, by row and end, with a `ref` for
+ * each that keeps its identity across renders.
  */
-function holdsUnreadable(row: HTMLElement | null | undefined): boolean {
-  return Array.from(row?.querySelectorAll("input") ?? []).some(
-    (input) => input.validity.badInput,
-  );
-}
-
-interface CombinatorChoiceProps {
-  /** The radio buttons' shared `name`, unique to the editor. */
-  readonly name: string;
-  readonly combinator: Combinator;
-  readonly messages: GridMessages;
-  readonly onChange: (combinator: Combinator) => void;
-}
-
-/** And or Or, between the two conditions: native radio buttons, one tab stop. */
-function CombinatorChoice({
-  name,
-  combinator,
-  messages,
-  onChange,
-}: CombinatorChoiceProps) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={messages.filterCombinatorLabel}
-      className="gridkit-filter-menu-combinator"
-    >
-      {COMBINATORS.map((choice) => (
-        <label key={choice} className="gridkit-filter-menu-combinator-option">
-          <input
-            type="radio"
-            name={name}
-            checked={choice === combinator}
-            onChange={() => {
-              onChange(choice);
-            }}
-          />
-          {choice === "and" ? messages.filterAnd : messages.filterOr}
-        </label>
-      ))}
-    </div>
-  );
+function createBoxRegistry() {
+  const handles = new Map<string, OperandHandle>();
+  const refs = new Map<string, RefCallback<OperandHandle>>();
+  const keyOf = (index: number, end: OperandEnd) => `${String(index)}:${end}`;
+  return {
+    get: (index: number, end: OperandEnd) => handles.get(keyOf(index, end)),
+    ref: (index: number, end: OperandEnd): RefCallback<OperandHandle> => {
+      const key = keyOf(index, end);
+      let ref = refs.get(key);
+      if (ref === undefined) {
+        ref = (handle) => {
+          if (handle === null) {
+            handles.delete(key);
+          } else {
+            handles.set(key, handle);
+          }
+        };
+        refs.set(key, ref);
+      }
+      return ref;
+    },
+  };
 }
 
 export interface SimpleFilterEditorProps<Row> extends FilterEditorProps<Row> {
@@ -111,6 +108,7 @@ export default function SimpleFilterEditor<Row>({
   menu,
   controller,
   messages,
+  locale,
   initialFocusRef,
   applyFilter,
   operator,
@@ -129,9 +127,8 @@ export default function SimpleFilterEditor<Row>({
   if (filter !== opened.over) {
     dispatch({ type: "filterChanged", opened: open(filter) });
   }
-  const rowElements = useRef<(HTMLDivElement | null)[]>([]);
+  const [boxes] = useState(createBoxRegistry);
   const invalidMessageId = useId();
-  const combinatorName = useId();
 
   /**
    * Puts `conditions` in place of every entry about the column — unless
@@ -154,84 +151,108 @@ export default function SimpleFilterEditor<Row>({
 
   useImperativeHandle(ref, () => ({
     apply: () => {
+      // Text a box can't read ("1e", a date missing its year) leaves the
+      // draft as it was, so the box says so itself, with its own message.
+      const unreadable = draft.rows.flatMap((row, index) =>
+        endsOf(row).flatMap((end) => {
+          const box = boxes.get(index, end);
+          return box !== undefined && box.getError() !== null ? [box] : [];
+        }),
+      );
+      const [firstUnreadable] = unreadable;
+      if (firstUnreadable !== undefined) {
+        for (const box of unreadable) {
+          box.revealMessages();
+        }
+        firstUnreadable.focus();
+        return false;
+      }
       const parsed = conditionsFromRows<Row>(draft.rows, column.id, type);
-      const unreadable = draft.rows.map((_, index) =>
-        holdsUnreadable(rowElements.current[index]),
-      );
-      const marked = draft.rows.flatMap((_, index) =>
-        parsed.invalid.includes(index) || unreadable[index] === true
-          ? [index]
-          : [],
-      );
-      if (marked.length === 0) {
+      if (parsed.invalid.length === 0) {
         applyConditions(parsed.conditions);
         return true;
       }
       // Nothing typed since it opened: OK closes it, as Cancel would, rather
       // than asking for a value.
-      if (
-        sameConditionRows(draft, opened.draft) &&
-        !unreadable.includes(true)
-      ) {
+      if (sameConditionRows(draft, opened.draft)) {
         return true;
       }
-      dispatch({ type: "markInvalid", rows: marked });
+      dispatch({ type: "markInvalid", rows: parsed.invalid });
       return false;
     },
   }));
 
   // After the render marking it, so the box is invalid as it takes focus.
   useLayoutEffect(() => {
-    const [first] = invalid;
-    if (first !== undefined) {
-      rowElements.current[first]
-        ?.querySelector<HTMLElement>('[aria-invalid="true"]')
-        ?.focus();
+    for (const index of invalid) {
+      const row = draft.rows[index];
+      const end =
+        row === undefined
+          ? undefined
+          : endsOf(row).find(
+              (at) => parseFilterOperand(textAt(row, at), type) === undefined,
+            );
+      if (end !== undefined) {
+        boxes.get(index, end)?.focus();
+        return;
+      }
     }
-  }, [invalid]);
+  }, [invalid, draft.rows, type, boxes]);
 
   return (
-    <div className="gridkit-filter-menu-conditions">
-      {opened.custom && (
-        <p className="gridkit-filter-menu-custom">{messages.customFilter}</p>
-      )}
-      {draft.rows.map((row, index) => (
-        // A row is its place: the first condition, or the second.
-        <Fragment key={index}>
-          {index > 0 && (
-            <CombinatorChoice
-              name={combinatorName}
-              combinator={draft.combinator}
+    // A box shows its message once OK finds it, not as focus leaves it: a
+    // message appearing on blur moves OK from under the pointer pressing it.
+    <FormsScope locale={locale} showMessages="submit">
+      <div className="gridkit-filter-menu-conditions">
+        {opened.custom && (
+          <p className="gridkit-filter-menu-custom">{messages.customFilter}</p>
+        )}
+        {draft.rows.map((row, index) => (
+          // A row is its place: the first condition, or the second.
+          <Fragment key={index}>
+            {index > 0 && (
+              <ChoiceGroup<Combinator>
+                className="gridkit-filter-menu-combinator"
+                aria-label={messages.filterCombinatorLabel}
+                orientation="horizontal"
+                options={[
+                  { value: "and", label: messages.filterAnd },
+                  { value: "or", label: messages.filterOr },
+                ]}
+                value={draft.combinator}
+                onChange={(event) => {
+                  if (event.value !== null) {
+                    dispatch({
+                      type: "setCombinator",
+                      combinator: event.value,
+                    });
+                  }
+                }}
+              />
+            )}
+            <ConditionRow
+              row={row}
+              position={index + 1}
+              menu={menu}
+              column={column.column}
               messages={messages}
-              onChange={(combinator) => {
-                dispatch({ type: "setCombinator", combinator });
+              invalidMessageId={
+                invalid.includes(index) ? invalidMessageId : undefined
+              }
+              focusRef={index === 0 ? initialFocusRef : undefined}
+              boxRef={(end) => boxes.ref(index, end)}
+              onChange={(next) => {
+                dispatch({ type: "editRow", index, row: next });
               }}
             />
-          )}
-          <ConditionRow
-            ref={(element) => {
-              rowElements.current[index] = element;
-            }}
-            row={row}
-            position={index + 1}
-            menu={menu}
-            type={type}
-            messages={messages}
-            invalidMessageId={
-              invalid.includes(index) ? invalidMessageId : undefined
-            }
-            focusRef={index === 0 ? initialFocusRef : undefined}
-            onChange={(next) => {
-              dispatch({ type: "editRow", index, row: next });
-            }}
-          />
-        </Fragment>
-      ))}
-      {invalid.length > 0 && (
-        <p id={invalidMessageId} className="gridkit-filter-menu-invalid">
-          {messages.filterValueInvalid(menu.family)}
-        </p>
-      )}
-    </div>
+          </Fragment>
+        ))}
+        {invalid.length > 0 && (
+          <p id={invalidMessageId} className="gridkit-filter-menu-invalid">
+            {messages.filterValueInvalid(menu.family)}
+          </p>
+        )}
+      </div>
+    </FormsScope>
   );
 }

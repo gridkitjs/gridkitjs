@@ -5,8 +5,9 @@
  *
  * Comments are dropped and whitespace in selectors and values is collapsed,
  * so a value Prettier wraps over several lines reads as it would on one.
- * Anything this stylesheet does not use, such as an `@import` statement or
- * a block inside a custom property's value, throws rather than being
+ * An `@import` statement at the top level is kept as its URL. Anything
+ * else these stylesheets do not use, such as an `@import` inside a block
+ * or a block inside a custom property's value, throws rather than being
  * misread.
  */
 
@@ -22,6 +23,8 @@
  *   `""` for the stylesheet itself.
  * @property {CssDeclaration[]} declarations
  * @property {CssBlock[]} blocks The blocks nested inside it, in order.
+ * @property {string[]} imports What the stylesheet's `@import` statements
+ *   name, as written (`"./forms.css"`); empty in any other block.
  */
 
 /**
@@ -41,7 +44,7 @@ export function collapseWhitespace(text) {
  * @returns {CssBlock}
  */
 function emptyBlock(prelude) {
-  return { prelude, declarations: [], blocks: [] };
+  return { prelude, declarations: [], blocks: [], imports: [] };
 }
 
 /**
@@ -61,6 +64,25 @@ function addDeclaration(block, text) {
     property: declaration.slice(0, colon).trim(),
     value: declaration.slice(colon + 1).trim(),
   });
+}
+
+/**
+ * Adds a statement ending in `;`: an `@import`, or a declaration.
+ *
+ * @param {CssBlock} block
+ * @param {string} text Everything since the last `;`, `{` or `}`.
+ */
+function addStatement(block, text) {
+  const statement = collapseWhitespace(text);
+  const imported = /^@import (.+)$/.exec(statement);
+  if (imported === null) {
+    addDeclaration(block, text);
+    return;
+  }
+  if (block.prelude !== "") {
+    throw new Error(`@import inside ${block.prelude}`);
+  }
+  block.imports.push(imported[1] ?? "");
 }
 
 /**
@@ -112,7 +134,7 @@ export function parseCss(css) {
       open.pop();
       text = "";
     } else if (char === ";") {
-      addDeclaration(block, text);
+      addStatement(block, text);
       text = "";
     } else {
       text += char;
@@ -124,6 +146,33 @@ export function parseCss(css) {
   }
   addDeclaration(sheet, text);
   return sheet;
+}
+
+/**
+ * A selector list split at its top-level commas, leaving those inside
+ * `:is()`, `:where()` and the like alone.
+ *
+ * @param {string} prelude
+ * @returns {string[]}
+ */
+export function selectorList(prelude) {
+  /** @type {string[]} */
+  const list = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < prelude.length; i++) {
+    const char = prelude.charAt(i);
+    if (char === "(") {
+      depth++;
+    } else if (char === ")") {
+      depth--;
+    } else if (char === "," && depth === 0) {
+      list.push(prelude.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  list.push(prelude.slice(start).trim());
+  return list;
 }
 
 /**

@@ -9,12 +9,11 @@ description: "The lookup input of GridKit forms: a typed code resolved to a reco
 
 <PackageInstall pkg="@gridkitjs/forms-lookup" />
 
-`@gridkitjs/forms` and `@gridkitjs/react` are peer dependencies, so the app's one copy of each serves the lookup too; install them beside it, with a theme, as the [forms overview](/docs/forms/overview#install) shows. React 19 is a peer dependency. A lookup needs no stylesheet of its own: the theme's `forms.css` styles it, and its grids need the theme's `styles.css` too.
+`@gridkitjs/forms` and `@gridkitjs/react` are peer dependencies, so the app's one copy of each serves the lookup too; install them beside it, with a theme, as the [forms overview](/docs/forms/overview#install) shows. React 19 is a peer dependency. A lookup needs no stylesheet of its own: the theme's `forms.css` styles it, and its grids need the theme's `styles.css`, which includes `forms.css`, so that one import is enough.
 
 ```css title="src/index.css"
 @import "tailwindcss";
 @import "@gridkitjs/theme-tailwind/styles.css";
-@import "@gridkitjs/theme-tailwind/forms.css";
 ```
 
 ## When to use it

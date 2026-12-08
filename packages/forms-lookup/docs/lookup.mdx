@@ -375,7 +375,7 @@ export function App() {
 - **Long results.** The rows are virtualized, and a source's next page loads as the grid scrolls near its end.
 - **Focus.** <Kbd>↓</Kbd> moves focus into the grid's first row, and the grid moves it among its rows with its own keys. Focus in the grid stays in the field: the typed code is neither read nor dropped while it is there. <Kbd>↑</Kbd> on the first row, <Kbd>Escape</Kbd>, <Kbd>Tab</Kbd> and a typed character bring it back to the box, the character typed there.
 - **Choosing.** <Kbd>Enter</Kbd> on a row or a press on it chooses its record, as a suggestion is chosen (`source` and `trigger` `"picker"`), closes the grid and leaves focus in the box. <Kbd>Enter</Kbd> in the box still reads the typed code.
-- **Size.** The dropdown is `--gridkit-forms-lookup-dropdown-height` tall and at least `--gridkit-forms-lookup-dropdown-min-width` wide, or as wide as the box, within the screen. Its rows are as compact as the list's options. The grid needs the grid's stylesheet, `styles.css`, as well as `forms.css`.
+- **Size.** The dropdown is `--gridkit-forms-lookup-dropdown-height` tall and at least `--gridkit-forms-lookup-dropdown-min-width` wide, or as wide as the box, within the screen. Its rows are as compact as the list's options. The grid needs the grid's stylesheet, `styles.css`, which includes `forms.css`.
 - **Colour scheme.** The dropdown is drawn in the document's body, in the lookup's colour scheme, the grid included: inside a `.gridkit-light` or `.gridkit-dark` wrapper it takes that scheme even where the page is in the other one.
 
 ### A record not yet loaded
