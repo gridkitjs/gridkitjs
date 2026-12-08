@@ -5,12 +5,9 @@ description: "Binds GridKit forms inputs to TanStack Form: value, change, blur, 
 
 @gridkitjs/forms-tanstack-form binds every [forms](/docs/forms/overview) input, `Lookup` included, to a [TanStack Form](https://tanstack.com/form) form. `useFormsField` is `useField` for a forms input: it returns `props` to spread onto the input, with the value, the change and blur handlers, the name, the handle and the field's errors as the input's `message`. `FormsField` is the same as a component, and `focusFirstInvalid` focuses the first field with an error after a refused submit, which TanStack Form leaves to the app. `useFormWarnings` reads the warnings the fields' `warn` rules report, which never block the submit. The library holds every value, error, dirty and touched flag and the submit; the adapter adds no form state beyond those warnings.
 
-<Callout type="note" title="Not yet published">
-  This package is private while it is built: it is not on npm yet, and its API
-  may change before its first release.
-</Callout>
-
 ## Install
+
+<PackageInstall pkg="@gridkitjs/forms-tanstack-form" />
 
 The package needs `@gridkitjs/forms` and `@tanstack/react-form` 1.33.3 or later beside it, both peer dependencies, so the app's one copy of each serves the binding too. React 19 is a peer dependency. It draws nothing, so it needs no stylesheet: install a theme for the forms as the [forms overview](/docs/forms/overview#install) shows.
 

@@ -8,8 +8,15 @@ code still being checked block the submit, and `focusFirstInvalid`
 focuses the first field with an error. Built on
 [`@gridkitjs/forms`](https://www.npmjs.com/package/@gridkitjs/forms).
 
-> **Not yet published.** The package is still being built in this
-> repository; its first release comes once it is complete.
+> **Early development.** The API is still moving and may break between minor
+> versions.
+
+```bash
+pnpm add @gridkitjs/forms-tanstack-form @gridkitjs/forms @tanstack/react-form
+```
+
+It draws nothing of its own: the inputs are styled by the forms stylesheet
+of `@gridkitjs/theme-tailwind` or `@gridkitjs/theme-css`.
 
 ```tsx
 import { useForm } from "@tanstack/react-form";
