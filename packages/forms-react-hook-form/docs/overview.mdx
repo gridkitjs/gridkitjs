@@ -3,7 +3,7 @@ title: "Overview"
 description: "Binds GridKit forms inputs to react-hook-form: value, change, blur, errors and focus, with text an input cannot read blocking the submit."
 ---
 
-@gridkitjs/forms-react-hook-form binds every [forms](/docs/forms/overview) input, `Lookup` included, to a [react-hook-form](https://react-hook-form.com) form. `useFormsController` is `useController` for a forms input: it returns `props` to spread onto the input, with the value, the change and blur handlers, the name, the ref react-hook-form focuses, and the field's error as the input's `message`. `FormsController` is the same as a component, and `withInputErrors` wraps a resolver. The library holds every value, error, dirty and touched flag and the submit; the adapter adds no form state.
+@gridkitjs/forms-react-hook-form binds every [forms](/docs/forms/overview) input, `Lookup` included, to a [react-hook-form](https://react-hook-form.com) form. `useFormsController` is `useController` for a forms input: it returns `props` to spread onto the input, with the value, the change and blur handlers, the name, the ref react-hook-form focuses, and the field's error as the input's `message`. `FormsController` is the same as a component, `withInputErrors` wraps a resolver, and `useFormWarnings` reads the warnings the fields' `warn` rules report, which never block the submit. The library holds every value, error, dirty and touched flag and the submit; the adapter adds no form state beyond those warnings.
 
 <Callout type="note" title="Not yet published">
   This package is private while it is built: it is not on npm yet, and its API
@@ -109,8 +109,10 @@ Typing "12,3,4" or "0" in Quantity blocks the submit as an empty Customer does, 
 | `onValidate` | `(event: FieldValidateEvent<Readonly<V>>) => void`  |            | The same.                                                                                                                                                       |
 | `message`    | `FieldMessageInput \| readonly FieldMessageInput[]` |            | The app's own messages, shown before the form's error.                                                                                                          |
 | `handleRef`  | `Ref<InputHandle<Readonly<V>>>`                     |            | The input's [handle](/docs/forms/use-field-input#the-handle), which react-hook-form gets as `field.ref`; this ref gets it as well.                              |
+| `warn`       | `readonly WarningRule<V, T>[]`                      |            | Warning rules for the field's value, which never block the submit. See [Warnings](#warnings).                                                                   |
+| `warnOn`     | `"commit" \| "change"`                              | `"commit"` | When the warning rules run: once an edit commits, or on every change.                                                                                           |
 
-`V` is the field's value type in the form, without `null`. Pass the handlers here, not on the input: `props` carries the binding's own, which call these after them.
+`V` is the field's value type in the form, without `null`, and `T` the form's values. Pass the handlers here, not on the input: `props` carries the binding's own, which call these after them.
 
 ## What it returns
 
@@ -260,6 +262,85 @@ export function App() {
 
 In development, the binding warns once per form in the console when the form's resolver is not wrapped.
 
+## Warnings
+
+react-hook-form has errors, which block the submit, but no warnings, which never do: "The order passes the credit limit" should let the user save anyway. Give a field rules in `warn`. Each is a function of the field's value and a context, `name`, the form's `values` (as `getValues()` gives them) and an abort `signal`, returning a message, or `null` for none, at once or as a promise. The rules run when an edit commits (`warnOn: "change"` runs them on every change), their messages show under the input with the warning severity, after any error, and `MessageSummary` lists them. react-hook-form never sees a warning, so it never refuses the submit for one. [Warnings](/docs/forms/field#warnings) on the `Field` page describes the rules and when they run.
+
+`useFormWarnings(control)` returns the form's warnings: `list`, the fields showing one, which re-renders the component as it changes, and `store`. In the submit handler, `await store.check()` runs every field's rules and resolves with what they found, a default value never committed included: the moment to ask "save anyway?".
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { Form, MessageSummary, NumberInput } from "@gridkitjs/forms";
+import {
+  useFormWarnings,
+  useFormsController,
+} from "@gridkitjs/forms-react-hook-form";
+
+interface Order {
+  readonly creditLimit: number;
+  readonly quantity: number | null;
+  readonly price: number | null;
+}
+
+export function App() {
+  const [saved, setSaved] = useState<Order | null>(null);
+  const { control, handleSubmit } = useForm<Order>({
+    defaultValues: { creditLimit: 1000, quantity: null, price: null },
+  });
+  const warnings = useFormWarnings(control);
+  const quantity = useFormsController({
+    control,
+    name: "quantity",
+    rules: { required: "Enter a quantity" },
+  });
+  const price = useFormsController({
+    control,
+    name: "price",
+    warn: [
+      (value, { values }) =>
+        value !== null &&
+        values.quantity !== null &&
+        value * values.quantity > values.creditLimit
+          ? "The order passes the credit limit"
+          : null,
+    ],
+  });
+
+  async function save(order: Order) {
+    const found = await warnings.store.check();
+    if (found.length > 0 && !window.confirm("Save with warnings?")) {
+      return;
+    }
+    setSaved(order);
+  }
+
+  return (
+    <Form
+      noValidate
+      onSubmit={(event) => {
+        void handleSubmit(save)(event);
+      }}
+    >
+      <MessageSummary />
+      <NumberInput label="Quantity" min={1} {...quantity.props} />
+      <NumberInput label="Price" {...price.props} />
+      <button type="submit">Save</button>
+      <output>{saved === null ? "" : JSON.stringify(saved)}</output>
+    </Form>
+  );
+}
+```
+
+Called with no `control`, `useFormWarnings` reads the form of the `FormProvider` around it, as `useController` does.
+
+| Member  | Type                       | Description                                                                                                                            |
+| ------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `list`  | `readonly FieldWarnings[]` | The fields showing a warning, each `{ name, messages }`, in the order they registered; the same array until something changes.         |
+| `store` | `WarningStore`             | The form's [warning store](/docs/forms-core/validation#warning-rules): `check()` at submit, and `clear()`, `subscribe()` and the rest. |
+
+A reset (`reset()`, `resetField()`) clears a field's warnings, and a field that unmounts, such as a removed `useFieldArray` line, takes its warnings with it.
+
 ## Exports
 
 | Export                                                                      | Section                                                  |
@@ -268,8 +349,9 @@ In development, the binding warns once per form in the console when the form's r
 | `FormsController`, `FormsControllerProps`                                   | [FormsController](#formscontroller)                      |
 | `withInputErrors`                                                           | [withInputErrors](#withinputerrors)                      |
 | `INPUT_RULE`                                                                | [Behaviour](#behaviour)                                  |
+| `useFormWarnings`, `FormWarnings`                                           | [Warnings](#warnings)                                    |
 
-The types the props are written in (`BoundInputProps`, `BindingOptions`, `UpdateOn`, the events) come from `@gridkitjs/forms`.
+The types the props are written in (`BoundInputProps`, `BindingOptions`, `UpdateOn`, `WarningRule`, `WarningStore`, `FieldWarnings`, the events) come from `@gridkitjs/forms`.
 
 ## See also
 

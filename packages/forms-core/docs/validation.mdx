@@ -3,7 +3,7 @@ title: "Validation"
 description: "Field messages and their severities, the built-in validators, when messages show, and the forms messages catalogue."
 ---
 
-A field's `validators` check its value after every change and return messages; `FormsMessages` holds every string the forms show, in English by default, laid over with an app's own through `resolveFormsMessages`. Only an error blocks: a warning, a note or a confirmation shows and never stops the user.
+A field's `validators` check its value after every change and return messages; a form's [warning rules](#warning-rules) run apart from them, for messages that never block; `FormsMessages` holds every string the forms show, in English by default, laid over with an app's own through `resolveFormsMessages`. Only an error blocks: a warning, a note or a confirmation shows and never stops the user.
 
 <Callout type="note" title="First iteration">
   This API is a first iteration and may change before the first release.
@@ -86,6 +86,35 @@ The controller's `showMessages` option, a `ShowMessages`, decides what reveals t
 `createFieldRegistry(order?)` holds the fields of one form for a renderer: each field `register`s `{ id, messages, ... }` while it shows messages (the function returned unregisters it), and each input `addRevealer`s its controller's `reveal`, which `revealAll()` calls on a submit. `getFields()` lists the fields in `order` (a renderer passes their place in the page), as the same array until one changes, and `subscribe` tells a listener of each change, so only the summary that reads it re-renders.
 
 `summarizeMessages(fields, severities)` returns what a summary lists: `items`, each a field and one of its messages, field by field with each field's most serious first, and `counts`, one `{ severity, count }` per severity listed, most serious first.
+
+## Warning rules
+
+A warning rule checks a field's value apart from its validation, for messages that never block a commit or a submit ("Over the credit limit"). `createWarningStore({ abort, onError? })` holds the warning rules of one form; the forms package makes one for a form with no library (`useWarnings`), and one per form library form (`warningStoreFor`), so an app rarely calls it.
+
+A `WarningRule<V, Values, S>` is a function of the field's value (`V | null`) and a `WarningContext`, returning a `FieldMessageInput`, or `null` or `undefined` for none, at once or as a promise. A string, a message with no severity and an `"error"` all show as a `"warning"`. The context holds:
+
+| Member   | Type     | Description                                                                       |
+| -------- | -------- | --------------------------------------------------------------------------------- |
+| `name`   | `string` | The field's name in the store.                                                    |
+| `values` | `Values` | The form's values: a form library's, or `undefined` without one.                  |
+| `signal` | `S`      | Aborted when a newer run of the field's rules starts, or the field's warnings go. |
+
+`abort` is an `AbortFactory<S>`, as for an [option source](/docs/forms-core/option-sources): forms-dom's `abortSignals` gives each run an `AbortController`'s signal, which a rule can hand to `fetch`. `onError(error, name)` hears a rule that throws or rejects; that rule counts as no warning.
+
+The store's `WarningStore<S>` members:
+
+| Member                  | Description                                                                                                                                                                                                       |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `register(name, field)` | Adds a field: its `rules`, read at each run, and `read()`, which returns its `value` and the form's `values` now. A field registered under the same name replaces it. Returns what removes it, with its warnings. |
+| `run(name)`             | Runs one field's rules now. A run still going for it is aborted, and its answer, when it comes, is dropped.                                                                                                       |
+| `check()`               | Runs every field's rules and resolves with `list()` once all have answered: the read at a submit, which also catches a value never committed, such as a default.                                                  |
+| `get(name)`             | The warnings `name` shows, as `FieldMessage`s with the source `"validate"`: the same array until they change.                                                                                                     |
+| `list()`                | The fields showing a warning, as `FieldWarnings` (`{ name, messages }`), in the order they registered: the same array until something changes.                                                                    |
+| `clear(name?)`          | Drops the warnings of `name`, or of every field, aborting their runs: a reset.                                                                                                                                    |
+| `subscribe(listener)`   | Calls `listener` whenever the warnings shown change; returns what stops it.                                                                                                                                       |
+| `destroy()`             | Aborts every run and forgets every field and listener, silently. The store stays usable.                                                                                                                          |
+
+Each field's rules move through one `WarningCheck`, `{ kind: "idle", messages }` or `{ kind: "running", attempt, messages }`, only through `warningReducer` (`start`, `answer`, `clear`): the last run's messages stay shown while a newer one runs, so the field does not flicker, and an answer for any attempt but the current one changes nothing.
 
 ## The catalogue
 

@@ -64,6 +64,7 @@ export function App() {
 ## Behaviour
 
 - It renders nothing while no field shows a message it lists, and follows every change: a message the user fixes leaves the summary at once.
+- Within a field, an error comes before a warning; the fields keep the order of the page. Warnings from [warning rules](/docs/forms/field#warnings), with or without a form library, are listed like any other.
 - Each link reads "Label: message" and points at its field's control (`href="#id"`). Following it focuses the control, opening a collapsed section around it first; a group's link focuses the group's first input. A field without a label is listed by its message alone.
 - It is a region its title names, and takes focus from code (`tabindex="-1"`), with a focus ring.
 - Its inline-start edge takes the colour of the most serious severity it lists.

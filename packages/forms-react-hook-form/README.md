@@ -32,6 +32,10 @@ const quantity = useFormsController({
 With a resolver, wrap it in `withInputErrors(resolver)`, since
 react-hook-form runs no field rules when a resolver is set.
 
+Warnings, which react-hook-form has not: give a field `warn` rules, and
+read them with `useFormWarnings(control)`, whose `store.check()` at
+submit lets the app ask "save anyway?". A warning never blocks the submit.
+
 Full documentation: [github.com/gridkitjs/gridkitjs](https://github.com/gridkitjs/gridkitjs#readme)
 
 ## License

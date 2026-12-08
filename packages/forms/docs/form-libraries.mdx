@@ -112,7 +112,7 @@ The `Form` has `noValidate`, so the library alone decides whether the form submi
 
 ## Options
 
-`useFieldBinding` takes a `FieldBindingOptions<V>`: what the adapter reads from its library, and the app's own `BindingOptions<V>`.
+`useFieldBinding` takes a `FieldBindingOptions<V, Values>`: what the adapter reads from its library, and the app's own `BindingOptions<V, Values>`.
 
 | Option        | Type                          | Description                                                                                                                                                            |
 | ------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -129,6 +129,8 @@ The `Form` has `noValidate`, so the library alone decides whether the form submi
 | `dirty`       | `boolean`                     | Whether the value differs from the library's default, for `showMessages="input"`.                                                                                      |
 | `submitted`   | `boolean`                     | Whether a submit has been attempted.                                                                                                                                   |
 | `disabled`    | `boolean`                     | Passed on to the input. A disabled input is not checked, so its `check.error()` is `null`.                                                                             |
+| `warnings`    | `WarningStore`                | The form's warning store, from `warningStoreFor`, which the field's `warn` rules run in. Without one, no rules run. See [Warnings](#warnings).                         |
+| `values`      | `() => Values`                | The library's values now, which the rules read as `values`. Without it they read `undefined`.                                                                          |
 
 `BindingOptions<V>` is the part an adapter passes through from the app:
 
@@ -141,8 +143,10 @@ The `Form` has `noValidate`, so the library alone decides whether the form submi
 | `onValidate` | `(event: FieldValidateEvent<Readonly<V>>) => void`  |            | The same.                                                                                                           |
 | `message`    | `FieldMessageInput \| readonly FieldMessageInput[]` |            | The app's own messages, shown before the library's errors.                                                          |
 | `handleRef`  | `Ref<InputHandle<Readonly<V>>>`                     |            | The input's handle, which the binding needs too; this ref gets it as well.                                          |
+| `warn`       | `readonly WarningRule<V, Values>[]`                 |            | Warning rules for the field's value, run apart from the library's validation. See [Warnings](#warnings).            |
+| `warnOn`     | `WarnOn`: `"commit" \| "change"`                    | `"commit"` | When the warning rules run: once an edit commits, or on every change.                                               |
 
-The handlers take `Readonly<V>` because the inputs hand out read-only values: a multiple `Select` gives `readonly K[]`.
+`FieldBindingOptions<V, Values>` and `BindingOptions<V, Values>` take the form's values type second, `unknown` by default, for what a warning rule reads. The handlers take `Readonly<V>` because the inputs hand out read-only values: a multiple `Select` gives `readonly K[]`.
 
 ## What it returns
 
@@ -154,7 +158,7 @@ The handlers take `Readonly<V>` because the inputs hand out read-only values: a 
 | `value`                                        | The library's value, controlled. With `updateOn="commit"`, the value typed since, until it commits.   |
 | `onChange`, `onCommit`, `onBlur`, `onValidate` | The binding's handlers, each calling the app's after it.                                              |
 | `handleRef`                                    | A ref callback the input must get: it connects `check` to the input.                                  |
-| `message`                                      | The app's messages and the library's error texts, or `undefined`.                                     |
+| `message`                                      | The app's messages, the library's error texts and the field's warnings, or `undefined`.               |
 | `invalid`                                      | `true` while the library holds an error with no text to show.                                         |
 | `disabled`                                     | As given; left out when the library gives none, so an input's own `disabled` before the spread stays. |
 
@@ -175,6 +179,14 @@ The binding keeps the library in step with it. When the input's error changes, i
 - **The input's own error, held by the library.** A library error whose text is the input's own error shows the input's message, as the input shows it, even before the input's own `showMessages` timing would.
 - **The library's other errors.** They show as `message`, each through `libraryErrorText`, but not while the input holds an error of its own, which explains the field better. An error with no text marks the input `invalid`, with no message.
 - **When they show.** With `errorTiming="library"` an error shows as soon as the library holds it. With `errorTiming="showMessages"` it follows the forms `showMessages` setting around the input: after a commit or a blur by default, after any change with `"input"`, after a submit with `"submit"`, at once with `"always"`.
+
+## Warnings
+
+A form library has errors, which block its submit, but no warnings, which never do. The binding adds them, apart from the library: an app gives a field `warn` rules, the [warning rules](/docs/forms/field#warning-rules) of a form with no library, and they read the library's value and, as `values`, the form's values. The library never sees a warning, so its submit goes through with one showing.
+
+An adapter keeps one warning store per library form with `warningStoreFor(key)`: the first call for a key makes the store, every later one returns it, and it goes when the key does (a `WeakMap`). The key is an object the library keeps for the form's lifetime and every field can reach, such as react-hook-form's `control` or TanStack Form's `form.store`. The adapter passes the store to `useFieldBinding` as `warnings`, with `values` reading the library's values, and gives the app the same store, whose `check()` at submit runs every field's rules and resolves with what they found, so the app can ask "save anyway?".
+
+With a store, the binding registers the field under its `name` while the input is in the page and runs its rules on `warnOn`, with the value the input just handed over, even before the library has it under `updateOn="commit"`. Their warnings join `message` after the library's errors. A library reset (`touched` going back to `false`) clears them, and a field that leaves the page, such as a removed field array line, takes them with it.
 
 ## Library errors
 
