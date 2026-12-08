@@ -151,7 +151,7 @@ third-party versions pinned and no lockfile:
 
 A fixture lists its `@gridkitjs/*` dependencies at version `*`, and the run
 replaces each with its tarball. List the transitive ones too (`react` needs
-`core`, `dom`, `forms-core` and `forms-dom`; `core` needs `forms-core`;
+`core`, `dom`, `forms`, `forms-core` and `forms-dom`; `core` needs `forms-core`;
 `forms-lookup` needs `forms`, `forms-core`, `forms-dom`, `react`, `core` and
 `dom`; each form-library adapter needs `forms`, `forms-core` and
 `forms-dom`): one fetched from the registry instead of a tarball fails the

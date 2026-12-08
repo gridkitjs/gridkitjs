@@ -14,6 +14,13 @@ To add a component: write it in `packages/react/src/`, export it from
 `src/index.ts` is the only entry point and also re-exports the `core` types a
 consumer needs alongside `DataGrid`.
 
+`@gridkitjs/forms` is a normal dependency, not a peer, so an app gets it with
+the grid: the grid draws its own inputs (search boxes, filter boxes, the
+pager's page size) with forms components. A grid part that draws them wraps
+them in `FormsScope` from `@gridkitjs/forms/renderer`, so an app's `Form`
+around the grid neither collects nor locks them; an app's templates are never
+wrapped.
+
 `@gridkitjs/forms-lookup` draws its grids with `DataGrid` through this public
 entry alone, so it gets no access the app does not have. `react` never imports
 it back: the `packages/react/**` block of `eslint.config.mjs` refuses it, and
