@@ -723,6 +723,29 @@ test.describe("the simple editor", () => {
     await expect(liveRegion(root)).toHaveText("");
   });
 
+  test("And/Or is one radio group: an arrow key moves to Or, and Enter on it applies", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(mount, <FilterMenuGrid />);
+    const filterMenu = await openFromHeaderMenu(root, page, "Name");
+    const combinator = filterMenu.getByRole("radiogroup", {
+      name: "Combine conditions",
+    });
+
+    await valueOf(filterMenu, 1).fill("Ch");
+    await valueOf(filterMenu, 2).fill("Al");
+    await combinator.getByRole("radio", { name: "And" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(combinator.getByRole("radio", { name: "Or" })).toBeChecked();
+    await expect(combinator.getByRole("radio", { name: "Or" })).toBeFocused();
+    await page.keyboard.press("Enter");
+
+    await expect(filterMenu).toHaveCount(0);
+    expect(await names(root)).toEqual(["Charlie", "Alice"]);
+    await expect(reported(root)).toContainText('"combinator":"or"');
+  });
+
   test("Enter in a number box or a date box commits it and applies the menu", async ({
     mount,
     page,

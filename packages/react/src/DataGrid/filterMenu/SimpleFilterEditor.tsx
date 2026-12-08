@@ -7,11 +7,7 @@ import {
   useState,
   type RefCallback,
 } from "react";
-import type {
-  FilterOperator,
-  GridMessages,
-  OperatorFilterEntry,
-} from "@gridkitjs/core";
+import type { FilterOperator, OperatorFilterEntry } from "@gridkitjs/core";
 import {
   conditionsFromRows,
   filterOperandArity,
@@ -21,6 +17,7 @@ import {
   filterDraftChanged,
   filterEditorReducer,
 } from "@gridkitjs/core/renderer";
+import { ChoiceGroup } from "@gridkitjs/forms";
 import { FormsScope } from "@gridkitjs/forms/renderer";
 import ConditionRow, { type OperandEnd } from "./ConditionRow";
 import type { FilterEditorProps } from "./filterEditor";
@@ -32,8 +29,6 @@ import {
   simpleEditorReducer,
   type Combinator,
 } from "./simpleEditorState";
-
-const COMBINATORS: readonly Combinator[] = ["and", "or"];
 
 /** The boxes a row shows, by end, in the order focus reaches them. */
 function endsOf(row: ConditionRowDraft): readonly OperandEnd[] {
@@ -78,44 +73,6 @@ function createBoxRegistry() {
       return ref;
     },
   };
-}
-
-interface CombinatorChoiceProps {
-  /** The radio buttons' shared `name`, unique to the editor. */
-  readonly name: string;
-  readonly combinator: Combinator;
-  readonly messages: GridMessages;
-  readonly onChange: (combinator: Combinator) => void;
-}
-
-/** And or Or, between the two conditions: native radio buttons, one tab stop. */
-function CombinatorChoice({
-  name,
-  combinator,
-  messages,
-  onChange,
-}: CombinatorChoiceProps) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={messages.filterCombinatorLabel}
-      className="gridkit-filter-menu-combinator"
-    >
-      {COMBINATORS.map((choice) => (
-        <label key={choice} className="gridkit-filter-menu-combinator-option">
-          <input
-            type="radio"
-            name={name}
-            checked={choice === combinator}
-            onChange={() => {
-              onChange(choice);
-            }}
-          />
-          {choice === "and" ? messages.filterAnd : messages.filterOr}
-        </label>
-      ))}
-    </div>
-  );
 }
 
 export interface SimpleFilterEditorProps<Row> extends FilterEditorProps<Row> {
@@ -172,7 +129,6 @@ export default function SimpleFilterEditor<Row>({
   }
   const [boxes] = useState(createBoxRegistry);
   const invalidMessageId = useId();
-  const combinatorName = useId();
 
   /**
    * Puts `conditions` in place of every entry about the column — unless
@@ -255,12 +211,22 @@ export default function SimpleFilterEditor<Row>({
           // A row is its place: the first condition, or the second.
           <Fragment key={index}>
             {index > 0 && (
-              <CombinatorChoice
-                name={combinatorName}
-                combinator={draft.combinator}
-                messages={messages}
-                onChange={(combinator) => {
-                  dispatch({ type: "setCombinator", combinator });
+              <ChoiceGroup<Combinator>
+                className="gridkit-filter-menu-combinator"
+                aria-label={messages.filterCombinatorLabel}
+                orientation="horizontal"
+                options={[
+                  { value: "and", label: messages.filterAnd },
+                  { value: "or", label: messages.filterOr },
+                ]}
+                value={draft.combinator}
+                onChange={(event) => {
+                  if (event.value !== null) {
+                    dispatch({
+                      type: "setCombinator",
+                      combinator: event.value,
+                    });
+                  }
                 }}
               />
             )}

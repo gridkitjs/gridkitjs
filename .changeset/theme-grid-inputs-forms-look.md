@@ -7,11 +7,12 @@ Breaking: the grid's inputs are drawn by the forms stylesheet, with borders
 at about 3:1 contrast, 32px controls, the forms focus ring and states. The
 grid's own rules for those boxes are gone: the toolbar's search box, the
 column chooser's search box, checkboxes and list, the pager's page-size
-select, and the filter menu's operator and value boxes, with the red border
-of a value box marked `[aria-invalid="true"]`. `.gridkit-toolbar-search` keeps only its width,
-`.gridkit-column-chooser-list` only its height
-(`--gridkit-column-chooser-max-height`), and `.gridkit-column-chooser-option`
-is gone.
+select, and the filter menu's operator, value boxes (with the red border of
+one marked `[aria-invalid="true"]`) and And/Or radios.
+`.gridkit-toolbar-search` keeps only its width, `.gridkit-column-chooser-list`
+only its height (`--gridkit-column-chooser-max-height`), and
+`.gridkit-column-chooser-option` and `.gridkit-filter-menu-combinator-option`
+are gone.
 
 **Before:** an override such as `.gridkit-toolbar-search { border-color: … }`,
 `.gridkit-column-chooser-option:hover { … }` or

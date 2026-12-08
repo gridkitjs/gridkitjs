@@ -2311,30 +2311,6 @@
     color: var(--gridkit-error);
   }
 
-  /* And/Or, native radio buttons between the two conditions. */
-  .gridkit-filter-menu-combinator {
-    display: flex;
-    gap: calc(var(--gridkit-spacing) * 4);
-  }
-
-  .gridkit-filter-menu-combinator-option {
-    display: inline-flex;
-    align-items: center;
-    gap: calc(var(--gridkit-spacing) * 1.5);
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .gridkit-filter-menu-combinator-option input {
-    margin: 0;
-    accent-color: var(--gridkit-accent);
-  }
-
-  .gridkit-filter-menu-combinator-option input:focus-visible {
-    outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
-    outline-offset: 1px;
-  }
-
   /*
    * The excel editor: a search box, "Select all", then the checklist of the
    * column's values, with a note above or below it when one applies.
