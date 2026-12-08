@@ -7,6 +7,8 @@ description: "The column definition shape, formatting values as text, and inferr
 
 ## Column definition shape
 
+A column definition is a `FieldDefinition` with the grid's own settings beside it. Its shared fields, `field`, `label`, `type`, `format`, `valueFormatter`, `valueParser`, `validate`, `options` and `required`, describe the form field that edits the same value too, so one definition spreads into a column (`{ ...price, width: 120 }`) and draws a form field with `DefinedField`. See [One definition for grids and forms](/docs/forms/shared-definitions).
+
 | Prop               | Type                                                        | Description                                                                                                                                                                                                                                                                                                 |
 | ------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `field`            | `FieldPath<Row> \| string`                                  | Path to this column's value, e.g. "Application.Id".                                                                                                                                                                                                                                                         |
@@ -151,3 +153,4 @@ Options are indexed once per array and reused, so keep a column's `options` defi
 - [The view pipeline](/docs/core/view) for how the definitions become resolved columns.
 - [Resizing](/docs/core/resizing) and [ordering](/docs/core/ordering) for the column layout.
 - [Cell editing](/docs/core/editing) for `editable`, `valueParser`, `validate` and `editTemplate`.
+- [One definition for grids and forms](/docs/forms/shared-definitions) for drawing a form field from the same definition as a column.
