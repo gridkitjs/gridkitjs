@@ -42,6 +42,13 @@ component an app does not import. Keep it true: no module-level calls a
 bundler must assume have effects, such as `memo(...)` or `forwardRef(...)`
 at the top level.
 
+`tsup.config.ts` builds every module `src/index.ts` exports a value from as
+an entry of its own, so the bundle splits by component. An app's bundler
+assigns whole modules to chunks, so this is what lets it keep an input
+loaded lazily (the grid's date inputs, with the calendar) out of the
+chunks the page loads first; `scripts/smoke/vite-react/verify.mjs` checks
+it. Only `index` and `renderer` get type declarations.
+
 Two copies of the package on one page share no context. `noteCopy` in
 `src/dev.ts`, called from `useFormSettings` on the first draw rather than at
 import for the reason above, marks the page with a `Symbol.for` key and
