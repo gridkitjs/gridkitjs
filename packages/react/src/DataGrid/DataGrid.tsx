@@ -1405,7 +1405,12 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
         (pager?.template ? (
           pager.template(pagerContext)
         ) : (
-          <GridPager pager={pagerContext} config={pager} messages={messages} />
+          <GridPager
+            pager={pagerContext}
+            config={pager}
+            messages={messages}
+            locale={locale}
+          />
         ))}
     </div>
   );

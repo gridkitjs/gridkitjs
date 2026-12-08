@@ -2007,29 +2007,12 @@
     visibility: hidden;
   }
 
+  /* The page-size select, a forms `Select` that `forms.css` draws, then its label. */
   .gridkit-grid-pager-page-size {
     display: inline-flex;
     align-items: center;
     gap: calc(var(--gridkit-spacing) * 2);
     color: var(--gridkit-fg-muted);
-  }
-
-  .gridkit-grid-pager-page-size select {
-    box-sizing: border-box;
-    /* As tall as the pager bar beside it. */
-    height: calc(var(--gridkit-spacing) * 8);
-    padding: 0 calc(var(--gridkit-spacing) * 1.5);
-    font: inherit;
-    font-variant-numeric: tabular-nums;
-    color: var(--gridkit-fg);
-    background-color: var(--gridkit-surface);
-    border: var(--gridkit-border-width) solid var(--gridkit-line);
-    border-radius: var(--gridkit-control-radius);
-  }
-
-  .gridkit-grid-pager-page-size select:focus-visible {
-    outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
-    outline-offset: 1px;
   }
 
   /*

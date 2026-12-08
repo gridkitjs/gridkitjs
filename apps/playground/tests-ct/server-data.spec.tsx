@@ -223,6 +223,7 @@ test.describe("a paginated server grid", () => {
 
   test("a new page size asks for the first page of that size and recounts the pages", async ({
     mount,
+    page,
   }) => {
     const root = await mountGrid(
       mount,
@@ -231,9 +232,8 @@ test.describe("a paginated server grid", () => {
     await pagerButton(root, "Next").click();
     await expect(idCells(root)).toHaveText(orderIds(11, 20));
 
-    await root
-      .getByRole("combobox", { name: "Rows per page" })
-      .selectOption("25");
+    await root.getByRole("combobox", { name: "Rows per page" }).click();
+    await page.getByRole("option", { name: "25", exact: true }).click();
     await expect(idCells(root)).toHaveText(orderIds(1, 25));
     await expect(pagerStatus(root)).toHaveText("Page 1 of 4");
     expect((await lastRequest(root)).page).toEqual({

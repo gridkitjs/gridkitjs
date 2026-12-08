@@ -9,7 +9,7 @@ description: "Splitting rows into pages with paginated, defaultPagination, and p
 
 <PaginationExample />
 
-Off by default. `defaultPagination` seeds the uncontrolled starting page and page size — omit it and a paginated grid starts at `{ pageIndex: 0, pageSize: 25 }`. `pager.sizeOptions` feeds the built-in pager's page-size `<select>`; omit it (or pass an empty array) and that control doesn't render, leaving the bar of First, Previous, the page display, Next and Last.
+Off by default. `defaultPagination` seeds the uncontrolled starting page and page size — omit it and a paginated grid starts at `{ pageIndex: 0, pageSize: 25 }`. `pager.sizeOptions` feeds the built-in pager's page-size select; omit it (or pass an empty array) and that control doesn't render, leaving the bar of First, Previous, the page display, Next and Last.
 
 ## Props
 
@@ -28,7 +28,7 @@ Off by default. `defaultPagination` seeds the uncontrolled starting page and pag
 
 | Field           | Type                                           | Default     | Description                                                                                          |
 | --------------- | ---------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------- |
-| `sizeOptions`   | `readonly number[]`                            |             | Page sizes offered by the page-size `<select>`. No control renders when omitted or empty.            |
+| `sizeOptions`   | `readonly number[]`                            |             | Page sizes offered by the page-size select. No control renders when omitted or empty.                |
 | `variant`       | `"compact" \| "numbered"`                      | `"compact"` | `"compact"` shows a "Page X of Y" status between the arrows; `"numbered"` shows page-number buttons. |
 | `boundaryCount` | `number`                                       | `1`         | Numbered variant only. Pages always shown at each end.                                               |
 | `siblingCount`  | `number`                                       | `1`         | Numbered variant only. Pages shown on each side of the current page.                                 |
@@ -36,7 +36,7 @@ Off by default. `defaultPagination` seeds the uncontrolled starting page and pag
 
 ## The built-in pager
 
-Turning `paginated` on renders a compact pager below the grid: one connected bar of First, Previous, a "Page X of Y" display, Next and Last, followed (when `pager.sizeOptions` is given) by a page-size `<select>` with its label to its right. The pager is a `role="group"` named by the `pagerLabel` message. The four arrow buttons are icons, named by the `firstPage`, `previousPage`, `nextPage` and `lastPage` messages; the status and the select's label are `pageStatus` and `pageSizeLabel`. All of them can be translated, see [localization](/docs/react/localization).
+Turning `paginated` on renders a compact pager below the grid: one connected bar of First, Previous, a "Page X of Y" display, Next and Last, followed (when `pager.sizeOptions` is given) by a page-size select with its label to its right. The select is a forms [`Select`](/docs/forms/select), a `combobox` named "Rows per page" by that label. The pager is a `role="group"` named by the `pagerLabel` message. The four arrow buttons are icons, named by the `firstPage`, `previousPage`, `nextPage` and `lastPage` messages; the status and the select's label are `pageStatus` and `pageSizeLabel`. All of them can be translated, see [localization](/docs/react/localization); the text the select draws itself is a forms message (see [the grid's inputs](/docs/react/localization#the-grids-inputs)).
 
 The bar holds still as the user pages: the status keeps the width of its widest text, "Page 30 of 30", from the first page on, and under the numbered variant every page-number slot is the same width, so the Next and Last buttons never move.
 
@@ -262,7 +262,19 @@ With no rows to show, the built-in pager reads "Page 1 of 1", and every one of i
 
 ## Keyboard
 
-The pager is native controls: <Kbd>Tab</Kbd> moves through First, Previous, the page buttons (numbered variant only), Next, Last and the page-size `<select>`, and <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> presses a button. The grid's own keys act on the current page only: <Kbd>PageUp</Kbd> and <Kbd>PageDown</Kbd> move by the rows that fit the viewport, not by pages, and <Kbd>Ctrl</Kbd>+<Kbd>Home</Kbd> and <Kbd>Ctrl</Kbd>+<Kbd>End</Kbd> go to the first and last row of the page. See [accessibility](/docs/react/accessibility#keyboard-navigation) for the full keyboard model.
+<Kbd>Tab</Kbd> moves through the pager's First, Previous, the page buttons
+(numbered variant only), Next, Last and the page-size select, and
+<Kbd>Enter</Kbd> or <Kbd>Space</Kbd> presses a button. The select follows the
+[WAI-ARIA select-only combobox
+pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/):
+<Kbd>ArrowDown</Kbd>, <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> opens its list of
+sizes, the arrows move in it, <Kbd>Enter</Kbd> picks one and <Kbd>Escape</Kbd>
+closes it. The grid's own keys act on the current page only: <Kbd>PageUp</Kbd>
+and <Kbd>PageDown</Kbd> move by the rows that fit the viewport, not by pages,
+and <Kbd>Ctrl</Kbd>+<Kbd>Home</Kbd> and <Kbd>Ctrl</Kbd>+<Kbd>End</Kbd> go to the
+first and last row of the page. See
+[accessibility](/docs/react/accessibility#keyboard-navigation) for the full
+keyboard model.
 
 ## Building a pager outside the grid's own tree
 

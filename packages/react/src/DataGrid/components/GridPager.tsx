@@ -1,6 +1,8 @@
-import type { CSSProperties, ReactNode } from "react";
-import type { GridMessages } from "@gridkitjs/core";
+import { useId, type CSSProperties, type ReactNode } from "react";
+import type { FormatLocale, GridMessages } from "@gridkitjs/core";
 import { paginationWindow } from "@gridkitjs/core/renderer";
+import { Select } from "@gridkitjs/forms";
+import { FormsScope } from "@gridkitjs/forms/renderer";
 import type { PagerConfig, PagerTemplateContext } from "../DataGrid";
 import { ariaAttr } from "../ariaAttr";
 import {
@@ -16,6 +18,8 @@ interface GridPagerProps {
   /** Presentation options for the pager. `undefined` renders the `"compact"` default with no page-size control. */
   config: PagerConfig | undefined;
   messages: GridMessages;
+  /** The grid's `locale`, which the page-size select reads in. */
+  locale: FormatLocale;
 }
 
 interface PagerNavButtonProps {
@@ -64,9 +68,10 @@ function PagerNavButton({
  * The built-in pager: one connected bar of first/previous, the page
  * numbers (or, under the default `"compact"` variant, a "Page X of Y"
  * status), and next/last, followed — when `config.sizeOptions` is given —
- * by a page-size `<select>`. Rendered as a sibling below the table, not a
- * row inside it, the same reasoning `GroupByBar` gives for its own
- * placement: a control surface, not grid content.
+ * by a page-size forms `Select`, named by the label after it. Rendered as
+ * a sibling below the table, not a row inside it, the same reasoning
+ * `GroupByBar` gives for its own placement: a control surface, not grid
+ * content.
  *
  * The bar holds still as the user pages through it: `paginationWindow`
  * yields a constant number of slots, and `--gridkit-pager-digits` (the page
@@ -76,8 +81,14 @@ function PagerNavButton({
  * Whether this mounts at all is `DataGrid.tsx`'s call (`paginated`), not
  * this component's own.
  */
-export default function GridPager({ pager, config, messages }: GridPagerProps) {
+export default function GridPager({
+  pager,
+  config,
+  messages,
+  locale,
+}: GridPagerProps) {
   const { pagination } = pager;
+  const pageSizeLabelId = useId();
   // A grid with no rows has no pages, but shows one, empty: page 1 of 1 with
   // nowhere to go.
   const pageCount = Math.max(1, pager.pageCount);
@@ -181,23 +192,29 @@ export default function GridPager({ pager, config, messages }: GridPagerProps) {
         </PagerNavButton>
       </div>
       {sizeOptions !== undefined && sizeOptions.length > 0 && (
-        <label className="gridkit-grid-pager-page-size">
-          <select
-            value={pagination.pageSize}
-            onChange={(event) => {
-              pager.setPageSize(Number(event.target.value));
-            }}
+        <div className="gridkit-grid-pager-page-size">
+          <FormsScope locale={locale}>
+            <Select
+              aria-labelledby={pageSizeLabelId}
+              options={sizeOptions.map((size) => ({
+                value: size,
+                label: String(size),
+              }))}
+              value={pagination.pageSize}
+              onChange={(event) => {
+                if (event.value !== null) {
+                  pager.setPageSize(event.value);
+                }
+              }}
+            />
+          </FormsScope>
+          <span
+            id={pageSizeLabelId}
+            className="gridkit-grid-pager-page-size-label"
           >
-            {sizeOptions.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
-          <span className="gridkit-grid-pager-page-size-label">
             {messages.pageSizeLabel}
           </span>
-        </label>
+        </div>
       )}
     </div>
   );

@@ -756,6 +756,28 @@ const scans: readonly Scan[] = [
       }),
   },
   {
+    name: "the pager with its page-size select",
+    grid: () =>
+      scanGrid({
+        paginated: true,
+        pager: { sizeOptions: [2, 5] },
+        defaultPagination: { pageIndex: 0, pageSize: 2 },
+      }),
+  },
+  {
+    name: "the pager's page-size list, open",
+    grid: () =>
+      scanGrid({
+        paginated: true,
+        pager: { sizeOptions: [2, 5] },
+        defaultPagination: { pageIndex: 0, pageSize: 2 },
+      }),
+    prepare: async (root, page) => {
+      await root.getByRole("combobox", { name: "Rows per page" }).click();
+      await expect(page.getByRole("option", { name: "5" })).toBeVisible();
+    },
+  },
+  {
     name: "the numbered pager",
     grid: () =>
       scanGrid({
