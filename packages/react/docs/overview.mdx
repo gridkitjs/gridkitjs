@@ -15,7 +15,7 @@ description: "Install @gridkitjs/react and its Tailwind theme, import the styles
 
 <PackageInstall pkg="@gridkitjs/react @gridkitjs/theme-tailwind" />
 
-`@gridkitjs/react` brings `@gridkitjs/core` and `@gridkitjs/dom` with it. See [choosing packages](/docs/react/choosing-packages) for what each package does and when to install one yourself.
+`@gridkitjs/react` brings `@gridkitjs/core` and `@gridkitjs/dom` with it, and `@gridkitjs/forms`, which draws the grid's own search boxes and filter inputs. See [choosing packages](/docs/react/choosing-packages) for what each package does and when to install one yourself.
 
 If your app has no Tailwind yet, add it. In a Vite app that is the Tailwind plugin:
 
@@ -170,7 +170,7 @@ export default function App() {
   <LinkCard
     href="/docs/react/choosing-packages"
     title="Choosing packages"
-    description="What core, dom, react and the theme each do."
+    description="What core, dom, react, the forms and the theme each do."
   />
   <LinkCard
     href="/docs/theme-tailwind"
@@ -194,6 +194,7 @@ export default function App() {
 A few words recur throughout these docs:
 
 - **Column definition**: one entry of `columns`, a `ColumnDefinition<Row>`: which field a column shows and how.
+- **Field definition**: a `FieldDefinition<Row>`, the part of a column definition a form field shares (`field`, `label`, `type`, `format`, `options`, `required` and the rest), so one object can describe both. See [one definition for grids and forms](/docs/forms/shared-definitions).
 - **Renderer**: the package that draws the grid for a UI framework. `@gridkitjs/react` is the renderer for React; the logic it draws comes from `@gridkitjs/core`.
 - **View pipeline**: the steps that turn `dataSource` into the rows on screen, in order: filter, sort, group, aggregate, paginate. See [the view pipeline](/docs/core/view).
 - **Controlled and uncontrolled**: a piece of state the grid keeps itself (`defaultColumnSort`) or that you hold and pass back in (`columnSort`). See [controlled state](/docs/react/state).

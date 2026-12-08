@@ -99,6 +99,8 @@ The stylesheet needs no CSS reset of yours. Inside the grid and its menus it set
 
 It declares its tokens, the [`--gridkit-forms-*` ones](/docs/theme-tailwind/tokens#forms) among them, on `:where(:root)`, at no specificity, so a preset or your own overrides on `:root` win wherever they are loaded. It styles the classes on [forms class names](/docs/theme-tailwind/forms-class-names).
 
+The grid's search boxes, pickers and filter inputs are forms inputs, so `forms.css` draws their boxes and the grid's rules set only their layout. To restyle them, set the [`--gridkit-forms-control-*` tokens](/docs/theme-tailwind/tokens#forms) or style the `gridkit-forms-*` classes inside a grid part, as the [Tailwind theme](/docs/theme-tailwind#forms-stylesheet) explains.
+
 ## Compared with the Tailwind theme
 
 - **Dark mode** follows `prefers-color-scheme` and the two classes, where the Tailwind theme follows your app's `dark:` variant.

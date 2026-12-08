@@ -141,6 +141,8 @@ Its tokens are the grid's, with the same defaults, so a form and a grid change t
 
 A forms popup (a select's list, a date picker, a field's help) sits at z-index 60, the level of the grid's [overlays](#overlays-and-menus), so one opened from a grid menu draws above it. Where a grid part draws a forms input, the grid's rule on the input's root sets only its layout, with two classes (`.gridkit-filter-menu .gridkit-filter-menu-value`), so it wins over the forms' one-class rules whichever stylesheet loads last, and the forms rules draw the rest.
 
+So the grid's search boxes, pickers and filter inputs look like any form's: the forms border, height, focus ring and states. A rule of yours on a grid class such as `.gridkit-filter-menu-value` reaches the input's root, not its box. To restyle the boxes, set the [`--gridkit-forms-control-*` tokens](/docs/theme-tailwind/tokens#forms), which change every form input with them, or style the `gridkit-forms-*` classes inside a grid part (`.gridkit-filter-menu .gridkit-forms-control`).
+
 ## See also
 
 - [Class names](/docs/theme-tailwind/class-names) for every class and data attribute the grid renders.

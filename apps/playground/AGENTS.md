@@ -14,7 +14,7 @@ Private, never published, so it needs no changeset.
 | `src/index.css`                             | Tailwind plus `@gridkitjs/theme-tailwind/styles.css`, which includes `forms.css`, as an app with a grid and forms loads them, shared with the tests.       |
 | `src/PresetSwitcher.tsx`                    | Picks a theme preset; `?preset=<id>` links to one.                                                                                                         |
 | `src/presets.ts`                            | The theme's presets and `usePresetStyle`, which loads one after the stylesheets.                                                                           |
-| `src/Walkthrough.tsx`                       | One grid alone on a page: `/?demo=tour`, `grouped`, `pinned`, `server` or `shared-fields` (a form beside it), `&dir=rtl`.                                  |
+| `src/Walkthrough.tsx`                       | One grid alone on a page: `/?demo=tour`, `grouped`, `pinned`, `server` or `shared-fields` (a form beside it, under a locale switch), `&dir=rtl`.           |
 | `forms.html`, `src/forms/`                  | The [forms page](#forms-page) at `/forms.html`: page controls, an event log and one section per forms component.                                           |
 | `lookup.html`, `src/lookup/`                | The [lookup page](#lookup-page) at `/lookup.html`: the same controls and event log, with lookups on a slow record source.                                  |
 | `form-libraries.html`, `src/formLibraries/` | The [form libraries page](#form-libraries-page) at `/form-libraries.html`: the same controls and event log, with an order form bound to each form library. |

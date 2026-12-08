@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { DefinedField, Form, FormLayout } from "@gridkitjs/forms";
+import {
+  DefinedField,
+  Form,
+  FormLayout,
+  ToggleGroup,
+  type ToggleOption,
+} from "@gridkitjs/forms";
 import { DataGrid, type ColumnDefinition } from "@gridkitjs/react";
 import {
   customer,
@@ -15,6 +21,11 @@ import {
 
 /** The locales the demo is shown in. */
 export type SharedFieldsLocale = "en-US" | "de-DE";
+
+const locales: readonly ToggleOption<SharedFieldsLocale>[] = [
+  { value: "en-US", label: "English (US)" },
+  { value: "de-DE", label: "Deutsch" },
+];
 
 /** The definitions spread into columns, each with the grid's own settings beside it. */
 const columns: readonly ColumnDefinition<Order>[] = [
@@ -130,52 +141,65 @@ function OrderForm({
  * An order grid and, in a panel beside it, a form editing the selected
  * order, both built from the field definitions in `sharedFieldOrders.ts`:
  * the grid spreads them into its columns, the form draws a `DefinedField`
- * for each. Saving the form writes the order back to its row. `locale`
- * reaches the grid, its filter menu and the form alike.
+ * for each. Saving the form writes the order back to its row. The locale
+ * switch above them reaches the grid, its filter menu and the form alike.
  */
-export function SharedFieldsDemo({
-  locale = "en-US",
-}: {
-  readonly locale?: SharedFieldsLocale;
-}) {
+export function SharedFieldsDemo() {
+  const [locale, setLocale] = useState<SharedFieldsLocale>("en-US");
   const [orders, setOrders] = useState(initialOrders);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = orders.find((order) => order.id === selectedId) ?? null;
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <DataGrid
-        columns={columns}
-        dataSource={orders}
-        getRowId={(order) => order.id}
-        label="Orders"
-        locale={locale}
-        sortableColumns
-        filterableColumns
-        selectable={{ rows: "single" }}
-        onRowSelectionChange={({ selected: chosen }) => {
-          setSelectedId(chosen[0]?.row.id ?? null);
+    <div className="flex flex-col gap-4">
+      <ToggleGroup
+        aria-label="Locale"
+        options={locales}
+        appearance="segmented"
+        required
+        value={locale}
+        onChange={({ value }) => {
+          if (value !== null) {
+            setLocale(value);
+          }
         }}
       />
-      <aside aria-label="Edit order">
-        {selected === null ? (
-          <p className="text-sm text-gridkit-fg-muted">
-            Select an order to edit it.
-          </p>
-        ) : (
-          <OrderForm
-            // Another order starts the uncontrolled fields from its values.
-            key={selected.id}
-            order={selected}
-            locale={locale}
-            onSave={(saved) => {
-              setOrders((current) =>
-                current.map((order) => (order.id === saved.id ? saved : order)),
-              );
-            }}
-          />
-        )}
-      </aside>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <DataGrid
+          columns={columns}
+          dataSource={orders}
+          getRowId={(order) => order.id}
+          label="Orders"
+          locale={locale}
+          sortableColumns
+          filterableColumns
+          selectable={{ rows: "single" }}
+          onRowSelectionChange={({ selected: chosen }) => {
+            setSelectedId(chosen[0]?.row.id ?? null);
+          }}
+        />
+        <aside aria-label="Edit order">
+          {selected === null ? (
+            <p className="text-sm text-gridkit-fg-muted">
+              Select an order to edit it.
+            </p>
+          ) : (
+            <OrderForm
+              // Another order starts the uncontrolled fields from its values.
+              key={selected.id}
+              order={selected}
+              locale={locale}
+              onSave={(saved) => {
+                setOrders((current) =>
+                  current.map((order) =>
+                    order.id === saved.id ? saved : order,
+                  ),
+                );
+              }}
+            />
+          )}
+        </aside>
+      </div>
     </div>
   );
 }
