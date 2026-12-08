@@ -243,4 +243,52 @@ test.describe("the shared fields demo", () => {
       "true",
     ]);
   });
+
+  /** Anna's price as German writes it, with the no-break space `Intl` puts before the sign. */
+  const GERMAN_PRICE = /^1\.234,50\s€$/;
+
+  test("the locale switch changes how the cells print and the price filter reads", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(mount, <SharedFieldsDemo />, { width: 1000 });
+    const annasRow = root.getByRole("row").filter({ hasText: "Anna" });
+    const annasPrice = annasRow.getByRole("gridcell").nth(2);
+    await expect(annasPrice).toHaveText("€1,234.50");
+
+    await root
+      .getByRole("radiogroup", { name: "Locale" })
+      .getByRole("radio", { name: "Deutsch" })
+      .click();
+    await expect(annasPrice).toHaveText("1.234,50 €");
+    await expect(annasRow.getByRole("gridcell").nth(5)).toHaveText(
+      "14.03.2026",
+    );
+
+    // A currency box types its decimals in place, so "," moves to them and
+    // the box shows the euro's two digits while it has focus.
+    let filterMenu = await openFilterMenu(root, page, "Price");
+    let value = filterMenu.getByRole("spinbutton", { name: "Value" }).first();
+    await value.click();
+    await value.pressSequentially("1234,5");
+    await expect(value).toHaveValue("1234,50");
+    await filterMenu.getByRole("button", { name: "OK", exact: true }).click();
+    await expect(filterMenu).toHaveCount(0);
+    await expect(root.locator("tbody tr")).toHaveCount(1);
+    await expect(annasPrice).toHaveText("1.234,50 €");
+
+    filterMenu = await openFilterMenu(root, page, "Price");
+    value = filterMenu.getByRole("spinbutton", { name: "Value" }).first();
+    await expect(value).toHaveAttribute("aria-valuetext", GERMAN_PRICE);
+    await filterMenu
+      .getByRole("button", { name: "Cancel", exact: true })
+      .click();
+
+    await annasRow.getByRole("gridcell", { name: "A-1" }).click();
+    await expect(
+      root
+        .getByRole("form", { name: "Order A-1" })
+        .getByRole("spinbutton", { name: "Price" }),
+    ).toHaveAttribute("aria-valuetext", GERMAN_PRICE);
+  });
 });
