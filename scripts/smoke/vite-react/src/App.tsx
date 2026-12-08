@@ -6,6 +6,8 @@ import {
   type LookupPicker,
 } from "@gridkitjs/forms-lookup";
 import { DataGrid } from "@gridkitjs/react";
+import { ReactHookFormOrder } from "./ReactHookFormOrder";
+import { TanStackFormOrder } from "./TanStackFormOrder";
 
 interface Order {
   id: number;
@@ -80,6 +82,8 @@ export function App() {
         <Checkbox name="newsletter" label="Send me the newsletter" />
         <button type="submit">Save</button>
       </Form>
+      <ReactHookFormOrder />
+      <TanStackFormOrder />
     </>
   );
 }

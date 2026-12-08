@@ -7,8 +7,15 @@ error as the input's message. Text an input cannot read, its own rules
 and a lookup code still being checked block the submit. Built on
 [`@gridkitjs/forms`](https://www.npmjs.com/package/@gridkitjs/forms).
 
-> **Not yet published.** The package is still being built in this
-> repository; its first release comes once it is complete.
+> **Early development.** The API is still moving and may break between minor
+> versions.
+
+```bash
+pnpm add @gridkitjs/forms-react-hook-form @gridkitjs/forms react-hook-form
+```
+
+It draws nothing of its own: the inputs are styled by the forms stylesheet
+of `@gridkitjs/theme-tailwind` or `@gridkitjs/theme-css`.
 
 ```tsx
 import { useForm } from "react-hook-form";

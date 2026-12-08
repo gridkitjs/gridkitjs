@@ -1,8 +1,7 @@
 # @gridkitjs/forms-tanstack-form
 
 Binds the forms inputs to TanStack Form: `useFormsField`, `FormsField`,
-`focusFirstInvalid` and `useFormWarnings`. Private until its first release, so it needs no
-changeset yet. Read the root [Structure](../../AGENTS.md#structure)
+`focusFirstInvalid` and `useFormWarnings`. Published. Read the root [Structure](../../AGENTS.md#structure)
 section for how it fits with the other forms packages.
 
 ## What must not go in it
@@ -101,7 +100,10 @@ harnesses in `tests-ct/support/formLibraries/`, see
 [apps/playground/AGENTS.md](../../apps/playground/AGENTS.md); `src/`
 counts toward the coverage threshold. Its demo is on the playground's
 form libraries page, `/form-libraries.html`, whose form
-`accessibility.spec.tsx` scans with its errors showing.
+`accessibility.spec.tsx` scans with its errors showing. The packed tarball
+is installed and type-checked by the `vite-react` smoke app, which binds a
+field with `useFormsField` and another with `FormsField` (see
+[scripts/AGENTS.md](../../scripts/AGENTS.md#package-verification)).
 
 ## Docs
 
@@ -112,7 +114,6 @@ than repeating it. The writing rules are in
 
 ## Releasing
 
-Private until its first release, which drops `"private"` and adds a
-first-release changeset. From then on a change to what it ships needs a
-changeset, as for every published package; see
+Published, so a change to what it ships needs a changeset; tests, docs and
+README edits do not. See
 [.claude/rules/versioning.md](../../.claude/rules/versioning.md).
