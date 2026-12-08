@@ -98,7 +98,10 @@ and its warnings in `forms-warnings.spec.tsx`, with the harnesses in `tests-ct/s
 [apps/playground/AGENTS.md](../../apps/playground/AGENTS.md); `src/`
 counts toward the coverage threshold. Its demo is on the playground's
 form libraries page, `/form-libraries.html`, whose form
-`accessibility.spec.tsx` scans with its errors showing.
+`accessibility.spec.tsx` scans with its errors showing. The packed tarball
+is installed and type-checked by the `vite-react` smoke app, which binds a
+field through a wrapped zod resolver (see
+[scripts/AGENTS.md](../../scripts/AGENTS.md#package-verification)).
 
 ## Docs
 
