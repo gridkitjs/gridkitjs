@@ -46,6 +46,10 @@ Beside the grid, import the grid's `styles.css` alone: it includes `forms.css`. 
 
 Without Tailwind, import `@gridkitjs/theme-css/forms.css` (or `@gridkitjs/theme-css/styles.css` beside the grid) instead.
 
+## Forms and the grid
+
+The [grid](/docs/react) draws its own inputs with these components: its search boxes, the column chooser, the pager's page size and the [filter menu](/docs/react/column-filter-menu)'s operators, value boxes and list of values. So `@gridkitjs/react` depends on `@gridkitjs/forms`, and both read typed numbers and dates through `@gridkitjs/forms-core`: "1.234,5" in a German grid's filter box, its cell editor and a form beside it is one number. One [field definition](/docs/forms/shared-definitions) can describe a grid column and the `DefinedField` that edits it. The grid's [typed numbers and dates](/docs/react/localization#typed-numbers-and-dates) lists the two cases where a grid cell prints differently from what a form shows.
+
 ## Your first form
 
 ```tsx title="App.tsx"

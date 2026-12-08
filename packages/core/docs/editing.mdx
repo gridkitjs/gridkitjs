@@ -125,6 +125,8 @@ A commit reads text in the grid's `locale` with the column's `format`, so a cell
 
 On every column but text, empty text is `null`, and anything else that doesn't read is unreadable: `"12abc"`, `"1e3"` or, in US English, `"1,5"` on a number column; `"2026-02-30"` on a date column. A date column commits a `Date`; an app storing dates as strings converts in its `onCellEditCommit` handler, or gives the column a `valueParser`. A `yyyy-mm-dd` string in the data reads as that local day, both for its edit text and when comparing, where `new Date("2026-03-01")` would read midnight in UTC.
 
+These are the rules of the forms [`NumberInput`](/docs/forms/number-input), [`PercentInput`](/docs/forms/percent-input), [`DateInput`](/docs/forms/date-input) and [`DateTimeInput`](/docs/forms/date-time-input), so a cell and a form field drawn from the same [field definition](/docs/forms/shared-definitions) read the same text. A cell prints what it reads back only when the grid has a `locale` or the column a `format`: without either, numbers print raw (`1234.5`), and a decimal string such as `"1234.50"` in a number column always prints as it is. See [typed numbers and dates](/docs/react/localization#typed-numbers-and-dates).
+
 Stored values keep one fixed form whatever the locale: the filter menu's operands are written with [`parseFilterOperand` and `formatFilterOperand`](/docs/core/filtering#condition-rows), and saved state stores numbers as JSON numbers and dates as ISO strings.
 
 ## When an edit ends on its own
