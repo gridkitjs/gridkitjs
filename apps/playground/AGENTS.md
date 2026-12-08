@@ -123,6 +123,16 @@ errors and Price's warning showing. The adapter's own behaviour is
 tested through the harnesses in `tests-ct/support/formLibraries/`, never
 through the page.
 
+Below them are the recipes with behaviour worth seeing, from
+`packages/forms/docs/recipes/`: `FieldArraysDemo.tsx` (`?demo=field-arrays`),
+order lines in a TanStack Form array field added, moved and removed, and
+`ServerErrorsDemo.tsx` (`?demo=server-errors`), a react-hook-form order
+whose stand-in server refuses a quantity over the stock on its field and a
+closed customer's account for the whole order. `forms-recipes.spec.tsx`
+tests both through the page, mounting it with `?demo=` set so only that
+demo shows, and `accessibility.spec.tsx` scans them with their errors
+showing.
+
 ## Recipe samples
 
 `src/recipes/` holds every code sample of the forms recipes pages, one file

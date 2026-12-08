@@ -2448,6 +2448,45 @@ test("an axe scan of the form libraries page's order forms showing their errors 
   }
 });
 
+test("an axe scan of the form libraries page's recipes showing their errors finds no violations, light and dark", async ({
+  mount,
+  page,
+}) => {
+  const root = await mount(
+    <div
+      style={{
+        color: "var(--gridkit-fg)",
+        backgroundColor: "var(--gridkit-surface)",
+      }}
+    >
+      <FormLibrariesPlayground />
+    </div>,
+  );
+  const lines = root.getByRole("form", { name: "Order lines" });
+  await lines.getByRole("button", { name: "Add a line" }).click();
+  await lines.getByRole("button", { name: "Save" }).click();
+  await expect(lines.getByText("Choose a product").first()).toBeVisible();
+  const order = root.getByRole("form", { name: "Order sent to a server" });
+  await order
+    .getByRole("textbox", { name: "Customer", exact: true })
+    .pressSequentially("Acme");
+  await order
+    .getByRole("spinbutton", { name: "Quantity", exact: true })
+    .pressSequentially("20");
+  await order.getByRole("button", { name: "Save" }).focus();
+  await order.getByRole("button", { name: "Save" }).click();
+  await expect(order.getByText("Only 12 left in stock").first()).toBeVisible();
+  const controls = root.getByLabel("Page controls");
+  for (const scheme of ["light", "dark"]) {
+    await controls.getByLabel("Colour scheme").selectOption(scheme);
+    await expect(page.locator("html")).toContainClass(`gridkit-${scheme}`);
+    // The controls' colours ease into the new scheme; axe would read them
+    // halfway.
+    await page.waitForFunction(() => document.getAnimations().length === 0);
+    await expectNoAxeViolations(page, FORMS_SCOPE);
+  }
+});
+
 /** Files the file input scans choose, as the file dialog would. */
 function chosenFiles(...sizes: number[]) {
   return sizes.map((size, index) => ({
