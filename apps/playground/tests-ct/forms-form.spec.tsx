@@ -85,6 +85,21 @@ test.describe("Form submit", () => {
     await expect(submitted(root)).toHaveText("");
   });
 
+  test("an input made of parts refuses the submit while the whole holds an error", async ({
+    mount,
+  }) => {
+    const root = await mount(<FormHarness requiredRange />);
+    await fillRequired(root);
+    await root.getByRole("button", { name: "Send" }).click();
+    const budget = root.getByRole("group", { name: "Budget" });
+    await expect(budget.getByRole("spinbutton").first()).toBeFocused();
+    await expect(submitted(root)).toHaveText("");
+
+    await typeInto(budget.getByRole("spinbutton").first(), "10");
+    await root.getByRole("button", { name: "Send" }).click();
+    await expect(submitted(root)).toContainText("budget.start=10");
+  });
+
   test("a refused submit opens the collapsed section around the first invalid field", async ({
     mount,
   }) => {

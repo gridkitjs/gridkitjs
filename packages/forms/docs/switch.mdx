@@ -42,7 +42,7 @@ The props of [`Checkbox`](/docs/forms/checkbox#props) but `threeState`, with the
 
 | Prop             | Type                    | Default | Description                                                                                |
 | ---------------- | ----------------------- | ------- | ------------------------------------------------------------------------------------------ |
-| `value`          | `boolean`               |         | Present means controlled.                                                                  |
+| `value`          | `boolean \| null`       |         | Present means controlled. `null`, a form library's empty value, shows it off.              |
 | `defaultValue`   | `boolean`               | `false` |                                                                                            |
 | `showStateLabel` | `boolean`               | `false` | "On" or "Off" beside the track. Screen readers hear the state from the control, not these. |
 | `required`       | `boolean`               | `false` | It must be on: "Turn this on to continue" until it is.                                     |

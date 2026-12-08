@@ -488,6 +488,80 @@ describe("reveal", () => {
   });
 });
 
+describe("restart", () => {
+  const tooShort: FieldMessage = {
+    severity: "error",
+    text: "Too short",
+    code: null,
+    source: "validate",
+  };
+  const restart = {
+    type: "restart",
+    value: "reset",
+    validation: [tooShort],
+  } as const;
+  const startedOver = {
+    value: "reset",
+    draft: { kind: "current" },
+    validation: [tooShort],
+    refusal: null,
+    revealed: false,
+  };
+  const focusedOn = { initialValue: "reset", committedValue: "reset" };
+
+  test("starts an idle field over: value, validation, no text, refusal or reveal", () => {
+    const next = reduce(
+      field("idle", { draft: garbled, refusal, revealed: true }),
+      restart,
+    );
+    expect(next).toEqual({ ...startedOver, phase: { kind: "idle" } });
+  });
+
+  test.each(["editing", "leaving"] as const)(
+    "keeps a field %s focused, both its values the new one",
+    (kind) => {
+      const next = reduce(
+        field(kind, { draft: typed, refusal, revealed: true }),
+        restart,
+      );
+      expect(next).toEqual({ ...startedOver, phase: { kind, ...focusedOn } });
+    },
+  );
+
+  test("drops a pending check of a focused field, which goes on editing", () => {
+    const next = reduce(field("checking", { revealed: true }), restart);
+    expect(next).toEqual({
+      ...startedOver,
+      phase: { kind: "editing", ...focusedOn },
+    });
+  });
+
+  test("drops text being resolved, the field going on editing", () => {
+    const next = reduce(field("checking", { draft: resolving }), restart);
+    expect(next.draft).toEqual({ kind: "current" });
+    expect(next.phase).toEqual({ kind: "editing", ...focusedOn });
+  });
+
+  test("ends idle a pending check whose focus has gone", () => {
+    const next = reduce(
+      field("checking", {
+        phase: { ...PHASES.checking, leaving: true },
+      }),
+      restart,
+    );
+    expect(next).toEqual({ ...startedOver, phase: { kind: "idle" } });
+  });
+
+  test("hides messages even under a rule that reveals on input", () => {
+    const next = fieldReducer(
+      field("editing", { revealed: true }),
+      restart,
+      "input",
+    );
+    expect(next.revealed).toBe(false);
+  });
+});
+
 describe("what reveals messages under each ShowMessages", () => {
   const moments = {
     edit: (show: ShowMessages) =>

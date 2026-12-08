@@ -544,6 +544,7 @@ export type {
   TextEdit,
 } from "./field/plan";
 export {
+  fieldError,
   fieldMessages,
   fieldText,
   messagesShown,

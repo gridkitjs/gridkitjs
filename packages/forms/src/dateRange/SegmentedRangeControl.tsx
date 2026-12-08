@@ -448,6 +448,7 @@ export function SegmentedRangeControl<
       <SegmentNames layout={kind.ends.start.layout} controlId={id} />
       <SegmentNames layout={kind.ends.end.layout} controlId={endId} />
       {hiddenInputs}
+      {input.validityCarrier}
       <OwnMessages
         id={`${id}-messages`}
         messages={messages}

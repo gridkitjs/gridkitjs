@@ -204,7 +204,7 @@ function ToggleGroupControl<K extends OptionKey, T, V, D extends object>({
   // One value that must be held is a radio group; otherwise pressed buttons.
   const radio = !multiple && choice.required;
   useRootFocus(root, controller);
-  useGroupHandle(handleRef, controller, root, toggleFocusTarget);
+  useGroupHandle(handleRef, choice, root, toggleFocusTarget);
 
   function press(key: K, nativeEvent: Event): void {
     if (readOnly) {

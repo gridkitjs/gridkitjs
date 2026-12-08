@@ -312,7 +312,7 @@ function SelectControl<K extends OptionKey, T, F, V, D extends object>({
     search.report("api", null);
   });
 
-  useChoiceHandle(handleRef, control, controller, popup, sourceController);
+  useChoiceHandle(handleRef, choice, popup, sourceController);
 
   const rootClass = classNames(
     "gridkit-forms-select",

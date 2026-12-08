@@ -37,6 +37,7 @@ import {
   type RefCallback,
 } from "react";
 import { warnOnce } from "../dev";
+import { useHandleBasics } from "../inputHandle";
 import type { PickSource } from "../picker/useFieldPicker";
 import type { FieldMode } from "../settings";
 import {
@@ -406,6 +407,7 @@ export function useSegmentedInput<V, D extends object>(
     segments,
   );
 
+  const basics = useHandleBasics(controller, disabled, messages.lookupChecking);
   useImperativeHandle(
     props.handleRef,
     () => {
@@ -418,7 +420,7 @@ export function useSegmentedInput<V, D extends object>(
           return firstSegment();
         },
         focus: (focusOptions) => {
-          firstSegment()?.focus(focusOptions);
+          basics.focus(firstSegment(), focusOptions);
         },
         blur: () => {
           const active = group?.ownerDocument.activeElement;
@@ -434,9 +436,11 @@ export function useSegmentedInput<V, D extends object>(
         setValue: controller.setValue,
         reset: controller.reset,
         revealMessages: controller.reveal,
+        getError: basics.getError,
+        restart: basics.restart,
       };
     },
-    [group, controller],
+    [group, controller, basics],
   );
 
   const text = controller.getText();

@@ -7,6 +7,7 @@ import type React from "react";
 import type { Page } from "@playwright/test";
 import type { MountResult } from "@playwright/experimental-ct-react";
 import { DataGrid, type DataGridProps } from "@gridkitjs/react";
+import { FormLibrariesPlayground } from "../src/formLibraries/FormLibrariesPlayground";
 import { FormsPlayground } from "../src/forms/FormsPlayground";
 import { expectNoAxeViolations, FORMS_SCOPE } from "./support/axe";
 import { expect, test } from "./support/coverage";
@@ -2403,6 +2404,37 @@ for (const { view, form } of [
     await expectNoAxeViolations(page, FORMS_SCOPE);
   });
 }
+
+test("an axe scan of the form libraries page's order forms showing their errors finds no violations, light and dark", async ({
+  mount,
+  page,
+}) => {
+  // The page's body takes these from form-libraries.html's stylesheet,
+  // which the component tests do not load.
+  const root = await mount(
+    <div
+      style={{
+        color: "var(--gridkit-fg)",
+        backgroundColor: "var(--gridkit-surface)",
+      }}
+    >
+      <FormLibrariesPlayground />
+    </div>,
+  );
+  const form = root.getByRole("form", { name: "Order with react-hook-form" });
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByText("Enter a customer").first()).toBeVisible();
+  await expect(form.getByText("Enter an account").first()).toBeVisible();
+  const controls = root.getByLabel("Page controls");
+  for (const scheme of ["light", "dark"]) {
+    await controls.getByLabel("Colour scheme").selectOption(scheme);
+    await expect(page.locator("html")).toContainClass(`gridkit-${scheme}`);
+    // The controls' colours ease into the new scheme; axe would read them
+    // halfway.
+    await page.waitForFunction(() => document.getAnimations().length === 0);
+    await expectNoAxeViolations(page, FORMS_SCOPE);
+  }
+});
 
 /** Files the file input scans choose, as the file dialog would. */
 function chosenFiles(...sizes: number[]) {

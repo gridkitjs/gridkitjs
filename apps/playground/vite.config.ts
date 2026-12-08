@@ -13,6 +13,7 @@ export default defineConfig({
         main: path.resolve(import.meta.dirname, "index.html"),
         forms: path.resolve(import.meta.dirname, "forms.html"),
         lookup: path.resolve(import.meta.dirname, "lookup.html"),
+        formLibraries: path.resolve(import.meta.dirname, "form-libraries.html"),
       },
     },
   },

@@ -1,0 +1,279 @@
+---
+title: "Overview"
+description: "Binds GridKit forms inputs to react-hook-form: value, change, blur, errors and focus, with text an input cannot read blocking the submit."
+---
+
+@gridkitjs/forms-react-hook-form binds every [forms](/docs/forms/overview) input, `Lookup` included, to a [react-hook-form](https://react-hook-form.com) form. `useFormsController` is `useController` for a forms input: it returns `props` to spread onto the input, with the value, the change and blur handlers, the name, the ref react-hook-form focuses, and the field's error as the input's `message`. `FormsController` is the same as a component, and `withInputErrors` wraps a resolver. The library holds every value, error, dirty and touched flag and the submit; the adapter adds no form state.
+
+<Callout type="note" title="Not yet published">
+  This package is private while it is built: it is not on npm yet, and its API
+  may change before its first release.
+</Callout>
+
+## Install
+
+The package needs `@gridkitjs/forms` and `react-hook-form` 7.55 or later beside it, both peer dependencies, so the app's one copy of each serves the binding too. React 19 is a peer dependency. It draws nothing, so it needs no stylesheet: install a theme for the forms as the [forms overview](/docs/forms/overview#install) shows.
+
+## When to use it
+
+When an app already keeps its forms in react-hook-form, or wants what it offers: field arrays, schema resolvers, dirty and touched state, an async submit. The inputs still read, format and check what is typed, as they do on their own, and every error they hold blocks the library's submit. A form with no library needs none of this: [`Form`](/docs/forms/form) refuses a submit on the inputs' own errors by itself. To bind another library, see [Form libraries](/docs/forms/form-libraries), which this package is built on.
+
+## Example
+
+An order form. Customer and Quantity carry react-hook-form's own `required` rule; Quantity adds the input's own `min`, and Delivery hands the form its value only once an edit commits.
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import {
+  DateInput,
+  Form,
+  MessageSummary,
+  NumberInput,
+  Select,
+  TextInput,
+  type PlainDate,
+} from "@gridkitjs/forms";
+import { useFormsController } from "@gridkitjs/forms-react-hook-form";
+
+interface Order {
+  readonly customer: string | null;
+  readonly quantity: number | null;
+  readonly delivery: PlainDate | null;
+  readonly warehouse: string | null;
+}
+
+const warehouses = [
+  { value: "north", label: "North" },
+  { value: "south", label: "South" },
+];
+
+export function App() {
+  const [saved, setSaved] = useState<Order | null>(null);
+  const { control, handleSubmit } = useForm<Order>({
+    defaultValues: {
+      customer: null,
+      quantity: null,
+      delivery: null,
+      warehouse: "north",
+    },
+  });
+  const customer = useFormsController({
+    control,
+    name: "customer",
+    rules: { required: "Enter a customer" },
+  });
+  const quantity = useFormsController({
+    control,
+    name: "quantity",
+    rules: { required: "Enter a quantity" },
+  });
+  const delivery = useFormsController({
+    control,
+    name: "delivery",
+    updateOn: "commit",
+  });
+  const warehouse = useFormsController({ control, name: "warehouse" });
+
+  return (
+    <Form
+      noValidate
+      onSubmit={(event) => {
+        void handleSubmit(setSaved)(event);
+      }}
+    >
+      <MessageSummary />
+      <TextInput label="Customer" {...customer.props} />
+      <NumberInput label="Quantity" min={1} {...quantity.props} />
+      <DateInput label="Delivery" {...delivery.props} />
+      <Select label="Warehouse" options={warehouses} {...warehouse.props} />
+      <button type="submit">Save</button>
+      <output>{saved === null ? "" : JSON.stringify(saved)}</output>
+    </Form>
+  );
+}
+```
+
+Typing "12,3,4" or "0" in Quantity blocks the submit as an empty Customer does, and react-hook-form focuses the first field with an error. `props.value` takes its type from the form's: `number | null` for Quantity, so the spread fits only an input of that value.
+
+## Options
+
+`useFormsController` takes every prop of react-hook-form's `useController` (`name`, `control`, `rules`, `defaultValue`, `disabled`, `shouldUnregister` and the rest) and these, how the input binds:
+
+| Option       | Type                                                | Default    | Description                                                                                                                                                     |
+| ------------ | --------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `updateOn`   | `"change" \| "commit"`                              | `"change"` | When the form gets the value: on every change, or once an edit commits (focus leaves, <Kbd>Enter</Kbd>, a pick). See [Updating on commit](#updating-on-commit). |
+| `onChange`   | `(event: FieldChangeEvent<Readonly<V>>) => void`    |            | The app's own handler, called after the binding's.                                                                                                              |
+| `onCommit`   | `(event: FieldCommitEvent<Readonly<V>>) => void`    |            | The same.                                                                                                                                                       |
+| `onBlur`     | `(event: FieldFocusEvent<Readonly<V>>) => void`     |            | The same.                                                                                                                                                       |
+| `onValidate` | `(event: FieldValidateEvent<Readonly<V>>) => void`  |            | The same.                                                                                                                                                       |
+| `message`    | `FieldMessageInput \| readonly FieldMessageInput[]` |            | The app's own messages, shown before the form's error.                                                                                                          |
+| `handleRef`  | `Ref<InputHandle<Readonly<V>>>`                     |            | The input's [handle](/docs/forms/use-field-input#the-handle), which react-hook-form gets as `field.ref`; this ref gets it as well.                              |
+
+`V` is the field's value type in the form, without `null`. Pass the handlers here, not on the input: `props` carries the binding's own, which call these after them.
+
+## What it returns
+
+| Member       | Type                    | Description                                                                                                                                                                                                          |
+| ------------ | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `props`      | `BoundInputProps<V>`    | Spread onto the input: `name`, `value`, `onChange`, `onCommit`, `onBlur`, `onValidate`, `handleRef`, `message`, `invalid`, `disabled`. [What it returns](/docs/forms/form-libraries#what-it-returns) describes each. |
+| `fieldState` | `ControllerFieldState`  | `useController`'s: `invalid`, `isTouched`, `isDirty`, `isValidating`, `error`.                                                                                                                                       |
+| `formState`  | `UseFormStateReturn<T>` | `useController`'s.                                                                                                                                                                                                   |
+
+Spread `props` after the input's other props, so the binding's value and handlers win.
+
+## FormsController
+
+`FormsController` is `useFormsController` as a component, as react-hook-form's `Controller` is `useController`: it takes the same props and a `render` function, called with what the hook returns. Use it where a hook per field can't be called, such as the lines of a `useFieldArray`:
+
+```tsx title="App.tsx"
+import { useFieldArray, useForm } from "react-hook-form";
+import { Form, NumberInput, TextInput } from "@gridkitjs/forms";
+import { FormsController } from "@gridkitjs/forms-react-hook-form";
+
+interface Line {
+  readonly product: string | null;
+  readonly quantity: number | null;
+}
+
+interface Order {
+  readonly lines: Line[];
+}
+
+export function App() {
+  const { control, handleSubmit } = useForm<Order>({
+    defaultValues: { lines: [{ product: null, quantity: null }] },
+  });
+  const { fields, append } = useFieldArray({ control, name: "lines" });
+
+  return (
+    <Form
+      noValidate
+      onSubmit={(event) => {
+        void handleSubmit(() => undefined)(event);
+      }}
+    >
+      {fields.map((line, index) => (
+        <div key={line.id}>
+          <FormsController
+            control={control}
+            name={`lines.${String(index)}.product` as `lines.${number}.product`}
+            rules={{ required: "Enter a product" }}
+            render={({ props }) => <TextInput label="Product" {...props} />}
+          />
+          <FormsController
+            control={control}
+            name={
+              `lines.${String(index)}.quantity` as `lines.${number}.quantity`
+            }
+            render={({ props }) => (
+              <NumberInput label="Quantity" min={1} {...props} />
+            )}
+          />
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() => {
+          append({ product: null, quantity: null });
+        }}
+      >
+        Add a line
+      </button>
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+```
+
+Key each line by the `id` `useFieldArray` gives it, so an input keeps its text and messages when lines move.
+
+## Inside a Form
+
+Draw the form as `<Form noValidate onSubmit={…}>`. [`Form`](/docs/forms/form) gives the layout, the settings every field shares (density, label position, `showMessages`, locale) and the registry [`MessageSummary`](/docs/forms/message-summary) lists; `noValidate` lets every submit through to `handleSubmit`, which validates and calls `preventDefault`. Without it, `Form` refuses a submit on the inputs' own errors before `handleSubmit` runs, so the library's errors never show. A plain `<form>` works too, without the summary.
+
+`handleSubmit` returns a promise, so call it as `void handleSubmit(onValid)(event)`: a promise-returning `onSubmit` is what ESLint's `no-misused-promises` refuses.
+
+## Behaviour
+
+- **The value goes in controlled.** `useForm`'s `defaultValues`, `reset`, `setValue` and a field array's moves show in the input with no `onChange`. An empty value is `null`, never `undefined`. The input's own `defaultValue` is not used, so its handle's `reset()` empties it: reset through react-hook-form instead.
+- **Every error the input holds blocks the submit.** Text it cannot read ("12,3,4" in a number), its own rules (`min`, `required` on the input, a disabled date, a file too large) and a lookup code with no match run as the field's first `validate` rule, under the key `INPUT_RULE` (`"input"`), so react-hook-form refuses the submit and the error's `type` is `"input"`. The app's own `validate` runs after it: a function under the key `"validate"`, a record with its keys, and a key of its own named `"input"` inside the same rule once the input's check passes.
+- **A lookup code still being checked refuses the submit.** The lookup shows its checking message; once the answer lands, the next submit goes through.
+- **The form's errors show on the input.** A react-hook-form error shows as the input's `message`, through [`libraryErrorText`](/docs/forms/form-libraries#library-errors); an error with no message marks the input `invalid`. While the input holds an error of its own, it shows that one: "Use “.” for decimals" explains the field better than the "Enter a quantity" its stale value caused. An error that is the input's own shows the input's message, as soon as react-hook-form holds it.
+- **When errors show** is react-hook-form's `mode`: the binding shows an error as soon as the library holds one.
+- **The library catches up with the input.** When the input's own error changes (the text reads again, a check ends), the binding has react-hook-form validate the field again if it holds an error for it or the form was submitted, by the form's modes: it hands the field its value again where the mode validates on change, or a blur where it validates on blur. In `onSubmit` mode, before the first submit, it waits for the submit.
+- **A reset restarts the input.** `reset()`, `resetField()` and the `values` prop of `useForm` clear the field's touched flag, and the input then [restarts](/docs/forms/use-field-input#the-handle) holding the form's value: text it could not read is dropped, its messages hide until they are due again, and no event fires. react-hook-form marks a field touched when focus leaves it, so a reset while focus is still in a field it has never left keeps that field's text.
+- **Disabled.** react-hook-form's `disabled`, on the field or the form, disables the input. A disabled input holds no error.
+
+## Updating on commit
+
+With `updateOn: "commit"` the form gets the value when an edit commits, and only when it changed: `watch` and `getValues` keep the last committed value while the user types or steps, and the field's change validation runs then. Use it where a change is expensive to validate or to watch. A value set through the input's handle with no commit does not reach the form: change it through react-hook-form instead.
+
+## Focus
+
+react-hook-form's `shouldFocusError` (on by default) focuses the first field with an error after a refused submit, through the input's handle, which the binding hands it as `field.ref`. A composite input (a range, an amount, date segments) focuses its first part, and an input inside a collapsed [`FormSection`](/docs/forms/layout#formsection) opens it first. The first field is the first registered, in the order the `useFormsController` calls ran, not the order on the page. Focus does not move to a `MessageSummary`: the library owns the submit.
+
+## withInputErrors
+
+react-hook-form runs no field rules when the form has a resolver, `rules` included, so the input's own error would not block the submit. Wrap the resolver in `withInputErrors`: it runs the app's resolver, then reports each bound input's own error under the field's name, by path (`lines.0.quantity`). An input's error replaces the resolver's for that field, with `type: "input"`, and turns a success into a refusal. A schema resolver from `@hookform/resolvers` is wrapped the same way, as in `withInputErrors(zodResolver(schema))`.
+
+```tsx title="App.tsx"
+import { useForm, type Resolver } from "react-hook-form";
+import { Form, NumberInput } from "@gridkitjs/forms";
+import {
+  useFormsController,
+  withInputErrors,
+} from "@gridkitjs/forms-react-hook-form";
+
+interface Line {
+  readonly quantity: number | null;
+}
+
+const atMostThousand: Resolver<Line> = (values) =>
+  values.quantity !== null && values.quantity > 1000
+    ? {
+        values: {},
+        errors: { quantity: { type: "max", message: "At most 1000" } },
+      }
+    : { values, errors: {} };
+
+export function App() {
+  const { control, handleSubmit } = useForm<Line>({
+    defaultValues: { quantity: null },
+    resolver: withInputErrors(atMostThousand),
+  });
+  const quantity = useFormsController({ control, name: "quantity" });
+
+  return (
+    <Form
+      noValidate
+      onSubmit={(event) => {
+        void handleSubmit(() => undefined)(event);
+      }}
+    >
+      <NumberInput label="Quantity" min={1} {...quantity.props} />
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+```
+
+In development, the binding warns once per form in the console when the form's resolver is not wrapped.
+
+## Exports
+
+| Export                                                                      | Section                                                  |
+| --------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `useFormsController`, `UseFormsControllerProps`, `UseFormsControllerReturn` | [Options](#options), [What it returns](#what-it-returns) |
+| `FormsController`, `FormsControllerProps`                                   | [FormsController](#formscontroller)                      |
+| `withInputErrors`                                                           | [withInputErrors](#withinputerrors)                      |
+| `INPUT_RULE`                                                                | [Behaviour](#behaviour)                                  |
+
+The types the props are written in (`BoundInputProps`, `BindingOptions`, `UpdateOn`, the events) come from `@gridkitjs/forms`.
+
+## See also
+
+- [Form libraries](/docs/forms/form-libraries), the binding this package is built on, for any library.
+- [Form](/docs/forms/form), for a form that refuses a submit on its own.
+- [Events](/docs/forms/events), what every input fires, and in what order.
+- [useFieldInput](/docs/forms/use-field-input#the-handle), for the handle react-hook-form focuses.

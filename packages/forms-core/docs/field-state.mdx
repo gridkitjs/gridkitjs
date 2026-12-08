@@ -141,6 +141,7 @@ code.commit("enter", null); // { kind: "checking" }; the value becomes "AB12" on
 | `sync(value)`                               | The controlled value; see below.                                                                                                                                                                      |
 | `reveal()`                                  | Messages show from now on, whatever `showMessages` says.                                                                                                                                              |
 | `revalidate()`                              | Runs the validators again on the value held and fires `onValidate` (`source: "api"`), with no change: for validators that read state outside the value.                                               |
+| `restart(value)`                            | Starts the field over holding `value`, untouched, with no event; see [Restarting](#restarting).                                                                                                       |
 | `destroy()`                                 | Cancels a waiting read and ignores a pending check's or reading's answer.                                                                                                                             |
 
 ## The state
@@ -159,6 +160,12 @@ Every transition is in `fieldReducer(state, action, showMessages?)`, a pure redu
 ## Controlled values
 
 A renderer calls `sync(value)` with the app's value on every update. The field adopts it whenever the user is not typing, with no event (validation runs again, silently). While they type it is held, and the first `sync` after the edit ends adopts it, so an app that only listens to `onCommit` never has typing erased. `setValue` and `reset` fire the change chain with `source: "api"`; a `sync` never fires `onChange`.
+
+## Restarting
+
+`restart(value)` puts the field back where a form library's reset leaves it: holding `value`, untouched, as if it had just been created with it. The typed text and a refusal are dropped, `revealed` goes back to false so the messages hide until something reveals them again, and the validators run on `value` silently. A pending check or `resolveText` reading is dropped and its answer ignored, and a waiting read is cancelled. No handler is called, not even `onChange` when the value differs.
+
+A focused field keeps its focus: an `editing` or `leaving` field stays so, with `initialValue` and `committedValue` both `value`, and a `checking` one goes back to `editing`. A `checking` field whose focus has already gone ends `idle`, and the `onBlur` it was holding back never fires. The reducer's action is `{ type: "restart", value, validation }`, valid in every phase. A composite input restarts its parts and its field together through [`composite.restart(value)`](/docs/forms-core/ranges#inputs-made-of-parts).
 
 ## See also
 

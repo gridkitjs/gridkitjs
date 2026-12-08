@@ -16,7 +16,8 @@ consumer needs alongside `DataGrid`.
 
 `@gridkitjs/forms-lookup` draws its grids with `DataGrid` through this public
 entry alone, so it gets no access the app does not have. `react` never imports
-it back: the `packages/react/**` block of `eslint.config.mjs` refuses it.
+it back: the `packages/react/**` block of `eslint.config.mjs` refuses it, and
+the form-library adapter `@gridkitjs/forms-react-hook-form` too.
 
 ## Styling
 

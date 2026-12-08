@@ -1,0 +1,193 @@
+---
+title: "Form libraries"
+description: "Binding any forms input to a form library with useFieldBinding: the library holds the value and errors, the input keeps its own reading and checks."
+---
+
+`useFieldBinding(options)` binds one forms input to one field of a form library: it takes what the library holds for the field (`value`, its `errors`, the `touched`, `blurred`, `dirty` and `submitted` flags) and the library's calls (`setValue`, `markBlurred`, `revalidate`), and returns `BoundInputProps` to spread onto the input. `useInputCheck()` gives the library the input's own error as a rule, so the library refuses a submit while the input holds text it cannot read.
+
+## When to use it
+
+To write an adapter between the forms and a form library, or to bind an input to a store of your own that keeps values, flags and errors per field. The library owns the value and decides when the form submits; the input still reads, formats and checks what is typed, exactly as it does on its own. Adapters for react-hook-form and TanStack Form are planned, built on this hook.
+
+## Example
+
+A form library in a few lines, holding one field: the value, two flags and the errors. Its rules run the input check first, then the library's own.
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import {
+  Form,
+  TextInput,
+  useFieldBinding,
+  useInputCheck,
+  type BoundInputProps,
+} from "@gridkitjs/forms";
+
+interface NameField {
+  readonly value: string | null;
+  readonly touched: boolean;
+  readonly blurred: boolean;
+  readonly errors: readonly string[];
+}
+
+const untouched: NameField = {
+  value: null,
+  touched: false,
+  blurred: false,
+  errors: [],
+};
+
+/** A one-field form library: it holds the value, the flags and the errors. */
+function useNameField(submitted: boolean) {
+  const check = useInputCheck();
+  const [field, setField] = useState(untouched);
+
+  // The library's rules: the input's own error first, then its own.
+  const rules = (value: string | null): string[] => {
+    const own = check.error();
+    if (own !== null) {
+      return [own];
+    }
+    return value === null ? ["Enter your name"] : [];
+  };
+
+  const bound: BoundInputProps<string> = useFieldBinding<string>({
+    check,
+    name: "name",
+    value: field.value,
+    setValue: (value) => {
+      setField((current) => ({ ...current, value, touched: true }));
+    },
+    markBlurred: () => {
+      setField((current) => ({ ...current, touched: true, blurred: true }));
+    },
+    revalidate: () => {
+      setField((current) => ({ ...current, errors: rules(current.value) }));
+    },
+    errors: field.errors,
+    errorTiming: "showMessages",
+    touched: field.touched,
+    blurred: field.blurred,
+    dirty: field.value !== null,
+    submitted,
+  });
+
+  return {
+    bound,
+    validate: () => {
+      const errors = rules(field.value);
+      setField((current) => ({ ...current, touched: true, errors }));
+      return errors.length === 0;
+    },
+    reset: () => {
+      setField(untouched);
+    },
+  };
+}
+
+export function App() {
+  const [submitted, setSubmitted] = useState(false);
+  const name = useNameField(submitted);
+
+  return (
+    <Form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSubmitted(true);
+        if (name.validate()) {
+          name.reset();
+          setSubmitted(false);
+        }
+      }}
+    >
+      <TextInput label="Name" {...name.bound} />
+      <button type="submit">Send</button>
+    </Form>
+  );
+}
+```
+
+The `Form` has `noValidate`, so the library alone decides whether the form submits.
+
+## Options
+
+`useFieldBinding` takes a `FieldBindingOptions<V>`: what the adapter reads from its library, and the app's own `BindingOptions<V>`.
+
+| Option        | Type                          | Description                                                                                                                                                            |
+| ------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check`       | `InputCheck`                  | From `useInputCheck()`, made before the library is called, since the library's rules need it.                                                                          |
+| `name`        | `string`                      | The field's name, passed on to the input, whose hidden input submits it.                                                                                               |
+| `value`       | `V \| null \| undefined`      | The library's value. `undefined` is empty.                                                                                                                             |
+| `setValue`    | `(value: V \| null) => void`  | Gives the library a value the user chose, which marks the field touched and dirty in the library's own terms.                                                          |
+| `markBlurred` | `() => void`                  | Tells the library focus left the field.                                                                                                                                |
+| `revalidate`  | `() => void`                  | Asks the library to run the field's rules now.                                                                                                                         |
+| `errors`      | `readonly unknown[]`          | The library's errors for the field. `undefined`, `null` and `false` entries are none.                                                                                  |
+| `errorTiming` | `"library" \| "showMessages"` | When the library's errors show: whenever the library holds one, for a library whose own mode decides that, or under the forms `showMessages` setting around the input. |
+| `touched`     | `boolean`                     | The library's touched flag. Going from `true` to `false` is a reset: the input restarts.                                                                               |
+| `blurred`     | `boolean`                     | Whether focus has left the field, for `showMessages` timing.                                                                                                           |
+| `dirty`       | `boolean`                     | Whether the value differs from the library's default, for `showMessages="input"`.                                                                                      |
+| `submitted`   | `boolean`                     | Whether a submit has been attempted.                                                                                                                                   |
+| `disabled`    | `boolean`                     | Passed on to the input. A disabled input is not checked, so its `check.error()` is `null`.                                                                             |
+
+`BindingOptions<V>` is the part an adapter passes through from the app:
+
+| Option       | Type                                                | Default    | Description                                                                                                         |
+| ------------ | --------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| `updateOn`   | `UpdateOn`: `"change" \| "commit"`                  | `"change"` | When the library gets the value: on every change, or once an edit commits (focus leaves, <Kbd>Enter</Kbd>, a pick). |
+| `onChange`   | `(event: FieldChangeEvent<Readonly<V>>) => void`    |            | The app's own handler, called after the binding's.                                                                  |
+| `onCommit`   | `(event: FieldCommitEvent<Readonly<V>>) => void`    |            | The same.                                                                                                           |
+| `onBlur`     | `(event: FieldFocusEvent<Readonly<V>>) => void`     |            | The same.                                                                                                           |
+| `onValidate` | `(event: FieldValidateEvent<Readonly<V>>) => void`  |            | The same.                                                                                                           |
+| `message`    | `FieldMessageInput \| readonly FieldMessageInput[]` |            | The app's own messages, shown before the library's errors.                                                          |
+| `handleRef`  | `Ref<InputHandle<Readonly<V>>>`                     |            | The input's handle, which the binding needs too; this ref gets it as well.                                          |
+
+The handlers take `Readonly<V>` because the inputs hand out read-only values: a multiple `Select` gives `readonly K[]`.
+
+## What it returns
+
+`BoundInputProps<V>`, every one of them a prop each forms input takes, so `{...bound}` works on any input whose value is `V`:
+
+| Prop                                           | Description                                                                                         |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `name`                                         | The field's name.                                                                                   |
+| `value`                                        | The library's value, controlled. With `updateOn="commit"`, the value typed since, until it commits. |
+| `onChange`, `onCommit`, `onBlur`, `onValidate` | The binding's handlers, each calling the app's after it.                                            |
+| `handleRef`                                    | A ref callback the input must get: it connects `check` to the input.                                |
+| `message`                                      | The app's messages and the library's error texts, or `undefined`.                                   |
+| `invalid`                                      | `true` while the library holds an error with no text to show.                                       |
+| `disabled`                                     | As given.                                                                                           |
+
+## The input check
+
+`useInputCheck()` returns an `InputCheck`, one stable object per binding, whose `error()` is the error the bound input holds now: the input handle's `getError()`, or `null` until the input is in the page. That covers what only the input knows: text it cannot read ("12,3,4" in a number), a code a lookup is still checking or found nothing for, and the input's own rules (`required`, `min`, a mask left unfilled). Run it as the field's first rule in the library, so the library refuses a submit the input would:
+
+- A library that takes a function per field runs `() => check.error() ?? undefined`, or whatever its "no error" is.
+- A library with one validator per field composes it in front: the input check's error, else the library's own.
+
+The binding keeps the library in step with it. When the input's error changes, it calls `revalidate()` if the library holds an error or a submit was attempted, so a stale "cannot read" clears as soon as the text reads. A code check in flight changes the error without an event, so the binding reads `check.error()` on every render too.
+
+## Behaviour
+
+- **The value goes in controlled.** A value the library sets from elsewhere (its own `setValue`, a reset, loaded data) shows in the input with no `onChange`, so the binding never hands the library back what it just gave.
+- **Committing later.** With `updateOn="commit"` the library gets the value on commit, and only when it changed. Until then the input keeps what was typed and stepped, so a step taken with <Kbd>↑</Kbd> is not undone by the library's older value.
+- **A library reset restarts the input.** When `touched` goes from `true` to `false`, the input [restarts](/docs/forms/use-field-input#the-handle) holding the library's value: unreadable text is dropped, messages hide, a pending check is dropped, and no event fires.
+- **The input's own error, held by the library.** A library error whose text is the input's own error shows the input's message, as the input shows it, even before the input's own `showMessages` timing would.
+- **The library's other errors.** They show as `message`, each through `libraryErrorText`, but not while the input holds an error of its own, which explains the field better. An error with no text marks the input `invalid`, with no message.
+- **When they show.** With `errorTiming="library"` an error shows as soon as the library holds it. With `errorTiming="showMessages"` it follows the forms `showMessages` setting around the input: after a commit or a blur by default, after any change with `"input"`, after a submit with `"submit"`, at once with `"always"`.
+
+## Library errors
+
+`libraryErrorText(error)` is the text of an error a library holds: a string is its own text, and an object with a string `message` (a react-hook-form `FieldError`, a Standard Schema issue, an `Error`) gives that message. Anything else, and an empty string, gives `null`. The binding uses it for every entry of `errors`; an adapter can use it to read errors the same way elsewhere.
+
+## The handle
+
+Every input's [handle](/docs/forms/use-field-input#the-handle) has two members for a binding: `getError()`, the error that refuses a submit now, and `restart(value)`, which starts the field over with no event. Its `focus()` opens a collapsed `FormSection` around the input first, so a library that focuses the first field with an error reaches one inside a closed section. Pass the binding's `handleRef` to the input; to reach the handle from the app as well, give it to `BindingOptions.handleRef`.
+
+## See also
+
+- [useFieldInput](/docs/forms/use-field-input) for the handle and how every input binds to its field.
+- [Events](/docs/forms/events) for the events the binding listens to.
+- [Validation](/docs/forms-core/validation) for `fieldError`, the error the input check reads.
+- [Field state](/docs/forms-core/field-state#restarting) for what a restart does to the field.
+- [Form](/docs/forms/form) for the form that refuses a submit on its own, without a library.

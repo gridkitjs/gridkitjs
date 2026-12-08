@@ -39,8 +39,8 @@ export interface FormContextValue {
    */
   readonly setSummary: (element: HTMLElement) => () => void;
   readonly getSummary: () => HTMLElement | null;
-  /** Opens every collapsed section around `control`, then focuses it. */
-  readonly focusControl: (control: HTMLElement) => void;
+  /** Opens every collapsed section around `control`, then focuses it with `options`. */
+  readonly focusControl: (control: HTMLElement, options?: FocusOptions) => void;
 }
 
 /** The context of one `Form`, made once when it mounts. */
@@ -66,17 +66,20 @@ export function createFormContext(): FormContextValue {
       };
     },
     getSummary: () => summary,
-    focusControl(control) {
-      // A control in a collapsed section is hidden and takes no focus
-      // until the section has opened, so the opening renders first.
-      flushSync(() => {
-        for (const section of sections) {
-          if (section.element.contains(control)) {
+    focusControl(control, options) {
+      const around = [...sections].filter((section) =>
+        section.element.contains(control),
+      );
+      if (around.length > 0) {
+        // A control in a collapsed section is hidden and takes no focus
+        // until the section has opened, so the opening renders first.
+        flushSync(() => {
+          for (const section of around) {
             section.expand();
           }
-        }
-      });
-      control.focus();
+        });
+      }
+      control.focus(options);
     },
   };
 }

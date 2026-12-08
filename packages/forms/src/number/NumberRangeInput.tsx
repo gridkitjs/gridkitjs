@@ -718,6 +718,7 @@ function NumberRangeControl<T extends NumberValueType = "number">({
         {strings.rangeEnd}
       </span>
       {hiddenInputs}
+      {input.validityCarrier}
       <OwnMessages
         id={`${id}-messages`}
         messages={messages}

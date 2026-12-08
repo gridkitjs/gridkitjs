@@ -116,7 +116,7 @@ The browser's undo history keeps what the browser edits itself. Text that `onBef
 
 ## Validity and teardown
 
-The control's custom validity holds the field's first error from the start, shown or not yet, so a plain `<form>` refuses to submit while the field holds one. While a commit waits for the field's `resolveText` (its reading is `resolving`, see [Reading on commit](/docs/forms-core/field-state#reading-on-commit)), it holds `resolvingValidity` instead, so a submit during the wait is refused too; the answer clears it. `detach()` removes every listener and clears the custom validity; the controller is left as it is, so another control can be attached to it. A control already focused when attached (`autofocus`) starts its edit at once.
+The control's custom validity holds the field's first error from the start, shown or not yet, so a plain `<form>` refuses to submit while the field holds one. While a commit waits for the field's `resolveText` (its reading is `resolving`, see [Reading on commit](/docs/forms-core/field-state#reading-on-commit)), it holds `resolvingValidity` instead, so a submit during the wait is refused too; the answer clears it. Both are forms-core's [`fieldError`](/docs/forms-core/validation#the-error-that-refuses-a-submit), which an input handle's `getError()` returns too. `detach()` removes every listener and clears the custom validity; the controller is left as it is, so another control can be attached to it. A control already focused when attached (`autofocus`) starts its edit at once.
 
 ## See also
 

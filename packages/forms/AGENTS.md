@@ -13,8 +13,9 @@ class names and carries no styles of its own: the forms stylesheet in
 and a browser behaviour that needs no React in `forms-dom`, so a second
 renderer reuses both. The `packages/forms/**` block of `eslint.config.mjs`
 rejects every grid package (`@gridkitjs/core`, `@gridkitjs/dom`,
-`@gridkitjs/react`, `@gridkitjs/export-xlsx`), and the React hooks rules
-apply.
+`@gridkitjs/react`, `@gridkitjs/export-xlsx`) and the packages built on
+`forms` (`@gridkitjs/forms-lookup`, `@gridkitjs/forms-react-hook-form`), and
+the React hooks rules apply.
 
 Every class it renders starts with `gridkit-forms-`, and a state is an
 `is-*` class beside one. Class names, states and `data-gridkit-forms-*`

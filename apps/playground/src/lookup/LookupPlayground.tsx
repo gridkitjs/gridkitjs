@@ -50,6 +50,12 @@ export function LookupPlayground() {
                   Forms playground
                 </a>
                 <a
+                  href="./form-libraries.html"
+                  className="text-sm text-gridkit-accent underline underline-offset-2"
+                >
+                  Form libraries playground
+                </a>
+                <a
                   href="./"
                   className="text-sm text-gridkit-accent underline underline-offset-2"
                 >

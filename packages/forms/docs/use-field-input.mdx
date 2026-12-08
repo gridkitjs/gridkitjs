@@ -117,19 +117,24 @@ export function App() {
 
 ## The handle
 
-`handleRef` gives an `InputHandle<V>`:
+`handleRef` gives an `InputHandle<V>`. Every input in this package gives the same one through its `handleRef` prop.
 
-| Member                     | Description                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------ |
-| `element`                  | The control, while it is in the page.                                          |
-| `focus(options)`, `blur()` | Moves focus.                                                                   |
-| `getValue()`, `getText()`  | The value and the text on screen.                                              |
-| `setValue(value)`          | `onBeforeChange`, `onChange` and `onValidate` with `source: "api"`; no commit. |
-| `reset()`                  | Back to `defaultValue`, or `null`, the same way.                               |
-| `revealMessages()`         | Shows the field's messages from now on, whatever `showMessages` says.          |
+| Member                     | Description                                                                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `element`                  | The control, while it is in the page.                                                                                                                                           |
+| `focus(options)`, `blur()` | Moves focus. Inside a `Form`, `focus` first opens a collapsed `FormSection` around the input.                                                                                   |
+| `getValue()`, `getText()`  | The value and the text on screen.                                                                                                                                               |
+| `setValue(value)`          | `onBeforeChange`, `onChange` and `onValidate` with `source: "api"`; no commit.                                                                                                  |
+| `reset()`                  | Back to `defaultValue`, or `null`, the same way.                                                                                                                                |
+| `revealMessages()`         | Shows the field's messages from now on, whatever `showMessages` says.                                                                                                           |
+| `getError()`               | The error that refuses a submit now, shown or not: forms-core's [`fieldError`](/docs/forms-core/validation). `null` when there is none, or the input is `disabled`.             |
+| `restart(value)`           | Puts the field back to untouched, holding `value`: the typed text and the shown messages go, a check in flight is dropped, and no event fires. A focused input keeps its focus. |
+
+`getError()` is the same text the input sets as its control's custom validity, so a plain `Form` refuses a submit exactly when it is not `null`. An input whose control cannot hold a validity (a button, a group of parts) holds it on a hidden input beside it. `restart` is for a form library resetting a field, where `reset` would tell the app about a change it made itself; see [Form libraries](/docs/forms/form-libraries).
 
 ## See also
 
+- [Form libraries](/docs/forms/form-libraries) for binding an input to a form library through the handle.
 - [Events](/docs/forms/events) for every event and its order.
 - [Field state](/docs/forms-core/field-state) for the controller underneath.
 - [Text pipeline](/docs/forms-dom/text-pipeline) for how the control's browser events reach it.

@@ -1,0 +1,70 @@
+{
+  "name": "@gridkitjs/forms-react-hook-form",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Binds GridKit forms inputs to react-hook-form: value, change, blur, errors and focus, with unreadable text blocking submit.",
+  "license": "MIT",
+  "author": "Blagoja Blazhevski",
+  "homepage": "https://github.com/gridkitjs/gridkitjs#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gridkitjs/gridkitjs.git",
+    "directory": "packages/forms-react-hook-form"
+  },
+  "keywords": [
+    "forms",
+    "react-hook-form",
+    "input",
+    "react",
+    "headless",
+    "typescript"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@gridkitjs/forms": "workspace:^",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-hook-form": "^7.55.0"
+  },
+  "devDependencies": {
+    "@gridkitjs/forms": "workspace:*",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-hook-form": "^7.93.0",
+    "tsup": "^8.5.1",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.10"
+  }
+}

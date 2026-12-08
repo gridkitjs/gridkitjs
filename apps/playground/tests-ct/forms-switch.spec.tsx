@@ -54,6 +54,19 @@ test.describe("Switch", () => {
     await expect(control(root)).not.toHaveAttribute("aria-checked");
   });
 
+  test("a controlled null shows it off, and a press turns it on", async ({
+    mount,
+  }) => {
+    const root = await mount(
+      <ToggleHarness variant="switch" label="Email alerts" controlled={null} />,
+    );
+
+    await expect(control(root)).not.toBeChecked();
+    await control(root).click();
+    await expect(control(root)).toBeChecked();
+    await expect(root.getByTestId("value")).toHaveText("true");
+  });
+
   test("a press turns it on, firing the change and the commit with On", async ({
     mount,
   }) => {

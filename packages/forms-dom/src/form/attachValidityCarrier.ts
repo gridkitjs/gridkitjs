@@ -1,15 +1,29 @@
-import type { FieldController, FieldMessage } from "@gridkitjs/forms-core";
-
-/** The text of the first error in `messages`, `""` for none: a control's custom validity. */
-export function firstErrorText(messages: readonly FieldMessage[]): string {
-  return messages.find((message) => message.severity === "error")?.text ?? "";
-}
+import {
+  defaultFormsMessages,
+  fieldError,
+  type FieldController,
+} from "@gridkitjs/forms-core";
 
 /** What `attachValidityCarrier` reads of the field. */
 export type ValidityController = Pick<
   FieldController<unknown>,
-  "getMessages" | "subscribe"
+  "getState" | "getMessages" | "subscribe"
 >;
+
+/**
+ * A control's custom validity: forms-core's `fieldError`, the error that
+ * refuses a submit now, or `""` for none. `checkingText` stands while the
+ * field's text is being resolved.
+ */
+export function customValidityOf(
+  controller: Pick<FieldController<unknown>, "getState" | "getMessages">,
+  checkingText: string = defaultFormsMessages.lookupChecking,
+): string {
+  return (
+    fieldError(controller.getState(), controller.getMessages(), checkingText) ??
+    ""
+  );
+}
 
 export interface AttachedValidityCarrier {
   /** Removes the listeners and clears the carrier's custom validity. */
@@ -34,7 +48,7 @@ export function attachValidityCarrier(
   const events = new AbortController();
 
   function render(): void {
-    const validity = firstErrorText(controller.getMessages());
+    const validity = customValidityOf(controller);
     if (validity !== customValidity) {
       customValidity = validity;
       carrier.setCustomValidity(validity);

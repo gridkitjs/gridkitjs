@@ -1,0 +1,39 @@
+# @gridkitjs/forms-react-hook-form
+
+Binds every GridKit forms input to
+[react-hook-form](https://react-hook-form.com): the value, the change and
+blur handlers, the name, the ref react-hook-form focuses and the field's
+error as the input's message. Text an input cannot read, its own rules
+and a lookup code still being checked block the submit. Built on
+[`@gridkitjs/forms`](https://www.npmjs.com/package/@gridkitjs/forms).
+
+> **Not yet published.** The package is still being built in this
+> repository; its first release comes once it is complete.
+
+```tsx
+import { useForm } from "react-hook-form";
+import { Form, NumberInput } from "@gridkitjs/forms";
+import { useFormsController } from "@gridkitjs/forms-react-hook-form";
+
+const { control, handleSubmit } = useForm<{ quantity: number | null }>({
+  defaultValues: { quantity: null },
+});
+const quantity = useFormsController({
+  control,
+  name: "quantity",
+  rules: { required: "Enter a quantity" },
+});
+
+<Form noValidate onSubmit={(event) => void handleSubmit(save)(event)}>
+  <NumberInput label="Quantity" min={1} {...quantity.props} />
+</Form>;
+```
+
+With a resolver, wrap it in `withInputErrors(resolver)`, since
+react-hook-form runs no field rules when a resolver is set.
+
+Full documentation: [github.com/gridkitjs/gridkitjs](https://github.com/gridkitjs/gridkitjs#readme)
+
+## License
+
+MIT © Blagoja Blazhevski

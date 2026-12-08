@@ -192,7 +192,7 @@ function ChoiceGroupControl<K extends OptionKey, T, V, D extends object>({
   const display = choice.mode === "display";
   const readOnly = choice.readOnly;
   useRootFocus(root, controller);
-  useGroupHandle(handleRef, controller, root, groupFocusTarget);
+  useGroupHandle(handleRef, choice, root, groupFocusTarget);
 
   useChoiceGroupInputs(root, controller, shape, keyOfText, readOnly);
 

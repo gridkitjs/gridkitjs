@@ -2,24 +2,26 @@
 
 The Vite app GridKit is developed against, and the home of the Playwright
 component tests for `@gridkitjs/react`, `@gridkitjs/dom`,
-`@gridkitjs/forms-dom`, `@gridkitjs/forms` and `@gridkitjs/forms-lookup`.
-Private, never published, so it needs no changeset.
+`@gridkitjs/forms-dom`, `@gridkitjs/forms`, `@gridkitjs/forms-lookup` and
+`@gridkitjs/forms-react-hook-form`. Private, never published, so it needs no
+changeset.
 
 ## Layout
 
-| Path                         | What it holds                                                                                                                            |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/App.tsx`                | The grid page `pnpm dev` serves at `/`, built from the grids in `src/demos/`.                                                            |
-| `src/index.css`              | Tailwind plus `@gridkitjs/theme-tailwind/styles.css` and `forms.css`, as an app with a grid and forms loads them, shared with the tests. |
-| `src/PresetSwitcher.tsx`     | Picks a theme preset; `?preset=<id>` links to one.                                                                                       |
-| `src/presets.ts`             | The theme's presets and `usePresetStyle`, which loads one after the stylesheets.                                                         |
-| `src/Walkthrough.tsx`        | One grid alone on a page: `/?demo=tour`, `grouped`, `pinned` or `server`, `&dir=rtl`.                                                    |
-| `forms.html`, `src/forms/`   | The [forms page](#forms-page) at `/forms.html`: page controls, an event log and one section per forms component.                         |
-| `lookup.html`, `src/lookup/` | The [lookup page](#lookup-page) at `/lookup.html`: the same controls and event log, with lookups on a slow record source.                |
-| `tests-ct/`                  | Playwright component tests, one spec file per area.                                                                                      |
-| `tests-ct/support/`          | Test-only grids and harnesses the specs mount, plus coverage setup.                                                                      |
-| `playwright/index.tsx`       | The component-test entry; it imports `src/index.css`.                                                                                    |
-| `playwright-ct.config.ts`    | The suite's config: the browsers and phones, the Vite plugins, coverage.                                                                 |
+| Path                                        | What it holds                                                                                                                                              |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/App.tsx`                               | The grid page `pnpm dev` serves at `/`, built from the grids in `src/demos/`.                                                                              |
+| `src/index.css`                             | Tailwind plus `@gridkitjs/theme-tailwind/styles.css` and `forms.css`, as an app with a grid and forms loads them, shared with the tests.                   |
+| `src/PresetSwitcher.tsx`                    | Picks a theme preset; `?preset=<id>` links to one.                                                                                                         |
+| `src/presets.ts`                            | The theme's presets and `usePresetStyle`, which loads one after the stylesheets.                                                                           |
+| `src/Walkthrough.tsx`                       | One grid alone on a page: `/?demo=tour`, `grouped`, `pinned` or `server`, `&dir=rtl`.                                                                      |
+| `forms.html`, `src/forms/`                  | The [forms page](#forms-page) at `/forms.html`: page controls, an event log and one section per forms component.                                           |
+| `lookup.html`, `src/lookup/`                | The [lookup page](#lookup-page) at `/lookup.html`: the same controls and event log, with lookups on a slow record source.                                  |
+| `form-libraries.html`, `src/formLibraries/` | The [form libraries page](#form-libraries-page) at `/form-libraries.html`: the same controls and event log, with an order form bound to each form library. |
+| `tests-ct/`                                 | Playwright component tests, one spec file per area.                                                                                                        |
+| `tests-ct/support/`                         | Test-only grids and harnesses the specs mount, plus coverage setup.                                                                                        |
+| `playwright/index.tsx`                      | The component-test entry; it imports `src/index.css`.                                                                                                      |
+| `playwright-ct.config.ts`                   | The suite's config: the browsers and phones, the Vite plugins, coverage.                                                                                   |
 
 Packages resolve to source, so editing a package hot-reloads the app; run it
 from the repo root with `pnpm dev` (see the root
@@ -89,6 +91,32 @@ request. `tests-ct/support/forms/LookupHarness.tsx`,
 source of 10,000 records for the dropdown grid's timing) mount them too.
 `src/lookup/demos/lookupLog.ts` wires a demo's lookup to the event log.
 
+## Form libraries page
+
+`form-libraries.html` is a fourth Vite entry, for the form-library
+adapters. It is a page of its own because its forms hold a lookup, which
+needs the grid that `/forms.html` must not load, and so the other pages
+never bundle a form library. It reuses the forms page's controls,
+settings and event log from `src/forms/`, and loads the grid's
+stylesheet beside the forms'.
+
+**Every adapter gets a demo here: the same order form, bound through
+it.** `src/formLibraries/order.ts` holds what the demos share: the
+`Order` type and its starting values, the options, the `required` texts,
+`useAccountSource` (the account lookup's server over the customer
+records of `src/lookup/records.ts`, slow on demand) and `useOrderLog`,
+which hands each field's binding handlers that report to the log under
+the field's label, and reports a submit let through or refused. A demo
+(`ReactHookFormDemo.tsx`) is a `DemoSection` drawing the order's fields
+(text, number, amount, date, date range, select, multiple select,
+checkbox and lookup) in a `<Form noValidate>` under the page's mode,
+marked fields, `readOnly` and `disabled`, with Save, Reset and the
+submitted values below. `FormLibrariesPlayground.tsx` lists the demos;
+`?demo=react-hook-form` shows one alone. `accessibility.spec.tsx` scans
+the page with every form's errors showing. The adapter's own behaviour is
+tested through the harnesses in `tests-ct/support/formLibraries/`, never
+through the page.
+
 ## Component tests
 
 The suite in `tests-ct/` mounts `DataGrid` in isolation through
@@ -106,7 +134,7 @@ desktop projects leave out; `touch.spec.tsx` holds them.
 pnpm --filter playground test:e2e                     # run the suite in every project
 pnpm --filter playground test:e2e --project=firefox   # one browser
 pnpm --filter playground test:e2e:ui                  # same, with Playwright's UI
-pnpm --filter playground test:e2e:coverage            # Chromium, instrumented; enforces 80% line/statement/function coverage over DataGrid/, dom, forms-dom, forms and forms-lookup
+pnpm --filter playground test:e2e:coverage            # Chromium, instrumented; enforces 80% line/statement/function coverage over DataGrid/, dom, forms-dom, forms, forms-lookup and forms-react-hook-form
 pnpm --filter playground exec playwright install chromium firefox webkit   # once, on a fresh machine
 ```
 
