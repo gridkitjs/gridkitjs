@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 
+import { inTimeZone } from "../testing/inTimeZone";
 import type { ColumnType, FilterOperator } from "../types";
+import { parseCellText, type CellTextParse } from "../util/cellText";
 import {
   defaultFilterOperators,
   filterOperandArity,
@@ -21,6 +23,10 @@ const everyType: readonly (ColumnType | undefined)[] = [
   "time",
   undefined,
 ];
+
+function valueOf(parsed: CellTextParse): unknown {
+  return parsed.kind === "value" ? parsed.value : parsed;
+}
 
 describe("filterOperatorFamily", () => {
   test("reads each column type as the family it filters as", () => {
@@ -276,5 +282,47 @@ describe("formatFilterOperand", () => {
         text,
       );
     }
+  });
+});
+
+describe("the canonical text form", () => {
+  const canonical: readonly [ColumnType | undefined, string, string][] = [
+    // [type, canonical text, the same value typed in de-DE]
+    ["number", "1234.5", "1.234,5"],
+    ["decimal", "1234.5", "1.234,5"],
+    ["currency", "1234.5", "1.234,50"],
+    ["percent", "0.25", "25 %"],
+    ["date", "2026-03-01", "1.3.2026"],
+    ["dateTime", "2026-03-01T10:30", "01.03.2026, 10:30"],
+    ["time", "2026-03-01T10:30", "01.03.2026, 10:30"],
+  ];
+
+  test.each(canonical)(
+    "%s: reads and writes one form, never the locale's",
+    (type, text, localized) => {
+      for (const zone of ["Europe/Skopje", "America/Los_Angeles", "UTC"]) {
+        inTimeZone(zone, () => {
+          const value = parseFilterOperand(text, type);
+          expect(value).toEqual(
+            valueOf(parseCellText(localized, type, { locale: "de-DE" })),
+          );
+          expect(formatFilterOperand(value, type)).toBe(text);
+          expect(parseFilterOperand(localized, type)).toBeUndefined();
+        });
+      }
+    },
+  );
+
+  test.each([
+    ["boolean", "true"],
+    ["string", "1.234,5"],
+    [undefined, "abc"],
+  ] as const)("%s: as typed, in any locale", (type, text) => {
+    expect(formatFilterOperand(parseFilterOperand(text, type), type)).toBe(
+      text,
+    );
+    expect(parseFilterOperand(text, type)).toEqual(
+      valueOf(parseCellText(text, type, { locale: "de-DE" })),
+    );
   });
 });

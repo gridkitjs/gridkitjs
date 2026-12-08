@@ -359,7 +359,8 @@ export interface GridController<Row, Node = string> {
   readonly setCellEditDraft: (draft: CellEditDraft) => void;
   /**
    * Commits the open edit: reads the draft (text through the column's
-   * `valueParser` or `parseCellText`), closes without a report when the value
+   * `valueParser`, or `parseCellText` in the grid's `locale` with the
+   * column's `format`), closes without a report when the value
    * equals the cell's own, then asks the column's `validate`. A value it
    * accepts closes the edit and is reported through `onCellEditCommit`; a
    * refusal, or text that does not read, keeps the edit open as `invalid`

@@ -181,6 +181,7 @@ describe("cellEditReducer", () => {
       row,
       column: { id: column.id ?? column.field, column },
       messages: defaultMessages,
+      locale: "en-US",
     };
   }
 
@@ -376,6 +377,7 @@ describe("cellEditReducer", () => {
         row: { kind: "data", rowId: "0", row, rowIndex: 0, datasetIndex: 0 },
         column: { id: "Due", column },
         messages: defaultMessages,
+        locale: "en-US",
       },
     );
     expect(result).toEqual({ state: NO_CELL_EDIT, committed: null });
@@ -402,6 +404,7 @@ describe("cellEditReducer", () => {
         row: { kind: "data", rowId: "0", row, rowIndex: 0, datasetIndex: 0 },
         column: { id: "Owner.Name", column },
         messages: defaultMessages,
+        locale: "en-US",
       },
     );
     expect(result.committed).toMatchObject({

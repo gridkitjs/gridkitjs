@@ -11,6 +11,7 @@ import type {
   SelectedCellRef,
 } from "../types";
 import { parseCellText, sameCellValue } from "./cellText";
+import type { FormatLocale } from "./format";
 import { accessDotted } from "./grid";
 
 export const NO_CELL_EDIT: CellEditState = { kind: "idle" };
@@ -18,8 +19,8 @@ export const NO_CELL_EDIT: CellEditState = { kind: "idle" };
 /**
  * A change to the cell edit, as the controller asks for it. A commit carries
  * what reading the draft needs, resolved by the controller for the cell being
- * edited: its row as the data holds it now, its column and the grid's
- * messages.
+ * edited: its row as the data holds it now, its column, and the grid's
+ * messages and `locale`.
  */
 export type CellEditAction<Row> =
   | {
@@ -34,6 +35,7 @@ export type CellEditAction<Row> =
       readonly row: ResolvedRow<Row>;
       readonly column: DataColumn<Row, unknown>;
       readonly messages: GridMessages;
+      readonly locale: FormatLocale;
     }
   | { readonly type: "cancel" };
 
@@ -98,12 +100,23 @@ export function cellEditReducer<Row>(
  */
 function commitDraft<Row>(
   state: Exclude<CellEditState, { kind: "idle" }>,
-  { row, column, messages }: Extract<CellEditAction<Row>, { type: "commit" }>,
+  {
+    row,
+    column,
+    messages,
+    locale,
+  }: Extract<CellEditAction<Row>, { type: "commit" }>,
 ): CellEditResult<Row> {
   if (state.draft.kind === "current") {
     return settled(NO_CELL_EDIT);
   }
-  const reading = readDraft(state.draft, row.row, column.column, messages);
+  const reading = readDraft(
+    state.draft,
+    row.row,
+    column.column,
+    messages,
+    locale,
+  );
   if (reading.kind === "refused") {
     return settled({ ...state, kind: "invalid", message: reading.message });
   }
@@ -131,15 +144,17 @@ function commitDraft<Row>(
 
 /**
  * The value a draft other than `current` commits: text through the
- * column's `valueParser`, or its type's reading; a value as it is. Text the
- * type cannot read, and input the editor could not, is refused with the
- * message asking for the column's kind of value.
+ * column's `valueParser`, or its type's reading in the grid's `locale` with
+ * the column's `format`; a value as it is. Text the type cannot read, and
+ * input the editor could not, is refused with the message asking for the
+ * column's kind of value.
  */
 function readDraft<Row>(
   draft: Exclude<CellEditDraft, { kind: "current" }>,
   row: Row,
   column: ColumnDefinition<Row, unknown>,
   messages: GridMessages,
+  locale: FormatLocale,
 ): DraftReading {
   const unreadable: DraftReading = {
     kind: "refused",
@@ -154,7 +169,10 @@ function readDraft<Row>(
       if (column.valueParser !== undefined) {
         return { kind: "value", value: column.valueParser(draft.text, row) };
       }
-      const parsed = parseCellText(draft.text, column.type);
+      const parsed = parseCellText(draft.text, column.type, {
+        locale,
+        format: column.format,
+      });
       return parsed.kind === "value"
         ? { kind: "value", value: parsed.value }
         : unreadable;
