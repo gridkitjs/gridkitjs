@@ -24,7 +24,10 @@ import type {
   DisplayRow,
   EmptyTemplateContext,
   ExportScalar,
+  FieldDefinition,
+  FieldFormat,
   FieldPath,
+  FieldType,
   FooterTemplateContext,
   FormatLocale,
   GridFilterMenuOptions,
@@ -61,10 +64,13 @@ describe("the types DataGrid's props and api name", () => {
     expectTypeOf<Props["columns"]>().toEqualTypeOf<
       readonly Column[] | undefined
     >();
+    expectTypeOf<Column>().toExtend<FieldDefinition<Row>>();
     expectTypeOf<Column["field"]>().toEqualTypeOf<
       FieldPath<Row> | (string & {})
     >();
     expectTypeOf<Column["type"]>().toEqualTypeOf<ColumnType | undefined>();
+    expectTypeOf<Column["type"]>().toEqualTypeOf<FieldType | undefined>();
+    expectTypeOf<Column["format"]>().toEqualTypeOf<FieldFormat | undefined>();
     expectTypeOf<Column["alignment"]>().toEqualTypeOf<
       ColumnAlignment | undefined
     >();
