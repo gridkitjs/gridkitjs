@@ -41,6 +41,12 @@ component an app does not import. Keep it true: no module-level calls a
 bundler must assume have effects, such as `memo(...)` or `forwardRef(...)`
 at the top level.
 
+Two copies of the package on one page share no context. `noteCopy` in
+`src/dev.ts`, called from `useFormSettings` on the first draw rather than at
+import for the reason above, marks the page with a `Symbol.for` key and
+warns once, in a development build, when another copy marked it first;
+`src/dev.test.ts` covers it.
+
 ## State and teardown
 
 | Machine                         | File                                    | States                                                                                                       | Tests                                                                                                                                                                                                                       |

@@ -26,6 +26,8 @@ Install `@gridkitjs/forms` with a theme: `@gridkitjs/theme-tailwind` for an app 
 
 An app already showing a grid has a theme: add `@gridkitjs/forms` alone.
 
+Keep one copy of `@gridkitjs/forms` in the app. Two copies share nothing, so an input from one does not see a `Form`, `Field` or `FormsProvider` from the other. In a development build the package warns in the console when a second copy draws; `npm ls @gridkitjs/forms` shows which packages brought each.
+
 ## Import the stylesheet
 
 The forms stylesheet is `forms.css` in either theme. Import it alone in an app with forms but no grid:

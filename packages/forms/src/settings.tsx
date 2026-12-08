@@ -5,6 +5,7 @@ import {
   type ShowMessages,
 } from "@gridkitjs/forms-core";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { noteCopy } from "./dev";
 
 /** How tightly fields are drawn. */
 export type Density = "compact" | "standard" | "comfortable";
@@ -72,6 +73,7 @@ const FormSettingsContext = createContext<FormSettings>(DEFAULT_SETTINGS);
 
 /** The settings of the nearest level above, or the defaults outside any. */
 export function useFormSettings(): FormSettings {
+  noteCopy();
   return useContext(FormSettingsContext);
 }
 
