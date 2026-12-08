@@ -209,6 +209,18 @@ export {
   type InputHandle,
 } from "./useFieldInput";
 export {
+  useFieldWarnings,
+  type FieldWarningsOptions,
+  type FieldWarningsProps,
+} from "./warnings/useFieldWarnings";
+export type { WarnOn } from "./warnings/useWarningField";
+export { useWarnings } from "./warnings/useWarnings";
+export type {
+  WarningContext,
+  WarningRule,
+  WarningStore,
+} from "./warnings/warningStore";
+export {
   commonDatePresets,
   createOptionCache,
   formatText,
@@ -244,6 +256,7 @@ export {
   type FieldMessage,
   type FieldMessageInput,
   type FieldPhase,
+  type FieldWarnings,
   type FiscalYear,
   type FieldState,
   type FormatContext,

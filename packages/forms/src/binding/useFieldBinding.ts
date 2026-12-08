@@ -14,6 +14,7 @@ import type {
   FieldFocusEvent,
   FieldValidateEvent,
 } from "../events";
+import { messageList } from "../messageList";
 import { setRef } from "../refs";
 import { useFormSettings } from "../settings";
 import type { InputHandle } from "../useFieldInput";
@@ -119,22 +120,6 @@ function libraryErrorsShown(
 
 /** A value the input changed to that the library has not been given yet. */
 type Pending<V> = { readonly value: V | null } | null;
-
-// `Array.isArray` does not narrow a readonly array, hence the guard.
-function isMessageList(
-  message: FieldMessageInput | readonly FieldMessageInput[],
-): message is readonly FieldMessageInput[] {
-  return Array.isArray(message);
-}
-
-function messageList(
-  message: FieldMessageInput | readonly FieldMessageInput[] | undefined,
-): readonly FieldMessageInput[] {
-  if (message === undefined) {
-    return [];
-  }
-  return isMessageList(message) ? message : [message];
-}
 
 /**
  * Binds one forms input to a field of a form library: the props to spread
