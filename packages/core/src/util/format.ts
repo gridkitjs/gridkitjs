@@ -1,3 +1,5 @@
+import { fieldNumberOptions } from "@gridkitjs/forms-core";
+
 import type { GridMessages } from "../messages";
 import type { AggregateSpec, ColumnDefinition, ColumnType } from "../types";
 
@@ -26,12 +28,6 @@ const TIME_FIELDS: Intl.DateTimeFormatOptions = {
 const DATE_TIME_FIELDS: Intl.DateTimeFormatOptions = {
   ...DATE_FIELDS,
   ...TIME_FIELDS,
-};
-
-/** Without a `format.currency` there is no symbol to show, only the digits a price has. */
-const CURRENCY_DIGITS: Intl.NumberFormatOptions = {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
 };
 
 /** Stands in for an absent `format` as a `WeakMap` key. */
@@ -85,25 +81,20 @@ function isNumericType(type: ColumnType | undefined): boolean {
 }
 
 /**
- * The options a numeric `type` starts from, with the column's own `format`
- * laid over them — so `{ maximumFractionDigits: 0 }` on a currency column
- * keeps the currency style and changes only the digits.
+ * The options a numeric `type` displays with: `fieldNumberOptions`, which
+ * the forms number inputs read with too, so a cell and a typed value agree
+ * on the currency, digits and percent. `useGrouping` stays the column's own,
+ * since `Intl` reads its strings (`"min2"`) where a field reads only on or
+ * off.
  */
 function numberOptions(
   type: ColumnType | undefined,
   format: Intl.NumberFormatOptions | undefined,
 ): Intl.NumberFormatOptions {
-  switch (type) {
-    case "currency":
-      return format?.currency === undefined
-        ? { ...CURRENCY_DIGITS, ...format }
-        : { style: "currency", ...format };
-    case "percent":
-      // Intl's own reading: `0.25` is a quarter, shown as "25%".
-      return { style: "percent", ...format };
-    default:
-      return format ?? {};
-  }
+  const options: Intl.NumberFormatOptions = fieldNumberOptions(type, format);
+  return format?.useGrouping === undefined
+    ? options
+    : { ...options, useGrouping: format.useGrouping };
 }
 
 /**

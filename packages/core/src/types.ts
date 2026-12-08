@@ -1,3 +1,5 @@
+import type { FieldType } from "@gridkitjs/forms-core";
+
 import type { ColumnFilterMenuOptions } from "./filterMenu/options";
 import type { ExportScalar } from "./export/types";
 
@@ -35,19 +37,10 @@ export type FieldPath<Row> = {
 }[keyof Row & string];
 
 /**
- * The value type of a column's cells. This package is framework-agnostic so it
- * defaults to `string`;
+ * The value type of a column's cells: forms-core's `FieldType`, so a column
+ * and a form field name a type the same way.
  */
-export type ColumnType =
-  | "dateTime"
-  | "date"
-  | "time"
-  | "number"
-  | "string"
-  | "boolean"
-  | "decimal"
-  | "currency"
-  | "percent";
+export type ColumnType = FieldType;
 
 export type ColumnAlignment = "left" | "center" | "right";
 
