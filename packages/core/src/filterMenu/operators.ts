@@ -64,9 +64,22 @@ const instantOperators: readonly FilterOperator[] = [
 ];
 
 /**
+ * A column with `options` holds one of the values they list, which a
+ * condition picks rather than types, so its menu offers equals, does not
+ * equal and the blank tests, whatever its `type`.
+ */
+export const optionFilterOperators: readonly FilterOperator[] = [
+  "eq",
+  "ne",
+  "isEmpty",
+  "isNotEmpty",
+];
+
+/**
  * The conditions a filter menu offers on a column of `type`, in the order it
- * lists them, unless the column names its own. Never `in`: a list of values
- * is the checklist's to pick, not a condition's to type.
+ * lists them, unless the column names its own or has `options`
+ * (`optionFilterOperators`). Never `in`: a list of values is the
+ * checklist's to pick, not a condition's to type.
  */
 export function defaultFilterOperators(
   type: ColumnType | undefined,

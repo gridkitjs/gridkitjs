@@ -298,6 +298,11 @@ export interface GridMessages {
    * (`filterOperatorFamily`): "Enter a number" on a number column.
    */
   cellEditUnreadable: (family: FilterOperatorFamily) => string;
+  /**
+   * Shown under a cell editor, and announced, when a commit is refused
+   * because its column is `required` and the value is empty.
+   */
+  cellEditRequired: string;
 }
 
 /** Prints a count — "1,204" under `"en"`, "1.204" under `"de-DE"`. */
@@ -572,6 +577,7 @@ export function createDefaultMessages(locale?: FormatLocale): GridMessages {
     print: "Print",
     printFailed: "Print failed",
     cellEditUnreadable: (family) => filterValueRequests[family],
+    cellEditRequired: "Enter a value",
   };
 }
 

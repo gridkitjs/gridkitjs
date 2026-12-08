@@ -231,10 +231,10 @@ export function createRecordSource(
 
 /** A picker grid's columns for customers. */
 export const customerColumns: readonly ColumnDefinition<Customer>[] = [
-  { field: "code", header: "Code", width: 110 },
-  { field: "name", header: "Name", width: 240 },
-  { field: "city", header: "City", width: 140 },
-  { field: "vat", header: "VAT", width: 150 },
+  { field: "code", label: "Code", width: 110 },
+  { field: "name", label: "Name", width: 240 },
+  { field: "city", label: "City", width: 140 },
+  { field: "vat", label: "VAT", width: 150 },
 ];
 
 /** Whether `customer` matches one search field: `text` as a suggestion search does, any other field by its own text. */

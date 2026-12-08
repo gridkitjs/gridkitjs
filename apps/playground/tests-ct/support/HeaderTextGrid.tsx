@@ -11,7 +11,7 @@ const columns: readonly ColumnDefinition<HeaderTextRow, ReactNode>[] = [
   { field: "id", width: 80 },
   {
     field: "cost",
-    header: "Cost",
+    label: "Cost",
     headerTemplate: <strong>Cost (EUR)</strong>,
     type: "number",
     width: 160,

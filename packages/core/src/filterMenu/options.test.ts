@@ -60,6 +60,37 @@ describe("resolveColumnFilterMenu", () => {
     });
   });
 
+  test("a column with options offers equals, does not equal and the blank tests, whatever its type", () => {
+    const options = [
+      { value: 1, label: "Low" },
+      { value: 2, label: "High" },
+    ];
+
+    for (const type of ["number", "string", undefined] as const) {
+      expect(
+        resolveColumnFilterMenu({ filterableColumns: true }, { type, options })
+          ?.operators,
+      ).toEqual(["eq", "ne", "isEmpty", "isNotEmpty"]);
+    }
+    expect(
+      resolveColumnFilterMenu(
+        { filterableColumns: true },
+        { type: "number", options },
+      )?.family,
+    ).toBe("number");
+  });
+
+  test("a column with options keeps the operators it names", () => {
+    const operators: readonly FilterOperator[] = ["eq", "contains"];
+
+    expect(
+      resolveColumnFilterMenu(
+        { filterableColumns: true },
+        { type: "string", options: [], filterMenu: { operators } },
+      )?.operators,
+    ).toBe(operators);
+  });
+
   test("the column's ui and operators win over the grid's", () => {
     const operators: readonly FilterOperator[] = ["startsWith", "eq"];
     const menu = resolveColumnFilterMenu(

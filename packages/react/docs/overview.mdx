@@ -103,16 +103,16 @@ const orders: Order[] = [
 ];
 
 const columns: readonly ColumnDefinition<Order>[] = [
-  { field: "id", header: "Order", type: "number", width: 90 },
-  { field: "customer", header: "Customer" },
-  { field: "region", header: "Region" },
+  { field: "id", label: "Order", type: "number", width: 90 },
+  { field: "customer", label: "Customer" },
+  { field: "region", label: "Region" },
   {
     field: "total",
-    header: "Total",
+    label: "Total",
     type: "currency",
     format: { currency: "USD" },
   },
-  { field: "shipped", header: "Shipped", type: "boolean" },
+  { field: "shipped", label: "Shipped", type: "boolean" },
 ];
 
 export default function App() {
@@ -129,7 +129,7 @@ export default function App() {
 }
 ```
 
-- `columns` lists the column definitions: `field` is the key a cell reads, `header` its title, and `type` decides alignment, formatting and how the column sorts. See [column definitions](/docs/react/column-definition) for every field.
+- `columns` lists the column definitions: `field` is the key a cell reads, `label` its title, and `type` decides alignment, formatting and how the column sorts. See [column definitions](/docs/react/column-definition) for every field.
 - `getRowId` gives each row a stable id, so selection and other state follow the row when it is sorted, filtered or paged.
 - `label` names the grid for screen readers.
 - `borders` draws lines between rows; `"all"` adds them between columns too.

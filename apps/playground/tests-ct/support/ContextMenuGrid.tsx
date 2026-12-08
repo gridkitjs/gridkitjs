@@ -19,9 +19,9 @@ const rows: Row[] = [
 ];
 
 const columns: readonly ColumnDefinition<Row>[] = [
-  { field: "id", header: "Id", width: 100 },
-  { field: "name", header: "Name", width: 160 },
-  { field: "score", header: "Score", width: 100, type: "number" },
+  { field: "id", label: "Id", width: 100 },
+  { field: "name", label: "Name", width: 160 },
+  { field: "score", label: "Score", width: 100, type: "number" },
 ];
 
 export interface ContextMenuGridProps extends Omit<

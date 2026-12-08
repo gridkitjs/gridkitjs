@@ -8,8 +8,8 @@ export interface LoadingRow {
 }
 
 const columns: readonly ColumnDefinition<LoadingRow>[] = [
-  { field: "id", header: "Id", width: 100 },
-  { field: "name", header: "Name", width: 160 },
+  { field: "id", label: "Id", width: 100 },
+  { field: "name", label: "Name", width: 160 },
 ];
 
 /**

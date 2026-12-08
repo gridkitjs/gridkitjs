@@ -1,10 +1,12 @@
 import type {
+  ColumnDefinition,
   ColumnSortState,
   ColumnType,
   DataColumn,
   ResolvedRow,
   SortDirection,
 } from "../types";
+import { optionPlace } from "./columnOptions";
 import { toDate } from "./dates";
 import { accessDotted } from "./grid";
 import { renumberRows } from "./position";
@@ -88,6 +90,28 @@ export function compareValues(
   }
 }
 
+/**
+ * Compares two values of `column` in the order it sorts by. With `options`,
+ * that is their options' order, the order the app listed them in (Low,
+ * Medium, High), which neither the keys nor the labels give; values no
+ * option holds come after every option, compared among themselves as
+ * `type` says. Without `options`, it is `compareValues` under `type`.
+ * `null`/`undefined` sort after every value either way.
+ */
+export function compareColumnValues(
+  a: unknown,
+  b: unknown,
+  column: Pick<ColumnDefinition<unknown, unknown>, "type" | "options">,
+): number {
+  const { options, type } = column;
+  if (options === undefined || isEmpty(a) || isEmpty(b)) {
+    return compareValues(a, b, type);
+  }
+  const left = optionPlace(options, a) ?? options.length;
+  const right = optionPlace(options, b) ?? options.length;
+  return left === right ? compareValues(a, b, type) : left - right;
+}
+
 /** This column's direction in `sort`, or `null` outside it. */
 export function sortDirectionFor(
   sort: ColumnSortState,
@@ -147,16 +171,17 @@ export function toggleColumnSort(
 
 /**
  * `rows` ordered by `sort` — each entry read against `columns` for its
- * `field` and `type` — with `rowIndex` and `datasetIndex` renumbered to
+ * `field`, compared by `compareColumnValues` in the order its `type` or
+ * `options` give — with `rowIndex` and `datasetIndex` renumbered to
  * match the new positions, the invariant the rest of the grid relies on for
  * keyboard navigation and `aria-rowindex`.
  *
  * Stable (`Array.prototype.sort` has been stable since ES2019), so rows
  * equal under every active key keep their relative order. A `null`/
  * `undefined` value sorts last under either direction — resolved before
- * `compareValues` is asked, and left out of the direction flip below, so
- * that toggling a column reorders the values it holds rather than moving its
- * gaps to the front.
+ * `compareColumnValues` is asked, and left out of the direction flip below,
+ * so that toggling a column reorders the values it holds rather than moving
+ * its gaps to the front.
  *
  * Returns `rows` itself, untouched, when `sort` is empty or names only
  * columns absent from `columns` — a stored sort tolerates a column removed
@@ -194,7 +219,7 @@ export function sortRows<Row>(
         return leftEmpty ? 1 : -1;
       }
 
-      const result = compareValues(left, right, column.type);
+      const result = compareColumnValues(left, right, column);
       if (result !== 0) {
         return direction === "asc" ? result : -result;
       }

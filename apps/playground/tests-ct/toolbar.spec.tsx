@@ -16,7 +16,7 @@ interface PlainRow {
 
 const plainRows: PlainRow[] = [{ name: "Alice" }, { name: "Bravo" }];
 const plainColumns: readonly ColumnDefinition<PlainRow>[] = [
-  { field: "name", header: "Name" },
+  { field: "name", label: "Name" },
 ];
 
 /** The search box's caret, as `[selectionStart, selectionEnd]`. */

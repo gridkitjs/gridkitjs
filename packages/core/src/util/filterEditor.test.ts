@@ -304,6 +304,37 @@ describe("columnValueOptions", () => {
     ]);
   });
 
+  test("lists a column with options in their order, labelled and searched by their labels", () => {
+    const regions = [
+      dataColumn({
+        field: "Region",
+        options: [
+          { value: "West", label: "Western" },
+          { value: "north", label: "Northern" },
+          { value: "East", label: "Eastern" },
+        ],
+      }),
+    ];
+
+    expect(columnValueOptions(rows, regions, [], "Region").options).toEqual([
+      { value: "West", label: "Western", count: 2 },
+      { value: "north", label: "Northern", count: 1 },
+      { value: "East", label: "Eastern", count: 1 },
+    ]);
+    expect(
+      columnValueOptions(rows, regions, [], "Region", { search: "ERN" })
+        .options,
+    ).toEqual([
+      { value: "West", label: "Western", count: 2 },
+      { value: "north", label: "Northern", count: 1 },
+      { value: "East", label: "Eastern", count: 1 },
+    ]);
+    expect(
+      columnValueOptions(rows, regions, [], "Region", { search: "eastern" })
+        .options,
+    ).toEqual([{ value: "East", label: "Eastern", count: 1 }]);
+  });
+
   test("orders an untyped column of numbers numerically", () => {
     const options = columnValueOptions(
       rows,

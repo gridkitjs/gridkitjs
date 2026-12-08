@@ -18,7 +18,7 @@ let labelsMade = 0;
 const columns: readonly ColumnDefinition<ManyValuesRow>[] = [
   {
     field: "value",
-    header: "Value",
+    label: "Value",
     width: 160,
     valueFormatter: (value) => {
       labelsMade++;
@@ -26,7 +26,7 @@ const columns: readonly ColumnDefinition<ManyValuesRow>[] = [
     },
     cellTemplate: ({ value }) => String(value),
   },
-  { field: "parity", header: "Parity", width: 100 },
+  { field: "parity", label: "Parity", width: 100 },
 ];
 
 export interface ManyValuesGridProps {

@@ -18,7 +18,7 @@ interface Order {
  */
 const definitions: readonly ColumnDefinition<Order>[] = [
   { field: "Id", hideable: false },
-  { field: "Region", header: "Sales region" },
+  { field: "Region", label: "Sales region" },
   { field: "Amount" },
   { field: "Notes", hidden: true },
   { field: "OrderDate" },

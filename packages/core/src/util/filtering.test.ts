@@ -275,6 +275,33 @@ describe("filterRows", () => {
 
       expect(idsOf(filterRows(rows, filter, columns))).toEqual([2]);
     });
+
+    test("matches a column with options by the labels its cells show", () => {
+      const withOptions = columns.map((entry) =>
+        entry.id === "Score"
+          ? {
+              ...entry,
+              column: {
+                ...entry.column,
+                options: [
+                  { value: 42, label: "Answer" },
+                  { value: 7, label: "Lucky" },
+                ],
+              },
+            }
+          : entry,
+      );
+      const matching = (filter: FilterState<SampleRow>) =>
+        idsOf(filterRows(rows, filter, withOptions));
+
+      expect(matching([{ kind: "text", query: "%lucky%" }])).toEqual([2]);
+      expect(
+        matching([{ kind: "text", columnId: "Score", query: "Answer" }]),
+      ).toEqual([1, 3]);
+      expect(
+        matching([{ kind: "text", columnId: "Score", query: "42" }]),
+      ).toEqual([]);
+    });
   });
 
   describe("ValueFilterEntry", () => {

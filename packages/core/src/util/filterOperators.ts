@@ -1,4 +1,11 @@
-import type { ColumnType, OperatorFilterEntry } from "../types";
+import type { ChoiceOption } from "@gridkitjs/forms-core";
+
+import type {
+  ColumnDefinition,
+  ColumnType,
+  OperatorFilterEntry,
+} from "../types";
+import { optionLabel } from "./columnOptions";
 import { toDate } from "./dates";
 import { bucketKey } from "./grouping";
 import { compareValues } from "./sorting";
@@ -204,15 +211,21 @@ function compileIn(operand: Operand, type: ColumnType | undefined): CellTest {
     !isEmptyCell(value) && keys.has(filterValueKey(value, type));
 }
 
+/**
+ * A text operator reads a cell as its option's label in a column with
+ * `options`, as the cell shows it, and as its stringified value otherwise.
+ */
 function compileText(
   operator: "contains" | "notContains" | "startsWith" | "endsWith",
   operand: Operand,
+  options: readonly ChoiceOption[] | undefined,
 ): CellTest {
   if (!isOperandOfKind(operand, "text")) {
     return matchNothing;
   }
   const text = String(operand).toLowerCase();
-  const read = (value: unknown) => String(value).toLowerCase();
+  const read = (value: unknown) =>
+    String(optionLabel(options, value) ?? value).toLowerCase();
   switch (operator) {
     case "contains":
       return (value) => !isEmptyCell(value) && read(value).includes(text);
@@ -227,15 +240,16 @@ function compileText(
 
 /**
  * One reusable test for an `OperatorFilterEntry`, given its column's `type`
- * — its operand read, checked and normalised once, so `filterRows`'s row
- * loop only reads the cell. See `OperatorFilterEntry` for what each
- * operator matches.
+ * and `options` — its operand read, checked and normalised once, so
+ * `filterRows`'s row loop only reads the cell. See `OperatorFilterEntry`
+ * for what each operator matches.
  */
 export function compileOperatorEntry(
   entry: OperatorFilterEntry<unknown>,
-  type: ColumnType | undefined,
+  column: Pick<ColumnDefinition<unknown, unknown>, "type" | "options">,
 ): CellTest {
   const { operator, value } = entry;
+  const { type, options } = column;
   switch (operator) {
     case "isEmpty":
       return isEmptyCell;
@@ -245,7 +259,7 @@ export function compileOperatorEntry(
     case "notContains":
     case "startsWith":
     case "endsWith":
-      return compileText(operator, value);
+      return compileText(operator, value, options);
     case "between":
       return compileBetween(value, type);
     case "in":

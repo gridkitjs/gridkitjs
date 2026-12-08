@@ -61,17 +61,17 @@ function StatusCell({ row }: CellTemplateContext<Invoice>) {
 }
 
 const columns: readonly ColumnDefinition<Invoice>[] = [
-  { field: "id", header: "Invoice", width: 110 },
-  { field: "customer.name", header: "Customer" },
-  { field: "customer.country", header: "Country" },
+  { field: "id", label: "Invoice", width: 110 },
+  { field: "customer.name", label: "Customer" },
+  { field: "customer.country", label: "Country" },
   {
     field: "amount",
-    header: "Amount",
+    label: "Amount",
     type: "currency",
     format: { currency: "EUR" },
   },
-  { field: "issued", header: "Issued", type: "date" },
-  { field: "paid", header: "Status", cellTemplate: StatusCell },
+  { field: "issued", label: "Issued", type: "date" },
+  { field: "paid", label: "Status", cellTemplate: StatusCell },
 ];
 
 export default function App() {
@@ -174,10 +174,10 @@ const employees: Employee[] = [
 type StrictColumn<Row> = ColumnDefinition<Row> & { field: FieldPath<Row> };
 
 const columns: readonly StrictColumn<Employee>[] = [
-  { field: "name", header: "Name" },
-  { field: "team.name", header: "Team" },
-  { field: "team.lead", header: "Lead" },
-  { field: "salary", header: "Salary", type: "number" },
+  { field: "name", label: "Name" },
+  { field: "team.name", label: "Team" },
+  { field: "team.lead", label: "Lead" },
+  { field: "salary", label: "Salary", type: "number" },
   // { field: "team.nmae" } would fail: not assignable to FieldPath<Employee>
 ];
 

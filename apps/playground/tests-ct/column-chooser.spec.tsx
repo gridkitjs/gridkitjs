@@ -25,10 +25,10 @@ const rows: Row[] = [
 
 /** `Id` cannot be hidden by the user; `Notes` starts hidden. */
 const columns: readonly ColumnDefinition<Row>[] = [
-  { field: "id", header: "Id", width: 80, hideable: false },
-  { field: "name", header: "Name", width: 140 },
-  { field: "score", header: "Score", width: 100, type: "number" },
-  { field: "notes", header: "Notes", width: 140, hidden: true },
+  { field: "id", label: "Id", width: 80, hideable: false },
+  { field: "name", label: "Name", width: 140 },
+  { field: "score", label: "Score", width: 100, type: "number" },
+  { field: "notes", label: "Notes", width: 140, hidden: true },
 ];
 
 /** A grid with the default toolbar and context menus; `props` override. */

@@ -33,17 +33,17 @@ const rows: FilterMenuRow[] = [
  * `Joined` holds a blank.
  */
 const columns: readonly ColumnDefinition<FilterMenuRow>[] = [
-  { field: "id", header: "Id", width: 100, filterable: false },
-  { field: "name", header: "Name", width: 160 },
+  { field: "id", label: "Id", width: 100, filterable: false },
+  { field: "name", label: "Name", width: 160 },
   {
     field: "score",
-    header: "Score",
+    label: "Score",
     width: 100,
     type: "number",
     sortable: false,
   },
-  { field: "joined", header: "Joined", width: 110, type: "date" },
-  { field: "active", header: "Active", width: 90, type: "boolean" },
+  { field: "joined", label: "Joined", width: 110, type: "date" },
+  { field: "active", label: "Active", width: 90, type: "boolean" },
 ];
 
 export type FilterMenuGridProps = Omit<

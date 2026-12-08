@@ -566,9 +566,9 @@ interface Scan {
 }
 
 const scanColumns: readonly ColumnDefinition<TeamRow>[] = [
-  { field: "name", header: "Name", width: 120 },
-  { field: "region", header: "Region", width: 120 },
-  { field: "amount", header: "Amount", width: 100, type: "number" },
+  { field: "name", label: "Name", width: 120 },
+  { field: "region", label: "Region", width: 120 },
+  { field: "amount", label: "Amount", width: 100, type: "number" },
 ];
 
 /** A grid of `teamRows` with `scanColumns`; `props` override. */

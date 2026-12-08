@@ -130,7 +130,7 @@ function labelFromField(field: string): string {
 
 /**
  * What a column's header shows: its own `headerTemplate`, called first if it is
- * a function, or else its plain-text `header`, or else a label read off the
+ * a function, or else its plain-text `label`, or else a label read off the
  * field path.
  */
 export function resolveColumnLabel<Row, Node>(
@@ -138,7 +138,7 @@ export function resolveColumnLabel<Row, Node>(
 ): Node | string {
   const { headerTemplate } = column;
   if (headerTemplate === undefined) {
-    return column.header ?? labelFromField(column.field);
+    return column.label ?? labelFromField(column.field);
   }
   // `Node` is open, so it could itself be a function type and the `typeof`
   // check cannot narrow on its own. A header that is callable is the lazy
@@ -150,7 +150,7 @@ export function resolveColumnLabel<Row, Node>(
 
 /**
  * A column's name as text, for wherever markup will not do — an
- * announcement, an export. Its `header` first, even beside a
+ * announcement, an export. Its `label` first, even beside a
  * `headerTemplate`, since a template's output need not be text; then the
  * label `resolveColumnLabel` gives, when that is a string; then the label
  * read off the field path.
@@ -158,8 +158,8 @@ export function resolveColumnLabel<Row, Node>(
 export function resolveColumnHeaderText<Row>(
   column: ColumnDefinition<Row, unknown>,
 ): string {
-  if (column.header !== undefined) {
-    return column.header;
+  if (column.label !== undefined) {
+    return column.label;
   }
   const label = resolveColumnLabel(column);
   return typeof label === "string" ? label : labelFromField(column.field);

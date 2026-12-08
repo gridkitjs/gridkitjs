@@ -53,6 +53,11 @@ export default function App() {
       <div className="mt-2">
         <FormBesideGrid />
       </div>
+      <p className="mt-2 text-sm text-gray-600">
+        The same columns and form fields built from one set of field
+        definitions, each type drawn as its own input, are on a page of their
+        own: <a href="?demo=shared-fields">?demo=shared-fields</a>.
+      </p>
       <h2 className="mt-8 text-lg font-bold">
         Same data, <code>defaultFilter</code>-seeded
       </h2>

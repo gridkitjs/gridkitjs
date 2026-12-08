@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 
+import type { GridMessages } from "../messages";
 import { defaultMessages } from "../messages";
 import type {
   CellEditDraft,
@@ -175,12 +176,13 @@ describe("cellEditReducer", () => {
   function commit(
     column: ColumnDefinition<SampleRow, unknown> = amountColumn,
     row: ResolvedRow<SampleRow> = westRow,
+    messages: GridMessages = defaultMessages,
   ): CellEditAction<SampleRow> {
     return {
       type: "commit",
       row,
       column: { id: column.id ?? column.field, column },
-      messages: defaultMessages,
+      messages,
       locale: "en-US",
     };
   }
@@ -287,6 +289,36 @@ describe("cellEditReducer", () => {
       expect(validate).toHaveBeenCalledWith(15, west);
     });
 
+    test.each<CellEditDraft>([
+      { kind: "text", text: "" },
+      { kind: "text", text: "  " },
+      { kind: "value", value: null },
+      { kind: "value", value: "" },
+    ])(
+      "commit of an empty $kind in a required column refuses it before validate",
+      (draft) => {
+        const validate = vi.fn(() => "never");
+        expect(
+          reduce(
+            { ...open, draft },
+            commit({ ...amountColumn, required: true, validate }),
+          ),
+        ).toEqual({
+          state: invalid(draft, "Enter a value"),
+          committed: null,
+        });
+        expect(validate).not.toHaveBeenCalled();
+      },
+    );
+
+    test("commit of a value in a required column is accepted", () => {
+      const { committed } = reduce(
+        open,
+        commit({ ...amountColumn, required: true }),
+      );
+      expect(committed?.value).toBe(15);
+    });
+
     test("commit of a changed, accepted value closes it and reports it", () => {
       expect(reduce(open, commit())).toEqual({
         state: NO_CELL_EDIT,
@@ -352,6 +384,38 @@ describe("cellEditReducer", () => {
     expect(reduce(state, commit(regionColumn, blank))).toEqual({
       state: NO_CELL_EDIT,
       committed: null,
+    });
+  });
+
+  test("closes an empty commit over an empty cell in a required column, reporting nothing", () => {
+    const blank: ResolvedRow<SampleRow> = {
+      ...westRow,
+      row: { ...west, Region: null },
+    };
+    const state: CellEditState = {
+      kind: "editing",
+      rowId: "1",
+      columnId: "Region",
+      draft: { kind: "text", text: "" },
+    };
+    expect(
+      reduce(state, commit({ ...regionColumn, required: true }, blank)),
+    ).toEqual({ state: NO_CELL_EDIT, committed: null });
+  });
+
+  test("refuses with the grid's own cellEditRequired message", () => {
+    const state: CellEditState = {
+      kind: "editing",
+      ...cell,
+      draft: { kind: "text", text: "" },
+    };
+    const action = commit({ ...amountColumn, required: true }, westRow, {
+      ...defaultMessages,
+      cellEditRequired: "Pflichtfeld",
+    });
+    expect(reduce(state, action).state).toMatchObject({
+      kind: "invalid",
+      message: "Pflichtfeld",
     });
   });
 

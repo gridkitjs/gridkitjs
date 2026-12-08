@@ -45,17 +45,17 @@ function nextTick(quotes: readonly Quote[]): Quote[] {
 }
 
 const columns: readonly ColumnDefinition<Quote>[] = [
-  { field: "symbol", header: "Symbol", width: 100 },
-  { field: "name", header: "Name" },
+  { field: "symbol", label: "Symbol", width: 100 },
+  { field: "name", label: "Name" },
   {
     field: "price",
-    header: "Price",
+    label: "Price",
     type: "currency",
     format: { currency: "USD" },
   },
   {
     field: "change",
-    header: "Change",
+    label: "Change",
     type: "number",
     cellTemplate: ({ row }) => (
       <span className={row.change < 0 ? "text-red-600" : "text-emerald-600"}>
@@ -133,10 +133,10 @@ const initialQuotes: Quote[] = [
 ];
 
 const columns: readonly ColumnDefinition<Quote>[] = [
-  { field: "symbol", header: "Symbol", width: 100 },
-  { field: "name", header: "Name" },
-  { field: "price", header: "Price", type: "decimal" },
-  { field: "change", header: "Change", type: "decimal" },
+  { field: "symbol", label: "Symbol", width: 100 },
+  { field: "name", label: "Name" },
+  { field: "price", label: "Price", type: "decimal" },
+  { field: "change", label: "Change", type: "decimal" },
 ];
 
 const getQuoteId = (quote: Quote) => quote.symbol;

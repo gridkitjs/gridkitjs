@@ -16,8 +16,8 @@ const orders: Order[] = [
 ];
 
 const columns: ColumnDefinition<Order>[] = [
-  { field: "customer", header: "Customer" },
-  { field: "status", header: "Status" },
+  { field: "customer", label: "Customer" },
+  { field: "status", label: "Status" },
 ];
 
 // A server component rendering the grid and a form directly, with no

@@ -28,9 +28,9 @@ const rows: Row[] = [
 ];
 
 const columns: readonly ColumnDefinition<Row>[] = [
-  { field: "id", header: "Id", width: 100 },
-  { field: "name", header: "Name", width: 160, groupable: true },
-  { field: "score", header: "Score", width: 100, type: "number" },
+  { field: "id", label: "Id", width: 100 },
+  { field: "name", label: "Name", width: 160, groupable: true },
+  { field: "score", label: "Score", width: 100, type: "number" },
 ];
 
 /** A grid whose headers sort, resize and open the default menu; `props` override. */
@@ -616,8 +616,8 @@ const teamRows: TeamRow[] = [
 ];
 
 const teamColumns: readonly ColumnDefinition<TeamRow>[] = [
-  { field: "name", header: "Name", width: 160 },
-  { field: "team", header: "Team", width: 120, groupable: true },
+  { field: "name", label: "Name", width: 160 },
+  { field: "team", label: "Team", width: 120, groupable: true },
 ];
 
 /** A grid of people grouped by team, with the default menus; `props` override. */

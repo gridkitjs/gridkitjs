@@ -11,7 +11,7 @@ Building a filter editor of your own? `@gridkitjs/core` has the headless model b
 
 A `FilterState<Row>` is an array of `FilterEntry<Row>`, ANDed together — a row has to satisfy every entry to stay. Each entry is one of five kinds, named by its `kind`:
 
-- **`TextFilterEntry`** — `{ kind: "text", columnId?, query }`. SQL LIKE-style with `%`: a bare query is an exact match, `%text%` is contains, `text%` is starts-with, `%text` is ends-with. Always case-insensitive. Every value is stringified before matching.
+- **`TextFilterEntry`** — `{ kind: "text", columnId?, query }`. SQL LIKE-style with `%`: a bare query is an exact match, `%text%` is contains, `text%` is starts-with, `%text` is ends-with. Always case-insensitive. Every value is stringified before matching, and a value in a column with [`options`](/docs/react/column-definition#columns-with-options) is matched by its option's label.
 - **`ValueFilterEntry`** — `{ kind: "value", columnId?, value }`. Strict equality against a column's actual `number`, `boolean`, or `Date` value — only when the column's own `type` agrees. A `number` value never matches a `string` column, even one that happens to display the same digits.
 - **`OperatorFilterEntry`** — `{ kind: "operator", columnId, operator, value? }`. A named comparison — `eq`, `between`, `in`, `isEmpty` and ten more — against one column, compared as the column's own `type` says. Plain data, so unlike a predicate it can be saved and restored. See [the fifth kind](#the-fifth-kind-operators).
 - **`PredicateFilterEntry`** — `{ kind: "predicate", columnId?, predicate }`. Custom matching logic for anything the others can't express, such as a check across two fields. Called once per row with the resolved column value (or `undefined`, for a global entry) and the whole row. A predicate is a function, so a filter holding one can't be saved.
@@ -103,7 +103,7 @@ How a value compares follows the column's `type`, the same way sorting orders it
 
 - **Numeric types** compare numerically, **date types** chronologically, **`boolean`** with `false` before `true`, and everything else — an untyped column included — as text, ignoring case.
 - A date column reads a string `value`, and a cell holding one, as the date it names, so `"2024-06-30"` works as well as a `Date`. A day without a time is that day at local midnight, the day the filter menu's date input names; a string with an offset (`"2024-06-30T00:00:00Z"`) is that exact moment. See [how a date column reads a string](/docs/core/filtering#how-a-date-column-reads-a-string).
-- The four text operators stringify the cell and `value` and ignore case, whatever the column's type.
+- The four text operators stringify the cell and `value` and ignore case, whatever the column's type. In a column with [`options`](/docs/react/column-definition#columns-with-options) they read the cell as its option's label, the text it shows; the others compare its key.
 - `in` treats two values as equal exactly when [grouping](/docs/react/row-grouping) would put them in one group — so on a text column it does respect case.
 - A cell of another kind — a string in a number column — never equals, exceeds or falls below anything. A `value` of the wrong kind for the column — a string on a number column, a missing pair for `between` — matches no rows at all, the way a mistyped `ValueFilterEntry` doesn't.
 

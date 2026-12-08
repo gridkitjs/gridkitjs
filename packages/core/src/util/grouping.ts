@@ -11,7 +11,7 @@ import type {
 } from "../types";
 import { accessDotted } from "./grid";
 import { renumberRows } from "./position";
-import { compareValues } from "./sorting";
+import { compareColumnValues } from "./sorting";
 
 /**
  * This group's id, from its path. Every group-id producer/consumer in this
@@ -65,9 +65,9 @@ export function bucketKey(value: unknown): string {
 
 /**
  * `rows` bucketed by `column`'s value, one bucket per distinct value in
- * first-seen order, then ordered by `direction` via `compareValues` — the
- * same comparator `sortRows` uses, so a grouped column and a sorted column
- * order their values identically.
+ * first-seen order, then ordered by `direction` via `compareColumnValues` —
+ * the same comparator `sortRows` uses, so a grouped column and a sorted
+ * column order their values identically.
  */
 function partitionByValue<Row>(
   rows: readonly ResolvedRow<Row>[],
@@ -88,7 +88,7 @@ function partitionByValue<Row>(
 
   const groups = [...buckets.values()];
   groups.sort((a, b) => {
-    const result = compareValues(a.value, b.value, column.type);
+    const result = compareColumnValues(a.value, b.value, column);
     return direction === "asc" ? result : -result;
   });
   return groups;
@@ -173,11 +173,11 @@ function buildLevel<Row>(
 
 /**
  * `rows`, regrouped into `groupBy`'s stacked levels — a group header per
- * distinct value at each level, ordered by `compareValues` per that level's
- * own `direction`, followed depth-first by its nested groups and/or data
- * rows. A group `expansion` collapses contributes only its own header,
- * nothing beneath it — but its `count` still reports the group's full
- * leaf-row count either way. Each data row carries its `groupPosition`:
+ * distinct value at each level, ordered as `sortRows` orders the column, by
+ * that level's own `direction`, followed depth-first by its nested groups
+ * and/or data rows. A group `expansion` collapses contributes only its own
+ * header, nothing beneath it — but its `count` still reports the group's
+ * full leaf-row count either way. Each data row carries its `groupPosition`:
  * its depth, and its place among and the count of its group's rows.
  *
  * Filter and sort are expected to have already run (see `resolveShownRows`):

@@ -731,8 +731,8 @@ test.describe("the simple editor", () => {
         label="Visits"
         filterableColumns
         columns={[
-          { field: "id", header: "Id" },
-          { field: "seen", header: "Seen", type: "dateTime" },
+          { field: "id", label: "Id" },
+          { field: "seen", label: "Seen", type: "dateTime" },
         ]}
         dataSource={[
           { id: "morning", seen: "2024-05-20T09:30" },
@@ -1229,8 +1229,8 @@ test.describe("the excel editor", () => {
       <DataGrid
         label="Per column"
         columns={[
-          { field: "name", header: "Name", filterMenu: { ui: "excel" } },
-          { field: "city", header: "City" },
+          { field: "name", label: "Name", filterMenu: { ui: "excel" } },
+          { field: "city", label: "City" },
         ]}
         dataSource={[{ name: "Alice", city: "Oslo" }]}
         filterableColumns
@@ -1952,7 +1952,7 @@ test.describe("the excel editor", () => {
       <DataGrid
         label="Checklist only"
         columns={[
-          { field: "name", header: "Name", filterMenu: { operators: [] } },
+          { field: "name", label: "Name", filterMenu: { operators: [] } },
         ]}
         dataSource={[{ name: "Alice" }]}
         filterableColumns

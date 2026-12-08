@@ -22,7 +22,7 @@ const orders: readonly Order[] = [
 
 /** `Notes` starts hidden and `Secret` never leaves the grid. */
 const columns: readonly ColumnDefinition<Order>[] = [
-  { field: "Id", type: "number", header: "No." },
+  { field: "Id", type: "number", label: "No." },
   { field: "Region" },
   { field: "Amount", type: "number" },
   { field: "Notes", hidden: true },

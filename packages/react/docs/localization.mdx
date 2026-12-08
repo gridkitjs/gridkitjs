@@ -8,7 +8,7 @@ Two props put a grid into another language, and they divide the work:
 - **`locale`** formats values — dates and numbers in cells and aggregates, through `Intl`, and the counts in the grid's own messages. See [formatting values](/docs/react/column-definition#formatting-values) and [counts](#counts).
 - **`messages`** replaces the grid's own strings — the pager's buttons, the group-by bar, the loading row, boolean and blank values, the labels of the [built-in commands](/docs/core/commands#built-in-commands), the names of its menus, the toolbar's search box and "More" button, the filter menu, and every [live announcement](/docs/react/accessibility#live-announcements) a screen reader hears.
 
-Text your data supplies — cell values, headers, `label` — is already yours to choose, so neither touches it.
+Text your data supplies — cell values, column labels — is already yours to choose, so neither touches it.
 
 The writing direction takes no prop: a grid on a right-to-left page mirrors on its own. See [right-to-left](#right-to-left).
 
@@ -78,7 +78,7 @@ A renderer of your own gets the same defaults from `resolveMessages(messages, lo
 
 ## Every key
 
-Functions are called with numbers that count from one, and receive a column by its accessible name — its `header`, or its label.
+Functions are called with numbers that count from one, and receive a column by its accessible name — its `label`.
 
 | Key                        | Type                                               | Default                                                                                                                                                             |
 | -------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -196,6 +196,7 @@ Functions are called with numbers that count from one, and receive a column by i
 | `print`                    | `string`                                           | "Print" — `print`, the toolbar's Print button and the [printing](/docs/react/printing) menu item.                                                                   |
 | `printFailed`              | `string`                                           | "Print failed" — announced when the browser fails to print, so nothing is printed.                                                                                  |
 | `cellEditUnreadable`       | `(family) => string`                               | "Enter a number", "Enter a date", "Enter a value" or "Choose a value", by its column's kind: shown and announced when a cell edit's text doesn't read.              |
+| `cellEditRequired`         | `string`                                           | "Enter a value" — shown and announced when a cell edit would leave a `required` column's cell blank.                                                                |
 
 ## What messages don't cover
 
@@ -222,8 +223,8 @@ const rows: Product[] = [
 ];
 
 const columns: ColumnDefinition<Product>[] = [
-  { field: "name", header: "שם", width: 160 },
-  { field: "price", header: "מחיר", width: 100, type: "number" },
+  { field: "name", label: "שם", width: 160 },
+  { field: "price", label: "מחיר", width: 100, type: "number" },
 ];
 
 export default function App() {

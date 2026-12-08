@@ -127,6 +127,11 @@ export type {
   SegmentedRangeDetails,
   SegmentedRangeProps,
 } from "./dateRange/rangeProps";
+export {
+  DefinedField,
+  type DefinedFieldProps,
+  type DefinedValue,
+} from "./definition/DefinedField";
 export { Field, type FieldProps } from "./field/Field";
 export type { FieldControlState } from "./field/fieldContext";
 export { FieldGroup, type FieldGroupProps } from "./field/FieldGroup";
@@ -253,10 +258,14 @@ export {
   type DurationDetails,
   type DurationNotation,
   type DurationUnit,
+  type FieldDefinition,
   type FieldDraft,
+  type FieldFormat,
   type FieldMessage,
   type FieldMessageInput,
+  type FieldPath,
   type FieldPhase,
+  type FieldType,
   type FieldWarnings,
   type FiscalYear,
   type FieldState,

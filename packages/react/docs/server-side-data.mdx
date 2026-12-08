@@ -48,10 +48,10 @@ export interface OrderPage {
 }
 
 export const orderColumns: readonly ColumnDefinition<Order>[] = [
-  { field: "id", header: "Order", type: "number", width: 100 },
-  { field: "customer", header: "Customer" },
-  { field: "region", header: "Region" },
-  { field: "total", header: "Total", type: "number" },
+  { field: "id", label: "Order", type: "number", width: 100 },
+  { field: "customer", label: "Customer" },
+  { field: "region", label: "Region" },
+  { field: "total", label: "Total", type: "number" },
 ];
 
 const regions = ["North", "South", "East", "West"];

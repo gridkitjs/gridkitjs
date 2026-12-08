@@ -501,9 +501,11 @@ export {
 } from "./date/zone";
 export {
   fieldNumberOptions,
+  type FieldDefinition,
   type FieldFormat,
   type FieldType,
 } from "./definition/fieldDefinition";
+export type { FieldPath } from "./definition/fieldPath";
 export { inlineStep, type WritingDirection } from "./direction";
 export {
   createCompositeController,

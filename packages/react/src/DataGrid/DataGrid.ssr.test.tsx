@@ -15,8 +15,8 @@ const rows: Row[] = [
 ];
 
 const columns: ColumnDefinition<Row>[] = [
-  { field: "name", header: "Name" },
-  { field: "status", header: "Status" },
+  { field: "name", label: "Name" },
+  { field: "status", label: "Status" },
 ];
 
 describe("DataGrid on the server", () => {

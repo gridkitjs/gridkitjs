@@ -2,6 +2,7 @@ import { fieldNumberOptions } from "@gridkitjs/forms-core";
 
 import type { GridMessages } from "../messages";
 import type { AggregateSpec, ColumnDefinition, ColumnType } from "../types";
+import { optionLabel } from "./columnOptions";
 import { isoDate } from "./dates";
 import { isDateType } from "./filterOperators";
 
@@ -182,10 +183,13 @@ function formatOther(value: unknown): string {
  * has no `cellTemplate`, and what an export or a print writes, so the two
  * cannot disagree.
  *
- * A `valueFormatter` decides outright. `null`/`undefined` read `""`, a
- * boolean `"true"`/`"false"` — or `messages.booleanTrue`/`booleanFalse`
- * when given, for a grid speaking another language — a string as it is,
- * but for a date column's ISO dates below, a plain object or array as JSON.
+ * A `valueFormatter` decides outright. `null`/`undefined` read `""`. A
+ * value one of the column's `options` holds reads as that option's label,
+ * whatever its type; a value none holds reads as it would without them.
+ * Otherwise a boolean reads `"true"`/`"false"` — or
+ * `messages.booleanTrue`/`booleanFalse` when given, for a grid speaking
+ * another language — a string as it is, but for a date column's ISO dates
+ * below, a plain object or array as JSON.
  *
  * Dates and numbers are formatted through `Intl` only once asked to — the
  * column has a `format`, or a `locale` is given. Until then they print as a
@@ -220,6 +224,10 @@ export function formatCellValue<Row>(
   if (value === null || value === undefined) {
     return "";
   }
+  const label = optionLabel(column.options, value);
+  if (label !== undefined) {
+    return label;
+  }
   if (typeof value === "boolean" && messages !== undefined) {
     return value ? messages.booleanTrue : messages.booleanFalse;
   }
@@ -250,7 +258,9 @@ export function formatCellValue<Row>(
  * `countDistinct` is a number of rows — a count of a currency column is 12,
  * not $12.00 — and a number reduced from a column whose `type` is not
  * numeric (the sum of a column left untyped) is still a number to read as
- * one, unless the column's own `valueFormatter` claims it.
+ * one, unless the column's own `valueFormatter` claims it. A `sum` or `avg`
+ * is no value an option holds, even when it equals an option's key, so it
+ * reads without the column's `options`.
  */
 function aggregateFormatColumn<Row>(
   value: unknown,
@@ -269,10 +279,16 @@ function aggregateFormatColumn<Row>(
     return plain;
   }
   const numeric = typeof value === "number" || typeof value === "bigint";
-  return column.valueFormatter === undefined &&
+  if (
+    column.valueFormatter === undefined &&
     numeric &&
     !isNumericType(column.type)
-    ? plain
+  ) {
+    return plain;
+  }
+  return column.options !== undefined &&
+    (spec.fn === "sum" || spec.fn === "avg")
+    ? { ...column, options: undefined }
     : column;
 }
 
@@ -285,7 +301,9 @@ function aggregateFormatColumn<Row>(
  *
  * Until then a numeric result reads through `toLocaleString()`, with digit
  * grouping, where a cell prints its number as-is: that is how a grid has
- * always shown its totals, and a sum easily runs into the thousands.
+ * always shown its totals, and a sum easily runs into the thousands. A
+ * result one of the column's options holds, a `min` or `max`, still reads
+ * as its label.
  */
 export function formatAggregateValue<Row>(
   value: unknown,
@@ -298,7 +316,8 @@ export function formatAggregateValue<Row>(
     typeof value === "number" &&
     target.valueFormatter === undefined &&
     target.format === undefined &&
-    locale === undefined
+    locale === undefined &&
+    optionLabel(target.options, value) === undefined
   ) {
     return value.toLocaleString();
   }

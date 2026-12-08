@@ -24,9 +24,9 @@ const tasks: Task[] = [
 ];
 
 const columns: readonly ColumnDefinition<Task>[] = [
-  { field: "title", header: "Task" },
-  { field: "owner", header: "Owner" },
-  { field: "estimate", header: "Estimate (h)", type: "number" },
+  { field: "title", label: "Task" },
+  { field: "owner", label: "Owner" },
+  { field: "estimate", label: "Estimate (h)", type: "number" },
 ];
 
 export default function App() {
@@ -154,9 +154,9 @@ const invoices: Invoice[] = [
 ];
 
 const columns: readonly ColumnDefinition<Invoice>[] = [
-  { field: "customer", header: "Customer" },
-  { field: "status", header: "Status" },
-  { field: "dueDate", header: "Due" },
+  { field: "customer", label: "Customer" },
+  { field: "status", label: "Status" },
+  { field: "dueDate", label: "Due" },
 ];
 
 const today = new Date().toISOString().slice(0, 10);
@@ -191,7 +191,7 @@ Every data row also carries `data-gridkit-row-id`, its id as `getRowId` resolves
 
 ## An empty grid
 
-When there are no rows to show, the grid says so under its header: "No rows match the current filter" while a filter or the toolbar's search is active, since the rows may only be hidden, and "No rows to show" otherwise. The two are the `noMatchingRows` and `noRows` messages, so a translation changes them (see [localization](/docs/react/localization)). A grid with no columns shows neither, and neither shows while [infinite scroll](/docs/react/infinite-scroll) can still load more rows: its loading row stands in for them.
+When there are no rows to show, the grid says so under its label: "No rows match the current filter" while a filter or the toolbar's search is active, since the rows may only be hidden, and "No rows to show" otherwise. The two are the `noMatchingRows` and `noRows` messages, so a translation changes them (see [localization](/docs/react/localization)). A grid with no columns shows neither, and neither shows while [infinite scroll](/docs/react/infinite-scroll) can still load more rows: its loading row stands in for them.
 
 `emptyTemplate` replaces the message's content with your own. It is handed an `EmptyTemplateContext`, `{ filtered: boolean }`, whether a filter or search is active:
 
@@ -205,8 +205,8 @@ interface Task {
 }
 
 const columns: readonly ColumnDefinition<Task>[] = [
-  { field: "id", header: "#", type: "number", width: 80 },
-  { field: "title", header: "Title" },
+  { field: "id", label: "#", type: "number", width: 80 },
+  { field: "title", label: "Title" },
 ];
 
 export default function App() {
@@ -260,8 +260,8 @@ interface Order {
 }
 
 const columns: readonly ColumnDefinition<Order>[] = [
-  { field: "id", header: "#", type: "number", width: 80 },
-  { field: "customer", header: "Customer" },
+  { field: "id", label: "#", type: "number", width: 80 },
+  { field: "customer", label: "Customer" },
 ];
 
 async function fetchOrders(sort: ColumnSortState): Promise<Order[]> {
@@ -338,9 +338,9 @@ const readings: Reading[] = Array.from({ length: 200 }, (_, index) => ({
 }));
 
 const columns: readonly ColumnDefinition<Reading>[] = [
-  { field: "id", header: "#", type: "number", width: 80 },
-  { field: "sensor", header: "Sensor" },
-  { field: "celsius", header: "°C", type: "decimal" },
+  { field: "id", label: "#", type: "number", width: 80 },
+  { field: "sensor", label: "Sensor" },
+  { field: "celsius", label: "°C", type: "decimal" },
 ];
 
 export default function App() {

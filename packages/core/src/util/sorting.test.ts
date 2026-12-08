@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import type { ColumnSortState, ResolvedColumn, ResolvedRow } from "../types";
 import {
+  compareColumnValues,
   compareValues,
   sortDirectionFor,
   sortPriorityFor,
@@ -80,6 +81,50 @@ describe("compareValues", () => {
     test("leaves an explicit string type comparing as text", () => {
       expect(compareValues(9, 10, "string")).toBeGreaterThan(0);
     });
+  });
+});
+
+describe("compareColumnValues", () => {
+  const priority = {
+    type: "string",
+    options: [
+      { value: "low", label: "Low" },
+      { value: "medium", label: "Medium" },
+      { value: "high", label: "High" },
+    ],
+  } as const;
+
+  test("compares as compareValues does without options", () => {
+    expect(compareColumnValues(2, 10, { type: "number" })).toBeLessThan(0);
+    expect(compareColumnValues("b", "a", {})).toBeGreaterThan(0);
+  });
+
+  test("orders values as their options are listed", () => {
+    const values = ["high", "low", "medium", "low"];
+
+    expect(values.sort((a, b) => compareColumnValues(a, b, priority))).toEqual([
+      "low",
+      "low",
+      "medium",
+      "high",
+    ]);
+  });
+
+  test("puts values no option holds after every option, ordered by type", () => {
+    const values = ["urgent", "high", "blocked", "low"];
+
+    expect(values.sort((a, b) => compareColumnValues(a, b, priority))).toEqual([
+      "low",
+      "high",
+      "blocked",
+      "urgent",
+    ]);
+  });
+
+  test("sorts null and undefined after every value, unknown ones too", () => {
+    expect(compareColumnValues(null, "urgent", priority)).toBeGreaterThan(0);
+    expect(compareColumnValues("high", undefined, priority)).toBeLessThan(0);
+    expect(compareColumnValues(null, undefined, priority)).toBe(0);
   });
 });
 
@@ -384,5 +429,45 @@ describe("sortRows", () => {
     // Scores: Charlie=null, Alice(1)=10, Alice(2)=5.
     expect(idsOf(ascending)).toEqual([2, 1, 3]);
     expect(idsOf(descending)).toEqual([1, 2, 3]);
+  });
+
+  test("sorts a column with options in their order, unknown values after them and blanks last", () => {
+    const scored = [30, null, 10, 99, 20].map((Score, index) =>
+      resolvedRow(index, {
+        Id: index + 1,
+        Name: "",
+        Score,
+        Application: { Name: "" },
+      }),
+    );
+    const byOptions = [
+      {
+        ...resolvedColumn("Score", "number"),
+        column: {
+          field: "Score",
+          type: "number" as const,
+          options: [
+            { value: 30, label: "Gold" },
+            { value: 10, label: "Silver" },
+            { value: 20, label: "Bronze" },
+          ],
+        },
+      },
+    ];
+
+    const ascending = sortRows(
+      scored,
+      [{ columnId: "Score", direction: "asc" }],
+      byOptions,
+    );
+    const descending = sortRows(
+      scored,
+      [{ columnId: "Score", direction: "desc" }],
+      byOptions,
+    );
+
+    // Ids: 1 Gold, 2 blank, 3 Silver, 4 no option (99), 5 Bronze.
+    expect(idsOf(ascending)).toEqual([1, 3, 5, 4, 2]);
+    expect(idsOf(descending)).toEqual([4, 5, 3, 1, 2]);
   });
 });

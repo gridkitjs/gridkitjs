@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { PinnedColumnsGrid } from "./demos/PinnedColumnsGrid";
 import { ServerDataGrid } from "./demos/ServerDataGrid";
+import { SharedFieldsDemo } from "./demos/SharedFieldsDemo";
 import { WalkthroughGrid } from "./demos/WalkthroughGrid";
 import { WalkthroughGroupedGrid } from "./demos/WalkthroughGroupedGrid";
 
@@ -14,7 +15,8 @@ interface WalkthroughDemo {
 
 /**
  * One grid at a time, each on a page of its own so a screen reader meets
- * nothing but a heading and the grid. Opened as `/?demo=<id>`.
+ * nothing but a heading and the grid, with the form that edits it where
+ * the demo has one. Opened as `/?demo=<id>`.
  */
 const demos: Readonly<Record<string, WalkthroughDemo>> = {
   tour: {
@@ -32,6 +34,10 @@ const demos: Readonly<Record<string, WalkthroughDemo>> = {
   server: {
     title: "Orders from a server",
     render: () => <ServerDataGrid />,
+  },
+  "shared-fields": {
+    title: "One definition for a grid and a form",
+    render: () => <SharedFieldsDemo />,
   },
 };
 

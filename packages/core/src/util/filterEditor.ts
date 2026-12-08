@@ -13,7 +13,7 @@ import { compileFilter } from "./filtering";
 import type { FormatLocale } from "./format";
 import { formatCellValue } from "./format";
 import { accessDotted } from "./grid";
-import { compareValues } from "./sorting";
+import { compareColumnValues } from "./sorting";
 
 /**
  * What one column's filter looks like to an editor — which of its forms can
@@ -342,7 +342,7 @@ export function columnValueOptions<Row>(
   const { search = "", limit, locale } = query;
   const messages = resolveMessages(query.messages, locale);
   const options = [...buckets.values()]
-    .sort((a, b) => compareValues(a.value, b.value, column.type))
+    .sort((a, b) => compareColumnValues(a.value, b.value, column))
     .map(({ value, row, count }) => ({
       value,
       label: formatCellValue(value, column, locale, row, messages),

@@ -1,0 +1,199 @@
+---
+title: "One definition for grids and forms"
+description: "A FieldDefinition names a field once: a grid column spreads it, and DefinedField draws the form field, with one label, format, options and set of rules."
+---
+
+A `FieldDefinition` describes one field of a record once: where its value is (`field`), its `label`, its `type` and `format`, its `options`, whether it is `required`, and the functions that check it (`validate`), read it (`valueParser`) and write it (`valueFormatter`). A grid column is a definition with the grid's own settings beside it, and `DefinedField` draws a form field from one, so a price reads, checks and parses the same in an order grid and in the form that edits an order.
+
+<Callout type="note" title="First iteration">
+  This component is a first iteration and may change before the first release.
+</Callout>
+
+## When to use it
+
+When a grid and a form show the same records: a list of orders and the form that edits one. Each field's label, number format, options and rules are written once, so the grid and the form cannot drift apart. For a form field with settings a definition does not carry, such as a step, a minimum or a searchable select, draw that input inside a [`Field`](/docs/forms/field) yourself, beside the defined ones.
+
+## Example
+
+The definitions live in a module of their own, which the grid and the form both import:
+
+```ts title="orderFields.ts"
+import type { FieldDefinition } from "@gridkitjs/forms";
+
+export interface Order {
+  id: string;
+  customer: string;
+  price: number;
+  status: "open" | "paid";
+}
+
+export const price = {
+  field: "price",
+  label: "Price",
+  type: "currency",
+  format: { currency: "EUR" },
+  required: true,
+  validate: (value) =>
+    typeof value === "number" && value < 0
+      ? "A price cannot be negative"
+      : null,
+} satisfies FieldDefinition<Order>;
+
+export const status = {
+  field: "status",
+  label: "Status",
+  type: "string",
+  options: [
+    { value: "open", label: "Open" },
+    { value: "paid", label: "Paid" },
+  ],
+} as const satisfies FieldDefinition<Order>;
+```
+
+The grid spreads each definition into a column, and the form draws a `DefinedField` for each:
+
+```tsx title="App.tsx"
+import { DefinedField, Form, FormLayout } from "@gridkitjs/forms";
+import { DataGrid, type ColumnDefinition } from "@gridkitjs/react";
+import { price, status, type Order } from "./orderFields";
+
+const columns: readonly ColumnDefinition<Order>[] = [
+  { field: "customer", label: "Customer" },
+  { ...price, width: 120, editable: true },
+  status,
+];
+
+const anna: Order = {
+  id: "A-1",
+  customer: "Anna",
+  price: 1234.5,
+  status: "open",
+};
+
+const orders: Order[] = [
+  anna,
+  { id: "A-2", customer: "Ben", price: 89, status: "paid" },
+];
+
+export function App() {
+  return (
+    <>
+      <DataGrid
+        columns={columns}
+        dataSource={orders}
+        getRowId={(order) => order.id}
+        label="Orders"
+        locale="de-DE"
+      />
+      <Form
+        aria-label="Order A-1"
+        locale="de-DE"
+        onSubmit={(event) => {
+          event.preventDefault();
+          console.log([...new FormData(event.currentTarget)]);
+        }}
+      >
+        <FormLayout columns={2}>
+          <DefinedField
+            definition={price}
+            row={anna}
+            name="price"
+            defaultValue={anna.price}
+          />
+          <DefinedField
+            definition={status}
+            row={anna}
+            name="status"
+            defaultValue={anna.status}
+          />
+        </FormLayout>
+        <button type="submit">Save</button>
+      </Form>
+    </>
+  );
+}
+```
+
+The price cells read "1.234,50 €", and an edit that leaves one empty or negative is refused. The form's Price is a euro `NumberInput`, marked required, refusing a negative price with the same message. Status cells, their filter checklist and the form's `Select` all show "Open" and "Paid".
+
+## Props
+
+| Prop           | Type                                | Default | Description                                                                                                                                                        |
+| -------------- | ----------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `definition`   | `FieldDefinition<Row>`              |         | The field: its label, the input its type picks, its format and rules. Required.                                                                                    |
+| `row`          | `Row`                               |         | The record being edited, handed to the definition's `valueFormatter`, `valueParser` and `validate`. Left out, for a record not made yet, they receive `undefined`. |
+| `value`        | `DefinedValue<D> \| null`           |         | Present, `null` included, makes the field controlled.                                                                                                              |
+| `defaultValue` | `DefinedValue<D> \| null`           |         | The value of an uncontrolled field at first, and what a reset returns to.                                                                                          |
+| `name`         | `string`                            |         | Submits the value under this name, through a hidden input.                                                                                                         |
+| `form`         | `string`                            |         | The `id` of a `<form>` elsewhere in the page that the value belongs to.                                                                                            |
+| `handleRef`    | `Ref<InputHandle<DefinedValue<D>>>` |         | The input's handle: `focus`, `getValue`, `setValue`, `reset`, `revealMessages` and the rest every input has.                                                       |
+
+The events are the input's, typed for the field's value: `onFocus`, `onInput`, `onBeforeChange`, `onChange`, `onValidate`, `onBeforeCommit`, `onCommit` and `onBlur`. See [Events](/docs/forms/events).
+
+The field's own props pass to the `Field` around the input: `description`, `help`, `message`, `labelPosition`, `labelWidth`, `necessityIndicator`, `showMessages`, `density`, `mode`, `readOnly`, `disabled`, `span`, `id`, `className` and `style`. Its `label` and `required` come from the definition. See [Field](/docs/forms/field#props).
+
+## The input each type draws
+
+| Definition              | Input           | Settings it passes                                                                                                                       |
+| ----------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Has `options`           | `Select`        | The options, one value, chosen from a list without a search box.                                                                         |
+| `"string"`, or no type  | `TextInput`     |                                                                                                                                          |
+| `"number"`, `"decimal"` | `NumberInput`   | The `format`'s number options. The value is a JS number.                                                                                 |
+| `"currency"`            | `NumberInput`   | The currency `format.currency` names, with its symbol; without one, two fixed fraction digits.                                           |
+| `"percent"`             | `PercentInput`  | The `format`'s digits. The value is the fraction: `0.25` reads 25 %.                                                                     |
+| `"date"`                | `DateInput`     | `format` as the `displayFormat`. The value is a `PlainDate`.                                                                             |
+| `"dateTime"`, `"time"`  | `DateTimeInput` | `valueType="instant"`, in `format.timeZone` or the runtime's time zone, with `format` as the `displayFormat`. The value is an `Instant`. |
+| `"boolean"`             | `Checkbox`      |                                                                                                                                          |
+
+A number's `format` is laid over its type's own options, as the grid lays it: `{ currency: "EUR", maximumFractionDigits: 0 }` keeps the euro and drops the cents. See [A field's type and format](/docs/forms-core/numbers#a-fields-type-and-format).
+
+## Behaviour
+
+- **The value type.** `DefinedValue<D>` reads the field's value type off the definition's literal types: an option's key, `number`, `PlainDate`, `Instant`, `boolean` or `string`. `satisfies FieldDefinition<Order>` keeps the literal `type`; `as const` keeps the options' keys too, so `status`'s value above is `"open" | "paid"` rather than `string`. A definition annotated as `FieldDefinition<Order>` keeps neither, and its value may be any of them.
+- **Required.** `required` marks the field and refuses an empty value with "Enter a value", as the grid refuses an edit that leaves a cell empty. A `"boolean"` field holds `true` or `false` once flipped, so there it refuses only `null`, the box's mixed state, and the label is not marked: unchecked is an answer, not a missing one.
+- **Rules.** `validate(value, row)` is the input's validator. A message refuses the value, keeping the form from submitting, as it keeps a grid's editor open.
+- **Reading and writing text.** `valueParser(text, row)` reads the typed text in place of the input's own reading, and `undefined` or `null` from it is an empty value. It cannot refuse text: it returns a value `validate` refuses, such as `NaN`. `valueFormatter(value, row)` writes the text a text or number field shows while it does not have focus and in display mode; the text to edit, and an empty value's, stay the input's own. A date field keeps its segments, so there the two read pasted text and write display mode's text only. A choice field shows its options' labels and a checkbox its tick, so neither uses them.
+- **The row.** The definition's functions take the record as `row`: in a grid the cell's row, in a form the `row` given. Leave it out for a record the form is creating; they receive `undefined`.
+- **Dates.** A date field holds a `PlainDate` (`"2026-03-14"`) and a date-time field an `Instant` (`"2026-03-01T09:30:00.000Z"`), the strings the date inputs write, and the grid reads and sorts the same strings. Rows that hold `Date` objects convert at the app's edge, with `plainDateFromDate`, `dateFromPlainDate`, `instantFromDate` and `dateFromInstant` from `@gridkitjs/forms-core`. See [Dates](/docs/forms-core/dates#the-values).
+- **Grid-only settings.** A column adds its own settings to the spread definition: `width`, `editable`, `cellTemplate` and the rest of the [column definitions](/docs/core/column-definitions). A form's counterpart of `editable` is `readOnly`, on the field or the `Form`.
+- **The locale.** The grid and the form each take their own `locale`, a grid prop and a `Form` or `FormsProvider` setting, so pass both the same one.
+- **One object per definition.** Keep each definition at module level. The grid indexes a column's options and builds its formatters once per object, and `DefinedField` works out its input once per `type`, `format` and `options`.
+
+## Types
+
+`FieldDefinition`, `FieldPath`, `FieldType` and `FieldFormat` come from `@gridkitjs/forms-core`. `@gridkitjs/forms`, `@gridkitjs/core` and `@gridkitjs/react` re-export them, so a grid-only app and a forms-only app each write definitions with the package they already have.
+
+| Type                        | Description                                                                                                                              |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `FieldDefinition<Row>`      | One field of a record, as a grid column and a form field both describe it. `ColumnDefinition<Row>` extends it.                           |
+| `FieldPath<Row>`            | Every path `field` autocompletes: a key of `Row`, or `"Parent.Child"` one level inside a nested object. Any other string still compiles. |
+| `FieldType`                 | `"string"`, `"number"`, `"decimal"`, `"currency"`, `"percent"`, `"date"`, `"dateTime"`, `"time"` or `"boolean"`.                         |
+| `FieldFormat`               | `Intl.NumberFormatOptions` or `Intl.DateTimeFormatOptions`.                                                                              |
+| `DefinedValue<D>`           | The value a `DefinedField` of the definition `D` holds.                                                                                  |
+| `DefinedFieldProps<D, Row>` | `DefinedField`'s props.                                                                                                                  |
+
+A definition's fields:
+
+| Field            | Type                                                        | Description                                                                                                          |
+| ---------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `field`          | `FieldPath<Row> \| string`                                  | Path to the value in a record.                                                                                       |
+| `label`          | `string`                                                    | The field's name as plain text: the form field's label, and the column's name.                                       |
+| `type`           | `FieldType`                                                 | The kind of value: what a column sorts, filters and reads as text by, and which input edits it in a form.            |
+| `format`         | `FieldFormat`                                               | `Intl` options for how values read as text. The same options read typed text back.                                   |
+| `valueFormatter` | `(value: unknown, row: Row \| undefined) => string`         | Writes a value's text, in place of `format` and `type`.                                                              |
+| `valueParser`    | `(text: string, row: Row \| undefined) => unknown`          | Reads typed text into the value, the inverse of `valueFormatter`.                                                    |
+| `validate`       | `(value: unknown, row: Row \| undefined) => string \| null` | Checks a value about to be kept: a message refuses it, `null` accepts it.                                            |
+| `options`        | `readonly ChoiceOption[]`                                   | The values it may hold, each `{ value, label }`, in the order they are offered. Having them makes it a choice field. |
+| `required`       | `boolean`                                                   | Whether it must hold a value: an empty one is refused.                                                               |
+
+## Messages and localization
+
+The messages are the input's own, from `FormsMessages`: `required` ("Enter a value") for a required field, and the reading messages of the input the type picks. A `validate` message is the app's text, shown as it is.
+
+## See also
+
+- [Column definitions](/docs/core/column-definitions) for what a definition's fields do in a grid, and every setting a column adds.
+- [Field](/docs/forms/field) for the label, help text and messages around the input.
+- [Select](/docs/forms/select), [NumberInput](/docs/forms/number-input), [PercentInput](/docs/forms/percent-input), [DateInput](/docs/forms/date-input), [DateTimeInput](/docs/forms/date-time-input), [Checkbox](/docs/forms/checkbox) and [TextInput](/docs/forms/text-input) for the inputs a definition draws.
+- [A field's type and format](/docs/forms-core/numbers#a-fields-type-and-format) for the number options a type and format come to.
+- [Dates](/docs/forms-core/dates) for the date values a date field holds.

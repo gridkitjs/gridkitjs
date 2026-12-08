@@ -80,10 +80,10 @@ const sales: Sale[] = Array.from({ length: 60 }, (_, index) => ({
 }));
 
 const columns: readonly ColumnDefinition<Sale>[] = [
-  { field: "id", header: "#", type: "number", width: 80 },
-  { field: "region", header: "Region" },
-  { field: "rep", header: "Rep" },
-  { field: "amount", header: "Amount", type: "number" },
+  { field: "id", label: "#", type: "number", width: 80 },
+  { field: "region", label: "Region" },
+  { field: "rep", label: "Rep" },
+  { field: "amount", label: "Amount", type: "number" },
 ];
 
 export default function App() {
@@ -157,10 +157,10 @@ const sales: Sale[] = Array.from({ length: 60 }, (_, index) => ({
 }));
 
 const columns: readonly ColumnDefinition<Sale>[] = [
-  { field: "id", header: "#", type: "number", width: 80 },
-  { field: "region", header: "Region" },
-  { field: "rep", header: "Rep" },
-  { field: "amount", header: "Amount", type: "number" },
+  { field: "id", label: "#", type: "number", width: 80 },
+  { field: "region", label: "Region" },
+  { field: "rep", label: "Rep" },
+  { field: "amount", label: "Amount", type: "number" },
 ];
 
 export default function App() {
@@ -218,13 +218,13 @@ const columns: readonly ColumnDefinition<Sale>[] = [
   {
     field: "id",
     id: "rowNumber",
-    header: "No.",
+    label: "No.",
     width: 80,
     // A stable, dataset-wide row number: page 2 starts at 26, not 1.
     cellTemplate: ({ datasetIndex }) => String(datasetIndex + 1),
   },
-  { field: "region", header: "Region" },
-  { field: "amount", header: "Amount", type: "number" },
+  { field: "region", label: "Region" },
+  { field: "amount", label: "Amount", type: "number" },
 ];
 
 export default function App() {
@@ -294,10 +294,10 @@ const sales: Sale[] = Array.from({ length: 60 }, (_, index) => ({
 }));
 
 const columns: readonly ColumnDefinition<Sale>[] = [
-  { field: "id", header: "#", type: "number", width: 80 },
-  { field: "region", header: "Region" },
-  { field: "rep", header: "Rep" },
-  { field: "amount", header: "Amount", type: "number" },
+  { field: "id", label: "#", type: "number", width: 80 },
+  { field: "region", label: "Region" },
+  { field: "rep", label: "Rep" },
+  { field: "amount", label: "Amount", type: "number" },
 ];
 
 function PageControls({

@@ -47,11 +47,11 @@ const rows: Row[] = [
 ];
 
 const columns: readonly ColumnDefinition<Row>[] = [
-  { field: "name", header: "Name", width: 120 },
-  { field: "region", header: "Region", width: 100 },
-  { field: "score", header: "Score", width: 80, type: "number" },
-  { field: "code", header: "Code", width: 80, hidden: true },
-  { field: "notes", header: "Notes", width: 80, exportable: false },
+  { field: "name", label: "Name", width: 120 },
+  { field: "region", label: "Region", width: 100 },
+  { field: "score", label: "Score", width: 80, type: "number" },
+  { field: "code", label: "Code", width: 80, hidden: true },
+  { field: "notes", label: "Notes", width: 80, exportable: false },
 ];
 
 /** Writes every exported row's cells, space-separated, rows split by ` | `. */
