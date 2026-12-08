@@ -11,8 +11,9 @@ and toolbar is drawn from. Plain TypeScript, published. Read the root
 
 `core` compiles without the DOM `lib` and ESLint rejects any `react`,
 `react-dom`, `@gridkitjs/react`, `@gridkitjs/dom`, `@gridkitjs/forms-dom`,
-`@gridkitjs/forms`, `@gridkitjs/forms-lookup` or
-`@gridkitjs/forms-react-hook-form` import from it.
+`@gridkitjs/forms`, `@gridkitjs/forms-lookup` or form-library adapter
+(`@gridkitjs/forms-react-hook-form`, `@gridkitjs/forms-tanstack-form`)
+import from it.
 
 The two halves of that rule live in `tsconfig.json` (`lib` is `ES2025` only)
 and in the `packages/core/**` block of `eslint.config.mjs`. Fix the code

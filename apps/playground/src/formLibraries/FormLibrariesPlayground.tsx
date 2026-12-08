@@ -8,12 +8,16 @@ import {
   usePlaygroundSettings,
 } from "../forms/settings";
 import { ReactHookFormDemo } from "./ReactHookFormDemo";
+import { TanStackFormDemo } from "./TanStackFormDemo";
 
 /** Each form library's demo, by the `?demo=` value that shows it alone. */
 const DEMOS: readonly {
   readonly id: string;
   readonly Demo: () => ReactNode;
-}[] = [{ id: "react-hook-form", Demo: ReactHookFormDemo }];
+}[] = [
+  { id: "react-hook-form", Demo: ReactHookFormDemo },
+  { id: "tanstack-form", Demo: TanStackFormDemo },
+];
 
 /** The demos `?demo=` names, or every demo when it names none of them. */
 function demosFromUrl() {

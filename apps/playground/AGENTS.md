@@ -2,9 +2,9 @@
 
 The Vite app GridKit is developed against, and the home of the Playwright
 component tests for `@gridkitjs/react`, `@gridkitjs/dom`,
-`@gridkitjs/forms-dom`, `@gridkitjs/forms`, `@gridkitjs/forms-lookup` and
-`@gridkitjs/forms-react-hook-form`. Private, never published, so it needs no
-changeset.
+`@gridkitjs/forms-dom`, `@gridkitjs/forms`, `@gridkitjs/forms-lookup`,
+`@gridkitjs/forms-react-hook-form` and `@gridkitjs/forms-tanstack-form`.
+Private, never published, so it needs no changeset.
 
 ## Layout
 
@@ -107,13 +107,16 @@ it.** `src/formLibraries/order.ts` holds what the demos share: the
 records of `src/lookup/records.ts`, slow on demand) and `useOrderLog`,
 which hands each field's binding handlers that report to the log under
 the field's label, and reports a submit let through or refused. A demo
-(`ReactHookFormDemo.tsx`) is a `DemoSection` drawing the order's fields
-(text, number, amount, date, date range, select, multiple select,
-checkbox and lookup) in a `<Form noValidate>` under the page's mode,
-marked fields, `readOnly` and `disabled`, with Save, Reset and the
-submitted values below. `FormLibrariesPlayground.tsx` lists the demos;
-`?demo=react-hook-form` shows one alone. `accessibility.spec.tsx` scans
-the page with every form's errors showing. The adapter's own behaviour is
+(`ReactHookFormDemo.tsx`, `TanStackFormDemo.tsx`) is a `DemoSection`
+drawing the order's fields (text, number, amount, date, date range,
+select, multiple select, checkbox and lookup) in a `<Form noValidate>`
+under the page's mode, marked fields, `readOnly` and `disabled`, with
+Save, Reset and the submitted values below. Each form's `MessageSummary`
+takes a title naming its library, since two summaries on one page are
+landmarks that need names of their own. `FormLibrariesPlayground.tsx`
+lists the demos; `?demo=react-hook-form` or `?demo=tanstack-form` shows
+one alone. `accessibility.spec.tsx` scans the page with every form's
+errors showing. The adapter's own behaviour is
 tested through the harnesses in `tests-ct/support/formLibraries/`, never
 through the page.
 
@@ -134,7 +137,7 @@ desktop projects leave out; `touch.spec.tsx` holds them.
 pnpm --filter playground test:e2e                     # run the suite in every project
 pnpm --filter playground test:e2e --project=firefox   # one browser
 pnpm --filter playground test:e2e:ui                  # same, with Playwright's UI
-pnpm --filter playground test:e2e:coverage            # Chromium, instrumented; enforces 80% line/statement/function coverage over DataGrid/, dom, forms-dom, forms, forms-lookup and forms-react-hook-form
+pnpm --filter playground test:e2e:coverage            # Chromium, instrumented; enforces 80% line/statement/function coverage over DataGrid/, dom, forms-dom, forms, forms-lookup, forms-react-hook-form and forms-tanstack-form
 pnpm --filter playground exec playwright install chromium firefox webkit   # once, on a fresh machine
 ```
 

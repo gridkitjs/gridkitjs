@@ -2421,10 +2421,12 @@ test("an axe scan of the form libraries page's order forms showing their errors 
       <FormLibrariesPlayground />
     </div>,
   );
-  const form = root.getByRole("form", { name: "Order with react-hook-form" });
-  await form.getByRole("button", { name: "Save" }).click();
-  await expect(form.getByText("Enter a customer").first()).toBeVisible();
-  await expect(form.getByText("Enter an account").first()).toBeVisible();
+  for (const library of ["react-hook-form", "TanStack Form"]) {
+    const form = root.getByRole("form", { name: `Order with ${library}` });
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(form.getByText("Enter a customer").first()).toBeVisible();
+    await expect(form.getByText("Enter an account").first()).toBeVisible();
+  }
   const controls = root.getByLabel("Page controls");
   for (const scheme of ["light", "dark"]) {
     await controls.getByLabel("Colour scheme").selectOption(scheme);

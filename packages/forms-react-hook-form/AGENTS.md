@@ -22,8 +22,9 @@ The boundary is enforced, not just agreed: the
 `packages/forms-react-hook-form/**` block of `eslint.config.mjs` refuses
 every grid package, `@gridkitjs/forms-lookup`, `@gridkitjs/forms-core`
 and `@gridkitjs/forms-dom` (it reaches every input and type through
-`@gridkitjs/forms`) and `@tanstack/*`; every other package's block
-refuses this one. `@gridkitjs/forms`, React and react-hook-form are peer
+`@gridkitjs/forms`), `@tanstack/*` and the other adapter,
+`@gridkitjs/forms-tanstack-form`; every other package's block refuses
+this one. `@gridkitjs/forms`, React and react-hook-form are peer
 dependencies, so the app's one copy of each serves the binding. It
 renders no class of its own, so it is not on the forms class-name list.
 

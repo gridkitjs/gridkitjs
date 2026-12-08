@@ -11,10 +11,51 @@ const GRID_PACKAGES = [
 ];
 
 // The form-library adapters, built on the forms. No other package imports one.
-const FORMS_ADAPTERS = ["@gridkitjs/forms-react-hook-form"];
+const FORMS_ADAPTERS = [
+  "@gridkitjs/forms-react-hook-form",
+  "@gridkitjs/forms-tanstack-form",
+];
 
 /** Import patterns matching each package and every subpath of it. */
 const banned = (names) => names.flatMap((name) => [name, `${name}/*`]);
+
+/**
+ * The block of one form-library adapter: it reaches every forms input and
+ * type through @gridkitjs/forms alone, never the grid, and binds its own
+ * library, never another adapter's library or package.
+ */
+const adapterBlock = ({ folder, library, otherLibraries }) => ({
+  files: [`packages/${folder}/**`],
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        patterns: [
+          {
+            group: banned([
+              ...GRID_PACKAGES,
+              "@gridkitjs/forms-lookup",
+              "@gridkitjs/forms-core",
+              "@gridkitjs/forms-dom",
+            ]),
+            message: `${folder} builds on @gridkitjs/forms alone, see AGENTS.md`,
+          },
+          {
+            group: [
+              ...otherLibraries,
+              ...banned(
+                FORMS_ADAPTERS.filter(
+                  (adapter) => adapter !== `@gridkitjs/${folder}`,
+                ),
+              ),
+            ],
+            message: `${folder} binds ${library} only, see AGENTS.md`,
+          },
+        ],
+      },
+    ],
+  },
+});
 
 export default tseslint.config(
   {
@@ -245,35 +286,16 @@ export default tseslint.config(
       ],
     },
   },
-  {
-    // An adapter reaches every forms input and type through
-    // @gridkitjs/forms alone, never the grid, and no other library's form.
-    files: ["packages/forms-react-hook-form/**"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: banned([
-                ...GRID_PACKAGES,
-                "@gridkitjs/forms-lookup",
-                "@gridkitjs/forms-core",
-                "@gridkitjs/forms-dom",
-              ]),
-              message:
-                "forms-react-hook-form builds on @gridkitjs/forms alone, see AGENTS.md",
-            },
-            {
-              group: ["@tanstack/*"],
-              message:
-                "forms-react-hook-form binds react-hook-form only, see AGENTS.md",
-            },
-          ],
-        },
-      ],
-    },
-  },
+  adapterBlock({
+    folder: "forms-react-hook-form",
+    library: "react-hook-form",
+    otherLibraries: ["@tanstack/*"],
+  }),
+  adapterBlock({
+    folder: "forms-tanstack-form",
+    library: "TanStack Form",
+    otherLibraries: [...banned(["react-hook-form"]), "@hookform/*"],
+  }),
   {
     // The playground's forms page shows the forms work without the grid.
     files: ["apps/playground/src/forms/**"],

@@ -10,7 +10,9 @@ groups and totals. Published.
 DOM in its `tsconfig.json` `lib`, and the `packages/export-xlsx/**` block of
 `eslint.config.mjs` rejects `react`, `react-dom`, `@gridkitjs/react`,
 `@gridkitjs/dom`, `@gridkitjs/forms-dom`, `@gridkitjs/forms`,
-`@gridkitjs/forms-lookup` and `@gridkitjs/forms-react-hook-form` imports. Its
+`@gridkitjs/forms-lookup` and form-library adapter
+(`@gridkitjs/forms-react-hook-form`, `@gridkitjs/forms-tanstack-form`)
+imports. Its
 only dependencies are `@gridkitjs/core` (for the `ExportWriter` types) and
 `fflate` (zipping the workbook).
 

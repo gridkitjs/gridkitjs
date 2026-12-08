@@ -141,7 +141,9 @@ export function ReactHookFormDemo() {
           )(event);
         }}
       >
-        <MessageSummary />
+        {/* Named for its form: the page's summaries are landmarks, which
+            need names of their own. */}
+        <MessageSummary title="Problems with the react-hook-form order" />
         <FormLayout columns={2}>
           <TextInput label="Customer" {...customer.props} />
           <NumberInput label="Quantity" min={1} {...quantity.props} />
