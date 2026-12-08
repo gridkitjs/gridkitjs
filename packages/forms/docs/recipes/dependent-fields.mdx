@@ -1,0 +1,221 @@
+---
+title: "Dependent fields"
+description: "A Lookup filtered by another field's value in the form library, with clearOnFiltersChange clearing a record the new filters no longer admit."
+---
+
+A dependent field narrows its choices by another field's value: a city lookup lists the cities of the country chosen above it. The form library holds the country, so the app reads it from there (react-hook-form's `useWatch`, TanStack Form's store through `useSelector`) and passes it to the `Lookup` as `filters`. With `clearOnFiltersChange`, choosing another country clears the city, and the library gets the empty value as from any change.
+
+## When to use it
+
+Whenever one field's choices depend on another's value: a city on a country, a contact on a customer, a cost centre on a company. The lookup holds no form state of its own, so the library's value is the only source for its filters.
+
+## With react-hook-form
+
+```tsx title="App.tsx"
+import { useForm, useWatch } from "react-hook-form";
+import { Form, Select } from "@gridkitjs/forms";
+import {
+  Lookup,
+  type LookupOption,
+  type LookupSource,
+} from "@gridkitjs/forms-lookup";
+import { useFormsController } from "@gridkitjs/forms-react-hook-form";
+
+interface City {
+  readonly id: number;
+  readonly code: string;
+  readonly name: string;
+  readonly country: string;
+}
+
+interface CityFilters {
+  readonly country: string | null;
+}
+
+interface Address {
+  readonly country: string | null;
+  readonly city: number | null;
+}
+
+const countries = [
+  { value: "MK", label: "North Macedonia" },
+  { value: "RS", label: "Serbia" },
+];
+
+const allCities: City[] = [
+  { id: 1, code: "SKP", name: "Skopje", country: "MK" },
+  { id: 2, code: "BTL", name: "Bitola", country: "MK" },
+  { id: 5, code: "BEG", name: "Belgrade", country: "RS" },
+  { id: 6, code: "NSD", name: "Novi Sad", country: "RS" },
+];
+
+const toOption = (city: City): LookupOption<number, City> => ({
+  value: city.id,
+  label: city.code,
+  description: city.name,
+  data: city,
+});
+
+const inCountry = ({ country }: CityFilters) =>
+  allCities.filter((city) => country === null || city.country === country);
+
+// A stand-in for a server that answers within the country it is given.
+const cities: LookupSource<LookupOption<number, City>, CityFilters> = {
+  search: ({ text, filters }) =>
+    Promise.resolve(
+      inCountry(filters)
+        .filter((city) =>
+          city.code.toLowerCase().startsWith(text.trim().toLowerCase()),
+        )
+        .map(toOption),
+    ),
+  resolve: (keys, { filters }) =>
+    Promise.resolve(
+      inCountry(filters)
+        .filter((city) => keys.includes(city.id))
+        .map(toOption),
+    ),
+};
+
+export function App() {
+  const { control, handleSubmit } = useForm<Address>({
+    defaultValues: { country: "MK", city: 1 },
+  });
+  const country = useFormsController({ control, name: "country" });
+  const city = useFormsController({ control, name: "city" });
+  const chosenCountry = useWatch({ control, name: "country" });
+
+  return (
+    <Form
+      noValidate
+      aria-label="Address"
+      onSubmit={(event) => {
+        void handleSubmit(() => undefined)(event);
+      }}
+    >
+      <Select label="Country" options={countries} {...country.props} />
+      <Lookup
+        label="City"
+        source={cities}
+        filters={{ country: chosenCountry }}
+        clearOnFiltersChange
+        {...city.props}
+      />
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+```
+
+## With TanStack Form
+
+```tsx title="App.tsx"
+import { useForm, useSelector } from "@tanstack/react-form";
+import { Form, Select } from "@gridkitjs/forms";
+import {
+  Lookup,
+  type LookupOption,
+  type LookupSource,
+} from "@gridkitjs/forms-lookup";
+import { useFormsField } from "@gridkitjs/forms-tanstack-form";
+
+interface City {
+  readonly id: number;
+  readonly code: string;
+  readonly name: string;
+  readonly country: string;
+}
+
+interface CityFilters {
+  readonly country: string | null;
+}
+
+interface Address {
+  readonly country: string | null;
+  readonly city: number | null;
+}
+
+const countries = [
+  { value: "MK", label: "North Macedonia" },
+  { value: "RS", label: "Serbia" },
+];
+
+const allCities: City[] = [
+  { id: 1, code: "SKP", name: "Skopje", country: "MK" },
+  { id: 2, code: "BTL", name: "Bitola", country: "MK" },
+  { id: 5, code: "BEG", name: "Belgrade", country: "RS" },
+  { id: 6, code: "NSD", name: "Novi Sad", country: "RS" },
+];
+
+const toOption = (city: City): LookupOption<number, City> => ({
+  value: city.id,
+  label: city.code,
+  description: city.name,
+  data: city,
+});
+
+const inCountry = ({ country }: CityFilters) =>
+  allCities.filter((city) => country === null || city.country === country);
+
+// A stand-in for a server that answers within the country it is given.
+const cities: LookupSource<LookupOption<number, City>, CityFilters> = {
+  search: ({ text, filters }) =>
+    Promise.resolve(
+      inCountry(filters)
+        .filter((city) =>
+          city.code.toLowerCase().startsWith(text.trim().toLowerCase()),
+        )
+        .map(toOption),
+    ),
+  resolve: (keys, { filters }) =>
+    Promise.resolve(
+      inCountry(filters)
+        .filter((city) => keys.includes(city.id))
+        .map(toOption),
+    ),
+};
+
+const startingAddress: Address = { country: "MK", city: 1 };
+
+export function App() {
+  const form = useForm({ defaultValues: startingAddress });
+  const country = useFormsField({ form, name: "country" });
+  const city = useFormsField({ form, name: "city" });
+  const chosenCountry = useSelector(
+    form.store,
+    (state) => state.values.country,
+  );
+
+  return (
+    <Form
+      noValidate
+      aria-label="Address"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <Select label="Country" options={countries} {...country.props} />
+      <Lookup
+        label="City"
+        source={cities}
+        filters={{ country: chosenCountry }}
+        clearOnFiltersChange
+        {...city.props}
+      />
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+```
+
+## Behaviour
+
+- **Filters are compared by value.** An inline `{ country }` made on every render does not count as a change; only another country does. They reach the source's `search` and `resolve`, so the server answers within the country.
+- **Clearing or flagging.** With `clearOnFiltersChange` a new country clears the city, firing `onChange` with `source` `"api"`, which the binding hands to the library like any change. Without it, the city stays and is checked under the new filters: a city the country no longer admits is flagged "“SKP” is not available with the current choices" and blocks the submit until the user picks another.
+- **Loading a record keeps its value.** When the library sets the country and the city in the same render, as a `reset` with a loaded record does, nothing is cleared.
+
+## See also
+
+- [Lookup](/docs/forms-lookup/lookup#filters-from-other-fields) for `filters` and `clearOnFiltersChange`, and the same form with no library.
+- [Computed fields](/docs/forms/recipes/computed-fields) for a value worked out from other fields.

@@ -1,0 +1,176 @@
+---
+title: "Computed fields"
+description: "A total worked out from other fields, quantity times price as exact decimal strings, shown read-only in an AmountInput in display mode."
+---
+
+A computed field shows a value worked out from other fields, such as a line total from its quantity and price. It is read from the form library as the other fields change (react-hook-form's `useWatch`, TanStack Form's store through `useSelector`) and drawn by an input in display mode, so it reads like the rest of the form but takes no edit. The total stays out of the form's values: whatever reads the form works it out again.
+
+## When to use it
+
+For a total, a balance, a converted amount: anything the user should see but never type. Money stays exact as decimal strings, with `valueType="decimal"`, since a JavaScript number writes 0.1 × 3 as 0.30000000000000004.
+
+## Multiplying decimal strings
+
+The forms hand out decimals as strings ("12.50"), and JavaScript has no decimal type, so the product is worked out on whole numbers with `BigInt` and the point put back.
+
+```ts title="multiplyDecimals.ts"
+/** `a × b`, exact, for decimal strings such as "12.50" and "3". */
+export function multiplyDecimals(a: string, b: string): string {
+  const [aWhole = "", aFraction = ""] = a.split(".");
+  const [bWhole = "", bFraction = ""] = b.split(".");
+  const digits = aFraction.length + bFraction.length;
+  const product = BigInt(aWhole + aFraction) * BigInt(bWhole + bFraction);
+  const sign = product < 0n ? "-" : "";
+  const text = (product < 0n ? -product : product)
+    .toString()
+    .padStart(digits + 1, "0");
+  return digits === 0
+    ? sign + text
+    : `${sign}${text.slice(0, -digits)}.${text.slice(-digits)}`;
+}
+```
+
+## With react-hook-form
+
+`useWatch` returns the fields' values and re-renders the component when they change.
+
+```tsx title="App.tsx"
+import { useForm, useWatch } from "react-hook-form";
+import { AmountInput, Form, NumberInput, type Amount } from "@gridkitjs/forms";
+import { useFormsController } from "@gridkitjs/forms-react-hook-form";
+import { multiplyDecimals } from "./multiplyDecimals";
+
+interface Line {
+  readonly quantity: string | null;
+  readonly price: Amount<"decimal"> | null;
+}
+
+export function App() {
+  const { control, handleSubmit } = useForm<Line>({
+    defaultValues: { quantity: "1", price: null },
+  });
+  const quantity = useFormsController({ control, name: "quantity" });
+  const price = useFormsController({ control, name: "price" });
+  const [quantityValue, priceValue] = useWatch({
+    control,
+    name: ["quantity", "price"],
+  });
+  const total: Amount<"decimal"> | null =
+    quantityValue === null || priceValue === null
+      ? null
+      : {
+          amount: multiplyDecimals(quantityValue, priceValue.amount),
+          currency: priceValue.currency,
+        };
+
+  return (
+    <Form
+      noValidate
+      aria-label="Line"
+      onSubmit={(event) => {
+        void handleSubmit(() => undefined)(event);
+      }}
+    >
+      <NumberInput
+        label="Quantity"
+        valueType="decimal"
+        min={0}
+        {...quantity.props}
+      />
+      <AmountInput
+        label="Price"
+        valueType="decimal"
+        currency="EUR"
+        {...price.props}
+      />
+      <AmountInput
+        label="Total"
+        valueType="decimal"
+        currency="EUR"
+        mode="display"
+        value={total}
+      />
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+```
+
+## With TanStack Form
+
+`useSelector(form.store, selector)` re-renders the component when what the selector returns changes. Select each value on its own and work out the total in the render, so the selector returns the store's own values rather than a new object each time.
+
+```tsx title="App.tsx"
+import { useForm, useSelector } from "@tanstack/react-form";
+import { AmountInput, Form, NumberInput, type Amount } from "@gridkitjs/forms";
+import { useFormsField } from "@gridkitjs/forms-tanstack-form";
+import { multiplyDecimals } from "./multiplyDecimals";
+
+interface Line {
+  readonly quantity: string | null;
+  readonly price: Amount<"decimal"> | null;
+}
+
+const startingLine: Line = { quantity: "1", price: null };
+
+export function App() {
+  const form = useForm({ defaultValues: startingLine });
+  const quantity = useFormsField({ form, name: "quantity" });
+  const price = useFormsField({ form, name: "price" });
+  const quantityValue = useSelector(
+    form.store,
+    (state) => state.values.quantity,
+  );
+  const priceValue = useSelector(form.store, (state) => state.values.price);
+  const total: Amount<"decimal"> | null =
+    quantityValue === null || priceValue === null
+      ? null
+      : {
+          amount: multiplyDecimals(quantityValue, priceValue.amount),
+          currency: priceValue.currency,
+        };
+
+  return (
+    <Form
+      noValidate
+      aria-label="Line"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <NumberInput
+        label="Quantity"
+        valueType="decimal"
+        min={0}
+        {...quantity.props}
+      />
+      <AmountInput
+        label="Price"
+        valueType="decimal"
+        currency="EUR"
+        {...price.props}
+      />
+      <AmountInput
+        label="Total"
+        valueType="decimal"
+        currency="EUR"
+        mode="display"
+        value={total}
+      />
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+```
+
+## Behaviour
+
+- **Display mode is read-only text.** `mode="display"` on the input writes the amount with its currency, "€37.50", or the empty dash while it is `null`. It has no `name`, so a plain form post leaves it out.
+- **The total follows the form's values.** A field with `updateOn: "commit"` changes the form only when its edit commits, so the total catches up when focus leaves the field.
+- **The product keeps every decimal.** 1.5 × 12.25 is "18.375", which the `AmountInput` shows with the currency's minor units. A total that is saved is rounded first, by the rule the app uses for money.
+
+## See also
+
+- [AmountInput](/docs/forms/amount-input) and [NumberInput](/docs/forms/number-input#value-types) for decimal values.
+- [react-hook-form adapter](/docs/forms-react-hook-form/overview) and [TanStack Form adapter](/docs/forms-tanstack-form/overview).

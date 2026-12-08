@@ -1,0 +1,225 @@
+---
+title: "Server errors"
+description: "Putting a server's field errors on their fields and its form-level error above the form, with react-hook-form's setError or TanStack Form's onSubmitAsync."
+---
+
+A server can refuse a submit the form found valid: the stock ran out, the account is closed. Its answer names the fields it refused, and maybe the form as a whole. Each field error goes on its field through the library, so it shows under the input, in the [`MessageSummary`](/docs/forms/message-summary) and blocks the next submit until the user changes the field. A form-level error has no field, so the app shows it above the form.
+
+## When to use it
+
+For every rule only the server can check: stock, credit, a duplicate code, a record someone else changed. Rules the browser can check belong in the form, as `rules`, validators or a [schema](/docs/forms/recipes/schemas), so the user hears about them before a round trip.
+
+## With react-hook-form
+
+After the server answers, `setError(name, error)` puts each field error on its field; `{ shouldFocus: true }` on the first focuses it. A form-level error goes under `root.server`, which no field shows: the app draws it from `formState.errors.root`.
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { Form, MessageSummary, NumberInput, TextInput } from "@gridkitjs/forms";
+import { useFormsController } from "@gridkitjs/forms-react-hook-form";
+
+interface Order {
+  readonly customer: string | null;
+  readonly quantity: number | null;
+}
+
+type SaveResult =
+  | { readonly ok: true }
+  | {
+      readonly ok: false;
+      readonly fields: {
+        readonly name: keyof Order;
+        readonly message: string;
+      }[];
+      readonly form: string | null;
+    };
+
+// A stand-in for a server that checks the stock and the customer's account.
+async function saveOrder(order: Order): Promise<SaveResult> {
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  if (order.quantity !== null && order.quantity > 12) {
+    return {
+      ok: false,
+      fields: [{ name: "quantity", message: "Only 12 left in stock" }],
+      form: null,
+    };
+  }
+  if (order.customer === "Closed Ltd") {
+    return {
+      ok: false,
+      fields: [],
+      form: "The customer's account is closed",
+    };
+  }
+  return { ok: true };
+}
+
+export function App() {
+  const [saved, setSaved] = useState(false);
+  const { control, handleSubmit, setError, formState } = useForm<Order>({
+    defaultValues: { customer: null, quantity: null },
+  });
+  const customer = useFormsController({
+    control,
+    name: "customer",
+    rules: { required: "Enter a customer" },
+  });
+  const quantity = useFormsController({ control, name: "quantity" });
+
+  async function save(order: Order) {
+    const result = await saveOrder(order);
+    if (result.ok) {
+      setSaved(true);
+      return;
+    }
+    result.fields.forEach(({ name, message }, index) => {
+      setError(name, { type: "server", message }, { shouldFocus: index === 0 });
+    });
+    if (result.form !== null) {
+      setError("root.server", { type: "server", message: result.form });
+    }
+  }
+
+  const formError = formState.errors.root?.server?.message;
+
+  return (
+    <Form
+      noValidate
+      aria-label="Order"
+      onSubmit={(event) => {
+        setSaved(false);
+        void handleSubmit(save)(event);
+      }}
+    >
+      {formError !== undefined && <p role="alert">{formError}</p>}
+      <MessageSummary />
+      <TextInput label="Customer" {...customer.props} />
+      <NumberInput label="Quantity" min={1} {...quantity.props} />
+      <button type="submit" disabled={formState.isSubmitting}>
+        Save
+      </button>
+      <output>{saved ? "Saved" : ""}</output>
+    </Form>
+  );
+}
+```
+
+react-hook-form keeps a `setError` error until the field validates again, which after a submit is on its next change, so changing Quantity clears "Only 12 left in stock". Every error under `root` clears at the next submit.
+
+## With TanStack Form
+
+The server's answer is the submit's last validation: the form's `onSubmitAsync` validator sends the values and returns the server's errors as `{ form, fields }`, each field's under its name. TanStack Form puts them on the fields and refuses the submit, so `onSubmitInvalid` runs, and `focusFirstInvalid` focuses the first field the server refused. `onSubmit` runs only once the server accepted the order.
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { useForm, useSelector } from "@tanstack/react-form";
+import { Form, MessageSummary, NumberInput, TextInput } from "@gridkitjs/forms";
+import {
+  focusFirstInvalid,
+  useFormsField,
+} from "@gridkitjs/forms-tanstack-form";
+
+interface Order {
+  readonly customer: string | null;
+  readonly quantity: number | null;
+}
+
+type SaveResult =
+  | { readonly ok: true }
+  | {
+      readonly ok: false;
+      readonly fields: Partial<Record<keyof Order, string>>;
+      readonly form: string | null;
+    };
+
+// A stand-in for a server that checks the stock and the customer's account.
+async function saveOrder(order: Order): Promise<SaveResult> {
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  if (order.quantity !== null && order.quantity > 12) {
+    return {
+      ok: false,
+      fields: { quantity: "Only 12 left in stock" },
+      form: null,
+    };
+  }
+  if (order.customer === "Closed Ltd") {
+    return { ok: false, fields: {}, form: "The customer's account is closed" };
+  }
+  return { ok: true };
+}
+
+const startingOrder: Order = { customer: null, quantity: null };
+
+export function App() {
+  const [saved, setSaved] = useState(false);
+  const form = useForm({
+    defaultValues: startingOrder,
+    validators: {
+      // The server's answer is the submit's last validation.
+      onSubmitAsync: async ({ value }) => {
+        const result = await saveOrder(value);
+        return result.ok
+          ? undefined
+          : { form: result.form ?? undefined, fields: result.fields };
+      },
+    },
+    onSubmit: () => {
+      setSaved(true);
+    },
+    onSubmitInvalid: focusFirstInvalid,
+  });
+  const customer = useFormsField({
+    form,
+    name: "customer",
+    validators: {
+      onChange: ({ value }) =>
+        value === null ? "Enter a customer" : undefined,
+    },
+  });
+  const quantity = useFormsField({ form, name: "quantity" });
+  const formError = useSelector(
+    form.store,
+    (state): unknown => state.errorMap.onSubmit,
+  );
+  const submitting = useSelector(form.store, (state) => state.isSubmitting);
+
+  return (
+    <Form
+      noValidate
+      aria-label="Order"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSaved(false);
+        void form.handleSubmit();
+      }}
+    >
+      {typeof formError === "string" && <p role="alert">{formError}</p>}
+      <MessageSummary />
+      <TextInput label="Customer" {...customer.props} />
+      <NumberInput label="Quantity" min={1} {...quantity.props} />
+      <button type="submit" disabled={submitting}>
+        Save
+      </button>
+      <output>{saved ? "Saved" : ""}</output>
+    </Form>
+  );
+}
+```
+
+The form-level error is the form's `errorMap.onSubmit`, read from the store with `useSelector`.
+
+## Without a library
+
+A form with no library takes the server's errors as each input's `message`: see [No library](/docs/forms/recipes/no-library).
+
+## Behaviour
+
+- **A field error is listed in the summary.** It is the field's message like any other, so the `MessageSummary` lists it with a link to its field.
+- **A form-level error is the app's to show.** The summary lists the fields' messages; an error that belongs to no field shows in an element of the app's, here a paragraph with `role="alert"`, so a screen reader announces it.
+- **Disable Save while the server answers.** `formState.isSubmitting` and TanStack Form's `isSubmitting` stay `true` until the answer lands, so a second click does not post the order twice.
+
+## See also
+
+- [react-hook-form adapter](/docs/forms-react-hook-form/overview) and [TanStack Form adapter](/docs/forms-tanstack-form/overview#focus) for focus after a refused submit.
+- [Schemas](/docs/forms/recipes/schemas) for the rules the form checks itself.

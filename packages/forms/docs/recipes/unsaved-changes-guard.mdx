@@ -1,0 +1,163 @@
+---
+title: "Unsaved-changes guard"
+description: "Asking before the user leaves a form with unsaved changes: the library's dirty flag, a beforeunload handler and a confirm before navigating."
+---
+
+An unsaved-changes guard asks before the user leaves a form whose changes are not saved. The form library knows whether the form changed: react-hook-form's `formState.isDirty`, TanStack Form's `isDefaultValue`. A small hook turns that flag into the browser's own question when the tab closes or reloads, and a `confirmLeave()` the app calls before it navigates.
+
+## When to use it
+
+On forms where losing an edit costs the user real work: a customer record, an order being entered. A search form or a filter panel needs none.
+
+## The guard
+
+The hook knows nothing about the form or the router: it takes a flag and returns `confirmLeave`. While the flag is set, a `beforeunload` handler makes the browser ask before the tab closes or reloads, with its own wording, which a page cannot change.
+
+```ts title="useLeaveGuard.ts"
+import { useCallback, useEffect } from "react";
+
+const question = "Leave this form? Your changes are not saved.";
+
+/**
+ * Guards a form with unsaved changes: closing or reloading the tab asks
+ * the browser's own question, and `confirmLeave()` asks before the app
+ * navigates away, returning whether to go.
+ */
+export function useLeaveGuard(dirty: boolean) {
+  useEffect(() => {
+    if (!dirty) {
+      return;
+    }
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    };
+  }, [dirty]);
+
+  return useCallback(() => !dirty || window.confirm(question), [dirty]);
+}
+```
+
+`confirmLeave()` covers navigation inside the app: call it before the router navigates, from a Close or Cancel button or a link's click handler, and go only when it returns `true`. A router with a blocker of its own can call it from there.
+
+## With react-hook-form
+
+`formState.isDirty` is `true` while any value differs from `defaultValues`. After a save, `reset(values)` makes the saved values the new defaults, so the form is clean again.
+
+```tsx title="App.tsx"
+import { useForm } from "react-hook-form";
+import { Form, NumberInput, TextInput } from "@gridkitjs/forms";
+import { useFormsController } from "@gridkitjs/forms-react-hook-form";
+import { useLeaveGuard } from "./useLeaveGuard";
+
+interface Customer {
+  readonly name: string | null;
+  readonly creditLimit: number | null;
+}
+
+export function App({ onClose }: { readonly onClose: () => void }) {
+  const { control, handleSubmit, reset, formState } = useForm<Customer>({
+    defaultValues: { name: "Balkan Logistics", creditLimit: 5000 },
+  });
+  const name = useFormsController({ control, name: "name" });
+  const creditLimit = useFormsController({ control, name: "creditLimit" });
+  const confirmLeave = useLeaveGuard(formState.isDirty);
+
+  return (
+    <Form
+      noValidate
+      aria-label="Customer"
+      onSubmit={(event) => {
+        void handleSubmit((customer) => {
+          // The saved values are the new defaults, so the form is clean.
+          reset(customer);
+        })(event);
+      }}
+    >
+      <TextInput label="Name" {...name.props} />
+      <NumberInput label="Credit limit" {...creditLimit.props} />
+      <button type="submit">Save</button>
+      <button
+        type="button"
+        onClick={() => {
+          if (confirmLeave()) {
+            onClose();
+          }
+        }}
+      >
+        Close
+      </button>
+    </Form>
+  );
+}
+```
+
+## With TanStack Form
+
+TanStack Form's `isDirty` stays `true` once a value has changed, even when the user types the old value back, so the guard reads `isDefaultValue` instead, which compares the values with the defaults. `useSelector` reads it from the form's store and re-renders when it changes. After a save, `formApi.reset(value)` makes the saved values the new defaults.
+
+```tsx title="App.tsx"
+import { useForm, useSelector } from "@tanstack/react-form";
+import { Form, NumberInput, TextInput } from "@gridkitjs/forms";
+import { useFormsField } from "@gridkitjs/forms-tanstack-form";
+import { useLeaveGuard } from "./useLeaveGuard";
+
+interface Customer {
+  readonly name: string | null;
+  readonly creditLimit: number | null;
+}
+
+const loaded: Customer = { name: "Balkan Logistics", creditLimit: 5000 };
+
+export function App({ onClose }: { readonly onClose: () => void }) {
+  const form = useForm({
+    defaultValues: loaded,
+    onSubmit: ({ value, formApi }) => {
+      // The saved values are the new defaults, so the form is clean.
+      formApi.reset(value);
+    },
+  });
+  const name = useFormsField({ form, name: "name" });
+  const creditLimit = useFormsField({ form, name: "creditLimit" });
+  const changed = useSelector(form.store, (state) => !state.isDefaultValue);
+  const confirmLeave = useLeaveGuard(changed);
+
+  return (
+    <Form
+      noValidate
+      aria-label="Customer"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <TextInput label="Name" {...name.props} />
+      <NumberInput label="Credit limit" {...creditLimit.props} />
+      <button type="submit">Save</button>
+      <button
+        type="button"
+        onClick={() => {
+          if (confirmLeave()) {
+            onClose();
+          }
+        }}
+      >
+        Close
+      </button>
+    </Form>
+  );
+}
+```
+
+## Behaviour
+
+- **Typing counts once the form has the value.** A field with `updateOn: "commit"` changes the form only when its edit commits, so the guard sees the change once focus leaves the field.
+- **Closing the tab asks with the browser's words.** Browsers show their own text for `beforeunload` and ignore the page's. Some ask only after the user has interacted with the page.
+
+## See also
+
+- [react-hook-form adapter](/docs/forms-react-hook-form/overview) and [TanStack Form adapter](/docs/forms-tanstack-form/overview).
+- [Form](/docs/forms/form) for a form with no library.

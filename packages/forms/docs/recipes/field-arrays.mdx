@@ -1,0 +1,267 @@
+---
+title: "Field arrays"
+description: "Order lines with add, remove and move, each line's inputs bound through react-hook-form's useFieldArray or a TanStack Form array field."
+---
+
+A field array is a list of lines the user adds, removes and reorders, such as the lines of an order. The form library keeps the list: react-hook-form through `useFieldArray`, TanStack Form through an array field. Each line's inputs bind with the adapter's component, `FormsController` or `FormsField`, since a hook can't be called once per line.
+
+## When to use it
+
+For any repeating group of fields whose count the user decides: order lines, contacts, price breaks. A list edited in a grid, cell by cell, is a different thing; this recipe is for lines laid out as form fields.
+
+## With react-hook-form
+
+`useFieldArray` returns the lines as `fields`, each with an `id`, and `append`, `remove` and `move` to change them. Key each line by its `id`, so an input keeps its text and messages when the lines move, and name each field by its path, `lines.0.quantity`.
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { useFieldArray, useForm } from "react-hook-form";
+import { Form, NumberInput, Select } from "@gridkitjs/forms";
+import { FormsController } from "@gridkitjs/forms-react-hook-form";
+
+interface Line {
+  readonly product: string | null;
+  readonly quantity: number | null;
+}
+
+interface Order {
+  readonly lines: Line[];
+}
+
+const products = [
+  { value: "bolt", label: "Bolt" },
+  { value: "nut", label: "Nut" },
+  { value: "washer", label: "Washer" },
+];
+
+const emptyLine: Line = { product: null, quantity: null };
+
+export function App() {
+  const [saved, setSaved] = useState<Order | null>(null);
+  const { control, handleSubmit } = useForm<Order>({
+    defaultValues: { lines: [emptyLine] },
+  });
+  const { fields, append, remove, move } = useFieldArray({
+    control,
+    name: "lines",
+  });
+
+  return (
+    <Form
+      noValidate
+      aria-label="Order"
+      onSubmit={(event) => {
+        void handleSubmit(setSaved)(event);
+      }}
+    >
+      {fields.map((line, index) => {
+        const position = String(index + 1);
+        return (
+          <fieldset key={line.id} aria-label={`Line ${position}`}>
+            <FormsController
+              control={control}
+              name={
+                `lines.${String(index)}.product` as `lines.${number}.product`
+              }
+              rules={{ required: "Choose a product" }}
+              render={({ props }) => (
+                <Select
+                  label={`Product ${position}`}
+                  options={products}
+                  {...props}
+                />
+              )}
+            />
+            <FormsController
+              control={control}
+              name={
+                `lines.${String(index)}.quantity` as `lines.${number}.quantity`
+              }
+              rules={{ required: "Enter a quantity" }}
+              render={({ props }) => (
+                <NumberInput
+                  label={`Quantity ${position}`}
+                  min={1}
+                  {...props}
+                />
+              )}
+            />
+            <button
+              type="button"
+              disabled={index === 0}
+              onClick={() => {
+                move(index, index - 1);
+              }}
+            >
+              Move up
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                remove(index);
+              }}
+            >
+              Remove
+            </button>
+          </fieldset>
+        );
+      })}
+      <button
+        type="button"
+        onClick={() => {
+          append(emptyLine);
+        }}
+      >
+        Add a line
+      </button>
+      <button type="submit">Save</button>
+      <output>{saved === null ? "" : JSON.stringify(saved.lines)}</output>
+    </Form>
+  );
+}
+```
+
+The path is a template string of a number, which react-hook-form types as `` `lines.${number}.quantity` ``, so the cast tells it which field the line holds.
+
+## With TanStack Form
+
+`<form.Field name="lines" mode="array">` gives the lines as `lines.state.value`, and `pushValue`, `removeValue` and `moveValue` to change them. Bind each line's inputs with `FormsField`, named by index, `lines[0].quantity`.
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { useForm } from "@tanstack/react-form";
+import { Form, NumberInput, Select } from "@gridkitjs/forms";
+import { FormsField, focusFirstInvalid } from "@gridkitjs/forms-tanstack-form";
+
+interface Line {
+  readonly product: string | null;
+  readonly quantity: number | null;
+}
+
+interface Order {
+  readonly lines: Line[];
+}
+
+const products = [
+  { value: "bolt", label: "Bolt" },
+  { value: "nut", label: "Nut" },
+  { value: "washer", label: "Washer" },
+];
+
+const emptyLine: Line = { product: null, quantity: null };
+
+const startingOrder: Order = { lines: [emptyLine] };
+
+export function App() {
+  const [saved, setSaved] = useState<Order | null>(null);
+  const form = useForm({
+    defaultValues: startingOrder,
+    onSubmit: ({ value }) => {
+      setSaved(value);
+    },
+    onSubmitInvalid: focusFirstInvalid,
+  });
+
+  return (
+    <Form
+      noValidate
+      aria-label="Order"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <form.Field name="lines" mode="array">
+        {(lines) => (
+          <>
+            {lines.state.value.map((_, index) => {
+              const position = String(index + 1);
+              return (
+                <fieldset key={index} aria-label={`Line ${position}`}>
+                  <FormsField
+                    form={form}
+                    name={
+                      `lines[${String(index)}].product` as `lines[${number}].product`
+                    }
+                    validators={{
+                      onChange: ({ value }) =>
+                        value === null ? "Choose a product" : undefined,
+                    }}
+                  >
+                    {({ props }) => (
+                      <Select
+                        label={`Product ${position}`}
+                        options={products}
+                        {...props}
+                      />
+                    )}
+                  </FormsField>
+                  <FormsField
+                    form={form}
+                    name={
+                      `lines[${String(index)}].quantity` as `lines[${number}].quantity`
+                    }
+                    validators={{
+                      onChange: ({ value }) =>
+                        value === null ? "Enter a quantity" : undefined,
+                    }}
+                  >
+                    {({ props }) => (
+                      <NumberInput
+                        label={`Quantity ${position}`}
+                        min={1}
+                        {...props}
+                      />
+                    )}
+                  </FormsField>
+                  <button
+                    type="button"
+                    disabled={index === 0}
+                    onClick={() => {
+                      lines.moveValue(index, index - 1);
+                    }}
+                  >
+                    Move up
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      lines.removeValue(index);
+                    }}
+                  >
+                    Remove
+                  </button>
+                </fieldset>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => {
+                lines.pushValue(emptyLine);
+              }}
+            >
+              Add a line
+            </button>
+          </>
+        )}
+      </form.Field>
+      <button type="submit">Save</button>
+      <output>{saved === null ? "" : JSON.stringify(saved.lines)}</output>
+    </Form>
+  );
+}
+```
+
+TanStack Form names a line by its index, so key the lines the same way: after a move, the input at an index shows the value now at that index.
+
+## Behaviour
+
+- **Every line is checked.** Each line's inputs block the submit on their own errors, as any bound input does, and react-hook-form or `focusFirstInvalid` focuses the first field with an error, whichever line it is in.
+- **A removed line takes its messages with it.** Its inputs leave the page, and their [warnings](/docs/forms/field#warnings) leave the form's warning store.
+- **Labels name the line.** "Quantity 2" tells a screen reader which line a field is in, and the `fieldset` named "Line 2" groups the line's controls.
+
+## See also
+
+- [react-hook-form adapter](/docs/forms-react-hook-form/overview#formscontroller) for `FormsController`.
+- [TanStack Form adapter](/docs/forms-tanstack-form/overview#formsfield) for `FormsField`.
+- [Form libraries](/docs/forms/form-libraries) for the binding both adapters are built on.
