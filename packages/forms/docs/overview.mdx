@@ -7,14 +7,16 @@ description: "React form inputs and form structure for GridKit, styled by the Gr
 
 ## Which package
 
-| Package                   | Holds                                                                                           | Install it when                                              |
-| ------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `@gridkitjs/forms`        | The React components and hooks: inputs, `Form`, `Field`, layout, the message summary.           | Your app draws forms in React. This is the usual one.        |
-| `@gridkitjs/forms-core`   | A field's value, draft, events, parsing, validation and messages, with no DOM and no framework. | You write a forms renderer of your own.                      |
-| `@gridkitjs/forms-dom`    | The browser behaviours an input attaches: typing and pasting, toggles, Enter navigation, focus. | You write a forms renderer of your own.                      |
-| `@gridkitjs/forms-lookup` | `Lookup`, a record chosen by its code, with suggestions and a grid to pick from.                | Your forms reference records: customers, articles, accounts. |
+| Package                            | Holds                                                                                           | Install it when                                              |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `@gridkitjs/forms`                 | The React components and hooks: inputs, `Form`, `Field`, layout, the message summary.           | Your app draws forms in React. This is the usual one.        |
+| `@gridkitjs/forms-core`            | A field's value, draft, events, parsing, validation and messages, with no DOM and no framework. | You write a forms renderer of your own.                      |
+| `@gridkitjs/forms-dom`             | The browser behaviours an input attaches: typing and pasting, toggles, Enter navigation, focus. | You write a forms renderer of your own.                      |
+| `@gridkitjs/forms-lookup`          | `Lookup`, a record chosen by its code, with suggestions and a grid to pick from.                | Your forms reference records: customers, articles, accounts. |
+| `@gridkitjs/forms-react-hook-form` | `useFormsController`, which binds the inputs to a react-hook-form form.                         | Your forms keep their state in react-hook-form.              |
+| `@gridkitjs/forms-tanstack-form`   | `useFormsField`, which binds the inputs to a TanStack Form form.                                | Your forms keep their state in TanStack Form.                |
 
-`@gridkitjs/forms` depends on the other two and re-exports the types an app writes against, so an app installs and imports it alone. None of them imports a grid package: a forms-only app does not ship the grid. The lookup package is the one exception: it draws its picker with the grid, so it is a package of its own, which an app adds beside `@gridkitjs/forms` and `@gridkitjs/react`. See the [forms lookup overview](/docs/forms-lookup/overview).
+`@gridkitjs/forms` depends on `forms-core` and `forms-dom` and re-exports the types an app writes against, so an app installs and imports it alone. None of them imports a grid package: a forms-only app does not ship the grid. The lookup package is the one exception: it draws its picker with the grid, so it is a package of its own, which an app adds beside `@gridkitjs/forms` and `@gridkitjs/react`. See the [forms lookup overview](/docs/forms-lookup/overview). The two adapters sit beside `@gridkitjs/forms` the same way, each with its library as a peer dependency; [Forms with or without a library](#forms-with-or-without-a-library) says when to add one.
 
 ## Install
 

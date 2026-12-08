@@ -14,8 +14,8 @@ change needs a changeset, how to write one, and how a release goes out.
 
 Every change that reaches a **published** package — `core`, `dom`, `react`,
 `theme-tailwind`, `theme-css`, `export-xlsx`, `forms-core`, `forms-dom`,
-`forms`, `forms-lookup` — needs a changeset, in the same commit as the
-change:
+`forms`, `forms-lookup`, `forms-react-hook-form`, `forms-tanstack-form` —
+needs a changeset, in the same commit as the change:
 
 ```bash
 pnpm changeset
@@ -43,7 +43,8 @@ at `0.0.1` is correct — a package with no pending changeset does not move.
 their code, CSS or tests, to any of these, apart from the additions below:
 
 - anything exported from `@gridkitjs/core`, `@gridkitjs/react`,
-  `@gridkitjs/export-xlsx`, `@gridkitjs/forms` or `@gridkitjs/forms-lookup`,
+  `@gridkitjs/export-xlsx`, `@gridkitjs/forms`, `@gridkitjs/forms-lookup`,
+  `@gridkitjs/forms-react-hook-form` or `@gridkitjs/forms-tanstack-form`,
   including `DataGrid`'s props, `DataGridApi` and every forms component's
   props;
 - the class names, `is-*` state classes and `data-gridkit-*` attributes
