@@ -778,3 +778,18 @@ export {
   type RowHeights,
   type VisibleRange,
 } from "./virtualization";
+export {
+  WARNINGS_IDLE,
+  warningReducer,
+  type WarningAction,
+  type WarningCheck,
+} from "./warnings/warningCheck";
+export {
+  createWarningStore,
+  type FieldWarnings,
+  type WarningContext,
+  type WarningField,
+  type WarningRule,
+  type WarningStore,
+  type WarningStoreOptions,
+} from "./warnings/warningStore";

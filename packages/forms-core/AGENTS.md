@@ -12,7 +12,8 @@ library), the options model, matching, several values, the tree model,
 the option source contract every choice input shares and a file input's
 checks (`src/choice/`), a lookup's typed code matched and resolved against
 its records, and its picker's choice and server rows (`src/lookup/`),
-plus the helpers the grid shares with the forms (`src/direction.ts`,
+the warning rules a form runs apart from its validation
+(`src/warnings/`), plus the helpers the grid shares with the forms (`src/direction.ts`,
 `src/typeahead.ts`, `src/virtualization.ts`), which `@gridkitjs/core`
 imports and re-exports from its renderer entry. Plain TypeScript with no DOM.
 Published. Read the root
@@ -49,6 +50,7 @@ and into the docs as described under [Docs](#docs).
 | `CodeResolution` | `src/lookup/codeResolver.ts` (`codeResolutionReducer`) | `idle`, `resolving` (a request and its number), `resolved` (with how the code matched), `failed`                                                | `src/lookup/codeResolver.test.ts`                                                                     |
 | `PickerState`    | `src/lookup/picker.ts` (`pickerReducer`)               | `closed`, `open` (what opened it, the keys chosen, their options, the search)                                                                   | `src/lookup/picker.test.ts`                                                                           |
 | `PickerLoad`     | `src/lookup/pickerLoader.ts` (`pickerLoadReducer`)     | `idle`, `waiting` (the debounce), `loading` (a request and its number), `loaded`, `failed` (with its error), each but `idle` with the last page | `src/lookup/pickerLoader.test.ts`                                                                     |
+| `WarningCheck`   | `src/warnings/warningCheck.ts` (`warningReducer`)      | `idle`, `running` (an attempt number), each with the warnings shown, one per field                                                              | `src/warnings/warningCheck.test.ts`, `src/warnings/warningStore.test.ts`                              |
 
 The convention is in the root [State](../../AGENTS.md#state) section: a
 lifecycle is one union tagged `kind`, every transition in one reducer, tested
@@ -97,6 +99,14 @@ is ignored. It keeps no timers: an answer's age is read from its clock.
 debounce timer (on the `Schedule` it is handed) and the request in flight
 with its abort; every new query, `close` and `destroy` release both, and
 an answer whose request number is no longer the one in flight is ignored.
+
+`src/warnings/warningStore.ts` holds each registered field's
+`WarningCheck` with what the reducer must not touch: the run in flight
+with its abort, and the waiters `check()` resolves when the run ends. A
+newer run, `clear`, removing the field and `destroy` abort it and release
+the waiters; an answer whose attempt is no longer the one running is
+ignored. It keeps no timers, and a rule that throws or rejects is handed
+to `onError` and counts as no warning.
 
 The date tests take their zone and "now" as arguments, so they run the same
 in any process zone; run them also west of UTC and in a zone with daylight
