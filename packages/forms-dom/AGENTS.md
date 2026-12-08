@@ -131,8 +131,11 @@ one `AbortController`, a `MutationObserver` on the list, the
 `ListboxState` (in roving mode `awaiting` is a row whose focus waits for
 it to mount), the type-ahead buffer with its 500 ms timer, the range
 anchor by key and its subscribers; `detach` releases them all. It follows
-`attachChecklist`'s pattern without sharing its code, so the grid's
-checklist stays as it is. `forms-listbox.spec.tsx` covers it through
+`attachChecklist`'s pattern without sharing its code, and drives the
+grid's filter checklist too, through the forms `ListBox`.
+`attachChecklist` is deprecated, kept exported (and re-exported by
+`dom`) until the grid's next major; ESLint's `no-deprecated` allows its
+names in this package, in `dom` and in its harness. `forms-listbox.spec.tsx` covers it through
 `support/forms/ListboxHarness.tsx`.
 
 `attachCombobox` (`src/listbox/attachCombobox.ts`) holds its listeners

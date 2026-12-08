@@ -315,6 +315,33 @@ export default tseslint.config(
     },
   },
   {
+    // `attachChecklist` is deprecated but stays exported, from forms-dom and
+    // through dom's re-export, until the grid's next major, and its harness
+    // keeps testing it until then.
+    files: [
+      "packages/forms-dom/src/**",
+      "packages/dom/src/**",
+      "apps/playground/tests-ct/support/ChecklistHarness.tsx",
+    ],
+    rules: {
+      "@typescript-eslint/no-deprecated": [
+        "error",
+        {
+          allow: [
+            {
+              from: "file",
+              name: [
+                "attachChecklist",
+                "AttachedChecklist",
+                "ChecklistOptions",
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     languageOptions: {
       parserOptions: {
         // Resolves each file to its nearest tsconfig, which is what makes the
