@@ -58,12 +58,14 @@ export function addKeys<K extends OptionKey>(
   maxCount: number | null = null,
 ): KeyList<K> {
   const next = [...valueKeys(value)];
+  const held = new Set(next);
   for (const key of keys) {
     if (!canAddKey(next, maxCount)) {
       break;
     }
-    if (!next.some((held) => Object.is(held, key))) {
+    if (!held.has(key)) {
       next.push(key);
+      held.add(key);
     }
   }
   return next.length === valueKeys(value).length ? value : next;
@@ -75,7 +77,8 @@ export function removeKeys<K extends OptionKey>(
   keys: readonly K[],
 ): KeyList<K> {
   const held = valueKeys(value);
-  const next = held.filter((key) => !keys.some((gone) => Object.is(gone, key)));
+  const gone = new Set(keys);
+  const next = held.filter((key) => !gone.has(key));
   return next.length === held.length ? value : toKeyList(next);
 }
 
@@ -134,7 +137,8 @@ export function scopeState<O extends ChoiceOption>(
   scope: readonly O[],
 ): ScopeState {
   const keys = enabledKeys(scope);
-  const chosen = keys.filter((key) => hasKey(value, key)).length;
+  const held = new Set(valueKeys(value));
+  const chosen = keys.filter((key) => held.has(key)).length;
   if (chosen === 0) {
     return "none";
   }
@@ -153,7 +157,8 @@ export function canSelectAll<O extends ChoiceOption>(
   if (maxCount === null) {
     return true;
   }
-  const missing = enabledKeys(scope).filter((key) => !hasKey(value, key));
+  const held = new Set(valueKeys(value));
+  const missing = enabledKeys(scope).filter((key) => !held.has(key));
   return valueKeys(value).length + missing.length <= maxCount;
 }
 
@@ -203,8 +208,10 @@ export function keyChanges<K extends OptionKey>(
   previous: KeyList<K>,
   next: KeyList<K>,
 ): KeyChanges<K> {
+  const before = new Set(valueKeys(previous));
+  const after = new Set(valueKeys(next));
   return {
-    added: valueKeys(next).filter((key) => !hasKey(previous, key)),
-    removed: valueKeys(previous).filter((key) => !hasKey(next, key)),
+    added: valueKeys(next).filter((key) => !before.has(key)),
+    removed: valueKeys(previous).filter((key) => !after.has(key)),
   };
 }
