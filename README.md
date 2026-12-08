@@ -44,11 +44,11 @@ this repo has no docs build — they're only rendered by the separate
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `@gridkitjs/core`                  | Framework-agnostic grid logic — column resolution, alignment, sizing.                                     | [docs](https://gridkitjs.com/en/docs/core/overview)                  |
 | `@gridkitjs/dom`                   | Framework-free browser behaviours — gestures, focus, observers, overlays. For renderers.                  | [docs](https://gridkitjs.com/en/docs/dom/overview)                   |
-| `@gridkitjs/react`                 | React components consuming `core` and `dom`, rendering semantic class names.                              | [docs](https://gridkitjs.com/en/docs/react/overview)                 |
+| `@gridkitjs/react`                 | React components consuming `core`, `dom` and `forms`, rendering semantic class names.                     | [docs](https://gridkitjs.com/en/docs/react/overview)                 |
 | `@gridkitjs/theme-tailwind`        | Tailwind theme layer — palette tokens, dark mode, grid styles.                                            | [docs](https://gridkitjs.com/en/docs/theme-tailwind/overview)        |
 | `@gridkitjs/export-xlsx`           | Excel export writer — typed cells, frozen header, column widths, groups and totals.                       | [docs](https://gridkitjs.com/en/docs/export-xlsx/overview)           |
 | `@gridkitjs/theme-css`             | The same stylesheet as plain CSS, for consumers not using Tailwind.                                       | [docs](https://gridkitjs.com/en/docs/theme-css/overview)             |
-| `@gridkitjs/forms`                 | React form inputs and form structure, styled by the themes' `forms.css`. Needs no grid.                   | [docs](https://gridkitjs.com/en/docs/forms/overview)                 |
+| `@gridkitjs/forms`                 | React form inputs and form structure, styled by `forms.css`. Needs no grid; draws the grid's own inputs.  | [docs](https://gridkitjs.com/en/docs/forms/overview)                 |
 | `@gridkitjs/forms-lookup`          | The lookup input — a typed code resolved to a record, with suggestions and a grid to pick from.           | [docs](https://gridkitjs.com/en/docs/forms-lookup/overview)          |
 | `@gridkitjs/forms-react-hook-form` | Binds the forms inputs to react-hook-form — value, errors, focus, and warnings that never block a submit. | [docs](https://gridkitjs.com/en/docs/forms-react-hook-form/overview) |
 | `@gridkitjs/forms-tanstack-form`   | Binds the forms inputs to TanStack Form — value, errors, focus, and warnings that never block a submit.   | [docs](https://gridkitjs.com/en/docs/forms-tanstack-form/overview)   |
@@ -71,7 +71,8 @@ npm install @gridkitjs/theme-css
 # Excel export, optionally:
 npm install @gridkitjs/export-xlsx
 
-# Form inputs, optionally, with either theme:
+# Form inputs, with either theme. The grid brings them; list them yourself
+# to import from them, at the range @gridkitjs/react depends on:
 npm install @gridkitjs/forms
 
 # The lookup input, beside the forms and the grid:
@@ -170,6 +171,14 @@ back as `dataSource` with the server's total as `rowCount`. The built-in pager,
 row numbers and screen reader counts then cover every row the server has.
 `loading` covers the rows with an overlay while a request is in flight, and a
 grid with no rows shows a message, which `emptyTemplate` replaces.
+
+### Forms
+
+The grid draws its own search boxes, pickers and filter inputs with
+`@gridkitjs/forms`, so the grid and a form beside it read "1.234,50" the same
+way in the grid's `locale` and share one look. A column definition is a
+`FieldDefinition`: spread one into a column and hand it to `DefinedField` for
+the form field that edits the same value.
 
 ## Roadmap
 
