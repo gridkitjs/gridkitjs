@@ -557,7 +557,7 @@ describe("a checklist on a date column holding ISO strings", () => {
     { Id: 1, Due: "2024-01-01T00:00:00.000Z" },
     { Id: 2, Due: "2024-02-01T00:00:00.000Z" },
     { Id: 3, Due: "2024-03-01T00:00:00.000Z" },
-    { Id: 4, Due: "2024-02-01" },
+    { Id: 4, Due: "2024-02-01T00:00Z" },
   ];
 
   function dueGrid() {
@@ -977,7 +977,7 @@ describe("filterDraftChanged", () => {
           kind: "operator",
           columnId: "Opened",
           operator: "eq",
-          value: new Date("2024-01-01"),
+          value: new Date(2024, 0, 1),
         },
       ],
     });

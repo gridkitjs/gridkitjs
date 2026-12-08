@@ -3,7 +3,6 @@ import { describe, expect, test } from "vitest";
 import { inTimeZone } from "../testing/inTimeZone";
 import type { ColumnDefinition, ColumnType } from "../types";
 import {
-  cellDate,
   formatCellEditText,
   parseCellText,
   sameCellValue,
@@ -320,26 +319,6 @@ describe("reading back what the grid writes", () => {
         }),
       ).toBe(1234.5);
     });
-  });
-});
-
-describe("cellDate", () => {
-  test("reads a yyyy-mm-dd string as the local day", () => {
-    expect(cellDate("2024-03-01")).toEqual(new Date(2024, 2, 1));
-  });
-
-  test("reads a Date and any other date string as Date does", () => {
-    const date = new Date(2024, 2, 1, 9);
-    expect(cellDate(date)).toBe(date);
-    expect(cellDate("2024-03-01T09:00:00Z")).toEqual(
-      new Date("2024-03-01T09:00:00Z"),
-    );
-  });
-
-  test("reads anything else as no date", () => {
-    expect(cellDate("soon")).toBeUndefined();
-    expect(cellDate(12)).toBeUndefined();
-    expect(cellDate(new Date(Number.NaN))).toBeUndefined();
   });
 });
 

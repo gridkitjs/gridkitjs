@@ -25,7 +25,8 @@ import {
   type FilterOperatorFamily,
 } from "../filterMenu/operators";
 import type { ColumnType } from "../types";
-import { isEmptyCell, toDate } from "./filterOperators";
+import { toDate } from "./dates";
+import { isEmptyCell } from "./filterOperators";
 import type { FormatLocale } from "./format";
 
 /**
@@ -161,22 +162,6 @@ export function parseCellText(
 }
 
 /**
- * `value` as a `Date`, when it is one or a string naming one. A `yyyy-mm-dd`
- * string is that local day, as `parseCellText` reads it, where
- * `new Date("2024-03-01")` reads midnight in UTC, which is the day before
- * west of it.
- */
-export function cellDate(value: unknown): Date | undefined {
-  if (typeof value === "string") {
-    const local = parseFilterOperand(value.trim(), "date");
-    if (local instanceof Date) {
-      return local;
-    }
-  }
-  return toDate(value);
-}
-
-/**
  * The text an editor starts with for `value` on a column of `type`:
  * `parseCellText`'s inverse, written as the forms inputs write a value
  * being edited, in `options.locale` with the column's `options.format`.
@@ -204,7 +189,7 @@ export function formatCellEditText(
           )
         : String(value);
     case "date": {
-      const date = cellDate(value);
+      const date = toDate(value);
       if (date === undefined) {
         return String(value);
       }
@@ -235,8 +220,8 @@ export function sameCellValue(
     return true;
   }
   if (filterOperatorFamily(type) === "date") {
-    const a = cellDate(current);
-    const b = cellDate(next);
+    const a = toDate(current);
+    const b = toDate(next);
     if (a !== undefined && b !== undefined) {
       return a.getTime() === b.getTime();
     }

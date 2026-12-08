@@ -762,14 +762,9 @@ describe("a version 1 filter saved by an earlier release", () => {
     });
   });
 
-  test.each([
-    // Midnight in UTC is a local midnight only where the zone is UTC.
-    { zone: "Europe/Skopje", expected: [] },
-    { zone: "America/Los_Angeles", expected: [] },
-    { zone: "UTC", expected: ["2"] },
-  ])(
-    "a day without a time, on local-midnight cells, in $zone",
-    ({ zone, expected }) => {
+  test.each(zones)(
+    "matches a day without a time on its local-midnight cells in %s",
+    (zone) => {
       inTimeZone(zone, () => {
         const days = [new Date(2026, 1, 28), new Date(2026, 2, 1)];
         const controller = restored(
@@ -777,9 +772,9 @@ describe("a version 1 filter saved by an earlier release", () => {
           days.map((Due, index) => ({ ...passing, Id: index + 1, Due })),
         );
 
-        expect(controller.getView().rows.map((entry) => entry.rowId)).toEqual(
-          expected,
-        );
+        expect(controller.getView().rows.map((entry) => entry.rowId)).toEqual([
+          "2",
+        ]);
       });
     },
   );

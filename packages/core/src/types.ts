@@ -831,7 +831,10 @@ export type FilterScalar = string | number | boolean | Date | null;
  *   of another kind — a string in a number column — is never equal, greater
  *   or less.
  * - `in` matches the values grouping would put in the same group.
- * - A date column reads a string `value` as `new Date(value)`.
+ * - A date column reads a string `value` as the date it names: a day
+ *   without a time (`"2026-03-01"`) as that day at local midnight, a string
+ *   with a time as `new Date(value)` reads it. Pass a `Date`, or a string
+ *   with an offset (`"2026-03-01T00:00:00Z"`), for an exact moment.
  * - A `value` of the wrong kind for the column — a string against a number
  *   column, a missing pair for `between` — matches no row at all, as a
  *   `ValueFilterEntry` of the wrong type doesn't.
