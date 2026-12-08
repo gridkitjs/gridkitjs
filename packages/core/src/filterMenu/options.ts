@@ -1,7 +1,11 @@
 import type { GridOptions } from "../options";
 import type { ColumnDefinition, FilterOperator } from "../types";
 import type { FilterOperatorFamily } from "./operators";
-import { defaultFilterOperators, filterOperatorFamily } from "./operators";
+import {
+  defaultFilterOperators,
+  filterOperatorFamily,
+  optionFilterOperators,
+} from "./operators";
 
 /**
  * Which editor a filter menu opens. Both edit the same `FilterState`, so
@@ -33,7 +37,8 @@ export interface ColumnFilterMenuOptions {
   readonly ui?: FilterMenuUi | undefined;
   /**
    * The operators this column's conditions offer, in order, in place of its
-   * type's `defaultFilterOperators`. `in` is dropped — the checklist is its
+   * type's `defaultFilterOperators`, or `optionFilterOperators` for a
+   * column with `options`. `in` is dropped — the checklist is its
    * editor — and `[]` offers no condition, leaving the excel editor its
    * checklist alone.
    */
@@ -72,13 +77,14 @@ function conditionOperators(
  * filterable when its own `filterable` says so, else when the grid's
  * `filterableColumns` does — off unless one of them turns it on, as
  * `sortable` is. The column's `filterMenu` settings win over the grid's
- * one by one; what neither sets takes its default.
+ * one by one; what neither sets takes its default. A column with `options`
+ * offers `optionFilterOperators` unless it names its own.
  */
 export function resolveColumnFilterMenu(
   options: Pick<GridOptions<unknown>, "filterableColumns" | "filterMenu">,
   column: Pick<
     ColumnDefinition<unknown, unknown>,
-    "type" | "filterable" | "filterMenu"
+    "type" | "options" | "filterable" | "filterMenu"
   >,
 ): ResolvedColumnFilterMenu | null {
   if (!(column.filterable ?? options.filterableColumns ?? false)) {
@@ -89,7 +95,10 @@ export function resolveColumnFilterMenu(
   return {
     ui: own?.ui ?? grid?.ui ?? "simple",
     operators: conditionOperators(
-      own?.operators ?? defaultFilterOperators(column.type),
+      own?.operators ??
+        (column.options === undefined
+          ? defaultFilterOperators(column.type)
+          : optionFilterOperators),
     ),
     family: filterOperatorFamily(column.type),
     showCounts: grid?.showCounts ?? false,
