@@ -120,7 +120,7 @@ Typing "12,3,4" or "0" in Quantity blocks the submit as an empty Customer does, 
 | `fieldState` | `ControllerFieldState`  | `useController`'s: `invalid`, `isTouched`, `isDirty`, `isValidating`, `error`.                                                                                                                                       |
 | `formState`  | `UseFormStateReturn<T>` | `useController`'s.                                                                                                                                                                                                   |
 
-Spread `props` after the input's other props, so the binding's value and handlers win.
+Spread `props` after the input's other props, so the binding's value and handlers win. `props` carries `disabled` only when the field or the form sets it, so an input's own `disabled` before the spread stays otherwise.
 
 ## FormsController
 

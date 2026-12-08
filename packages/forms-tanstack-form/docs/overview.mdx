@@ -135,7 +135,7 @@ Typing "12,3,4" or "0" in Quantity blocks the submit as an empty Customer does, 
 | `props` | `BoundInputProps<V>`  | Spread onto the input: `name`, `value`, `onChange`, `onCommit`, `onBlur`, `onValidate`, `handleRef`, `message`, `invalid`, `disabled`. [What it returns](/docs/forms/form-libraries#what-it-returns) describes each. |
 | `field` | `FormsFieldApi<F, N>` | The field's `FieldApi`, as `useField` returns it: `field.state.meta`, `field.setValue`, `field.validate` and the rest.                                                                                               |
 
-Spread `props` after the input's other props, so the binding's value and handlers win. TanStack Form has no disabled field, so `props.disabled` is always `undefined`: disable an input with its own `disabled` after the spread, or through `Form`.
+Spread `props` after the input's other props, so the binding's value and handlers win. TanStack Form has no disabled field, so `props` carries no `disabled`: disable an input with its own `disabled`, before or after the spread, or through `Form`.
 
 The types name the form by its type, `F`, as `typeof form`: `FormsFormValues<F>` is its values, `FormsFieldName<F>` a field's name (dotted and bracketed, as in `lines[0].quantity`) and `FormsFieldValue<F, N>` the value of the field `N`.
 
