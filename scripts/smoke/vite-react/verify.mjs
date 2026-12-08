@@ -1,8 +1,8 @@
 /**
  * Checks the build kept the theme: Tailwind resolved
- * `@gridkitjs/theme-tailwind/styles.css` and `forms.css` from the installed
- * package and emitted their rules, the lookup's among them, and a preset
- * through the package's `presets/*` export.
+ * `@gridkitjs/theme-tailwind/styles.css` from the installed package, with
+ * the `forms.css` it imports, and emitted their rules, the lookup's among
+ * them, and a preset through the package's `presets/*` export.
  *
  * Also checks the forms bundle tree-shakes: the app draws a text input and
  * a checkbox, so the components it never imports, the calendar and the
