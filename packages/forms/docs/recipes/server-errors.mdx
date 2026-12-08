@@ -3,7 +3,7 @@ title: "Server errors"
 description: "Putting a server's field errors on their fields and its form-level error above the form, with react-hook-form's setError or TanStack Form's onSubmitAsync."
 ---
 
-A server can refuse a submit the form found valid: the stock ran out, the account is closed. Its answer names the fields it refused, and maybe the form as a whole. Each field error goes on its field through the library, so it shows under the input, in the [`MessageSummary`](/docs/forms/message-summary) and blocks the next submit until the user changes the field. A form-level error has no field, so the app shows it above the form.
+A server can refuse a submit the form found valid: the stock ran out, the account is closed. Its answer names the fields it refused, and maybe the form as a whole. Each field error goes on its field through the library, so it shows under the input and in the [`MessageSummary`](/docs/forms/message-summary) until the library validates the field again. A form-level error has no field, so the app shows it above the form.
 
 ## When to use it
 
