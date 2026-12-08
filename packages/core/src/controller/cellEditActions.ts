@@ -111,6 +111,7 @@ export function createCellEditActions<Row, Node>({
       type: "commit",
       ...cell,
       messages: resolveMessages(options.messages, options.locale),
+      locale: options.locale,
     });
     const changed = store(state);
     if (committed !== null) {

@@ -14,7 +14,8 @@ import type {
   SerializedGridState,
   SerializedOperatorFilterEntry,
 } from "../types";
-import { isDateType, isScalarList, toDate } from "./filterOperators";
+import { toDate } from "./dates";
+import { isDateType, isScalarList } from "./filterOperators";
 import { unknownFilterEntry } from "./filtering";
 import { reportError } from "./report";
 

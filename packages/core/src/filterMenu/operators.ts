@@ -1,6 +1,7 @@
 import type { ColumnType, FilterOperator, FilterScalar } from "../types";
+import { parseLocalDate, toDate } from "../util/dates";
 import type { ValueKind } from "../util/filterOperators";
-import { kindOf, toDate } from "../util/filterOperators";
+import { kindOf } from "../util/filterOperators";
 
 /**
  * The kind of value a column filters as — what decides which conditions a
@@ -109,56 +110,9 @@ export function filterOperandArity(operator: FilterOperator): 0 | 1 | 2 {
  */
 const NUMBER_INPUT = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
 
-/**
- * A day as a date input gives it, `yyyy-mm-dd`, or a moment as a date-time
- * input does, `yyyy-mm-ddThh:mm` with optional seconds and milliseconds.
- */
-const DATE_INPUT =
-  /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?$/;
-
 function parseNumber(text: string): number | undefined {
   const value = Number(text);
   return NUMBER_INPUT.test(text) && Number.isFinite(value) ? value : undefined;
-}
-
-/**
- * The local day or moment `text` names — local, as the input meant it,
- * where `new Date("2024-03-01")` would read midnight in UTC.
- */
-function parseDate(text: string): Date | undefined {
-  const match = DATE_INPUT.exec(text);
-  if (match === null) {
-    return undefined;
-  }
-  const [
-    ,
-    year,
-    month,
-    day,
-    hours = "0",
-    minutes = "0",
-    seconds = "0",
-    fraction = "",
-  ] = match;
-  if (Number(hours) > 23 || Number(minutes) > 59 || Number(seconds) > 59) {
-    return undefined;
-  }
-  const date = new Date(
-    Number(year),
-    Number(month) - 1,
-    Number(day),
-    Number(hours),
-    Number(minutes),
-    Number(seconds),
-    Number(fraction.padEnd(3, "0")),
-  );
-  // A day past the month's end rolls into the next month, and a year below
-  // 100 reads as 19xx: either way the date reads back changed.
-  return date.getFullYear() === Number(year) &&
-    date.getMonth() === Number(month) - 1 &&
-    date.getDate() === Number(day)
-    ? date
-    : undefined;
 }
 
 function parseBoolean(text: string): boolean | undefined {
@@ -194,7 +148,7 @@ export function parseFilterOperand(
     case "number":
       return parseNumber(text.trim());
     case "date":
-      return parseDate(text.trim());
+      return parseLocalDate(text.trim());
     case "boolean":
       return parseBoolean(text.trim());
   }

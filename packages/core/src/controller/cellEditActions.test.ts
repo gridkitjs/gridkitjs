@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 
+import { defaultMessages } from "../messages";
 import type { CellEditCommitEvent, ColumnDefinition } from "../types";
 import { serializeGridState } from "../util/serialize";
 import { createGridController } from "./createGridController";
@@ -127,6 +128,49 @@ describe("createGridController: a cell edit", () => {
       kind: "invalid",
       message: "Need a number",
     });
+  });
+
+  test("reads typed text in the grid's locale", () => {
+    const { controller, onCellEditCommit } = create({ locale: "de-DE" });
+    controller.startCellEdit(amount, { kind: "text", text: "1.234,5" });
+
+    expect(controller.commitCellEdit()).toBe(true);
+    expect(onCellEditCommit).toHaveBeenCalledWith(
+      expect.objectContaining({ value: 1234.5 }),
+    );
+  });
+
+  test("refuses text the grid's locale does not read", () => {
+    const { controller, onCellEditCommit } = create({ locale: "de-DE" });
+    controller.startCellEdit(amount, { kind: "text", text: "1,5,5" });
+
+    expect(controller.commitCellEdit()).toBe(false);
+    expect(controller.getCellEdit()).toMatchObject({
+      kind: "invalid",
+      message: defaultMessages.cellEditUnreadable("number"),
+    });
+    expect(onCellEditCommit).not.toHaveBeenCalled();
+  });
+
+  test("reads typed text with the column's format", () => {
+    const { controller, onCellEditCommit } = create({
+      locale: "de-DE",
+      columns: [
+        { field: "Id", type: "number" },
+        {
+          field: "Amount",
+          type: "currency",
+          format: { currency: "EUR" },
+          editable: true,
+        },
+      ],
+    });
+    controller.startCellEdit(amount, { kind: "text", text: "1.234,567 €" });
+
+    expect(controller.commitCellEdit()).toBe(true);
+    expect(onCellEditCommit).toHaveBeenCalledWith(
+      expect.objectContaining({ value: 1234.57 }),
+    );
   });
 
   test("cancels without reporting", () => {

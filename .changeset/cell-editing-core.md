@@ -20,9 +20,14 @@ as `invalid` with the message. `subscribe` also fires when the edit
 changes, and an edit whose cell leaves the page, is hidden or stops being
 editable is cancelled without a report.
 
-`isCellEditable(view, cell)` says whether a cell may be edited, and
-`parseCellText` and `formatCellEditText` read an editor's text by column
-`type` and write it back; the renderer entry gains `isColumnEditable`. The
+`isCellEditable(view, cell)` says whether a cell may be edited; the
+renderer entry gains `isColumnEditable`. `parseCellText(text, type, {
+locale, format })` reads typed text as the forms inputs do: numbers with
+the locale's separators and the column's digits ("1.234,5" in German),
+dates in the locale's order with ISO also accepted, date-times in
+`format.timeZone` or the runtime's zone; `formatCellEditText` writes the
+same forms; both take their options as a `CellTextOptions`. A cell edit
+reads in the grid's `locale`. The
 new message `cellEditUnreadable` asks for the column's kind of value
 ("Enter a number"). `CellEditState` and `CellEditDraft` may gain members in
 a minor release.

@@ -1,5 +1,9 @@
+import { fieldNumberOptions } from "@gridkitjs/forms-core";
+
 import type { GridMessages } from "../messages";
 import type { AggregateSpec, ColumnDefinition, ColumnType } from "../types";
+import { isoDate } from "./dates";
+import { isDateType } from "./filterOperators";
 
 /** The locale(s) values are formatted for — `undefined` is the runtime's own. */
 export type FormatLocale = string | readonly string[] | undefined;
@@ -26,12 +30,6 @@ const TIME_FIELDS: Intl.DateTimeFormatOptions = {
 const DATE_TIME_FIELDS: Intl.DateTimeFormatOptions = {
   ...DATE_FIELDS,
   ...TIME_FIELDS,
-};
-
-/** Without a `format.currency` there is no symbol to show, only the digits a price has. */
-const CURRENCY_DIGITS: Intl.NumberFormatOptions = {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
 };
 
 /** Stands in for an absent `format` as a `WeakMap` key. */
@@ -85,25 +83,20 @@ function isNumericType(type: ColumnType | undefined): boolean {
 }
 
 /**
- * The options a numeric `type` starts from, with the column's own `format`
- * laid over them — so `{ maximumFractionDigits: 0 }` on a currency column
- * keeps the currency style and changes only the digits.
+ * The options a numeric `type` displays with: `fieldNumberOptions`, which
+ * the forms number inputs read with too, so a cell and a typed value agree
+ * on the currency, digits and percent. `useGrouping` stays the column's own,
+ * since `Intl` reads its strings (`"min2"`) where a field reads only on or
+ * off.
  */
 function numberOptions(
   type: ColumnType | undefined,
   format: Intl.NumberFormatOptions | undefined,
 ): Intl.NumberFormatOptions {
-  switch (type) {
-    case "currency":
-      return format?.currency === undefined
-        ? { ...CURRENCY_DIGITS, ...format }
-        : { style: "currency", ...format };
-    case "percent":
-      // Intl's own reading: `0.25` is a quarter, shown as "25%".
-      return { style: "percent", ...format };
-    default:
-      return format ?? {};
-  }
+  const options: Intl.NumberFormatOptions = fieldNumberOptions(type, format);
+  return format?.useGrouping === undefined
+    ? options
+    : { ...options, useGrouping: format.useGrouping };
 }
 
 /**
@@ -191,8 +184,8 @@ function formatOther(value: unknown): string {
  *
  * A `valueFormatter` decides outright. `null`/`undefined` read `""`, a
  * boolean `"true"`/`"false"` — or `messages.booleanTrue`/`booleanFalse`
- * when given, for a grid speaking another language — a string as it is, a
- * plain object or array as JSON.
+ * when given, for a grid speaking another language — a string as it is,
+ * but for a date column's ISO dates below, a plain object or array as JSON.
  *
  * Dates and numbers are formatted through `Intl` only once asked to — the
  * column has a `format`, or a `locale` is given. Until then they print as a
@@ -202,6 +195,10 @@ function formatOther(value: unknown): string {
  *
  * - A `Date` → `Intl.DateTimeFormat`: the date alone under `"date"`, the time
  *   alone under `"time"`, both otherwise.
+ * - An ISO date string (`"2026-03-01"`, `"2026-03-01T09:30:00Z"`) under a
+ *   `"date"`, `"dateTime"` or `"time"` type → the same, as the `Date` it
+ *   names: a day without a time is that local day. Until asked, and under
+ *   any other type, a string prints as it is.
  * - A number under a numeric `type` → `Intl.NumberFormat`: `"currency"` with
  *   a currency symbol once `format.currency` names one (two fraction digits
  *   until then), `"percent"` reading `0.25` as 25 %. Under any other type it
@@ -241,7 +238,8 @@ export function formatCellValue<Row>(
     return formatNumber(value, type, format, locale);
   }
   if (typeof value === "string") {
-    return value;
+    const date = formatted && isDateType(type) ? isoDate(value) : undefined;
+    return date === undefined ? value : formatDate(date, type, format, locale);
   }
   return formatOther(value);
 }

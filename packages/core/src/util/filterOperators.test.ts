@@ -156,7 +156,7 @@ describe("compileOperatorEntry", () => {
 
     test("date: the stringified value", () => {
       check("contains", "date", "2024", [
-        [jan, true],
+        [new Date("2024-06-15T12:00:00.000Z"), true],
         [new Date("1999-06-15T12:00:00.000Z"), false],
         ...emptyCases(false),
       ]);

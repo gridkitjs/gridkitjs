@@ -11,6 +11,7 @@ import type {
   SerializedFilterState,
   SerializedGridState,
 } from "../types";
+import { inTimeZone } from "../testing/inTimeZone";
 import { ALL_EXPANDED } from "../util/grouping";
 import { serializeGridState } from "../util/serialize";
 import { createGridController } from "./createGridController";
@@ -630,4 +631,151 @@ describe("cell selection", () => {
 
     expect(controller.getState().cellSelection).toEqual({ kind: "none" });
   });
+});
+
+describe("a version 1 filter saved by an earlier release", () => {
+  interface OrderRow {
+    Id: number;
+    Region: string;
+    Price: number;
+    Cost: number;
+    Opened: Date;
+    Shipped: Date;
+    Due: Date;
+  }
+
+  const orderColumns: readonly ColumnDefinition<OrderRow>[] = [
+    { field: "Id", type: "number" },
+    { field: "Region" },
+    { field: "Price", type: "number" },
+    { field: "Cost", type: "currency" },
+    { field: "Opened", type: "date" },
+    { field: "Shipped", type: "dateTime" },
+    { field: "Due", type: "date" },
+  ];
+
+  /** An order passing every condition of `SAVED_FILTER`, which each other row fails once. */
+  const passing: Omit<OrderRow, "Id"> = {
+    Region: "Westfield",
+    Price: 12.5,
+    Cost: 15,
+    Opened: new Date("2026-02-28T23:00:00.000Z"),
+    Shipped: new Date("2026-03-01T09:30:00.000Z"),
+    Due: new Date("2026-03-09T23:00:00.000Z"),
+  };
+
+  const orders: readonly OrderRow[] = [
+    { ...passing, Id: 1 },
+    { ...passing, Id: 2, Price: 12 },
+    { ...passing, Id: 3, Cost: 25 },
+    { ...passing, Id: 4, Opened: new Date("2026-03-01T23:00:00.000Z") },
+    { ...passing, Id: 5, Shipped: new Date("2026-03-01T07:59:00.000Z") },
+    { ...passing, Id: 6, Due: new Date("2026-03-11T23:00:00.000Z") },
+    { ...passing, Id: 7, Region: "East" },
+    {
+      ...passing,
+      Id: 8,
+      Region: "Northwest",
+      Due: new Date("2026-03-19T23:00:00.000Z"),
+    },
+  ];
+
+  /**
+   * What `serializeGridState` wrote for a filter built in the filter menu
+   * in Europe/Skopje: dates as `toISOString()`, so the day picked, 1 March,
+   * is its local midnight in UTC, `2026-02-28T23:00:00.000Z`.
+   */
+  const SAVED_FILTER = `{
+    "version": 1,
+    "columnSizing": {},
+    "columnOrder": [],
+    "columnVisibility": {},
+    "columnPinning": {},
+    "columnSort": [{ "columnId": "Id", "direction": "asc" }],
+    "filter": [
+      {
+        "kind": "group",
+        "combinator": "and",
+        "entries": [
+          { "kind": "operator", "columnId": "Price", "operator": "eq", "value": 12.5 },
+          { "kind": "operator", "columnId": "Cost", "operator": "between", "value": [10, 20] }
+        ]
+      },
+      { "kind": "operator", "columnId": "Opened", "operator": "eq", "value": "2026-02-28T23:00:00.000Z" },
+      { "kind": "operator", "columnId": "Shipped", "operator": "gt", "value": "2026-03-01T08:00:00.000Z" },
+      {
+        "kind": "operator",
+        "columnId": "Due",
+        "operator": "in",
+        "value": ["2026-03-09T23:00:00.000Z", "2026-03-19T23:00:00.000Z"]
+      },
+      { "kind": "operator", "columnId": "Region", "operator": "contains", "value": "west" }
+    ],
+    "groupBy": [],
+    "groupExpansion": { "mode": "allExpanded", "except": [] },
+    "pagination": { "pageIndex": 0, "pageSize": 20 },
+    "rowSelection": [],
+    "columnSelection": [],
+    "cellSelection": { "kind": "none" }
+  }`;
+
+  /** A filter written by hand, its day without a time. */
+  const BARE_DATE_FILTER = `{
+    "version": 1,
+    "filter": [
+      { "kind": "operator", "columnId": "Due", "operator": "eq", "value": "2026-03-01" }
+    ]
+  }`;
+
+  const zones = ["Europe/Skopje", "America/Los_Angeles", "UTC"] as const;
+
+  function restored(json: string, rows: readonly OrderRow[] = orders) {
+    const controller = createGridController<OrderRow>({
+      dataSource: rows,
+      getRowId: (row) => String(row.Id),
+      columns: orderColumns,
+    });
+    controller.restoreState(
+      JSON.parse(json) as Partial<SerializedGridState<OrderRow>>,
+    );
+    return controller;
+  }
+
+  test.each(zones)("matches the same rows in %s", (zone) => {
+    inTimeZone(zone, () => {
+      const controller = restored(SAVED_FILTER);
+
+      expect(controller.getView().rows.map((entry) => entry.rowId)).toEqual([
+        "1",
+        "8",
+      ]);
+    });
+  });
+
+  test.each(zones)("serialises back to what was saved in %s", (zone) => {
+    inTimeZone(zone, () => {
+      const controller = restored(SAVED_FILTER);
+
+      expect(serializeGridState(controller.getState())).toEqual(
+        JSON.parse(SAVED_FILTER),
+      );
+    });
+  });
+
+  test.each(zones)(
+    "matches a day without a time on its local-midnight cells in %s",
+    (zone) => {
+      inTimeZone(zone, () => {
+        const days = [new Date(2026, 1, 28), new Date(2026, 2, 1)];
+        const controller = restored(
+          BARE_DATE_FILTER,
+          days.map((Due, index) => ({ ...passing, Id: index + 1, Due })),
+        );
+
+        expect(controller.getView().rows.map((entry) => entry.rowId)).toEqual([
+          "2",
+        ]);
+      });
+    },
+  );
 });

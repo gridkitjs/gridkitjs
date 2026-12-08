@@ -74,6 +74,28 @@ amount.getText(); // "1234,57": the value was rounded as the text was read
 
 For a percent, the fraction digit options count the digits of the number shown (12.5 for 0.125). `numberFractionDigits(options)` returns the `{ minimum, maximum }` they come to, with a currency's minor units from Intl (JPY 0, KWD 3); a field has fixed decimals when the two are equal.
 
+## A field's type and format
+
+A grid column and a form field describe a value the same way: a `FieldType` (`"string"`, `"number"`, `"decimal"`, `"currency"`, `"percent"`, `"date"`, `"dateTime"`, `"time"` or `"boolean"`) and a `FieldFormat`, the `Intl` number or date options its values are written with. The grid's `ColumnType` is the same type.
+
+`fieldNumberOptions(type, format)` returns the `NumberOptions` a field of that type reads and writes with, `format` laid over the type's own:
+
+| Type         | Options                                                                              |
+| ------------ | ------------------------------------------------------------------------------------ |
+| `"currency"` | With `format.currency`, `style: "currency"`. Without one, two fixed fraction digits. |
+| `"percent"`  | `style: "percent"`: the value is the fraction, 0.25 for 25 %.                        |
+| Any other    | `format` as given.                                                                   |
+
+The other `Intl` options in `format` are kept, and `useGrouping` reads as a field reads it: off only when `false`. A grid cell is written with the same options, so the text a cell shows reads back as its value:
+
+```ts
+import { fieldNumberOptions, formatNumber } from "@gridkitjs/forms-core";
+
+const price = fieldNumberOptions("currency", { currency: "EUR" });
+
+formatNumber(1234.5, { ...price, locale: "de-DE" }, "full"); // "1.234,50 €"
+```
+
 ## Locale symbols
 
 `numberSymbols(locale, overrides)` reads how a locale writes numbers from `Intl.NumberFormat#formatToParts`, cached per locale and overrides: `decimal`, `group` (`""` for none), `groupSizes` (`[3, 2]` for lakh grouping in `en-IN`), `minimumGroupingDigits` (2 where "1234" stays ungrouped, as in `es-ES`), `digits` and `numberingSystem` (`"arab"` in `ar-EG`), `minus` and `percent` without their direction marks, and `numbersLeftToRight`, whether numbers run left to right inside right-to-left text (true in `he-IL`, false in `ar-EG`). Overrides that would clash, such as two equal separators, are ignored.

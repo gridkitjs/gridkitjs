@@ -557,7 +557,7 @@ describe("a checklist on a date column holding ISO strings", () => {
     { Id: 1, Due: "2024-01-01T00:00:00.000Z" },
     { Id: 2, Due: "2024-02-01T00:00:00.000Z" },
     { Id: 3, Due: "2024-03-01T00:00:00.000Z" },
-    { Id: 4, Due: "2024-02-01" },
+    { Id: 4, Due: "2024-02-01T00:00Z" },
   ];
 
   function dueGrid() {
@@ -585,6 +585,23 @@ describe("a checklist on a date column holding ISO strings", () => {
     const draft = openDue(dueGrid());
 
     expect(draft.options.map((option) => option.count)).toEqual([1, 2, 1]);
+  });
+
+  test("labels each date in the locale, as its cells read", () => {
+    const { options } = columnValueOptions(
+      dueRows,
+      dueGrid().getView().dataColumns,
+      [],
+      "Due",
+      { locale: "de-DE" },
+    );
+    const german = new Intl.DateTimeFormat("de-DE");
+
+    expect(options.map((option) => option.label)).toEqual(
+      ["2024-01-01", "2024-02-01", "2024-03-01"].map((day) =>
+        german.format(new Date(`${day}T00:00:00.000Z`)),
+      ),
+    );
   });
 
   test("a saved in filter, restored as Dates, opens with its values checked", () => {
@@ -977,7 +994,7 @@ describe("filterDraftChanged", () => {
           kind: "operator",
           columnId: "Opened",
           operator: "eq",
-          value: new Date("2024-01-01"),
+          value: new Date(2024, 0, 1),
         },
       ],
     });

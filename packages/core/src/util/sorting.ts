@@ -5,6 +5,7 @@ import type {
   ResolvedRow,
   SortDirection,
 } from "../types";
+import { toDate } from "./dates";
 import { accessDotted } from "./grid";
 import { renumberRows } from "./position";
 
@@ -12,11 +13,12 @@ function isEmpty(value: unknown): boolean {
   return value === null || value === undefined;
 }
 
-/** A date/time value converted to a comparable instant. */
+/**
+ * A date/time value as a comparable instant, read as filtering reads it
+ * (`toDate`), or `NaN` for one that names no date.
+ */
 function toTime(value: unknown): number {
-  return value instanceof Date
-    ? value.getTime()
-    : new Date(String(value)).getTime();
+  return toDate(value)?.getTime() ?? Number.NaN;
 }
 
 function isFiniteNumber(value: unknown): value is number {

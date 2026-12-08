@@ -268,6 +268,21 @@ A date-time or time cell is an instant, which a typed day or minute seldom equal
 
 A menu labels each operator with the `filterOperatorLabel(operator, family)` message, so a translation can word each family its own way. In English a date reads its order as time — `lt` is "Before", `gte` "On or after" — and every other family as size — "Less than", "Greater than or equal to"; `isEmpty` reads "Is blank".
 
+## How a date column reads a string
+
+A `"date"`, `"dateTime"` or `"time"` column may hold `Date`s or date strings, and an operator entry's `value` may be either. Sorting, row grouping, operator entries, the checklist's values and `in` all read a string the same way:
+
+| String                                          | Reads as                                                                                                   |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| A day without a time, `"2026-03-01"`            | That day at local midnight: the day a filter menu's date input names.                                      |
+| A time without an offset, `"2026-03-01T10:30"`  | That local time.                                                                                           |
+| A time with an offset, `"2026-03-01T09:30:00Z"` | That exact moment.                                                                                         |
+| Any other string                                | As `new Date` reads it. One that names no date, such as `"soon"` or `"2026-02-30"`, compares with nothing. |
+
+So `{ kind: "operator", columnId: "Due", operator: "eq", value: "2026-03-01" }` matches the cells for 1 March in the user's time zone, whether they hold the string `"2026-03-01"` or a `Date` at that local midnight, and a cell holding `"2026-03-01"` and one holding that `Date` are one checklist value. For one exact moment, pass a `Date` or a string with an offset. Saved state is not affected: `serializeGridState` writes every date with a time and a `Z`.
+
+Once the column has a `format` or the grid a `locale`, its ISO date strings also print as dates, in cells, checklist labels and exports: see [Formatting values](/docs/core/column-definitions#formatting-values).
+
 ## Condition rows
 
 A simple editor shows a column's conditions as two rows — an operator and its operand each — joined by "and" or "or". Its inputs hold text, so a half-typed number or date stays as typed until the editor is applied. Three functions turn that text into operands and back, each reading the column's `type`:
@@ -284,6 +299,8 @@ A simple editor shows a column's conditions as two rows — an operator and its 
 | `"number"`  | Digits with a `.` for decimals and an optional exponent, as a number input gives them. `"12abc"` and `"1,5"` read as nothing rather than as a guess.           | The number as `String` writes it.                                                                               |
 | `"date"`    | `yyyy-mm-dd`, as a date input gives it, at that day's local midnight; `yyyy-mm-ddThh:mm`, seconds optional, as a date-time input gives it, at that local time. | `yyyy-mm-dd` on a `"date"` column; `yyyy-mm-ddThh:mm` on a `"dateTime"` or `"time"` one, with seconds when set. |
 | `"boolean"` | `"true"` or `"false"`.                                                                                                                                         | `"true"` or `"false"`.                                                                                          |
+
+This is the canonical text form of an operand: one form whatever the grid's `locale`, so a draft, a URL or a test written today reads the same in every locale and time zone. `"1.234,5"` and `"1.3.2026"` read as nothing here. Text a person typed in their own locale reads through [`parseCellText`](/docs/core/editing#parsing-and-edit-text) instead, which takes the `locale` and the column's `format`; an input that shows operands the user's way converts between the two at its edge.
 
 A row is a `ConditionRowDraft` — `{ operator, text, textTo }`, `textTo` holding `between`'s upper end:
 

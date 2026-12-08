@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 
+import { inTimeZone } from "../testing/inTimeZone";
 import type { ColumnDefinition, ColumnType } from "../types";
 import {
   formatAggregateValue,
@@ -183,6 +184,88 @@ describe("formatCellValue", () => {
     expect(formatCellValue(new Date(Number.NaN), column("date"), "en-GB")).toBe(
       "Invalid Date",
     );
+  });
+
+  test.each(["Europe/Skopje", "America/Los_Angeles", "UTC"])(
+    "prints an ISO day under date as that day in %s",
+    (zone) => {
+      inTimeZone(zone, () => {
+        // A formatter keeps the zone it was built in, and formatters are
+        // cached by `format` object, so each zone gets a format of its own.
+        const day = column("date", {
+          format: { year: "numeric", month: "numeric", day: "numeric" },
+        });
+        expect(formatCellValue("2026-03-01", day, "en-US")).toBe("3/1/2026");
+        expect(formatCellValue("2026-03-01", day, "de-DE")).toBe("1.3.2026");
+      });
+    },
+  );
+
+  test("prints an ISO moment under dateTime and time as the Date it names", () => {
+    const moment = "2026-03-01T09:30:00Z";
+    for (const type of ["dateTime", "time"] as const) {
+      expect(formatCellValue(moment, column(type), "en-GB")).toBe(
+        formatCellValue(new Date(moment), column(type), "en-GB"),
+      );
+    }
+    expect(
+      formatCellValue(
+        moment,
+        column("dateTime", { format: { timeZone: "UTC", timeStyle: "short" } }),
+      ),
+    ).toBe(
+      new Intl.DateTimeFormat(undefined, {
+        timeZone: "UTC",
+        timeStyle: "short",
+      }).format(new Date(moment)),
+    );
+  });
+
+  test("formats an ISO date string for a format alone, with no locale", () => {
+    expect(
+      formatCellValue(
+        "2026-03-01",
+        column("date", { format: { dateStyle: "long" } }),
+      ),
+    ).toBe(
+      new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(
+        new Date(2026, 2, 1),
+      ),
+    );
+  });
+
+  test("prints an ISO date string as it is with neither format nor locale", () => {
+    expect(formatCellValue("2026-03-01", column("date"))).toBe("2026-03-01");
+    expect(formatCellValue("2026-03-01T09:30:00Z", column("dateTime"))).toBe(
+      "2026-03-01T09:30:00Z",
+    );
+  });
+
+  test("prints a string as it is under a date type when it is no ISO date", () => {
+    for (const text of ["soon", "March 1", "2026-02-30", "09:30"]) {
+      expect(formatCellValue(text, column("date"), "en-US")).toBe(text);
+    }
+  });
+
+  test("prints an ISO date string as it is outside a date type", () => {
+    expect(formatCellValue("2026-03-01", column("string"), "en-US")).toBe(
+      "2026-03-01",
+    );
+    expect(formatCellValue("2026-03-01", column(undefined), "en-US")).toBe(
+      "2026-03-01",
+    );
+  });
+
+  test("lets valueFormatter claim an ISO date string", () => {
+    expect(
+      formatCellValue(
+        "2026-03-01",
+        column("date", {
+          valueFormatter: (value) => (typeof value === "string" ? value : ""),
+        }),
+        "de-DE",
+      ),
+    ).toBe("2026-03-01");
   });
 
   test("prints a boolean as true or false", () => {
@@ -408,6 +491,9 @@ describe("formatGroupValue", () => {
     expect(formatGroupValue(true, column("boolean"), undefined, messages)).toBe(
       "Yes",
     );
+    expect(
+      formatGroupValue("2026-03-01", column("date"), "de-DE", messages),
+    ).toBe("1.3.2026");
   });
 
   test("hands the column's valueFormatter no row", () => {

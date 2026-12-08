@@ -1,4 +1,5 @@
 import type { ColumnType, OperatorFilterEntry } from "../types";
+import { toDate } from "./dates";
 import { bucketKey } from "./grouping";
 import { compareValues } from "./sorting";
 
@@ -53,21 +54,6 @@ export function isDateType(type: ColumnType | undefined): boolean {
  */
 export function isEmptyCell(value: unknown): boolean {
   return value === null || value === undefined || value === "";
-}
-
-/**
- * `value` as a `Date`, when it is one or a string that reads as one —
- * `undefined` otherwise, an invalid date included, so an unparseable value
- * never compares as a date.
- */
-export function toDate(value: unknown): Date | undefined {
-  const date =
-    value instanceof Date
-      ? value
-      : typeof value === "string"
-        ? new Date(value)
-        : undefined;
-  return date === undefined || Number.isNaN(date.getTime()) ? undefined : date;
 }
 
 /**
@@ -194,8 +180,9 @@ function compileBetween(
 /**
  * The key `in` matches by: grouping's own `bucketKey`, so two values are
  * "the same" exactly when grouping would put them in one group — except that
- * a date column reads a date string as the date it names, so a list saved as
- * `Date`s still matches cells that hold ISO strings, and the other way round.
+ * a date column reads a date string as the date it names (`toDate`), so a
+ * list saved as `Date`s still matches cells that hold ISO strings, and the
+ * other way round.
  */
 export function filterValueKey(
   value: unknown,
