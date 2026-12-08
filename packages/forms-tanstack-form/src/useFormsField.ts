@@ -3,6 +3,7 @@ import {
   useInputCheck,
   type BindingOptions,
   type BoundInputProps,
+  type InputHandle,
 } from "@gridkitjs/forms";
 import {
   useField,
@@ -18,7 +19,9 @@ import {
   type FormValidateOrFn,
   type UseFieldOptionsBound,
 } from "@tanstack/react-form";
-import type { ReactNode } from "react";
+import { useCallback, type ReactNode, type RefCallback } from "react";
+import { registerHandle } from "./focusFirstInvalid";
+import { withInputCheck } from "./inputValidator";
 
 /** The values of a form `useForm` returned, typed by its default values. */
 export type FormsFormValues<TForm extends AnyFormApi> =
@@ -117,7 +120,8 @@ export type FormsFieldApi<
 
 /**
  * The options `form.Field` takes, except `mode` (an array field binds its
- * lines, not the array), plus how the input binds.
+ * lines, not the array), plus how the input binds. `validators.onChange`
+ * runs after the input's own check.
  */
 export type FormsFieldOptions<
   TForm extends AnyFormApi,
@@ -157,8 +161,12 @@ export interface FormsFieldReturn<
 
 /**
  * Binds one forms input to a field of a TanStack Form form, through
- * `useField`. The library's errors show under the forms `showMessages`
- * setting, since TanStack Form leaves that to the app.
+ * `useField`. The input's own error (text it cannot read, a code still
+ * being checked, its own rules) runs first in the field's `onChange`
+ * validator, so it refuses the submit. The library's errors show under
+ * the forms `showMessages` setting, since TanStack Form leaves that to the
+ * app; pass `focusFirstInvalid` as `useForm`'s `onSubmitInvalid` to focus
+ * the first invalid field.
  */
 export function useFormsField<
   TForm extends AnyFormApi,
@@ -183,7 +191,7 @@ export function useFormsField<
     ...fieldOptions,
     form,
     name,
-    ...(validators === undefined ? {} : { validators }),
+    validators: withInputCheck(validators, check),
   }) as FormsFieldApi<TForm, TName>;
   const submitted = useSelector(
     form.store,
@@ -221,7 +229,24 @@ export function useFormsField<
     submitted,
   });
 
-  return { props: bound, field };
+  const boundRef = bound.handleRef;
+  const registeredRef = useCallback<RefCallback<InputHandle<Readonly<V>>>>(
+    (handle) => {
+      if (handle === null) {
+        return;
+      }
+      const unregister = registerHandle(form, name, handle);
+      const release = boundRef(handle);
+      return () => {
+        unregister();
+        if (typeof release === "function") {
+          release();
+        }
+      };
+    },
+    [form, name, boundRef],
+  );
+  return { props: { ...bound, handleRef: registeredRef }, field };
 }
 
 /** `FormsField`'s props: `useFormsField`'s options, and what to draw. */

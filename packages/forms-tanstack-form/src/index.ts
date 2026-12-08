@@ -1,5 +1,6 @@
 // Binds GridKit forms inputs to TanStack Form. The library holds every
 // value, error and flag; this package only wires them to the inputs.
+export { focusFirstInvalid } from "./focusFirstInvalid";
 export {
   FormsField,
   useFormsField,
