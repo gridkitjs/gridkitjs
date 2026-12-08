@@ -3,7 +3,7 @@ title: "Gestures and focus"
 description: "Body event targets, column resize and reorder drags, focus movement and keys from controls in cells, checklists and the live announcer in @gridkitjs/dom."
 ---
 
-These are the behaviours a renderer attaches to the grid's own table: reading which cell or row a body event addressed (`bodyCellFrom`, `groupRowFrom`, `bodyRowFrom`), the pointer gestures that resize and reorder columns (`startColumnResizeGesture`, `startDragReorder`), the single tab stop the keyboard moves through the grid (`createGridFocus`), whom a key pressed in a cell's own control belongs to (`keyOrigin`), and through a long list of values (`attachChecklist`), the live region that reports what changed (`createLiveAnnouncer`), and the writing direction the keys and gestures follow (`writingDirection`). Each follows [the contract](/docs/dom#the-contract): it attaches to markup the renderer drew and hands back the way to stop it.
+These are the behaviours a renderer attaches to the grid's own table: reading which cell or row a body event addressed (`bodyCellFrom`, `groupRowFrom`, `bodyRowFrom`), the pointer gestures that resize and reorder columns (`startColumnResizeGesture`, `startDragReorder`), the single tab stop the keyboard moves through the grid (`createGridFocus`), whom a key pressed in a cell's own control belongs to (`keyOrigin`), and through a long list of values (`attachChecklist`, deprecated), the live region that reports what changed (`createLiveAnnouncer`), and the writing direction the keys and gestures follow (`writingDirection`). Each follows [the contract](/docs/dom#the-contract): it attaches to markup the renderer drew and hands back the way to stop it.
 
 ## Body event targets
 
@@ -203,6 +203,13 @@ Set the `dir` attribute rather than only the CSS `direction` property: the theme
 
 ## Checklist
 
+<Callout type="warning" title="Deprecated">
+  `attachChecklist` keeps working, and stays exported here until the grid's next
+  major, but nothing in GridKit uses it: the filter menu's checklist is a forms
+  [`ListBox`](/docs/forms/list-box) with `multiple`, which adds type-ahead and
+  virtualizes itself. Draw a new checklist with that.
+</Callout>
+
 `attachChecklist(list, options)` makes a long multi-select list the renderer has drawn — a filter's distinct values, thousands of them, usually virtualized so only a window is mounted — behave as one with a single tab stop, after the [WAI-ARIA listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/). The keys move focus among its items, and <Kbd>Space</Kbd> or a click asks for an item to be toggled. It decides what each key does; the renderer flips the item in its own state and draws the result. It returns `setCount(count)`, `focusItem(index)` and `detach()`. It is defined in `@gridkitjs/forms-dom`, which the forms packages share, and re-exported here; both names are the same function.
 
 The behaviour sets nothing on the markup but `tabindex`. The roles, the label and the checked state are the renderer's to draw:
@@ -297,8 +304,8 @@ A live region speaks only when its text changes, so `announce` makes a repeat of
 | `GridFocusController`         | What `createGridFocus` returns. Its members are tabled under [focus movement](#focus-movement).                                                                                                                                                                                                                      |
 | `GridFocusRows`               | `{ getHeaderRow, getBodyRow }`, passed to `attach`: how to find the rendered header row, and body row `rowIndex`, each `null` while it is not rendered.                                                                                                                                                              |
 | `FocusVirtualRange`           | `{ startIndex, endIndex, scrollToIndex }`: the window of rows a virtualizer drew, and how to bring a row into it.                                                                                                                                                                                                    |
-| `ChecklistOptions`            | `{ onToggle, onFocusChange?, scrollToIndex }` for `attachChecklist`, tabled under [checklist](#checklist).                                                                                                                                                                                                           |
-| `AttachedChecklist`           | `{ setCount, focusItem, detach }`, what `attachChecklist` returns.                                                                                                                                                                                                                                                   |
+| `ChecklistOptions`            | `{ onToggle, onFocusChange?, scrollToIndex }` for `attachChecklist`, tabled under [checklist](#checklist). Deprecated with it.                                                                                                                                                                                       |
+| `AttachedChecklist`           | `{ setCount, focusItem, detach }`, what `attachChecklist` returns. Deprecated with it.                                                                                                                                                                                                                               |
 | `KeyOrigin`                   | `"text-entry" \| "control" \| "grid"`, what `keyOrigin` returns. See [keys from controls in cells](#keys-from-controls-in-cells).                                                                                                                                                                                    |
 | `LiveAnnouncer`               | `{ announce, destroy }`, what `createLiveAnnouncer` returns.                                                                                                                                                                                                                                                         |
 
