@@ -477,6 +477,17 @@ from its button closes it, since the overlay watches only its panel. A
 `FieldGroup` gives its inputs the same context with no `controlId`, and
 lists every input's report, keyed by the input's own `useId`.
 
+`DefinedField` (`src/definition/`) draws a form field from forms-core's
+`FieldDefinition`, the type a grid column extends: a `Field` with the
+definition's label and `required` around the input `definedInput`
+(`definedInput.ts`) picks for its `type` and `options`, with the number,
+date or zone settings its `format` gives. The definition's `validate`,
+`valueParser` and `valueFormatter` become the input's `validate`, `parse`
+and display `format`, each handed `row`. `DefinedValue` types the value
+from the literal definition. It holds no lifecycle of its own.
+`shared-fields.spec.tsx` covers it, beside the grid columns spread from
+the same definitions.
+
 `Form` (`src/form/`) holds no lifecycle: it makes one `FormContext` when
 it mounts, holding forms-core's field registry, the collapsible sections
 and the `MessageSummary` element. Fields register while they show
