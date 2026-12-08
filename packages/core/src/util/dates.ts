@@ -9,6 +9,13 @@ const DATE_INPUT =
 const BARE_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
+ * An ISO 8601 day, or day and time with an optional offset, as
+ * `toISOString()`, a date input or a forms date value writes it.
+ */
+const ISO_DATE =
+  /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
+
+/**
  * The local day or moment `text` names, in `DATE_INPUT`'s form — local, as
  * an input means it — or `undefined` when it names none, such as
  * `"2026-02-30"`.
@@ -68,6 +75,15 @@ export function toDate(value: unknown): Date | undefined {
         ? readDateString(value)
         : undefined;
   return date === undefined || Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+/**
+ * The date an ISO string names, read as `toDate` reads it, or `undefined`
+ * for any other string. Narrower than `toDate`, which takes whatever
+ * `new Date` reads, so text such as `"March 1"` is never taken for a date.
+ */
+export function isoDate(text: string): Date | undefined {
+  return ISO_DATE.test(text.trim()) ? toDate(text) : undefined;
 }
 
 function readDateString(text: string): Date | undefined {

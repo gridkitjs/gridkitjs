@@ -312,6 +312,28 @@ describe("buildExportTable", () => {
       ]);
     });
 
+    test("read an ISO date string in a date column as the day it names", () => {
+      const table = buildExportTable(
+        sourceFor({
+          dataSource: orders.map((order) => ({
+            ...order,
+            Notes: "2026-03-01",
+          })),
+          columns: [{ field: "Notes", type: "date" }],
+          defaultGroupBy: [{ columnId: "Notes" }],
+          locale: "de-DE",
+        }),
+      );
+
+      expect(textOf(table).slice(0, 2)).toEqual([
+        ["group:Notes: 1.3.2026", ""],
+        ["data", "1.3.2026"],
+      ]);
+      expect(table.rows[1]?.cells).toEqual([
+        { value: "2026-03-01", text: "1.3.2026" },
+      ]);
+    });
+
     test("read a boolean in the grid's messages", () => {
       const source = sourceFor({ columns: [{ field: "Paid" }] });
       const table = buildExportTable({

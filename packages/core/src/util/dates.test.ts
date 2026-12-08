@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { createGridController } from "../controller/createGridController";
 import { inTimeZone } from "../testing/inTimeZone";
 import type { FilterState } from "../types";
-import { parseLocalDate, toDate } from "./dates";
+import { isoDate, parseLocalDate, toDate } from "./dates";
 
 describe("toDate", () => {
   test("reads a day without a time as that local day", () => {
@@ -25,6 +25,25 @@ describe("toDate", () => {
     expect(toDate("2024-02-30")).toBeUndefined();
     expect(toDate(12)).toBeUndefined();
     expect(toDate(new Date(Number.NaN))).toBeUndefined();
+  });
+});
+
+describe("isoDate", () => {
+  test("reads an ISO day or moment as toDate does", () => {
+    expect(isoDate("2024-03-01")).toEqual(new Date(2024, 2, 1));
+    expect(isoDate("2024-03-01T09:30")).toEqual(new Date(2024, 2, 1, 9, 30));
+    expect(isoDate("2024-03-01T09:30:00.000Z")).toEqual(
+      new Date("2024-03-01T09:30:00.000Z"),
+    );
+    expect(isoDate("2024-03-01T09:30:00+02:00")).toEqual(
+      new Date("2024-03-01T07:30:00Z"),
+    );
+  });
+
+  test("reads any other string as nothing, even one Date would read", () => {
+    expect(isoDate("March 1, 2024")).toBeUndefined();
+    expect(isoDate("2024")).toBeUndefined();
+    expect(isoDate("2024-02-30")).toBeUndefined();
   });
 });
 

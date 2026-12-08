@@ -2,6 +2,8 @@ import { fieldNumberOptions } from "@gridkitjs/forms-core";
 
 import type { GridMessages } from "../messages";
 import type { AggregateSpec, ColumnDefinition, ColumnType } from "../types";
+import { isoDate } from "./dates";
+import { isDateType } from "./filterOperators";
 
 /** The locale(s) values are formatted for — `undefined` is the runtime's own. */
 export type FormatLocale = string | readonly string[] | undefined;
@@ -182,8 +184,8 @@ function formatOther(value: unknown): string {
  *
  * A `valueFormatter` decides outright. `null`/`undefined` read `""`, a
  * boolean `"true"`/`"false"` — or `messages.booleanTrue`/`booleanFalse`
- * when given, for a grid speaking another language — a string as it is, a
- * plain object or array as JSON.
+ * when given, for a grid speaking another language — a string as it is,
+ * but for a date column's ISO dates below, a plain object or array as JSON.
  *
  * Dates and numbers are formatted through `Intl` only once asked to — the
  * column has a `format`, or a `locale` is given. Until then they print as a
@@ -193,6 +195,10 @@ function formatOther(value: unknown): string {
  *
  * - A `Date` → `Intl.DateTimeFormat`: the date alone under `"date"`, the time
  *   alone under `"time"`, both otherwise.
+ * - An ISO date string (`"2026-03-01"`, `"2026-03-01T09:30:00Z"`) under a
+ *   `"date"`, `"dateTime"` or `"time"` type → the same, as the `Date` it
+ *   names: a day without a time is that local day. Until asked, and under
+ *   any other type, a string prints as it is.
  * - A number under a numeric `type` → `Intl.NumberFormat`: `"currency"` with
  *   a currency symbol once `format.currency` names one (two fraction digits
  *   until then), `"percent"` reading `0.25` as 25 %. Under any other type it
@@ -232,7 +238,8 @@ export function formatCellValue<Row>(
     return formatNumber(value, type, format, locale);
   }
   if (typeof value === "string") {
-    return value;
+    const date = formatted && isDateType(type) ? isoDate(value) : undefined;
+    return date === undefined ? value : formatDate(date, type, format, locale);
   }
   return formatOther(value);
 }
