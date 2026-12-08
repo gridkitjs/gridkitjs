@@ -97,10 +97,16 @@ export interface FieldDefinition<Row> {
   /**
    * The values it may hold, each with its label, in the order they are
    * offered. Having them makes it a choice field, whose value is one
-   * option's `value`; `type` still says what kind of value those are.
+   * option's `value`; `type` still says what kind of value those are. A
+   * grid column shows the option's label wherever it reads a cell as text,
+   * sorts in this order with values no option holds after them, and
+   * filters by equals, does not equal and the blank tests.
    */
   options?: readonly ChoiceOption[] | undefined;
-  /** Whether it must hold a value: an empty one is refused. */
+  /**
+   * Whether it must hold a value: an empty one is refused. A grid refuses
+   * to commit an edit that leaves a cell empty, unless it was empty before.
+   */
   required?: boolean | undefined;
 }
 
