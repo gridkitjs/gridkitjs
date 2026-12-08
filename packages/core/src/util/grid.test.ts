@@ -1,6 +1,6 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 
-import type { ColumnDefinition, FieldPath } from "../types";
+import type { ColumnDefinition, FieldDefinition } from "../types";
 import {
   accessDotted,
   alignmentForType,
@@ -108,38 +108,35 @@ describe("defineColumnsFromRows", () => {
   });
 });
 
-describe("FieldPath", () => {
-  test("covers flat keys and one level of nesting", () => {
-    const valid = [
-      "Id",
-      "Tags",
-      "CreatedAt",
-      "Application.Id",
-      "Application.Name",
-    ] satisfies FieldPath<SampleRow>[];
-
-    expect(valid).toHaveLength(5);
-  });
-
-  test("excludes nested objects themselves and anything deeper", () => {
-    const invalid: string[] = [
-      // @ts-expect-error a nested object holds no cell value of its own
-      "Application" satisfies FieldPath<SampleRow>,
-      // @ts-expect-error two levels deep is beyond an addressable path
-      "Application.Owner.Name" satisfies FieldPath<SampleRow>,
-    ];
-
-    expect(invalid).toHaveLength(2);
-  });
-
-  test("still accepts an arbitrary string, since it only drives DX", () => {
-    const column: ColumnDefinition<SampleRow> = { field: "Application.Nmae" };
-
-    expect(column.field).toBe("Application.Nmae");
-  });
-});
-
 describe("ColumnDefinition", () => {
+  test("is a FieldDefinition, with the shared fields as it declares them", () => {
+    expectTypeOf<ColumnDefinition<SampleRow>>().toExtend<
+      FieldDefinition<SampleRow>
+    >();
+    expectTypeOf<ColumnDefinition<SampleRow, string | object>>().toExtend<
+      FieldDefinition<SampleRow>
+    >();
+    expectTypeOf<
+      Pick<ColumnDefinition<SampleRow>, keyof FieldDefinition<SampleRow>>
+    >().toEqualTypeOf<FieldDefinition<SampleRow>>();
+  });
+
+  test("takes a shared definition spread with the grid's own settings", () => {
+    const id = {
+      field: "Id",
+      label: "Identifier",
+      type: "number",
+    } satisfies FieldDefinition<SampleRow>;
+    const column: ColumnDefinition<SampleRow> = { ...id, width: 80 };
+
+    expect(column).toEqual({
+      field: "Id",
+      label: "Identifier",
+      type: "number",
+      width: 80,
+    });
+  });
+
   test("widens to a richer node type, as @gridkitjs/react relies on", () => {
     // Stands in for ReactNode so this package stays framework-agnostic.
     const widened: readonly ColumnDefinition<SampleRow, string | object>[] =

@@ -1,40 +1,20 @@
-import type { FieldType } from "@gridkitjs/forms-core";
+import type {
+  FieldDefinition,
+  FieldPath,
+  FieldType,
+} from "@gridkitjs/forms-core";
 
 import type { ColumnFilterMenuOptions } from "./filterMenu/options";
 import type { ExportScalar } from "./export/types";
 
-/**
- * Values a cell shows as-is instead of being drilled into. Arrays and `Date`s
- * are cell values rather than groups of columns, and `null` cannot be
- * introspected, so all three end a path.
- */
-type LeafValue =
-  | bigint
-  | boolean
-  | number
-  | string
-  | symbol
-  | null
-  | undefined
-  | Date
-  | readonly unknown[]
-  | ((...args: never[]) => unknown);
-
-/** Keys of `T` holding a leaf value — the only ones a path may end on. */
-type LeafKey<T> = {
-  [K in keyof T & string]: NonNullable<T[K]> extends LeafValue ? K : never;
-}[keyof T & string];
-
-/**
- * Every addressable field of `Row`, one level deep: `"Id"` for a flat field,
- * `"Application.Id"` for a leaf inside a nested object. A nested object
- * contributes only its leaf children, never itself and never anything deeper.
- */
-export type FieldPath<Row> = {
-  [K in keyof Row & string]: NonNullable<Row[K]> extends LeafValue
-    ? K
-    : `${K}.${LeafKey<NonNullable<Row[K]>>}`;
-}[keyof Row & string];
+// Defined in forms-core, so a grid column and a form field share one
+// definition and its types.
+export type {
+  FieldDefinition,
+  FieldFormat,
+  FieldPath,
+  FieldType,
+} from "@gridkitjs/forms-core";
 
 /**
  * The value type of a column's cells: forms-core's `FieldType`, so a column
@@ -110,17 +90,18 @@ export interface EditTemplateContext<Row> {
 }
 
 /**
+ * One column of the grid: a `FieldDefinition`, which a form field can share,
+ * and the settings only a grid has. A shared definition spreads into a
+ * column: `{ ...price, width: 120 }`.
+ *
  * @typeParam Node - What a header or cell renders to. This package is
  * framework-agnostic so it defaults to `string`; `@gridkitjs/react` binds it to
  * `ReactNode` so a template can return JSX.
  */
-export interface ColumnDefinition<Row, Node = string> {
-  /**
-   * Path to this cell's value: a key of `Row`, or `"Parent.Child"` for a leaf
-   * one level inside a nested object. Any string still compiles — the union
-   * exists to drive autocomplete, not to lock the grid down.
-   */
-  field: FieldPath<Row> | (string & {});
+export interface ColumnDefinition<
+  Row,
+  Node = string,
+> extends FieldDefinition<Row> {
   /**
    * Stable identity for state keyed by this column. Defaults to `field`, which
    * is unique in the common case but need not be — two columns may render the
@@ -149,29 +130,6 @@ export interface ColumnDefinition<Row, Node = string> {
    * missing from `AggregateState` contributes no cell to either footer.
    */
   footerTemplate?: ((context: FooterTemplateContext<Row>) => Node) | undefined;
-  /**
-   * The value type of this column's cells. Absent, the column has none: it
-   * sorts as `compareValues` does without a type, two numbers or two `Date`s
-   * by value and any other pair as text.
-   */
-  type?: ColumnType | undefined;
-  /**
-   * `Intl` options for how this column's values read as text: number options
-   * for a numeric `type`, date options for a date or time one. Passed to
-   * `Intl.NumberFormat`/`Intl.DateTimeFormat` with the grid's `locale` — see
-   * `formatCellValue` for the defaults each `type` starts from. Setting it,
-   * or the grid's `locale`, is what turns that formatting on: without either,
-   * numbers print as-is and dates through `toLocaleString()`.
-   */
-  format?: Intl.NumberFormatOptions | Intl.DateTimeFormatOptions | undefined;
-  /**
-   * Turns a value into the text shown for it, in place of `format` and
-   * `type`. Applies wherever this column's values are shown as text — its
-   * cells and its aggregates. `row` is the cell's row, and `undefined` for a
-   * value no single row owns: an aggregate result, or a group header's value.
-   */
-  valueFormatter?:
-    ((value: unknown, row: Row | undefined) => string) | undefined;
   /**
    * Alignment of this column's cells. This package is framework-agnostic so it
    * defaults to `left` (`right` for numbers);
@@ -292,23 +250,6 @@ export interface ColumnDefinition<Row, Node = string> {
    * the cell shows what `dataSource` holds until the app passes new rows.
    */
   editable?: boolean | ((row: Row) => boolean) | undefined;
-  /**
-   * Turns the text typed into an editor into the value to commit, the
-   * inverse of `valueFormatter`. It cannot refuse: text it cannot read
-   * becomes a value `validate` refuses, such as `NaN`. Absent, `type` picks
-   * the reading — see `parseCellText`. The grid always passes the cell's
-   * row; `undefined` is for a form field built from the same definition,
-   * whose record may not exist yet.
-   */
-  valueParser?: ((text: string, row: Row | undefined) => unknown) | undefined;
-  /**
-   * Checks a value about to be committed: a message refuses it and keeps
-   * the editor open showing that message; `null` accepts it. Not called for
-   * a value equal to the cell's own, which closes the editor unreported.
-   * `row` is as `valueParser` receives it.
-   */
-  validate?:
-    ((value: unknown, row: Row | undefined) => string | null) | undefined;
   /**
    * Renders this column's editor in place of the built-in one for its
    * `type`. Typing, Backspace and Delete on the cell do not start it.
