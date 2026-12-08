@@ -285,6 +285,8 @@ A simple editor shows a column's conditions as two rows — an operator and its 
 | `"date"`    | `yyyy-mm-dd`, as a date input gives it, at that day's local midnight; `yyyy-mm-ddThh:mm`, seconds optional, as a date-time input gives it, at that local time. | `yyyy-mm-dd` on a `"date"` column; `yyyy-mm-ddThh:mm` on a `"dateTime"` or `"time"` one, with seconds when set. |
 | `"boolean"` | `"true"` or `"false"`.                                                                                                                                         | `"true"` or `"false"`.                                                                                          |
 
+This is the canonical text form of an operand: one form whatever the grid's `locale`, so a draft, a URL or a test written today reads the same in every locale and time zone. `"1.234,5"` and `"1.3.2026"` read as nothing here. Text a person typed in their own locale reads through [`parseCellText`](/docs/core/editing#parsing-and-edit-text) instead, which takes the `locale` and the column's `format`; an input that shows operands the user's way converts between the two at its edge.
+
 A row is a `ConditionRowDraft` — `{ operator, text, textTo }`, `textTo` holding `between`'s upper end:
 
 - `conditionRowsFrom(shape, operators, type)` opens the rows over the column's `describeColumnFilter` shape: its conditions, when its filter is conditions, and each row they don't fill at the first of `operators` with no text. A condition keeps its operator even when `operators` doesn't list it. With no operator to offer, only the rows the filter fills.
