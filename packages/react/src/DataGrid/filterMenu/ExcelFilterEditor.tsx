@@ -14,7 +14,10 @@ import {
   selectAllState,
   type ColumnValueOptions,
   type FilterChecklistItem,
+  type SelectAllState,
 } from "@gridkitjs/core/renderer";
+import { Checkbox, SearchInput } from "@gridkitjs/forms";
+import { FormsScope } from "@gridkitjs/forms/renderer";
 import { ChevronLeftIcon } from "../menu/menuIcons";
 import {
   excelEditorReducer,
@@ -51,6 +54,18 @@ const OPENED_ON_VALUES: ExcelEditorMode = {
   focusOnMount: false,
 };
 
+/** "Select all" as a checkbox holds it: `null` draws the mixed state. */
+function checkboxValue(state: SelectAllState): boolean | null {
+  switch (state) {
+    case "checked":
+      return true;
+    case "unchecked":
+      return false;
+    default:
+      return null;
+  }
+}
+
 /** What a checklist item's toggle does to the draft. */
 function toggleOf<Row>(item: FilterChecklistItem): ChecklistAction<Row> {
   return item.kind === "blanks"
@@ -59,9 +74,9 @@ function toggleOf<Row>(item: FilterChecklistItem): ChecklistAction<Row> {
 }
 
 /**
- * A filter menu's excel editor: a search box, a "Select all" checkbox and a
- * checklist of the values the column holds, each checked while the filter
- * keeps it — the model being `@gridkitjs/core`'s `filterEditorReducer`,
+ * A filter menu's excel editor: a forms `SearchInput`, a "Select all"
+ * `Checkbox` and a checklist (`ValueChecklist`, a forms `ListBox`) of the
+ * values the column holds, each checked while the filter keeps it — the model being `@gridkitjs/core`'s `filterEditorReducer`,
  * over the column's values as `columnValues` counts them when the menu
  * opens. The values cascade: they are those of the rows the other columns'
  * filters keep.
@@ -113,7 +128,6 @@ export default function ExcelFilterEditor<Row>({
   const conditions = useRef<FilterEditorHandle>(null);
   const conditionsFocus = useRef<HTMLElement | null>(null);
   const operatorButton = useRef<HTMLButtonElement>(null);
-  const selectAllRef = useRef<HTMLInputElement>(null);
   // Each a pass over every value — tens of thousands of them on a large
   // column — so worked out as the draft changes, not again as the editor
   // switches to a condition and back.
@@ -126,13 +140,6 @@ export default function ExcelFilterEditor<Row>({
       }),
     [draft, menu.valueLimit, messages.filterBlanks],
   );
-
-  // A checkbox's mixed state has no attribute, only this property.
-  useLayoutEffect(() => {
-    if (selectAllRef.current !== null) {
-      selectAllRef.current.indeterminate = selectAll === "mixed";
-    }
-  });
 
   // Once the side switched to is drawn.
   useLayoutEffect(() => {
@@ -214,44 +221,42 @@ export default function ExcelFilterEditor<Row>({
             : messages.customFilter}
         </p>
       )}
-      <input
-        ref={initialFocusRef}
-        type="search"
-        className="gridkit-filter-menu-search"
-        aria-label={messages.filterSearchLabel}
-        placeholder={messages.searchPlaceholder}
-        value={draft.search}
-        onChange={(event) => {
-          dispatch({ type: "search", search: event.currentTarget.value });
-        }}
-      />
-      <label className="gridkit-filter-menu-select-all">
-        <input
-          ref={selectAllRef}
-          type="checkbox"
-          checked={selectAll === "checked"}
+      <FormsScope locale={locale}>
+        <SearchInput
+          ref={initialFocusRef}
+          className="gridkit-filter-menu-search"
+          aria-label={messages.filterSearchLabel}
+          placeholder={messages.searchPlaceholder}
+          value={draft.search === "" ? null : draft.search}
+          onChange={(event) => {
+            dispatch({ type: "search", search: event.value ?? "" });
+          }}
+        />
+        <Checkbox
+          className="gridkit-filter-menu-select-all"
+          label={messages.filterSelectAll}
+          value={checkboxValue(selectAll)}
           // Nothing to act on: the search matches no value.
           disabled={!checklist.needsSearch && checklist.items.length === 0}
           onChange={() => {
             dispatch({ type: "toggleAll" });
           }}
         />
-        {messages.filterSelectAll}
-      </label>
-      {checklist.needsSearch ? (
-        <p className="gridkit-filter-menu-search-first">
-          {messages.filterSearchFirst(checklist.total)}
-        </p>
-      ) : (
-        <ValueChecklist
-          items={checklist.items}
-          showCounts={menu.showCounts}
-          label={messages.filterValuesLabel}
-          onToggle={(item) => {
-            dispatch(toggleOf<Row>(item));
-          }}
-        />
-      )}
+        {checklist.needsSearch ? (
+          <p className="gridkit-filter-menu-search-first">
+            {messages.filterSearchFirst(checklist.total)}
+          </p>
+        ) : (
+          <ValueChecklist
+            items={checklist.items}
+            showCounts={menu.showCounts}
+            label={messages.filterValuesLabel}
+            onToggle={(item) => {
+              dispatch(toggleOf<Row>(item));
+            }}
+          />
+        )}
+      </FormsScope>
       {checklist.hiddenCount > 0 && (
         <p role="status" className="gridkit-filter-menu-more">
           {messages.filterMoreValues(checklist.hiddenCount)}

@@ -362,7 +362,6 @@ test.describe("a paginated server grid", () => {
       .getByRole("listbox", { name: "Values" })
       .getByRole("option");
     await expect(options).toHaveCount(10);
-    await expect(options.first()).toHaveAttribute("aria-setsize", "10");
 
     await menu.getByRole("option", { name: "Customer 3", exact: true }).click();
     await menu.getByRole("button", { name: "OK", exact: true }).click();

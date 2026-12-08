@@ -463,16 +463,15 @@
 
   /*
    * Slim scrollbars on the grid's own scroll regions, never on the page: the
-   * viewport, the tables' scroll area, the menus, and the filter checklist.
-   * Chromium and Firefox honour
+   * viewport, the tables' scroll area and the menus. Chromium and Firefox
+   * honour
    * `scrollbar-width`/`scrollbar-color`; the `::-webkit-scrollbar` rules are
    * only for engines that do not, since a browser that supports the standard
    * properties ignores them anyway.
    */
   .gridkit-data-grid-viewport,
   .gridkit-data-grid-tables,
-  .gridkit-menu,
-  .gridkit-filter-menu-checklist {
+  .gridkit-menu {
     scrollbar-width: thin;
     scrollbar-color: var(--gridkit-scrollbar-thumb) transparent;
   }
@@ -480,23 +479,20 @@
   @supports not (scrollbar-color: auto) {
     .gridkit-data-grid-viewport::-webkit-scrollbar,
     .gridkit-data-grid-tables::-webkit-scrollbar,
-    .gridkit-menu::-webkit-scrollbar,
-    .gridkit-filter-menu-checklist::-webkit-scrollbar {
+    .gridkit-menu::-webkit-scrollbar {
       width: 8px;
       height: 8px;
     }
 
     .gridkit-data-grid-viewport::-webkit-scrollbar-track,
     .gridkit-data-grid-tables::-webkit-scrollbar-track,
-    .gridkit-menu::-webkit-scrollbar-track,
-    .gridkit-filter-menu-checklist::-webkit-scrollbar-track {
+    .gridkit-menu::-webkit-scrollbar-track {
       background: transparent;
     }
 
     .gridkit-data-grid-viewport::-webkit-scrollbar-thumb,
     .gridkit-data-grid-tables::-webkit-scrollbar-thumb,
-    .gridkit-menu::-webkit-scrollbar-thumb,
-    .gridkit-filter-menu-checklist::-webkit-scrollbar-thumb {
+    .gridkit-menu::-webkit-scrollbar-thumb {
       background-color: var(--gridkit-scrollbar-thumb);
       border-radius: 4px;
     }
@@ -2450,133 +2446,45 @@
     transform: scaleX(-1);
   }
 
-  .gridkit-filter-menu-search {
-    box-sizing: border-box;
-    width: 100%;
-    padding: var(--gridkit-spacing) calc(var(--gridkit-spacing) * 2);
-    font: inherit;
-    color: var(--gridkit-fg);
-    background-color: var(--gridkit-surface);
-    border: var(--gridkit-border-width) solid var(--gridkit-line);
-    border-radius: var(--gridkit-control-radius);
-  }
-
-  .gridkit-filter-menu-search::placeholder {
-    color: var(--gridkit-fg-muted);
-  }
-
-  .gridkit-filter-menu-search:focus-visible {
-    outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
-    outline-offset: 1px;
-  }
-
-  /* A native checkbox, in line with the drawn ones in the list below. */
-  .gridkit-filter-menu-select-all {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--gridkit-spacing) * 2);
-    padding: var(--gridkit-spacing)
-      calc(var(--gridkit-spacing) * 2 + var(--gridkit-border-width));
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .gridkit-filter-menu-select-all input {
-    flex-shrink: 0;
-    width: var(--gridkit-icon-size);
-    height: var(--gridkit-icon-size);
-    margin: 0;
-    accent-color: var(--gridkit-accent);
-  }
-
-  .gridkit-filter-menu-select-all input:focus-visible {
-    outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
-    outline-offset: 1px;
-  }
-
-  /* Nothing to select: the search matches no value. */
-  .gridkit-filter-menu-select-all:has(> input:disabled) {
-    color: var(--gridkit-fg-muted);
-    cursor: default;
+  /*
+   * "Select all", a forms checkbox, its box in line with the ticks of the
+   * checklist below it: past the list's padding, its border and an
+   * option's own padding.
+   */
+  .gridkit-filter-menu .gridkit-filter-menu-select-all {
+    padding-inline: calc(
+      var(--gridkit-spacing) + var(--gridkit-border-width) +
+        var(--gridkit-forms-option-padding-x)
+    );
   }
 
   /*
-   * The list scrolls inside itself, at a fixed height: the menu keeps its
-   * size as a search narrows the list, and the virtualizer windowing it
-   * knows from the start how many values it shows. "Type to search …"
-   * takes the same box while the list waits for a search.
+   * The checklist, a forms list box, scrolls inside itself at a fixed
+   * height: the menu keeps its size as a search narrows the list. "Type to
+   * search …" takes the same box while the list waits for a search.
    */
-  .gridkit-filter-menu-checklist,
+  .gridkit-filter-menu
+    .gridkit-filter-menu-checklist
+    > .gridkit-forms-option-list {
+    block-size: var(--gridkit-filter-checklist-height);
+  }
+
   .gridkit-filter-menu-search-first {
     box-sizing: border-box;
     height: var(--gridkit-filter-checklist-height);
     margin: 0;
-    border: var(--gridkit-border-width) solid var(--gridkit-line);
+    padding: calc(var(--gridkit-spacing) * 2);
+    color: var(--gridkit-fg-muted);
+    border: var(--gridkit-border-width) solid
+      var(--gridkit-forms-control-border);
     border-radius: var(--gridkit-control-radius);
   }
 
-  .gridkit-filter-menu-checklist {
-    overflow-y: auto;
-  }
-
-  .gridkit-filter-menu-search-first {
-    padding: calc(var(--gridkit-spacing) * 2);
-    color: var(--gridkit-fg-muted);
-  }
-
-  /* One value: a drawn checkbox, its label, and its count when shown. */
-  .gridkit-filter-menu-option {
+  /* A value's label and its count, on one line inside the option. */
+  .gridkit-filter-menu-checklist .gridkit-forms-option-label {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: calc(var(--gridkit-spacing) * 2);
-    padding: var(--gridkit-spacing) calc(var(--gridkit-spacing) * 2);
-    line-height: 1.25rem;
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .gridkit-filter-menu-option:hover {
-    background-color: var(--gridkit-surface-muted);
-  }
-
-  .gridkit-filter-menu-option:focus-visible {
-    outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
-    outline-offset: calc(var(--gridkit-focus-ring-width) * -1);
-  }
-
-  /*
-   * An outline, filled with the accent and ticked in `--gridkit-accent-fg`
-   * while the option is checked, as the native "Select all" above it is.
-   */
-  .gridkit-filter-menu-option-check {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    width: var(--gridkit-icon-size);
-    height: var(--gridkit-icon-size);
-    color: var(--gridkit-accent-fg);
-    border: var(--gridkit-border-width) solid var(--gridkit-fg-muted);
-    border-radius: calc(var(--gridkit-control-radius) * 0.75);
-  }
-
-  .gridkit-filter-menu-option-check svg {
-    width: calc(var(--gridkit-icon-size) * 0.75);
-    height: calc(var(--gridkit-icon-size) * 0.75);
-    visibility: hidden;
-  }
-
-  .gridkit-filter-menu-option[aria-checked="true"]
-    .gridkit-filter-menu-option-check {
-    background-color: var(--gridkit-accent);
-    border-color: var(--gridkit-accent);
-  }
-
-  .gridkit-filter-menu-option[aria-checked="true"]
-    .gridkit-filter-menu-option-check
-    svg {
-    visibility: visible;
   }
 
   /* A label too long for the menu ends in an ellipsis. */

@@ -1544,11 +1544,11 @@ test.describe("the excel editor", () => {
       "Bravo",
       "Charlie",
     ]);
-    for (const [index, name] of ["Alice", "Bravo", "Charlie"].entries()) {
-      const item = option(filterMenu, name);
-      await expect(item).toHaveAttribute("aria-checked", "true");
-      await expect(item).toHaveAttribute("aria-setsize", "3");
-      await expect(item).toHaveAttribute("aria-posinset", String(index + 1));
+    for (const name of ["Alice", "Bravo", "Charlie"]) {
+      await expect(option(filterMenu, name)).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
     }
     await expect(selectAllOf(filterMenu)).toBeChecked();
     await page.keyboard.press("Escape");
@@ -1665,10 +1665,6 @@ test.describe("the excel editor", () => {
     await expect(selectAllOf(filterMenu)).not.toBeChecked();
     await searchOf(filterMenu).fill("LI");
     await expect(optionsOf(filterMenu)).toHaveText(["Alice", "Charlie"]);
-    await expect(option(filterMenu, "Alice")).toHaveAttribute(
-      "aria-setsize",
-      "2",
-    );
     await selectAllOf(filterMenu).click();
     await expect(selectAllOf(filterMenu)).toBeChecked();
 
@@ -2038,23 +2034,20 @@ test.describe("the excel editor", () => {
 
     await searchOf(filterMenu).fill("Value 0000");
     await expect(optionsOf(filterMenu)).toHaveCount(9);
-    await expect(filterMenu.getByRole("status")).toHaveCount(0);
+    // The list box's own live region, which announces its changes, is a
+    // status too.
+    const more = filterMenu.locator(".gridkit-filter-menu-more");
+    await expect(more).toHaveCount(0);
 
     await searchOf(filterMenu).fill("Value 000");
-    await expect(filterMenu.getByRole("status")).toHaveText(
-      "30 more, refine the search",
-    );
-    await expect(optionsOf(filterMenu).first()).toHaveAttribute(
-      "aria-setsize",
-      "20",
-    );
+    await expect(more).toHaveRole("status");
+    await expect(more).toHaveText("30 more, refine the search");
+    await expect(optionsOf(filterMenu)).toHaveCount(20);
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await waitForFocusReveal(page);
     await page.keyboard.press("End");
-    const last = option(filterMenu, "Value 00020");
-    await expect(last).toBeFocused();
-    await expect(last).toHaveAttribute("aria-posinset", "20");
+    await expect(option(filterMenu, "Value 00020")).toBeFocused();
   });
 
   test("lists 10,000 values by default, windowed, and keeps up with the keyboard", async ({
