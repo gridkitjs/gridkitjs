@@ -11,6 +11,7 @@ import type {
   SelectedCellRef,
 } from "../types";
 import { parseCellText, sameCellValue } from "./cellText";
+import { isEmptyCell } from "./filterOperators";
 import type { FormatLocale } from "./format";
 import { accessDotted } from "./grid";
 
@@ -96,7 +97,9 @@ export function cellEditReducer<Row>(
 /**
  * Parse, compare, validate. An untouched draft or a value equal to the
  * cell's own closes without asking `validate`, so committing an editor the
- * user only looked at always closes it.
+ * user only looked at always closes it, even an empty one in a `required`
+ * column. Any other empty value in a `required` column is refused before
+ * `validate` is asked.
  */
 function commitDraft<Row>(
   state: Exclude<CellEditState, { kind: "idle" }>,
@@ -120,12 +123,15 @@ function commitDraft<Row>(
   if (reading.kind === "refused") {
     return settled({ ...state, kind: "invalid", message: reading.message });
   }
-  const { field, type, validate } = column.column;
+  const { field, type, required, validate } = column.column;
   const previousValue = accessDotted(row.row, field);
   if (sameCellValue(previousValue, reading.value, type)) {
     return settled(NO_CELL_EDIT);
   }
-  const message = validate?.(reading.value, row.row) ?? null;
+  const message =
+    required === true && isEmptyCell(reading.value)
+      ? messages.cellEditRequired
+      : (validate?.(reading.value, row.row) ?? null);
   if (message !== null) {
     return settled({ ...state, kind: "invalid", message });
   }

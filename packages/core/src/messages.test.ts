@@ -131,6 +131,7 @@ function rendered(messages: GridMessages): Record<keyof GridMessages, string> {
     print: messages.print,
     printFailed: messages.printFailed,
     cellEditUnreadable: messages.cellEditUnreadable("number"),
+    cellEditRequired: messages.cellEditRequired,
   };
 }
 
@@ -259,6 +260,7 @@ describe("defaultMessages", () => {
       print: "Print",
       printFailed: "Print failed",
       cellEditUnreadable: "Enter a number",
+      cellEditRequired: "Enter a value",
     });
   });
 

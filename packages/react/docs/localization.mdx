@@ -196,6 +196,7 @@ Functions are called with numbers that count from one, and receive a column by i
 | `print`                    | `string`                                           | "Print" — `print`, the toolbar's Print button and the [printing](/docs/react/printing) menu item.                                                                   |
 | `printFailed`              | `string`                                           | "Print failed" — announced when the browser fails to print, so nothing is printed.                                                                                  |
 | `cellEditUnreadable`       | `(family) => string`                               | "Enter a number", "Enter a date", "Enter a value" or "Choose a value", by its column's kind: shown and announced when a cell edit's text doesn't read.              |
+| `cellEditRequired`         | `string`                                           | "Enter a value" — shown and announced when a cell edit would leave a `required` column's cell blank.                                                                |
 
 ## What messages don't cover
 

@@ -130,6 +130,23 @@ describe("createGridController: a cell edit", () => {
     });
   });
 
+  test("refuses to empty a required column's cell in the grid's messages", () => {
+    const { controller, onCellEditCommit } = create({
+      columns: columns.map((column) =>
+        column.field === "Region" ? { ...column, required: true } : column,
+      ),
+      messages: { cellEditRequired: "Region is required" },
+    });
+    controller.startCellEdit(region, { kind: "text", text: "" });
+
+    expect(controller.commitCellEdit()).toBe(false);
+    expect(controller.getCellEdit()).toMatchObject({
+      kind: "invalid",
+      message: "Region is required",
+    });
+    expect(onCellEditCommit).not.toHaveBeenCalled();
+  });
+
   test("reads typed text in the grid's locale", () => {
     const { controller, onCellEditCommit } = create({ locale: "de-DE" });
     controller.startCellEdit(amount, { kind: "text", text: "1.234,5" });
