@@ -9,7 +9,14 @@ description: "The grid's stylesheet as plain CSS: the same styles, tokens and da
 
 <PackageInstall pkg="@gridkitjs/react @gridkitjs/theme-css" />
 
-Import the stylesheet once, before your own CSS. From your app's entry module:
+Import one stylesheet, before your own CSS:
+
+| Your app                      | Import                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------- |
+| A grid, with or without forms | `@gridkitjs/theme-css/styles.css`, which includes the [forms stylesheet](#forms-stylesheet) |
+| Forms, with no grid           | `@gridkitjs/theme-css/forms.css`                                                            |
+
+From your app's entry module:
 
 ```ts title="src/main.tsx"
 import "@gridkitjs/theme-css/styles.css";
@@ -19,10 +26,18 @@ import "./index.css";
 Or from a CSS file, with `@import` before any other rule:
 
 ```css title="src/index.css"
+/* A grid app, with or without forms */
 @import "@gridkitjs/theme-css/styles.css";
 ```
 
-Your own overrides go after it, in a stylesheet that loads later, so they win over the defaults.
+```css title="src/index.css"
+/* A forms app with no grid */
+@import "@gridkitjs/theme-css/forms.css";
+```
+
+`styles.css` imports `forms.css` from beside it with a relative `@import`. A bundler such as Vite inlines it; loaded through a `<link>`, the browser fetches it as a second request. An app that imports `forms.css` beside `styles.css` can drop the `forms.css` line. Left in, it loads the forms rules a second time: the grid still draws the same, but the CSS is larger.
+
+Your own overrides and a [preset](#presets) go after it, in a stylesheet that loads later, so they win over the defaults.
 
 ## Overriding tokens
 
@@ -80,12 +95,7 @@ The stylesheet needs no CSS reset of yours. Inside the grid and its menus it set
 
 ## Forms stylesheet
 
-`@gridkitjs/theme-css/forms.css` is the plain-CSS copy of the Tailwind theme's [forms stylesheet](/docs/theme-tailwind#forms-stylesheet), for GridKit's [forms](/docs/forms). It declares the palette with the grid's defaults and follows the same dark mode, so it works alone or beside `styles.css`, in either order:
-
-```css title="src/index.css"
-@import "@gridkitjs/theme-css/styles.css";
-@import "@gridkitjs/theme-css/forms.css";
-```
+`@gridkitjs/theme-css/forms.css` is the plain-CSS copy of the Tailwind theme's [forms stylesheet](/docs/theme-tailwind#forms-stylesheet), for GridKit's [forms](/docs/forms). `styles.css` imports it, since the grid draws its own inputs with the forms components, so a grid app has it already; an app with forms but no grid imports it alone. It declares the palette with the grid's defaults and follows the same dark mode, so it works alone too.
 
 It declares its tokens, the [`--gridkit-forms-*` ones](/docs/theme-tailwind/tokens#forms) among them, on `:where(:root)`, at no specificity, so a preset or your own overrides on `:root` win wherever they are loaded. It styles the classes on [forms class names](/docs/theme-tailwind/forms-class-names).
 

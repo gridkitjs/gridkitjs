@@ -13,8 +13,8 @@ pnpm add @gridkitjs/forms @gridkitjs/theme-tailwind
 ```
 
 Import the forms stylesheet from either theme, `@gridkitjs/theme-tailwind`
-after Tailwind or `@gridkitjs/theme-css` without it, beside the grid's
-`styles.css` or alone:
+after Tailwind or `@gridkitjs/theme-css` without it. Beside a grid, the
+grid's `styles.css` includes it, so import that alone:
 
 ```css
 @import "tailwindcss";

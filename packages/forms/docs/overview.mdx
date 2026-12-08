@@ -37,15 +37,14 @@ The forms stylesheet is `forms.css` in either theme. Import it alone in an app w
 @import "@gridkitjs/theme-tailwind/forms.css";
 ```
 
-Beside the grid, import both, in either order. They share one palette, so a form and a grid follow the same [preset](/docs/theme-tailwind/presets), dark mode and token overrides:
+Beside the grid, import the grid's `styles.css` alone: it includes `forms.css`. They share one palette, so a form and a grid follow the same [preset](/docs/theme-tailwind/presets), dark mode and token overrides:
 
 ```css title="src/index.css"
 @import "tailwindcss";
 @import "@gridkitjs/theme-tailwind/styles.css";
-@import "@gridkitjs/theme-tailwind/forms.css";
 ```
 
-Without Tailwind, import `@gridkitjs/theme-css/forms.css` (and `@gridkitjs/theme-css/styles.css` beside the grid) instead.
+Without Tailwind, import `@gridkitjs/theme-css/forms.css` (or `@gridkitjs/theme-css/styles.css` beside the grid) instead.
 
 ## Your first form
 
