@@ -3,9 +3,13 @@
 ---
 
 Cells can be edited. A column opts in with `editable` (`true`, or a
-function of the row), and may add `valueParser` (typed text to a value),
-`validate` (a message refuses the value) and `editTemplate` (a custom
-editor, given an `EditTemplateContext`). The grid never writes the data: a
+function of the row), and may add `valueParser`, `(text: string, row: Row |
+undefined) => unknown` (typed text to a value), `validate`, `(value:
+unknown, row: Row | undefined) => string | null` (a message refuses the
+value), and `editTemplate` (a custom editor, given an
+`EditTemplateContext`). The grid always passes both functions the cell's
+row; `row` is typed `Row | undefined` because a form field built from the
+same definition may have no record yet. The grid never writes the data: a
 committed edit is reported once through the new `onCellEditCommit` option,
 as a `CellEditCommitEvent` carrying the row, the column's `field`, the new
 value and the previous one, and the app passes the new rows.

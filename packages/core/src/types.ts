@@ -296,15 +296,19 @@ export interface ColumnDefinition<Row, Node = string> {
    * Turns the text typed into an editor into the value to commit, the
    * inverse of `valueFormatter`. It cannot refuse: text it cannot read
    * becomes a value `validate` refuses, such as `NaN`. Absent, `type` picks
-   * the reading — see `parseCellText`.
+   * the reading — see `parseCellText`. The grid always passes the cell's
+   * row; `undefined` is for a form field built from the same definition,
+   * whose record may not exist yet.
    */
-  valueParser?: ((text: string, row: Row) => unknown) | undefined;
+  valueParser?: ((text: string, row: Row | undefined) => unknown) | undefined;
   /**
    * Checks a value about to be committed: a message refuses it and keeps
    * the editor open showing that message; `null` accepts it. Not called for
    * a value equal to the cell's own, which closes the editor unreported.
+   * `row` is as `valueParser` receives it.
    */
-  validate?: ((value: unknown, row: Row) => string | null) | undefined;
+  validate?:
+    ((value: unknown, row: Row | undefined) => string | null) | undefined;
   /**
    * Renders this column's editor in place of the built-in one for its
    * `type`. Typing, Backspace and Delete on the cell do not start it.
