@@ -18,6 +18,7 @@ Private, never published, so it needs no changeset.
 | `forms.html`, `src/forms/`                  | The [forms page](#forms-page) at `/forms.html`: page controls, an event log and one section per forms component.                                           |
 | `lookup.html`, `src/lookup/`                | The [lookup page](#lookup-page) at `/lookup.html`: the same controls and event log, with lookups on a slow record source.                                  |
 | `form-libraries.html`, `src/formLibraries/` | The [form libraries page](#form-libraries-page) at `/form-libraries.html`: the same controls and event log, with an order form bound to each form library. |
+| `app.html`, `src/app/`                      | The [app page](#app-page) at `/app.html`: an orders back office, the grid and an order form beside it, as an app would build them.                         |
 | `src/recipes/`                              | The code samples of the forms recipes (`packages/forms/docs/recipes/`), never rendered: see [Recipe samples](#recipe-samples).                             |
 | `tests-ct/`                                 | Playwright component tests, one spec file per area.                                                                                                        |
 | `tests-ct/support/`                         | Test-only grids and harnesses the specs mount, plus coverage setup.                                                                                        |
@@ -132,6 +133,39 @@ closed customer's account for the whole order. `forms-recipes.spec.tsx`
 tests both through the page, mounting it with `?demo=` set so only that
 demo shows, and `accessibility.spec.tsx` scans them with their errors
 showing.
+
+## App page
+
+`app.html` is a fifth Vite entry: one screen built the way a product team
+would build it on GridKit, where the other pages show one feature at a
+time. It loads the grid's stylesheet, which includes the forms', and has
+no page controls or event log: its header holds the language (`en-US` or
+`de-DE`, given to the grid's `locale` and a `FormsProvider` alike), the
+theme preset (from `src/presets.ts`) and the colour scheme.
+
+`src/app/orders.ts` holds the `Order` type and one `FieldDefinition` per
+field, which `OrdersGrid.tsx` spreads into its columns and `OrderForm.tsx`
+draws with `DefinedField`, so a cell and its field read, check and print a
+value alike. `seedOrders.ts` makes 320 orders over the customers of
+`src/lookup/records.ts` from a fixed seed, the same on every load. The
+grid searches, filters (a checklist, or conditions for amounts and
+dates), sorts, pins, groups by status, pages, totals in its footer and
+exports to Excel. The view the user arranges is saved to `localStorage`
+through `serializeGridState` (`savedView.ts`) and put back on mount, until
+"Reset view". The detail panel (`OrderPanel.tsx`) follows `panelReducer`
+in `panelState.ts`: `closed`, `viewing` (the form in display mode),
+`editing`, `creating`, `saving` (a stand-in server's 400 ms, its timer
+cleared on every exit) and `confirmingDelete`. The grid's row selection is
+the panel's order. The form binds to react-hook-form through
+`@gridkitjs/forms-react-hook-form`, with a customer `Lookup` and its
+picker, a react-hook-form rule on Delivery and a credit-limit warning
+through `useFormWarnings`.
+
+`tests-ct/orders-app.spec.tsx` tests the page's flow by mounting
+`OrdersApp`: searching and filtering, choosing, editing and saving an
+order, a refused save, the warning, the German formats, a new order and a
+delete, and the saved view across a remount. `accessibility.spec.tsx`
+scans it with an error and a warning showing, light and dark.
 
 ## Recipe samples
 
