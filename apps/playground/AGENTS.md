@@ -103,6 +103,8 @@ stylesheet beside the forms'.
 **Every adapter gets a demo here: the same order form, bound through
 it.** `src/formLibraries/order.ts` holds what the demos share: the
 `Order` type and its starting values, the options, the `required` texts,
+`overCreditLimit` (Price's warning rule, read through each adapter's
+`useFormWarnings` and `store.check()` at Save),
 `useAccountSource` (the account lookup's server over the customer
 records of `src/lookup/records.ts`, slow on demand) and `useOrderLog`,
 which hands each field's binding handlers that report to the log under
@@ -116,7 +118,7 @@ takes a title naming its library, since two summaries on one page are
 landmarks that need names of their own. `FormLibrariesPlayground.tsx`
 lists the demos; `?demo=react-hook-form` or `?demo=tanstack-form` shows
 one alone. `accessibility.spec.tsx` scans the page with every form's
-errors showing. The adapter's own behaviour is
+errors and Price's warning showing. The adapter's own behaviour is
 tested through the harnesses in `tests-ct/support/formLibraries/`, never
 through the page.
 

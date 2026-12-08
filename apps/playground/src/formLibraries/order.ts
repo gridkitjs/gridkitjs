@@ -1,5 +1,11 @@
 import { useMemo } from "react";
-import type { Amount, DateRangeValue, PlainDate } from "@gridkitjs/forms";
+import type {
+  Amount,
+  DateRangeValue,
+  FieldWarnings,
+  PlainDate,
+  WarningRule,
+} from "@gridkitjs/forms";
 import { useEventReporter } from "../forms/eventLog";
 import { createRecordSource } from "../lookup/records";
 
@@ -36,6 +42,23 @@ export const REQUIRED_TEXT = {
   delivery: "Enter a delivery date",
   account: "Enter an account",
 } as const;
+
+/** What an order may come to before it passes the customer's credit limit. */
+export const CREDIT_LIMIT = 1000;
+
+/**
+ * Each demo's warning on Price: the price times the form's quantity over
+ * the credit limit. It never blocks the submit.
+ */
+export const overCreditLimit: WarningRule<Amount, Order> = (
+  price,
+  { values },
+) =>
+  price !== null &&
+  values.quantity !== null &&
+  price.amount * values.quantity > CREDIT_LIMIT
+    ? `The order comes to more than the ${String(CREDIT_LIMIT)} EUR credit limit`
+    : null;
 
 export const WAREHOUSES = [
   { value: "skopje", label: "Skopje" },
@@ -74,7 +97,8 @@ export function useAccountSource(component: string, slow: boolean) {
 /**
  * The handlers a demo hands each field's binding, reporting the field's
  * events to the log under `component`, named with the field's label, and
- * what reports a submit the library let through or refused.
+ * what reports a submit the library let through or refused, and the
+ * warnings it went through with.
  */
 export function useOrderLog(component: string) {
   const reporter = useEventReporter(component);
@@ -91,6 +115,15 @@ export function useOrderLog(component: string) {
       },
       refused: (fields: readonly string[]) => {
         reporter("refused")({ text: fields.join(", ") });
+      },
+      warned: (found: readonly FieldWarnings[]) => {
+        reporter("submitted with warnings")({
+          text: found
+            .flatMap(({ name, messages }) =>
+              messages.map((message) => `${name}: ${message.text}`),
+            )
+            .join("; "),
+        });
       },
     }),
     [reporter],

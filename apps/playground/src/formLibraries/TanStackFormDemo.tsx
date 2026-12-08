@@ -14,6 +14,7 @@ import {
 import { Lookup } from "@gridkitjs/forms-lookup";
 import {
   focusFirstInvalid,
+  useFormWarnings,
   useFormsField,
 } from "@gridkitjs/forms-tanstack-form";
 import { useForm } from "@tanstack/react-form";
@@ -26,6 +27,7 @@ import {
   STARTING_ORDER,
   TAGS,
   WAREHOUSES,
+  overCreditLimit,
   useAccountSource,
   useOrderLog,
   type Order,
@@ -48,11 +50,13 @@ function required(text: string) {
  * The order form bound to TanStack Form through `useFormsField`, one field
  * of each kind, inside `<Form noValidate>` under the page's mode, marked
  * fields, `readOnly` and `disabled`. Four fields carry a library `onChange`
- * validator asking for a value; Quantity adds the input's own `min`. Save
- * runs `handleSubmit`, which shows the values it submits and logs them, or
- * logs the fields that refused it and focuses the first through
- * `focusFirstInvalid`; Reset calls `form.reset()`. Each field's events go
- * to the log named with its label.
+ * validator asking for a value; Quantity adds the input's own `min`, and
+ * Price warns, through `useFormWarnings`, when the order passes the credit
+ * limit. Save runs `handleSubmit`, whose `onSubmit` reads the warnings
+ * with `store.check()`, shows the values it submits and logs them with any
+ * warning, or logs the fields that refused it and focuses the first
+ * through `focusFirstInvalid`; Reset calls `form.reset()`. Each field's
+ * events go to the log named with its label.
  */
 export function TanStackFormDemo() {
   const { settings } = usePlaygroundSettings();
@@ -63,15 +67,21 @@ export function TanStackFormDemo() {
   const accounts = useAccountSource(`${COMPONENT}: Account`, slowServer);
   const form = useForm({
     defaultValues: STARTING_ORDER,
-    onSubmit: ({ value }) => {
+    onSubmit: async ({ value }) => {
+      // A warning never blocks: read them now, and save anyway.
+      const found = await warnings.store.check();
       setSubmitted(value);
       log.submitted(value);
+      if (found.length > 0) {
+        log.warned(found);
+      }
     },
     onSubmitInvalid: (invalid) => {
       focusFirstInvalid(invalid);
       log.refused(Object.keys(invalid.formApi.getAllErrors().fields));
     },
   });
+  const warnings = useFormWarnings(form);
 
   const customer = useFormsField({
     form,
@@ -86,7 +96,12 @@ export function TanStackFormDemo() {
     updateOn: commitQuantity ? "commit" : "change",
     ...log.field("Quantity"),
   });
-  const price = useFormsField({ form, name: "price", ...log.field("Price") });
+  const price = useFormsField({
+    form,
+    name: "price",
+    warn: [overCreditLimit],
+    ...log.field("Price"),
+  });
   const delivery = useFormsField({
     form,
     name: "delivery",
@@ -119,7 +134,7 @@ export function TanStackFormDemo() {
   return (
     <DemoSection
       title="TanStack Form"
-      description="Type 12,3,4 or 0 in Quantity and save: the input's own error blocks the submit, as the library's validators do. Type a code in Account (C-0042) and save while it is being checked: the submit is refused until the answer lands. focusFirstInvalid focuses the first field with an error."
+      description="Type 12,3,4 or 0 in Quantity and save: the input's own error blocks the submit, as the library's validators do. Type a code in Account (C-0042) and save while it is being checked: the submit is refused until the answer lands. focusFirstInvalid focuses the first field with an error. Enter a quantity of 10 and a price of 150: Price warns that the order passes the credit limit, and the warning never blocks the save."
     >
       <div className="mb-4 flex flex-wrap gap-4">
         <Toggle
