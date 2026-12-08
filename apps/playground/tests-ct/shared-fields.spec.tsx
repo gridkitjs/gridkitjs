@@ -3,8 +3,10 @@
 // file for why.
 import type { Locator, Page } from "@playwright/test";
 import type { MountResult } from "@playwright/experimental-ct-react";
+import { expectNoAxeViolations, FORMS_SCOPE } from "./support/axe";
 import { expect, test } from "./support/coverage";
 import { mountGrid } from "./support/mountGrid";
+import SharedFieldsForm from "./support/SharedFieldsForm";
 import SharedFieldsGrid from "./support/SharedFieldsGrid";
 
 function header(root: MountResult, name: string): Locator {
@@ -84,3 +86,124 @@ for (const [columns, name] of [
     expect(await customers(root)).toEqual(["Anna", "Cleo"]);
   });
 }
+
+test.describe("a form drawn from the same definitions", () => {
+  function orderForm(root: MountResult): Locator {
+    return root.getByRole("form", { name: "Order" });
+  }
+
+  /** What a date or time input's segments show, in order. */
+  function segmentTexts(group: Locator): Promise<string[]> {
+    return group
+      .locator("input[data-gridkit-forms-segment]")
+      .evaluateAll((inputs) =>
+        inputs.map((input) => (input as HTMLInputElement).value),
+      );
+  }
+
+  /** Replaces a text field's text, then leaves it, which commits it. */
+  async function retype(control: Locator, text: string): Promise<void> {
+    await control.click();
+    await control.press("ControlOrMeta+a");
+    await control.press("Backspace");
+    if (text !== "") {
+      await control.pressSequentially(text);
+    }
+    await control.press("Tab");
+  }
+
+  test("draws the input each definition's type picks, holding the row's value", async ({
+    mount,
+  }) => {
+    const root = await mount(<SharedFieldsForm />);
+    const form = orderForm(root);
+
+    await expect(form.getByRole("textbox", { name: "Customer" })).toHaveValue(
+      "Anna",
+    );
+    const price = form.getByRole("spinbutton", { name: "Price" });
+    await expect(price).toHaveValue("1,234.50");
+    await expect(price).toHaveAttribute("aria-valuetext", "€1,234.50");
+    await expect(form.getByRole("combobox", { name: "Status" })).toContainText(
+      "On its way",
+    );
+    await expect(
+      form.getByRole("spinbutton", { name: "Discount" }),
+    ).toHaveAttribute("aria-valuetext", "10%");
+    expect(
+      await segmentTexts(form.getByRole("group", { name: "Due" })),
+    ).toEqual(["03", "14", "2026"]);
+    expect(
+      await segmentTexts(form.getByRole("group", { name: "Placed" })),
+    ).toEqual(["03", "01", "2026", "9", "30", "AM"]);
+    await expect(
+      form.getByRole("checkbox", { name: "Gift wrap" }),
+    ).toBeChecked();
+    for (const input of [
+      "text-input",
+      "select",
+      "percent-input",
+      "date-input",
+      "date-time-input",
+      "checkbox",
+    ]) {
+      await expect(form.locator(`.gridkit-forms-${input}`)).toHaveCount(1);
+    }
+    await expect(form.locator(".gridkit-forms-field.is-required")).toHaveCount(
+      2,
+    );
+
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(root.getByRole("status", { name: "Submitted" })).toHaveText(
+      "customer=Anna&price=1234.5&status=shipped&discount=0.1&due=2026-03-14&placed=2026-03-01T09:30:00.000Z&giftWrap=true",
+    );
+  });
+
+  test("refuses what the definition's required and validate refuse", async ({
+    mount,
+  }) => {
+    const root = await mount(<SharedFieldsForm />);
+    const form = orderForm(root);
+    const customer = form.getByRole("textbox", { name: "Customer" });
+    const price = form.getByRole("spinbutton", { name: "Price" });
+
+    await retype(customer, "");
+    await expect(customer).toHaveAccessibleDescription("Error: Enter a value");
+    await retype(price, "-5");
+    await expect(price).toHaveAccessibleDescription(
+      "Error: A price cannot be negative",
+    );
+
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(root.getByRole("status", { name: "Submitted" })).toHaveText(
+      "",
+    );
+  });
+
+  for (const palette of ["gridkit-light", "gridkit-dark"]) {
+    test(`an axe scan of the form, its messages showing, finds no violations under .${palette}`, async ({
+      mount,
+      page,
+    }) => {
+      const root = await mount(
+        <div
+          className={palette}
+          style={{
+            color: "var(--gridkit-fg)",
+            backgroundColor: "var(--gridkit-surface)",
+          }}
+        >
+          <SharedFieldsForm />
+        </div>,
+      );
+      await retype(
+        orderForm(root).getByRole("spinbutton", { name: "Price" }),
+        "-5",
+      );
+      await expect(
+        orderForm(root).getByText("A price cannot be negative"),
+      ).toBeVisible();
+      await expectNoAxeViolations(page, FORMS_SCOPE);
+    });
+  }
+});
