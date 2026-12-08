@@ -1,6 +1,7 @@
 import {
   useFieldBinding,
   useInputCheck,
+  warningStoreFor,
   type BindingOptions,
   type BoundInputProps,
   type InputHandle,
@@ -9,28 +10,32 @@ import { useCallback, useEffect, type ReactNode, type Ref } from "react";
 import {
   get,
   useController,
-  useFormContext,
-  type Control,
   type ControllerFieldState,
   type FieldPath,
   type FieldPathValue,
   type FieldValues,
   type RefCallBack,
   type UseControllerProps,
-  type UseFormReturn,
   type UseFormStateReturn,
 } from "react-hook-form";
 import { warnUnwrappedResolver } from "./dev";
 import { withInputRule } from "./inputRule";
 import { revalidateEvent } from "./revalidate";
+import { useFormControl } from "./useFormWarnings";
 
-/** `useController`'s props, plus how the input binds. */
+/**
+ * `useController`'s props, plus how the input binds. `warn` rules read
+ * the form's values, as `getValues()` gives them.
+ */
 export type UseFormsControllerProps<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
   TTransformedValues = TFieldValues,
 > = UseControllerProps<TFieldValues, TName, TTransformedValues> &
-  BindingOptions<NonNullable<FieldPathValue<TFieldValues, TName>>>;
+  BindingOptions<
+    NonNullable<FieldPathValue<TFieldValues, TName>>,
+    TFieldValues
+  >;
 
 /** What `useFormsController` gives: the input's props and the field's state. */
 export interface UseFormsControllerReturn<
@@ -104,6 +109,8 @@ export function useFormsController<
     onValidate,
     message,
     handleRef,
+    warn,
+    warnOn,
     ...controllerProps
   } = props;
   const check = useInputCheck();
@@ -116,15 +123,7 @@ export function useFormsController<
     rules: withInputRule(controllerProps.rules, check),
   });
 
-  // `useController` finds the form the same way: the prop, else the context.
-  const context = useFormContext<
-    TFieldValues,
-    unknown,
-    TTransformedValues
-  >() as UseFormReturn<TFieldValues, unknown, TTransformedValues> | null;
-  const control:
-    Control<TFieldValues, unknown, TTransformedValues> | undefined =
-    controllerProps.control ?? context?.control;
+  const control = useFormControl(controllerProps.control);
   useEffect(() => {
     if (control !== undefined) {
       warnUnwrappedResolver(control);
@@ -132,7 +131,7 @@ export function useFormsController<
   }, [control]);
 
   const boundRef = useHandleRef<Readonly<V>>(field.ref, handleRef);
-  const bound = useFieldBinding<V>({
+  const bound = useFieldBinding<V, TFieldValues>({
     updateOn,
     onChange,
     onCommit,
@@ -140,6 +139,11 @@ export function useFormsController<
     onValidate,
     message,
     handleRef: boundRef,
+    warn,
+    warnOn,
+    warnings: control === undefined ? undefined : warningStoreFor(control),
+    // What `getValues()` reads once the form is mounted.
+    values: () => control?._formValues as TFieldValues,
     check,
     name: field.name,
     value: field.value,
