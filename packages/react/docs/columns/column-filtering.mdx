@@ -102,7 +102,7 @@ A **blank** cell is `null`, `undefined` or `""`. Only `isEmpty`, `ne` and `notCo
 How a value compares follows the column's `type`, the same way sorting orders it:
 
 - **Numeric types** compare numerically, **date types** chronologically, **`boolean`** with `false` before `true`, and everything else — an untyped column included — as text, ignoring case.
-- A date column reads a string `value` as `new Date(value)`, so `"2024-06-30"` works as well as a `Date`, and cells holding ISO strings compare as the dates they name.
+- A date column reads a string `value`, and a cell holding one, as the date it names, so `"2024-06-30"` works as well as a `Date`. A day without a time is that day at local midnight, the day the filter menu's date input names; a string with an offset (`"2024-06-30T00:00:00Z"`) is that exact moment. See [how a date column reads a string](/docs/core/filtering#how-a-date-column-reads-a-string).
 - The four text operators stringify the cell and `value` and ignore case, whatever the column's type.
 - `in` treats two values as equal exactly when [grouping](/docs/react/row-grouping) would put them in one group — so on a text column it does respect case.
 - A cell of another kind — a string in a number column — never equals, exceeds or falls below anything. A `value` of the wrong kind for the column — a string on a number column, a missing pair for `between` — matches no rows at all, the way a mistyped `ValueFilterEntry` doesn't.
