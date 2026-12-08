@@ -107,6 +107,23 @@ export function resolveFormSettings(
 }
 
 /**
+ * `parent` with what a form or field sets for the inputs it holds back at
+ * the defaults: `mode`, `labelPosition`, `necessityIndicator`, `readOnly`
+ * and `disabled`. What the whole page shares (the locale, the strings, the
+ * density and the message timing) stays.
+ */
+export function resetFormSettings(parent: FormSettings): FormSettings {
+  return {
+    ...parent,
+    mode: DEFAULT_SETTINGS.mode,
+    labelPosition: DEFAULT_SETTINGS.labelPosition,
+    necessityIndicator: DEFAULT_SETTINGS.necessityIndicator,
+    readOnly: DEFAULT_SETTINGS.readOnly,
+    disabled: DEFAULT_SETTINGS.disabled,
+  };
+}
+
+/**
  * The settings of the level above with `overrides` laid over them,
  * memoized on each override, so a level re-rendering with the same props
  * re-renders none of its fields.

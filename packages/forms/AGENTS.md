@@ -29,7 +29,8 @@ a new or renamed one is listed there.
 and into the docs as described under [Docs](#docs). `src/renderer.ts` is a
 second entry, `@gridkitjs/forms/renderer`, in the renderer tier: the parts a
 package that draws more of an input builds on (`LookupBase` for
-`@gridkitjs/forms-lookup`), which may change in a minor release. It keeps
+`@gridkitjs/forms-lookup`, `FormsScope` for `@gridkitjs/react`), which may
+change in a minor release. It keeps
 the choice units internal while another package composes them; nothing an
 app needs goes there. The types an app writes
 against (messages, events) are re-exported from `forms-core`, so an app
@@ -463,6 +464,11 @@ back in the effect's cleanup, so nothing outlives the input. The settings
 every level of a form shares (mode, density, label position, `readOnly`,
 `disabled`, locale, messages, `showMessages`) live in `src/settings.tsx`,
 one memoized context per level, the outermost an optional `FormsProvider`.
+`FormsScope` (`src/FormsScope.tsx`, renderer entry) starts a level apart
+from any form: it sets `FormContext` and `FieldContext` to `null` and puts
+what a form sets for its fields back at the defaults (`resetFormSettings`),
+keeping the locale, strings, density and message timing from above;
+`forms-scope.spec.tsx` covers it.
 Every binding hook passes `showMessages` to its controller and decides
 what it shows through forms-core's `messagesShown` (`ownMessages` in
 `src/useFieldInput.tsx` wraps it), so no input keeps a timing rule of its
