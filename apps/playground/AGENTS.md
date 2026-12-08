@@ -11,7 +11,7 @@ Private, never published, so it needs no changeset.
 | Path                                        | What it holds                                                                                                                                              |
 | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/App.tsx`                               | The grid page `pnpm dev` serves at `/`, built from the grids in `src/demos/`.                                                                              |
-| `src/index.css`                             | Tailwind plus `@gridkitjs/theme-tailwind/styles.css` and `forms.css`, as an app with a grid and forms loads them, shared with the tests.                   |
+| `src/index.css`                             | Tailwind plus `@gridkitjs/theme-tailwind/styles.css`, which includes `forms.css`, as an app with a grid and forms loads them, shared with the tests.       |
 | `src/PresetSwitcher.tsx`                    | Picks a theme preset; `?preset=<id>` links to one.                                                                                                         |
 | `src/presets.ts`                            | The theme's presets and `usePresetStyle`, which loads one after the stylesheets.                                                                           |
 | `src/Walkthrough.tsx`                       | One grid alone on a page: `/?demo=tour`, `grouped`, `pinned`, `server` or `shared-fields` (a form beside it), `&dir=rtl`.                                  |
@@ -99,7 +99,7 @@ adapters. It is a page of its own because its forms hold a lookup, which
 needs the grid that `/forms.html` must not load, and so the other pages
 never bundle a form library. It reuses the forms page's controls,
 settings and event log from `src/forms/`, and loads the grid's
-stylesheet beside the forms'.
+stylesheet, which includes the forms'.
 
 **Every adapter gets a demo here: the same order form, bound through
 it.** `src/formLibraries/order.ts` holds what the demos share: the

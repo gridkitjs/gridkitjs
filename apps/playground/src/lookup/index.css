@@ -1,10 +1,10 @@
 /*
- * The lookup page loads the grid's stylesheet and the forms', as an app
- * with a grid and forms does, since the lookup package may draw a grid.
+ * The lookup page loads the grid's stylesheet, which includes the forms',
+ * as an app with a grid and forms does, since the lookup package may draw
+ * a grid.
  */
 @import "tailwindcss";
 @import "@gridkitjs/theme-tailwind/styles.css";
-@import "@gridkitjs/theme-tailwind/forms.css";
 
 body {
   background-color: var(--gridkit-surface);
