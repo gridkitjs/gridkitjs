@@ -672,7 +672,11 @@ interface FilterEntryBase<Row> {
   readonly columnId?: FieldPath<Row> | (string & {});
 }
 
-/** Matches a column's stringified value against an SQL LIKE-style query. */
+/**
+ * Matches a column's stringified value against an SQL LIKE-style query. A
+ * column with `options` is matched by the label of the option holding the
+ * value, the text its cells show.
+ */
 export interface TextFilterEntry<Row> extends FilterEntryBase<Row> {
   readonly kind: "text";
   /**
@@ -762,7 +766,8 @@ export type FilterScalar = string | number | boolean | Date | null;
  *   `isNotEmpty` does not, and so does no other operator — except `ne` and
  *   `notContains`, which match it: a "not" filter must not quietly drop the
  *   blanks. Each of those two is the exact opposite of `eq`/`contains`.
- * - The text operators compare the stringified value, case-insensitively.
+ * - The text operators compare the stringified value, case-insensitively:
+ *   in a column with `options`, the label of the option holding it.
  * - `eq`, `ne`, `gt`, `gte`, `lt`, `lte` and `between` compare as
  *   `compareValues` does under the column's `type`: numerically,
  *   chronologically, or as text (case-insensitively, like a query). A cell

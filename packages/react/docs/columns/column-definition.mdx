@@ -16,6 +16,7 @@ Every entry in `columns` is a `ColumnDefinition<Row>`, the same shape `defineCol
 | `label`                 | `string`                                                                                                      | the field path                   | The column's name as plain text. The header shows it when there is no `headerTemplate`; announcements use it either way.                                                         |
 | `format`                | `Intl.NumberFormatOptions \| Intl.DateTimeFormatOptions`                                                      |                                  | How this column's values read as text, with the grid's `locale`. See [formatting values](#formatting-values).                                                                    |
 | `valueFormatter`        | `(value: unknown, row: Row \| undefined) => string`                                                           |                                  | Turns a value into its text, in place of `format` and `type`. See [formatting values](#formatting-values).                                                                       |
+| `options`               | `readonly { value, label }[]`                                                                                 |                                  | The values this column holds, in the order they sort in. Each cell shows its option's `label`. See [columns with options](#columns-with-options).                                |
 | `headerTemplate`        | `Node \| (() => Node)`                                                                                        |                                  | Header content, or a function returning it at render time. See [column templates](/docs/react/column-templates).                                                                 |
 | `cellTemplate`          | `(context: CellTemplateContext<Row>) => Node`                                                                 |                                  | Renders this column's cells in place of the formatted value. See [column templates](/docs/react/column-templates).                                                               |
 | `footerTemplate`        | `(context: FooterTemplateContext<Row>) => Node`                                                               |                                  | Renders this column's own aggregate result in a group header or the grand-total footer. See [aggregate functions](/docs/react/aggregate-functions).                              |
@@ -40,7 +41,7 @@ Every entry in `columns` is a `ColumnDefinition<Row>`, the same shape `defineCol
 
 ## Formatting values
 
-A column with no `cellTemplate` shows its value as text, and its aggregates in the footer and group headers read the same way. Booleans read `true` / `false`, and `null` and `undefined` leave the cell empty.
+A column with no `cellTemplate` shows its value as text, and its aggregates in the footer and group headers read the same way. Booleans read `true` / `false`, `null` and `undefined` leave the cell empty, and a value one of the column's [`options`](#columns-with-options) holds shows that option's label.
 
 Dates and numbers are formatted through `Intl` only once you ask for it, by giving the column a `format` or the grid a [`locale`](/docs/react/data-grid#props). Until then they print as they always have: a number as-is (`1234.5`), a total in the footer or a group header with digit grouping (`1,234.5`), a date through `toLocaleString()`. Once asked, the column's `type` picks how:
 
@@ -73,6 +74,57 @@ Number options are laid over the type's defaults, so `{ maximumFractionDigits: 0
 ```
 
 A `count` or `countDistinct` aggregate is a number of rows rather than a value from the column, so it always reads as a plain number. The same text is what `formatCellValue` in `@gridkitjs/core` returns, for building it outside the grid. Reach for a [`cellTemplate`](/docs/react/column-templates) when a cell needs markup — a link, a badge, a conditional style — rather than different text.
+
+## Columns with options
+
+`options` list the values a column holds, each `{ value, label }`, in the order they mean something in. The cells hold the keys; the grid shows the labels and sorts in that order, which neither the keys nor the labels would give:
+
+```tsx title="App.tsx"
+import { DataGrid, type ColumnDefinition } from "@gridkitjs/react";
+
+interface Ticket {
+  id: number;
+  title: string;
+  priority: "low" | "medium" | "high";
+}
+
+const tickets: Ticket[] = [
+  { id: 1, title: "Broken link", priority: "high" },
+  { id: 2, title: "Typo on the home page", priority: "low" },
+  { id: 3, title: "Slow search", priority: "medium" },
+];
+
+const columns: readonly ColumnDefinition<Ticket>[] = [
+  { field: "title", label: "Title" },
+  {
+    field: "priority",
+    label: "Priority",
+    type: "string",
+    options: [
+      { value: "low", label: "Low" },
+      { value: "medium", label: "Medium" },
+      { value: "high", label: "High" },
+    ],
+  },
+];
+
+export function App() {
+  return (
+    <DataGrid
+      columns={columns}
+      dataSource={tickets}
+      getRowId={(ticket) => String(ticket.id)}
+      label="Tickets"
+      sortableColumns
+    />
+  );
+}
+```
+
+- **Text.** A cell shows its option's label, and so do its group header, the filter checklist, and the text of an [export](/docs/react/export), a [copy](/docs/react/clipboard) or a [print](/docs/react/printing). An export's typed value stays the key. The [toolbar's search](/docs/react/toolbar) and the text operators of a filter (`contains`, `startsWith` and the rest) match the label. A `valueFormatter` still decides the text, and a value no option holds shows as it would without options.
+- **Order.** Sorting follows the options' order, with values no option holds after every option; descending reverses it, and blank cells stay last either way. [Row grouping](/docs/react/row-grouping) and the filter checklist order the column's values the same way.
+
+`type` still says what kind of value the keys are, and a key finds its option only by the same value: `1` and `"1"` are different keys. Define `options` once, outside the component, so the grid indexes them once.
 
 ## Column visibility
 

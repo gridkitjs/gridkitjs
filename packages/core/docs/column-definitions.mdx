@@ -7,52 +7,54 @@ description: "The column definition shape, formatting values as text, and inferr
 
 ## Column definition shape
 
-| Prop               | Type                                                        | Description                                                                                                                                                                                            |
-| ------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `field`            | `FieldPath<Row> \| string`                                  | Path to this column's value, e.g. "Application.Id".                                                                                                                                                    |
-| `id`               | `string`                                                    | Stable identity for sizing/order state. Defaults to field.                                                                                                                                             |
-| `label`            | `string`                                                    | The column name as plain text. Shown when there is no headerTemplate, and used for announcements either way. The shared field definition's `label`.                                                    |
-| `headerTemplate`   | `Node \| (() => Node)`                                      | Header content, or a function returning it at render time.                                                                                                                                             |
-| `cellTemplate`     | `(context: CellTemplateContext<Row>) => Node`               | Renders this column's cells in place of the formatted value.                                                                                                                                           |
-| `footerTemplate`   | `(context: FooterTemplateContext<Row>) => Node`             | Renders this column's own aggregate result in a group header or the grand-total footer, in place of the formatted value. `FooterTemplateContext<Row>` is `{ value, rows }`.                            |
-| `type`             | `ColumnType`                                                | The value type of this column's cells, e.g. "currency".                                                                                                                                                |
-| `format`           | `Intl.NumberFormatOptions \| Intl.DateTimeFormatOptions`    | Intl options for how values read as text — see Formatting values below.                                                                                                                                |
-| `valueFormatter`   | `(value: unknown, row: Row \| undefined) => string`         | Turns a value into its text, in place of format and type. `row` is `undefined` for an aggregate or a group value.                                                                                      |
-| `alignment`        | `"left" \| "center" \| "right"`                             | Alignment of this column's cells. Falls back to type. `"left"` and `"right"` are the reading-start and reading-end sides, so the React grid mirrors them in a right-to-left page.                      |
-| `width`            | `number`                                                    | Width in px this column starts at.                                                                                                                                                                     |
-| `minWidth`         | `number`                                                    | Lower bound a resize may not drag below.                                                                                                                                                               |
-| `maxWidth`         | `number`                                                    | Upper bound a resize may not drag above.                                                                                                                                                               |
-| `resizable`        | `boolean`                                                   | Whether this column can be resized, overriding the grid-level default.                                                                                                                                 |
-| `reorderable`      | `boolean`                                                   | Whether this column can be dragged to a new position, overriding the grid-level default.                                                                                                               |
-| `sortable`         | `boolean`                                                   | Whether this column can be sorted, overriding the grid-level `sortableColumns`.                                                                                                                        |
-| `filterable`       | `boolean`                                                   | Whether this column has a filter menu, overriding the grid-level `filterableColumns`. See [filter menu options](/docs/core/filtering#filter-menu-options).                                             |
-| `filterMenu`       | `{ ui?, operators? }`                                       | The column's own filter menu: its editor, `"simple"` or `"excel"`, over the grid's `filterMenu.ui`, and the operators its conditions offer.                                                            |
-| `groupable`        | `boolean`                                                   | Whether this column can be grouped by from its header, overriding the grid-level `groupableColumns`.                                                                                                   |
-| `groupToggleIcon`  | `boolean`                                                   | Whether a groupable header shows its group-toggle icon, overriding the grid-level default. Purely a rendering choice: the column stays groupable.                                                      |
-| `groupByDraggable` | `boolean`                                                   | Whether this column's header may be dragged into the group-by bar, overriding the grid-level default. Independent of `groupable`.                                                                      |
-| `wrap`             | `{ header?, cells? }`                                       | Lets this column's header and/or cell text wrap onto multiple lines instead of truncating.                                                                                                             |
-| `headerClassName`  | `string`                                                    | Extra class names appended to this column's th.                                                                                                                                                        |
-| `cellClassName`    | `string`                                                    | Extra class names appended to this column's td, on every row.                                                                                                                                          |
-| `hidden`           | `boolean`                                                   | Whether the column starts out hidden. It still sorts, filters and groups; `columnVisibility` state overrides it. See [the view pipeline](/docs/core/view).                                             |
-| `hideable`         | `boolean`                                                   | Whether the user may hide the column — the built-in [`column.hide` command](/docs/core/commands#built-in-commands) and the column chooser honour it. Defaults to `true`; `hideColumns` still hides it. |
-| `pinned`           | `"start" \| "end"`                                          | Pins the column to the grid's inline start or end edge, where it stays while the rest scroll sideways. `columnPinning` state overrides it. See [the view pipeline](/docs/core/view#pinned-columns).    |
-| `exportable`       | `boolean`                                                   | Whether the column is written to an export, a clipboard copy or a print. Defaults to `true`; `false` keeps it out of all of them, even when an export names it by id. See [export](/docs/core/export). |
-| `exportValue`      | `(value: unknown, row: Row) => ExportScalar`                | The typed value an export stores for a cell — a `string`, `number`, `boolean`, `Date` or `null` — where the raw value is not the one to keep. Text still comes from `formatCellValue`.                 |
-| `editable`         | `boolean \| ((row: Row) => boolean)`                        | Whether the user may edit this column's cells: every row, or the rows the function accepts. Off by default. See [cell editing](/docs/core/editing).                                                    |
-| `valueParser`      | `(text: string, row: Row \| undefined) => unknown`          | Turns an editor's text into the value to commit, the inverse of `valueFormatter`. Without it, `type` picks the reading, as `parseCellText` does. The grid always passes the row.                       |
-| `validate`         | `(value: unknown, row: Row \| undefined) => string \| null` | Checks a value about to be committed: a message refuses it, `null` accepts it. Not called for a value equal to the cell's own. The grid always passes the row.                                         |
-| `editTemplate`     | `(context: EditTemplateContext<Row>) => Node`               | Renders this column's editor in place of the built-in one. Typing on the cell does not start it.                                                                                                       |
+| Prop               | Type                                                        | Description                                                                                                                                                                                                                                      |
+| ------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `field`            | `FieldPath<Row> \| string`                                  | Path to this column's value, e.g. "Application.Id".                                                                                                                                                                                              |
+| `id`               | `string`                                                    | Stable identity for sizing/order state. Defaults to field.                                                                                                                                                                                       |
+| `label`            | `string`                                                    | The column name as plain text. Shown when there is no headerTemplate, and used for announcements either way. The shared field definition's `label`.                                                                                              |
+| `headerTemplate`   | `Node \| (() => Node)`                                      | Header content, or a function returning it at render time.                                                                                                                                                                                       |
+| `cellTemplate`     | `(context: CellTemplateContext<Row>) => Node`               | Renders this column's cells in place of the formatted value.                                                                                                                                                                                     |
+| `footerTemplate`   | `(context: FooterTemplateContext<Row>) => Node`             | Renders this column's own aggregate result in a group header or the grand-total footer, in place of the formatted value. `FooterTemplateContext<Row>` is `{ value, rows }`.                                                                      |
+| `type`             | `ColumnType`                                                | The value type of this column's cells, e.g. "currency".                                                                                                                                                                                          |
+| `format`           | `Intl.NumberFormatOptions \| Intl.DateTimeFormatOptions`    | Intl options for how values read as text — see Formatting values below.                                                                                                                                                                          |
+| `valueFormatter`   | `(value: unknown, row: Row \| undefined) => string`         | Turns a value into its text, in place of format and type. `row` is `undefined` for an aggregate or a group value.                                                                                                                                |
+| `options`          | `readonly ChoiceOption[]`                                   | The values the column holds, each `{ value, label }`, in the order they sort in. A cell shows its option's label wherever the grid reads it as text; see [Columns with options](#columns-with-options). The shared field definition's `options`. |
+| `alignment`        | `"left" \| "center" \| "right"`                             | Alignment of this column's cells. Falls back to type. `"left"` and `"right"` are the reading-start and reading-end sides, so the React grid mirrors them in a right-to-left page.                                                                |
+| `width`            | `number`                                                    | Width in px this column starts at.                                                                                                                                                                                                               |
+| `minWidth`         | `number`                                                    | Lower bound a resize may not drag below.                                                                                                                                                                                                         |
+| `maxWidth`         | `number`                                                    | Upper bound a resize may not drag above.                                                                                                                                                                                                         |
+| `resizable`        | `boolean`                                                   | Whether this column can be resized, overriding the grid-level default.                                                                                                                                                                           |
+| `reorderable`      | `boolean`                                                   | Whether this column can be dragged to a new position, overriding the grid-level default.                                                                                                                                                         |
+| `sortable`         | `boolean`                                                   | Whether this column can be sorted, overriding the grid-level `sortableColumns`.                                                                                                                                                                  |
+| `filterable`       | `boolean`                                                   | Whether this column has a filter menu, overriding the grid-level `filterableColumns`. See [filter menu options](/docs/core/filtering#filter-menu-options).                                                                                       |
+| `filterMenu`       | `{ ui?, operators? }`                                       | The column's own filter menu: its editor, `"simple"` or `"excel"`, over the grid's `filterMenu.ui`, and the operators its conditions offer.                                                                                                      |
+| `groupable`        | `boolean`                                                   | Whether this column can be grouped by from its header, overriding the grid-level `groupableColumns`.                                                                                                                                             |
+| `groupToggleIcon`  | `boolean`                                                   | Whether a groupable header shows its group-toggle icon, overriding the grid-level default. Purely a rendering choice: the column stays groupable.                                                                                                |
+| `groupByDraggable` | `boolean`                                                   | Whether this column's header may be dragged into the group-by bar, overriding the grid-level default. Independent of `groupable`.                                                                                                                |
+| `wrap`             | `{ header?, cells? }`                                       | Lets this column's header and/or cell text wrap onto multiple lines instead of truncating.                                                                                                                                                       |
+| `headerClassName`  | `string`                                                    | Extra class names appended to this column's th.                                                                                                                                                                                                  |
+| `cellClassName`    | `string`                                                    | Extra class names appended to this column's td, on every row.                                                                                                                                                                                    |
+| `hidden`           | `boolean`                                                   | Whether the column starts out hidden. It still sorts, filters and groups; `columnVisibility` state overrides it. See [the view pipeline](/docs/core/view).                                                                                       |
+| `hideable`         | `boolean`                                                   | Whether the user may hide the column — the built-in [`column.hide` command](/docs/core/commands#built-in-commands) and the column chooser honour it. Defaults to `true`; `hideColumns` still hides it.                                           |
+| `pinned`           | `"start" \| "end"`                                          | Pins the column to the grid's inline start or end edge, where it stays while the rest scroll sideways. `columnPinning` state overrides it. See [the view pipeline](/docs/core/view#pinned-columns).                                              |
+| `exportable`       | `boolean`                                                   | Whether the column is written to an export, a clipboard copy or a print. Defaults to `true`; `false` keeps it out of all of them, even when an export names it by id. See [export](/docs/core/export).                                           |
+| `exportValue`      | `(value: unknown, row: Row) => ExportScalar`                | The typed value an export stores for a cell — a `string`, `number`, `boolean`, `Date` or `null` — where the raw value is not the one to keep. Text still comes from `formatCellValue`.                                                           |
+| `editable`         | `boolean \| ((row: Row) => boolean)`                        | Whether the user may edit this column's cells: every row, or the rows the function accepts. Off by default. See [cell editing](/docs/core/editing).                                                                                              |
+| `valueParser`      | `(text: string, row: Row \| undefined) => unknown`          | Turns an editor's text into the value to commit, the inverse of `valueFormatter`. Without it, `type` picks the reading, as `parseCellText` does. The grid always passes the row.                                                                 |
+| `validate`         | `(value: unknown, row: Row \| undefined) => string \| null` | Checks a value about to be committed: a message refuses it, `null` accepts it. Not called for a value equal to the cell's own. The grid always passes the row.                                                                                   |
+| `editTemplate`     | `(context: EditTemplateContext<Row>) => Node`               | Renders this column's editor in place of the built-in one. Typing on the cell does not start it.                                                                                                                                                 |
 
 ## Formatting values
 
 A column with no `cellTemplate` shows the text `formatCellValue` makes of its value, and its aggregates read the same way. Some values always read the same:
 
-| Value                 | Text                                           |
-| --------------------- | ---------------------------------------------- |
-| `null` / `undefined`  | Empty.                                         |
-| boolean               | `"true"` / `"false"`, or the `messages` given. |
-| string                | As-is, but for an ISO date in a date column.   |
-| plain object or array | JSON.                                          |
+| Value                   | Text                                           |
+| ----------------------- | ---------------------------------------------- |
+| `null` / `undefined`    | Empty.                                         |
+| a value an option holds | Its option's `label`.                          |
+| boolean                 | `"true"` / `"false"`, or the `messages` given. |
+| string                  | As-is, but for an ISO date in a date column.   |
+| plain object or array   | JSON.                                          |
 
 Dates and numbers are formatted through `Intl` only once something asks for it: the column has a `format`, or a locale is passed (the grid's `locale` prop). Without either they print as they always have, so a grid upgraded without touching its columns shows exactly what it did:
 
@@ -85,10 +87,44 @@ formatCellValue(1234.5, { field: "Price", type: "number" });
 | Function                                                   | Type     | Description                                                                                                                                                                                             |
 | ---------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `formatCellValue(value, column, locale?, row?, messages?)` | `string` | The text a value reads as in `column` — the default cell rendering, and what an export writes. `messages` gives a boolean's words (`booleanTrue`/`booleanFalse`).                                       |
-| `formatAggregateValue(value, spec, column, locale?)`       | `string` | The text an aggregate result reads as. Counts read as plain numbers; everything else as one of the column's values.                                                                                     |
+| `formatAggregateValue(value, spec, column, locale?)`       | `string` | The text an aggregate result reads as. Counts read as plain numbers, and a sum or average never as an option's label; everything else as one of the column's values.                                    |
 | `formatGroupValue(value, column, locale, messages)`        | `string` | The text a group's own value reads as — a group header's name, and an export's group label. As the column's cells read it, except that `null`/`undefined` reads `messages.blankGroupValue` ("(blank)"). |
 
 Formatters are built once per type, locale and `format` object and reused, so keep a column's `format` defined once rather than recreating it per render.
+
+## Columns with options
+
+A column's `options` list the values it holds, each a `ChoiceOption` (`{ value, label }`, from `@gridkitjs/forms-core`), in the order they mean something in: Low, Medium, High. `type` still says what kind of value the keys are. The grid then reads and orders the column by them:
+
+- **Text.** A cell holding an option's `value` reads as its `label`: in the cell, a group header, the filter checklist, and an export's, a copy's or a print's text. An export's typed value stays the key. A text filter, the search box's included, and the text operators (`contains`, `notContains`, `startsWith`, `endsWith`) match the label. A `valueFormatter` still decides a cell's text, and a value no option holds reads as it would without options.
+- **Order.** The column sorts in the options' order, with values no option holds after every option, ordered among themselves by `type`. Descending reverses that order; blanks stay last either way. Row grouping and the filter checklist order the column's values the same way.
+
+A value finds its option by `sameKey`, so `1` and `"1"` are different keys. Two options holding one key show the first one's label.
+
+```ts
+import { formatCellValue, type ColumnDefinition } from "@gridkitjs/core";
+
+interface Ticket {
+  id: number;
+  priority: "low" | "medium" | "high";
+}
+
+const priority: ColumnDefinition<Ticket> = {
+  field: "priority",
+  label: "Priority",
+  type: "string",
+  options: [
+    { value: "low", label: "Low" },
+    { value: "medium", label: "Medium" },
+    { value: "high", label: "High" },
+  ],
+};
+
+formatCellValue("high", priority);
+// "High"
+```
+
+Options are indexed once per array and reused, so keep a column's `options` defined once, as its `format`.
 
 ## Inferred columns
 

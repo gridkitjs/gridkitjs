@@ -334,6 +334,35 @@ describe("buildExportTable", () => {
       ]);
     });
 
+    test("write an option's label as the text and keep its key as the value", () => {
+      const table = buildExportTable(
+        sourceFor({
+          columns: [
+            {
+              field: "Region",
+              label: "Region",
+              options: [
+                { value: "East", label: "Eastern" },
+                { value: "West", label: "Western" },
+              ],
+            },
+          ],
+          defaultGroupBy: [{ columnId: "Region" }],
+        }),
+      );
+
+      expect(textOf(table)).toEqual([
+        ["group:Region: Eastern", ""],
+        ["data", "Eastern"],
+        ["group:Region: Western", ""],
+        ["data", "Western"],
+        ["data", "Western"],
+      ]);
+      expect(table.rows[1]?.cells).toEqual([
+        { value: "East", text: "Eastern" },
+      ]);
+    });
+
     test("read a boolean in the grid's messages", () => {
       const source = sourceFor({ columns: [{ field: "Paid" }] });
       const table = buildExportTable({

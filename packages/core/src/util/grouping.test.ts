@@ -125,6 +125,33 @@ describe("groupRows", () => {
     ]);
   });
 
+  test("orders a column with options as its options are listed, by direction", () => {
+    const byOptions = [
+      {
+        ...resolvedColumn("Status"),
+        column: {
+          field: "Status",
+          options: [
+            { value: "Open", label: "Open" },
+            { value: "Closed", label: "Closed" },
+          ],
+        },
+      },
+    ];
+    const groupValues = (direction: "asc" | "desc") =>
+      groupRows(
+        rows,
+        [{ columnId: "Status", direction }],
+        ALL_EXPANDED,
+        byOptions,
+      )
+        .filter(isGroup)
+        .map((entry) => entry.value);
+
+    expect(groupValues("asc")).toEqual(["Open", "Closed"]);
+    expect(groupValues("desc")).toEqual(["Closed", "Open"]);
+  });
+
   test("nests a second level inside the first, with path/level/count at each depth", () => {
     const groupBy: GroupByState = [
       { columnId: "Region" },

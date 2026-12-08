@@ -22,7 +22,7 @@ function check(
     value === undefined
       ? { kind: "operator", columnId: "column", operator }
       : { kind: "operator", columnId: "column", operator, value };
-  const test = compileOperatorEntry(entry, type);
+  const test = compileOperatorEntry(entry, { type });
 
   expect(cases.map(([cell]) => [cell, test(cell)])).toEqual(
     cases.map(([cell, matches]) => [cell, matches]),
@@ -448,6 +448,50 @@ describe("compileOperatorEntry", () => {
         [null, true],
         ["West", false],
       ]);
+    });
+  });
+
+  describe("on a column with options", () => {
+    const priority = {
+      type: "number",
+      options: [
+        { value: 1, label: "Low" },
+        { value: 2, label: "High" },
+      ],
+    } as const;
+
+    function matches(entry: OperatorFilterEntry<unknown>, cell: unknown) {
+      return compileOperatorEntry(entry, priority)(cell);
+    }
+
+    test("a text operator reads a cell as its option's label", () => {
+      const contains: OperatorFilterEntry<unknown> = {
+        kind: "operator",
+        columnId: "priority",
+        operator: "contains",
+        value: "hig",
+      };
+
+      expect([1, 2, 3, null].map((cell) => matches(contains, cell))).toEqual([
+        false,
+        true,
+        false,
+        false,
+      ]);
+      expect(matches({ ...contains, value: "3" }, 3)).toBe(true);
+    });
+
+    test("eq and ne compare the option's key", () => {
+      const eq: OperatorFilterEntry<unknown> = {
+        kind: "operator",
+        columnId: "priority",
+        operator: "eq",
+        value: 2,
+      };
+
+      expect(matches(eq, 2)).toBe(true);
+      expect(matches({ ...eq, value: "High" }, 2)).toBe(false);
+      expect(matches({ ...eq, operator: "ne" }, 1)).toBe(true);
     });
   });
 });

@@ -8,6 +8,7 @@ import type {
   ResolvedRow,
   TextFilterEntry,
 } from "../types";
+import { optionLabel } from "./columnOptions";
 import { compileOperatorEntry } from "./filterOperators";
 import { accessDotted } from "./grid";
 import { renumberRows } from "./position";
@@ -152,19 +153,19 @@ function compileCellTest<Row>(
   columnId: string | undefined,
   byId: ReadonlyMap<string, ColumnDefinition<Row, unknown>>,
   columns: readonly DataColumn<Row, unknown>[],
-  test: (value: unknown, type: ColumnType | undefined) => boolean,
+  test: (value: unknown, column: ColumnDefinition<Row, unknown>) => boolean,
 ): (row: Row) => boolean {
   if (columnId === undefined) {
     return (row) =>
-      columns.some((entry) =>
-        test(accessDotted(row, entry.column.field), entry.column.type),
+      columns.some(({ column }) =>
+        test(accessDotted(row, column.field), column),
       );
   }
   const column = byId.get(columnId);
   if (column === undefined) {
     return () => false;
   }
-  return (row) => test(accessDotted(row, column.field), column.type);
+  return (row) => test(accessDotted(row, column.field), column);
 }
 
 /**
@@ -199,18 +200,20 @@ function compileFilterEntry<Row>(
       if (column === undefined) {
         return () => false;
       }
-      const test = compileOperatorEntry(entry, column.type);
+      const test = compileOperatorEntry(entry, column);
       return (row) => test(accessDotted(row, column.field));
     }
     case "value": {
       const { value } = entry;
-      return compileCellTest(entry.columnId, byId, columns, (cell, type) =>
-        matchesTypedValue(cell, value, type),
+      return compileCellTest(entry.columnId, byId, columns, (cell, column) =>
+        matchesTypedValue(cell, value, column.type),
       );
     }
     case "text": {
       const test = compileFilterQuery(entry.query);
-      return compileCellTest(entry.columnId, byId, columns, test);
+      return compileCellTest(entry.columnId, byId, columns, (cell, column) =>
+        test(optionLabel(column.options, cell) ?? cell),
+      );
     }
     default:
       return unknownFilterEntry(entry);

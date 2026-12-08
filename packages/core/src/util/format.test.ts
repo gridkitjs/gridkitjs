@@ -320,6 +320,52 @@ describe("formatCellValue", () => {
     expect(formatCellValue(null, formatted)).toBe("null for nobody");
   });
 
+  describe("with options", () => {
+    const levels = column("number", {
+      format: { minimumFractionDigits: 2 },
+      options: [
+        { value: 1, label: "Low" },
+        { value: 2, label: "High" },
+      ],
+    });
+
+    test("prints the label of the option holding the value", () => {
+      expect(formatCellValue(2, levels, "en-US")).toBe("High");
+      expect(formatCellValue(1, levels)).toBe("Low");
+    });
+
+    test("prints a value no option holds as it would without them", () => {
+      expect(formatCellValue(3, levels, "en-US")).toBe("3.00");
+      expect(formatCellValue("2", levels)).toBe("2");
+      expect(formatCellValue(null, levels)).toBe("");
+    });
+
+    test("prints a boolean option's label over the messages", () => {
+      const answered = column("boolean", {
+        options: [
+          { value: true, label: "Answered" },
+          { value: false, label: "Waiting" },
+        ],
+      });
+
+      expect(
+        formatCellValue(false, answered, undefined, undefined, {
+          booleanTrue: "ja",
+          booleanFalse: "nein",
+        }),
+      ).toBe("Waiting");
+    });
+
+    test("lets valueFormatter claim a value an option holds", () => {
+      const formatted = column("number", {
+        options: [{ value: 1, label: "Low" }],
+        valueFormatter: (value) => `level ${String(value)}`,
+      });
+
+      expect(formatCellValue(1, formatted)).toBe("level 1");
+    });
+  });
+
   test("reuses one formatter per type, locale and format", () => {
     const format = { maximumFractionDigits: 1 };
     const first = formatCellValue(1.25, column("number", { format }), "en-US");
@@ -439,6 +485,25 @@ describe("formatAggregateValue", () => {
     ).toBe("15/03/2024");
   });
 
+  test("reads a min or max as an option's label, and a sum or average as a number", () => {
+    const levels = column("number", {
+      options: [
+        { value: 1, label: "Low" },
+        { value: 3, label: "High" },
+      ],
+    });
+
+    expect(
+      formatAggregateValue(3, { columnId: "Amount", fn: "max" }, levels),
+    ).toBe("High");
+    expect(
+      formatAggregateValue(3, { columnId: "Amount", fn: "sum" }, levels),
+    ).toBe("3");
+    expect(
+      formatAggregateValue(1, { columnId: "Amount", fn: "avg" }, levels),
+    ).toBe("1");
+  });
+
   test("formats by value alone for a column the grid does not have", () => {
     expect(
       formatAggregateValue(
@@ -494,6 +559,18 @@ describe("formatGroupValue", () => {
     expect(
       formatGroupValue("2026-03-01", column("date"), "de-DE", messages),
     ).toBe("1.3.2026");
+  });
+
+  test("names a group by its option's label, and a blank group blankGroupValue", () => {
+    const status = column("string", {
+      options: [
+        { value: "open", label: "Open" },
+        { value: "paid", label: "Paid" },
+      ],
+    });
+
+    expect(formatGroupValue("paid", status, undefined, messages)).toBe("Paid");
+    expect(formatGroupValue(null, status, undefined, messages)).toBe("(none)");
   });
 
   test("hands the column's valueFormatter no row", () => {
