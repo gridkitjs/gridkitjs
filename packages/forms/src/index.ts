@@ -215,10 +215,11 @@ export {
 } from "./warnings/useFieldWarnings";
 export type { WarnOn } from "./warnings/useWarningField";
 export { useWarnings } from "./warnings/useWarnings";
-export type {
-  WarningContext,
-  WarningRule,
-  WarningStore,
+export {
+  warningStoreFor,
+  type WarningContext,
+  type WarningRule,
+  type WarningStore,
 } from "./warnings/warningStore";
 export {
   commonDatePresets,

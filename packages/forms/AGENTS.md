@@ -502,7 +502,12 @@ keeps the rules, the values reader and the value the rules read in a ref,
 so a field passes new ones on every render. `useFieldWarnings` builds on
 it for an input without a form library, and clears the field's warnings
 when its `value` changes to one the input did not hand over.
-`forms-warnings.spec.tsx` covers them.
+`useFieldBinding` (`src/binding/`) builds on it too, with the store an
+adapter hands it from `warningStoreFor`, one per library form in a
+`WeakMap`, and clears the field's warnings when it restarts on a library
+reset. `forms-warnings.spec.tsx` covers them, the binding through the
+fake library in `tests-ct/support/formLibraries/`, and
+`src/warnings/warningStore.test.ts` the store lookup.
 
 ## Commands
 

@@ -38,3 +38,21 @@ export function makeWarningStore(): WarningStore {
     },
   });
 }
+
+let stores: WeakMap<object, WarningStore> | undefined;
+
+/**
+ * The warning store of the form `key` stands for, made the first time it
+ * is asked for: an adapter keys it by an object its library keeps for the
+ * form's lifetime, so every field of the form and the app share one store.
+ * It goes when `key` does.
+ */
+export function warningStoreFor(key: object): WarningStore {
+  stores ??= new WeakMap();
+  let store = stores.get(key);
+  if (store === undefined) {
+    store = makeWarningStore();
+    stores.set(key, store);
+  }
+  return store;
+}

@@ -18,6 +18,8 @@ import { messageList } from "../messageList";
 import { setRef } from "../refs";
 import { useFormSettings } from "../settings";
 import type { InputHandle } from "../useFieldInput";
+import { useWarningField, type WarnOn } from "../warnings/useWarningField";
+import type { WarningRule, WarningStore } from "../warnings/warningStore";
 import { libraryErrorText } from "./libraryErrorText";
 import { attachCheck, checkedHandle, type InputCheck } from "./useInputCheck";
 
@@ -28,9 +30,10 @@ export type UpdateOn = "change" | "commit";
  * How an input binds to a form library: the options every adapter takes.
  * The handlers are the app's own, called after the binding's; their value
  * is read-only, as the inputs give it (a multiple `Select` gives
- * `readonly K[]`).
+ * `readonly K[]`). `Values` is the form's values, which warning rules
+ * read.
  */
-export interface BindingOptions<V> {
+export interface BindingOptions<V, Values = unknown> {
   /** `"change"` by default. */
   readonly updateOn?: UpdateOn | undefined;
   readonly onChange?:
@@ -45,6 +48,13 @@ export interface BindingOptions<V> {
     FieldMessageInput | readonly FieldMessageInput[] | undefined;
   /** The input's handle, which the binding needs too. */
   readonly handleRef?: Ref<InputHandle<Readonly<V>>> | undefined;
+  /**
+   * Warning rules for the field's value, run apart from the library's
+   * validation: their messages show as warnings and never block a submit.
+   */
+  readonly warn?: readonly WarningRule<V, Values>[] | undefined;
+  /** When the warning rules run: `"commit"` by default. */
+  readonly warnOn?: WarnOn | undefined;
 }
 
 /** The props a binding gives any forms input, to spread onto it. */
@@ -66,7 +76,10 @@ export interface BoundInputProps<V> {
  * What an adapter reads from its library for one field and hands to
  * `useFieldBinding`, with the app's `BindingOptions`.
  */
-export interface FieldBindingOptions<V> extends BindingOptions<V> {
+export interface FieldBindingOptions<
+  V,
+  Values = unknown,
+> extends BindingOptions<V, Values> {
   /** From `useInputCheck`, made before the library was called. */
   readonly check: InputCheck;
   readonly name: string;
@@ -92,6 +105,13 @@ export interface FieldBindingOptions<V> extends BindingOptions<V> {
   /** Whether the form has been submitted, or a submit attempted. */
   readonly submitted: boolean;
   readonly disabled?: boolean | undefined;
+  /**
+   * The form's warning store, from `warningStoreFor`: the field's `warn`
+   * rules run in it. Without one, no rules run.
+   */
+  readonly warnings?: WarningStore | undefined;
+  /** The library's values now, for the rules' `values`. */
+  readonly values?: (() => Values) | undefined;
 }
 
 /** What has happened to a field that `showMessages` reveals its messages on. */
@@ -119,6 +139,12 @@ function libraryErrorsShown(
   }
 }
 
+// Without the library's values, rules read `undefined`, as they do with no
+// library at all.
+function readNoValues(): undefined {
+  return undefined;
+}
+
 /** A value the input changed to that the library has not been given yet. */
 type Pending<V> = { readonly value: V | null } | null;
 
@@ -136,9 +162,14 @@ type Pending<V> = { readonly value: V | null } | null;
  * silently. A library error equal to the input's own reveals the input's
  * message; any other shows as `message`, held back while the input holds
  * an error of its own, or as `invalid` when it has no text.
+ *
+ * With a `warnings` store, the field's `warn` rules run in it on `warnOn`,
+ * reading the library's value and `values`; their warnings join `message`,
+ * a library reset clears them, and the field takes them with it when it
+ * leaves the page, as a removed field-array line does.
  */
-export function useFieldBinding<V>(
-  options: FieldBindingOptions<V>,
+export function useFieldBinding<V, Values = unknown>(
+  options: FieldBindingOptions<V, Values>,
 ): BoundInputProps<V> {
   const {
     check,
@@ -155,9 +186,19 @@ export function useFieldBinding<V>(
     disabled,
     updateOn = "change",
     handleRef: appHandleRef,
+    warnings,
+    values = readNoValues,
+    warnOn = "commit",
   } = options;
   const libraryValue = options.value ?? null;
   const settings = useFormSettings();
+  const warning = useWarningField<V, Values>({
+    store: warnings,
+    name,
+    rules: options.warn,
+    value: libraryValue,
+    values: values as () => Values,
+  });
 
   // The library's value last seen: a new one drops a pending change.
   const [seenValue, setSeenValue] = useState(libraryValue);
@@ -223,9 +264,10 @@ export function useFieldBinding<V>(
     const all = [
       ...messageList(appMessage),
       ...(JSON.parse(libraryKey) as string[]),
+      ...warning.messages,
     ];
     return all.length === 0 ? undefined : all;
-  }, [appMessage, libraryKey]);
+  }, [appMessage, libraryKey, warning.messages]);
 
   const previousTouched = useRef(touched);
   useLayoutEffect(() => {
@@ -239,7 +281,8 @@ export function useFieldBinding<V>(
     setPending(null);
     setCommitted(false);
     noteInputError(check.error());
-  }, [touched, check, libraryValue, noteInputError]);
+    warnings?.clear(name);
+  }, [touched, check, libraryValue, noteInputError, warnings, name]);
 
   useLayoutEffect(() => {
     noteInputError(check.error());
@@ -262,6 +305,9 @@ export function useFieldBinding<V>(
       } else {
         setPending({ value });
       }
+      if (warnOn === "change") {
+        warning.run(value);
+      }
       options.onChange?.(event);
     },
     onCommit: (event) => {
@@ -271,6 +317,9 @@ export function useFieldBinding<V>(
           setValue(event.value);
         }
         setPending(null);
+      }
+      if (warnOn === "commit") {
+        warning.run(event.value);
       }
       options.onCommit?.(event);
     },
