@@ -736,6 +736,18 @@ const scans: readonly Scan[] = [
     },
   },
   {
+    name: "the toolbar's search box holding a search, with its clear button",
+    grid: () => (
+      <ToolbarGrid defaultFilter={[{ kind: "text", query: "%a%" }]} />
+    ),
+    width: 900,
+    prepare: async (root) => {
+      await expect(
+        root.getByRole("button", { name: "Clear", exact: true }),
+      ).toBeVisible();
+    },
+  },
+  {
     name: "the compact pager",
     grid: () =>
       scanGrid({

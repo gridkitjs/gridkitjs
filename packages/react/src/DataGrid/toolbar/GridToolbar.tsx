@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   resolveToolbar,
   toolbarEntries,
+  type FormatLocale,
   type GridMessages,
   type GridOptions,
   type GridToolbarOptions,
@@ -28,6 +29,8 @@ interface GridToolbarProps<Row> {
   controller: DataGridController<Row>;
   commands: GridCommandsApi<Row>;
   messages: GridMessages;
+  /** The grid's `locale`, which its search box reads in. */
+  locale: FormatLocale;
   announce: (text: string) => void;
 }
 
@@ -131,6 +134,7 @@ function Toolbar<Row>({
   controller,
   commands,
   messages,
+  locale,
   announce,
 }: GridToolbarProps<Row> & {
   entries: readonly ToolbarEntry<Row>[];
@@ -222,6 +226,7 @@ function Toolbar<Row>({
             attributes={item.attributes}
             controller={controller}
             messages={messages}
+            locale={locale}
             announce={announce}
           />
         );

@@ -4,6 +4,7 @@
 import type { Locator, Page } from "@playwright/test";
 import type { MountResult } from "@playwright/experimental-ct-react";
 import type { ColumnDefinition } from "@gridkitjs/core";
+import { Form } from "@gridkitjs/forms";
 import { DataGrid } from "@gridkitjs/react";
 import { expect, test } from "./support/coverage";
 import { mountGrid, updateGrid } from "./support/mountGrid";
@@ -480,6 +481,46 @@ test.describe("DataGrid toolbar", () => {
     await search.press("Escape");
     await expect(search).toHaveValue("");
     expect(await names(root)).toEqual(["Charlie"]);
+  });
+
+  test("the box is a forms search box, whose clear button empties it and the search", async ({
+    mount,
+  }) => {
+    const root = await mountGrid(mount, <ToolbarGrid />, WIDE);
+    const search = gridSearch(root);
+    const entry = gridToolbar(root).locator(
+      '[data-gridkit-toolbar-item="search"]',
+    );
+
+    await expect(entry).toHaveClass("gridkit-toolbar-search");
+    await expect(
+      entry.locator(".gridkit-forms-search-input").getByRole("searchbox"),
+    ).toHaveAccessibleName("Search");
+    await search.fill("bra");
+    await search.press("Enter");
+    expect(await names(root)).toEqual(["Bravo"]);
+
+    await entry.getByRole("button", { name: "Clear" }).click();
+    await expect(search).toHaveValue("");
+    await expect(search).toBeFocused();
+    expect(await names(root)).toEqual(["Charlie", "Alice", "Bravo"]);
+  });
+
+  test("the box stays editable in a read-only form around the grid", async ({
+    mount,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <Form aria-label="Order" readOnly>
+        <ToolbarGrid />
+      </Form>,
+      WIDE,
+    );
+    const search = gridSearch(root);
+
+    await expect(search).toBeEditable();
+    await search.fill("li");
+    await expect.poll(() => names(root)).toEqual(["Charlie", "Alice"]);
   });
 
   test("a dropdown opens its menu and runs an item from it", async ({

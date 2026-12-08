@@ -1682,26 +1682,12 @@
   /*
    * Narrower in a narrow toolbar, by the toolbar's width alone — never by
    * what else is in it, which the overflow would measure as a width of its
-   * own — so it leaves room for "More" beside it.
+   * own — so it leaves room for "More" beside it. The box inside it is a
+   * forms `SearchInput`, which `forms.css` draws.
    */
-  .gridkit-toolbar-search {
+  .gridkit-toolbar .gridkit-toolbar-search {
     width: 12rem;
     max-width: 50%;
-    padding: var(--gridkit-spacing) calc(var(--gridkit-spacing) * 2);
-    font: inherit;
-    color: var(--gridkit-fg);
-    background-color: var(--gridkit-surface);
-    border: var(--gridkit-border-width) solid var(--gridkit-line);
-    border-radius: var(--gridkit-control-radius);
-  }
-
-  .gridkit-toolbar-search::placeholder {
-    color: var(--gridkit-fg-muted);
-  }
-
-  .gridkit-toolbar-search:focus-visible {
-    outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
-    outline-offset: 1px;
   }
 
   .gridkit-toolbar-separator {

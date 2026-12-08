@@ -1181,6 +1181,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
         controller={controller}
         commands={commands}
         messages={messages}
+        locale={locale}
         announce={announce}
       />
       {showGroupByBar && (
