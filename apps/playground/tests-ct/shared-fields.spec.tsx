@@ -3,6 +3,7 @@
 // file for why.
 import type { Locator, Page } from "@playwright/test";
 import type { MountResult } from "@playwright/experimental-ct-react";
+import { SharedFieldsDemo } from "../src/demos/SharedFieldsDemo";
 import { expectNoAxeViolations, FORMS_SCOPE } from "./support/axe";
 import { expect, test } from "./support/coverage";
 import { mountGrid } from "./support/mountGrid";
@@ -29,6 +30,17 @@ async function openFilterMenu(
   const filterMenu = page.getByRole("dialog", { name: `${columnName} filter` });
   await expect(filterMenu).toBeVisible();
   return filterMenu;
+}
+
+/** Replaces a forms text field's text, then leaves it, which commits it. */
+async function retype(control: Locator, text: string): Promise<void> {
+  await control.click();
+  await control.press("ControlOrMeta+a");
+  await control.press("Backspace");
+  if (text !== "") {
+    await control.pressSequentially(text);
+  }
+  await control.press("Tab");
 }
 
 for (const [columns, name] of [
@@ -99,17 +111,6 @@ test.describe("a form drawn from the same definitions", () => {
       .evaluateAll((inputs) =>
         inputs.map((input) => (input as HTMLInputElement).value),
       );
-  }
-
-  /** Replaces a text field's text, then leaves it, which commits it. */
-  async function retype(control: Locator, text: string): Promise<void> {
-    await control.click();
-    await control.press("ControlOrMeta+a");
-    await control.press("Backspace");
-    if (text !== "") {
-      await control.pressSequentially(text);
-    }
-    await control.press("Tab");
   }
 
   test("draws the input each definition's type picks, holding the row's value", async ({
@@ -206,4 +207,40 @@ test.describe("a form drawn from the same definitions", () => {
       await expectNoAxeViolations(page, FORMS_SCOPE);
     });
   }
+});
+
+test.describe("the shared fields demo", () => {
+  test("edits the selected order in a form and saves it back to its row", async ({
+    mount,
+  }) => {
+    const root = await mountGrid(mount, <SharedFieldsDemo />, { width: 1000 });
+    const edit = root.getByRole("complementary", { name: "Edit order" });
+    await expect(edit).toHaveText("Select an order to edit it.");
+
+    const bensRow = root.getByRole("row").filter({ hasText: "Ben" });
+    await bensRow.getByRole("gridcell", { name: "A-2" }).click();
+    const form = edit.getByRole("form", { name: "Order A-2" });
+    const customer = form.getByRole("textbox", { name: "Customer" });
+    await expect(customer).toHaveValue("Ben");
+    await expect(form.getByRole("combobox", { name: "Status" })).toContainText(
+      "Awaiting payment",
+    );
+
+    await retype(customer, "Bea");
+    await retype(form.getByRole("spinbutton", { name: "Price" }), "99");
+    await form.getByRole("checkbox", { name: "Gift wrap" }).check();
+    await form.getByRole("button", { name: "Save order A-2" }).click();
+
+    const beasRow = root.getByRole("row").filter({ hasText: "A-2" });
+    await expect(beasRow.getByRole("gridcell")).toHaveText([
+      "A-2",
+      "Bea",
+      "€99.00",
+      "Awaiting payment",
+      "",
+      "Mar 20, 2026",
+      "Mar 2, 2026, 2:00 PM",
+      "true",
+    ]);
+  });
 });
