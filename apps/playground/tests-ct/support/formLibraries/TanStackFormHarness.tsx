@@ -4,12 +4,14 @@ import {
   DateInput,
   DateRangeInput,
   Form,
+  FormsProvider,
   NumberInput,
   Select,
   TextInput,
   type Amount,
   type DateRangeValue,
   type PlainDate,
+  type ShowMessages,
   type UpdateOn,
 } from "@gridkitjs/forms";
 import { Lookup } from "@gridkitjs/forms-lookup";
@@ -52,6 +54,8 @@ export interface TanStackFormHarnessProps {
   readonly lookupDelay?: number;
   /** The form's starting values, over empty ones. */
   readonly defaultValues?: Partial<Order>;
+  /** The `showMessages` of a `FormsProvider` around the form, which times the library's errors too. */
+  readonly showMessages?: ShowMessages;
 }
 
 const EMPTY: Order = {
@@ -106,11 +110,26 @@ function Status({ name, children }: { name: string; children: ReactNode }) {
  * "Reset" calls `form.reset()`.
  */
 export default function TanStackFormHarness({
+  showMessages,
+  ...props
+}: TanStackFormHarnessProps) {
+  // Above the component that calls `useFormsField`, where the binding
+  // reads it: a `Form` drawn by that component is below the hook.
+  return showMessages === undefined ? (
+    <OrderForm {...props} />
+  ) : (
+    <FormsProvider showMessages={showMessages}>
+      <OrderForm {...props} />
+    </FormsProvider>
+  );
+}
+
+function OrderForm({
   updateOn,
   required = [],
   lookupDelay,
   defaultValues,
-}: TanStackFormHarnessProps) {
+}: Omit<TanStackFormHarnessProps, "showMessages">) {
   const [submitted, setSubmitted] = useState("");
   const [values, setValues] = useState("");
   const [changes, setChanges] = useState(0);

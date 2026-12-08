@@ -4,7 +4,10 @@
 import type { MountResult } from "@playwright/experimental-ct-react";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/coverage";
-import TanStackFormHarness from "./support/formLibraries/TanStackFormHarness";
+import TanStackFormHarness, {
+  type RequiredField,
+} from "./support/formLibraries/TanStackFormHarness";
+import TanStackFormLinesHarness from "./support/formLibraries/TanStackFormLinesHarness";
 import { typeInto } from "./support/forms/typeInto";
 
 /** The start of the number input's message for "12,3,4", text it cannot read. */
@@ -102,6 +105,50 @@ test.describe("useFormsField", () => {
       .toMatchObject({ customer: "Acme", quantity: 12, urgent: true });
   });
 
+  test("shows the form's default values with no onChange", async ({
+    mount,
+  }) => {
+    const root = await mount(
+      <TanStackFormHarness
+        defaultValues={{ customer: "Acme", quantity: 3, warehouse: "skopje" }}
+      />,
+    );
+    await expect(textbox(root, "Customer")).toHaveValue("Acme");
+    await expect(spinbutton(root, "Quantity")).toHaveValue("3");
+    await expect(combobox(root, "Warehouse")).toHaveText(/Skopje/);
+    await expect(status(root, "Changes")).toHaveText("0");
+  });
+
+  test('with updateOn="commit", the form sees the value only once it commits', async ({
+    mount,
+  }) => {
+    const root = await mount(<TanStackFormHarness updateOn="commit" />);
+    await typeInto(spinbutton(root, "Quantity"), "5");
+    await expect(spinbutton(root, "Quantity")).toHaveValue("5");
+    await expect(status(root, "Watched")).toHaveText("null");
+
+    await spinbutton(root, "Quantity").press("Tab");
+    await expect(status(root, "Watched")).toHaveText("5");
+  });
+
+  test("shows a library required error as the input's message", async ({
+    mount,
+  }) => {
+    const root = await mount(<TanStackFormHarness required={["customer"]} />);
+    await save(root);
+    await expect(message(root, "Enter a customer")).toBeVisible();
+    await expect(textbox(root, "Customer")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await expect(status(root, "Submitted")).toHaveText("");
+
+    await typeInto(textbox(root, "Customer"), "Acme");
+    await expect(message(root, "Enter a customer")).toHaveCount(0);
+    await save(root);
+    await expect(status(root, "Submitted")).not.toHaveText("");
+  });
+
   test("keeps a value whose last keystroke also ends the input's own error, after a refused submit", async ({
     mount,
     page,
@@ -166,9 +213,165 @@ test.describe("an error the input holds blocks the submit", () => {
     await expect(status(root, "Can submit")).toHaveText("true");
     await expect(status(root, "Changes")).toHaveText("0");
   });
+
+  test("a value below the input's minimum", async ({ mount }) => {
+    const root = await mount(<TanStackFormHarness />);
+    await typeInto(spinbutton(root, "Quantity"), "0");
+    await save(root);
+    await expect(spinbutton(root, "Quantity")).toBeFocused();
+    await expect(spinbutton(root, "Quantity")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await expect(status(root, "Can submit")).toHaveText("false");
+    await expect(status(root, "Submitted")).toHaveText("");
+  });
+
+  test("a lookup code with no match", async ({ mount }) => {
+    const root = await mount(<TanStackFormHarness />);
+    await typeInto(combobox(root, "Account"), "ZZZ");
+    await save(root);
+    await expect(combobox(root, "Account")).toBeFocused();
+    await expect(message(root, "ZZZ")).toBeVisible();
+    await expect(status(root, "Submitted")).toHaveText("");
+  });
+
+  test("a lookup code still being checked refuses the submit, and the next one goes through", async ({
+    mount,
+  }) => {
+    const root = await mount(<TanStackFormHarness lookupDelay={600} />);
+    await typeInto(combobox(root, "Account"), "C-0042");
+    await save(root);
+    await expect(root.locator(".gridkit-forms-lookup")).toHaveClass(
+      /is-checking/,
+    );
+    await expect(combobox(root, "Account")).toBeFocused();
+    await expect(status(root, "Submitted")).toHaveText("");
+
+    await expect(root.locator(".gridkit-forms-lookup")).not.toHaveClass(
+      /is-checking/,
+    );
+    await expect(combobox(root, "Account")).not.toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await expect(status(root, "Can submit")).toHaveText("true");
+    await save(root);
+    await expect
+      .poll(() => statusJson(root, "Submitted"))
+      .toMatchObject({ account: 42 });
+  });
+
+  test("an input in an array field's line", async ({ mount }) => {
+    const root = await mount(<TanStackFormLinesHarness />);
+    await typeInto(textbox(root, "Product 1"), "Bolts");
+    await typeInto(spinbutton(root, "Quantity 1"), "4");
+    await typeInto(textbox(root, "Product 2"), "Nuts");
+    await typeInto(spinbutton(root, "Quantity 2"), "12,3,4");
+    await save(root);
+    await expect(spinbutton(root, "Quantity 2")).toBeFocused();
+    await expect(status(root, "Submitted")).toHaveText("");
+
+    await spinbutton(root, "Quantity 2").fill("");
+    await typeInto(spinbutton(root, "Quantity 2"), "6");
+    await save(root);
+    await expect(status(root, "Submitted")).toHaveText(
+      JSON.stringify([
+        { product: "Bolts", quantity: 4 },
+        { product: "Nuts", quantity: 6 },
+      ]),
+    );
+  });
+});
+
+test.describe("FormsField", () => {
+  test("binds each line of an array field, a line added included", async ({
+    mount,
+  }) => {
+    const root = await mount(<TanStackFormLinesHarness />);
+    await typeInto(textbox(root, "Product 1"), "Bolts");
+    await typeInto(spinbutton(root, "Quantity 1"), "4");
+    await typeInto(textbox(root, "Product 2"), "Nuts");
+    await typeInto(spinbutton(root, "Quantity 2"), "6");
+    await button(root, "Add line").click();
+    await typeInto(textbox(root, "Product 3"), "Washers");
+    await typeInto(spinbutton(root, "Quantity 3"), "8");
+    await save(root);
+    await expect(status(root, "Submitted")).toHaveText(
+      JSON.stringify([
+        { product: "Bolts", quantity: 4 },
+        { product: "Nuts", quantity: 6 },
+        { product: "Washers", quantity: 8 },
+      ]),
+    );
+  });
+});
+
+test.describe("the library's errors show under showMessages", () => {
+  /** Types a customer and deletes it, which the library's validator refuses. */
+  async function typeAndClear(root: MountResult) {
+    await typeInto(textbox(root, "Customer"), "A");
+    await textbox(root, "Customer").press("Backspace");
+    await expect(status(root, "Can submit")).toHaveText("false");
+  }
+
+  test('"touched", the default: once the field commits', async ({ mount }) => {
+    const root = await mount(<TanStackFormHarness required={["customer"]} />);
+    await typeAndClear(root);
+    await expect(message(root, "Enter a customer")).toHaveCount(0);
+
+    await textbox(root, "Customer").press("Tab");
+    await expect(message(root, "Enter a customer")).toBeVisible();
+  });
+
+  test('"input": as soon as the field changes', async ({ mount }) => {
+    const root = await mount(
+      <TanStackFormHarness required={["customer"]} showMessages="input" />,
+    );
+    await typeAndClear(root);
+    await expect(message(root, "Enter a customer")).toBeVisible();
+    await expect(textbox(root, "Customer")).toBeFocused();
+  });
+
+  test('"submit": only after a submit attempt', async ({ mount }) => {
+    const root = await mount(
+      <TanStackFormHarness required={["customer"]} showMessages="submit" />,
+    );
+    await typeAndClear(root);
+    await textbox(root, "Customer").press("Tab");
+    await expect(message(root, "Enter a customer")).toHaveCount(0);
+
+    await save(root);
+    await expect(message(root, "Enter a customer")).toBeVisible();
+    await expect(textbox(root, "Customer")).toBeFocused();
+  });
 });
 
 test.describe("focusFirstInvalid", () => {
+  const targets: readonly {
+    readonly field: RequiredField;
+    readonly control: (root: MountResult) => ReturnType<typeof textbox>;
+  }[] = [
+    { field: "customer", control: (root) => textbox(root, "Customer") },
+    { field: "quantity", control: (root) => spinbutton(root, "Quantity") },
+    {
+      field: "delivery",
+      control: (root) => spinbutton(root, "Delivery month"),
+    },
+    { field: "warehouse", control: (root) => combobox(root, "Warehouse") },
+    { field: "account", control: (root) => combobox(root, "Account") },
+  ];
+  for (const { field, control } of targets) {
+    test(`lands on ${field}`, async ({ mount }) => {
+      const root = await mount(
+        <TanStackFormHarness required={[field, "account"]} />,
+      );
+      await save(root);
+      await expect(control(root)).toBeFocused();
+      await expect(status(root, "Submitted")).toHaveText("");
+    });
+  }
+
   test("focuses the first invalid field of an empty required form", async ({
     mount,
   }) => {
@@ -193,5 +396,41 @@ test.describe("focusFirstInvalid", () => {
     await save(root);
     await expect(combobox(root, "Account")).toBeFocused();
     await expect(status(root, "Submitted")).toHaveText("");
+  });
+});
+
+test.describe("form.reset()", () => {
+  test("drops unreadable text and hides messages, with no onChange", async ({
+    mount,
+  }) => {
+    const root = await mount(<TanStackFormHarness required={["customer"]} />);
+    await typeInto(textbox(root, "Customer"), "Acme");
+    await typeInto(spinbutton(root, "Quantity"), "12,3,4");
+    await spinbutton(root, "Quantity").press("Tab");
+    await expect(message(root, UNREADABLE)).toBeVisible();
+    const changes = (await status(root, "Changes").textContent()) ?? "";
+
+    await button(root, "Reset").click();
+    await expect(textbox(root, "Customer")).toHaveValue("");
+    await expect(spinbutton(root, "Quantity")).toHaveValue("");
+    await expect(message(root, UNREADABLE)).toHaveCount(0);
+    await expect(status(root, "Changes")).toHaveText(changes);
+
+    await save(root);
+    await expect(message(root, "Enter a customer")).toBeVisible();
+    await expect(message(root, UNREADABLE)).toHaveCount(0);
+    await expect(textbox(root, "Customer")).toBeFocused();
+  });
+
+  test("hides a library error shown after a refused submit", async ({
+    mount,
+  }) => {
+    const root = await mount(<TanStackFormHarness required={["customer"]} />);
+    await save(root);
+    await expect(message(root, "Enter a customer")).toBeVisible();
+
+    await button(root, "Reset").click();
+    await expect(message(root, "Enter a customer")).toHaveCount(0);
+    await expect(status(root, "Changes")).toHaveText("0");
   });
 });
