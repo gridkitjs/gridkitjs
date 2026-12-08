@@ -569,6 +569,14 @@ export function attachSegments<V, D extends object>(
     if (index < 0 || !event.cancelable || event.isComposing) {
       return;
     }
+    // Chromium fires a line break's `beforeinput` for Enter in an `<input>`.
+    // It edits nothing there, and cancelling it stops Enter submitting the form.
+    if (
+      event.inputType === "insertLineBreak" ||
+      event.inputType === "insertParagraph"
+    ) {
+      return;
+    }
     event.preventDefault();
     if (target.readOnly) {
       return;
