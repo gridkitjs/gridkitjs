@@ -17,6 +17,7 @@ import {
   filterDraftChanged,
   filterEditorReducer,
 } from "@gridkitjs/core/renderer";
+import { FormsScope } from "@gridkitjs/forms/renderer";
 import ConditionRow from "./ConditionRow";
 import type { FilterEditorProps } from "./filterEditor";
 import {
@@ -111,6 +112,7 @@ export default function SimpleFilterEditor<Row>({
   menu,
   controller,
   messages,
+  locale,
   initialFocusRef,
   applyFilter,
   operator,
@@ -191,47 +193,49 @@ export default function SimpleFilterEditor<Row>({
   }, [invalid]);
 
   return (
-    <div className="gridkit-filter-menu-conditions">
-      {opened.custom && (
-        <p className="gridkit-filter-menu-custom">{messages.customFilter}</p>
-      )}
-      {draft.rows.map((row, index) => (
-        // A row is its place: the first condition, or the second.
-        <Fragment key={index}>
-          {index > 0 && (
-            <CombinatorChoice
-              name={combinatorName}
-              combinator={draft.combinator}
+    <FormsScope locale={locale}>
+      <div className="gridkit-filter-menu-conditions">
+        {opened.custom && (
+          <p className="gridkit-filter-menu-custom">{messages.customFilter}</p>
+        )}
+        {draft.rows.map((row, index) => (
+          // A row is its place: the first condition, or the second.
+          <Fragment key={index}>
+            {index > 0 && (
+              <CombinatorChoice
+                name={combinatorName}
+                combinator={draft.combinator}
+                messages={messages}
+                onChange={(combinator) => {
+                  dispatch({ type: "setCombinator", combinator });
+                }}
+              />
+            )}
+            <ConditionRow
+              ref={(element) => {
+                rowElements.current[index] = element;
+              }}
+              row={row}
+              position={index + 1}
+              menu={menu}
+              type={type}
               messages={messages}
-              onChange={(combinator) => {
-                dispatch({ type: "setCombinator", combinator });
+              invalidMessageId={
+                invalid.includes(index) ? invalidMessageId : undefined
+              }
+              focusRef={index === 0 ? initialFocusRef : undefined}
+              onChange={(next) => {
+                dispatch({ type: "editRow", index, row: next });
               }}
             />
-          )}
-          <ConditionRow
-            ref={(element) => {
-              rowElements.current[index] = element;
-            }}
-            row={row}
-            position={index + 1}
-            menu={menu}
-            type={type}
-            messages={messages}
-            invalidMessageId={
-              invalid.includes(index) ? invalidMessageId : undefined
-            }
-            focusRef={index === 0 ? initialFocusRef : undefined}
-            onChange={(next) => {
-              dispatch({ type: "editRow", index, row: next });
-            }}
-          />
-        </Fragment>
-      ))}
-      {invalid.length > 0 && (
-        <p id={invalidMessageId} className="gridkit-filter-menu-invalid">
-          {messages.filterValueInvalid(menu.family)}
-        </p>
-      )}
-    </div>
+          </Fragment>
+        ))}
+        {invalid.length > 0 && (
+          <p id={invalidMessageId} className="gridkit-filter-menu-invalid">
+            {messages.filterValueInvalid(menu.family)}
+          </p>
+        )}
+      </div>
+    </FormsScope>
   );
 }

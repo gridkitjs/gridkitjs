@@ -10,6 +10,7 @@ import {
   type ConditionRowDraft,
   type ResolvedColumnFilterMenu,
 } from "@gridkitjs/core/renderer";
+import { Select } from "@gridkitjs/forms";
 
 /**
  * The input a column of `type` takes an operand in, each writing what
@@ -143,24 +144,23 @@ export default function ConditionRow({
       aria-label={messages.filterConditionLabel(position)}
       className="gridkit-filter-menu-condition"
     >
-      <select
+      <Select
         ref={arity === 0 ? focusRef : undefined}
         className="gridkit-filter-menu-operator"
         aria-label={messages.filterOperatorFieldLabel}
+        options={operators.map((operator) => ({
+          value: operator,
+          label: messages.filterOperatorLabel(operator, menu.family),
+        }))}
         value={row.operator}
         onChange={(event) => {
-          const operator = operators[event.currentTarget.selectedIndex];
-          if (operator !== undefined) {
-            onChange({ ...row, operator });
+          // A condition always has an operator: emptying the select is
+          // ignored, and it goes back to the one the row holds.
+          if (event.value !== null) {
+            onChange({ ...row, operator: event.value });
           }
         }}
-      >
-        {operators.map((operator) => (
-          <option key={operator} value={operator}>
-            {messages.filterOperatorLabel(operator, menu.family)}
-          </option>
-        ))}
-      </select>
+      />
       {arity > 0 && (
         <OperandField
           {...operand}

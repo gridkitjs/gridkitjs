@@ -2359,7 +2359,6 @@
     gap: calc(var(--gridkit-spacing) * 1.5);
   }
 
-  .gridkit-filter-menu-operator,
   .gridkit-filter-menu-value {
     box-sizing: border-box;
     min-width: 0;
@@ -2371,7 +2370,8 @@
     border-radius: var(--gridkit-control-radius);
   }
 
-  .gridkit-filter-menu-operator {
+  /* The operator, a forms `Select` that `forms.css` draws. */
+  .gridkit-filter-menu .gridkit-filter-menu-operator {
     flex-basis: 100%;
   }
 
@@ -2379,7 +2379,6 @@
     flex: 1 1 0;
   }
 
-  .gridkit-filter-menu-operator:focus-visible,
   .gridkit-filter-menu-value:focus-visible {
     outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
     outline-offset: 1px;

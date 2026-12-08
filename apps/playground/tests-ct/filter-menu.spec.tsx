@@ -41,8 +41,32 @@ function condition(menu: Locator, position: number): Locator {
   return menu.getByRole("group", { name: `Condition ${String(position)}` });
 }
 
+/** A condition's operator, a select-only combobox showing its label. */
 function operatorOf(menu: Locator, position: number): Locator {
-  return condition(menu, position).getByLabel("Operator", { exact: true });
+  return condition(menu, position).getByRole("combobox", {
+    name: "Operator",
+    exact: true,
+  });
+}
+
+/**
+ * The options of the select whose list is open, which portals into
+ * `document.body`, outside the menu.
+ */
+function openOptions(page: Page): Locator {
+  return page.locator(".gridkit-forms-picker-popup").getByRole("option");
+}
+
+/** Opens a condition's operator list and picks the operator labelled `label`. */
+async function chooseOperator(
+  page: Page,
+  menu: Locator,
+  position: number,
+  label: string,
+): Promise<void> {
+  await operatorOf(menu, position).click();
+  await page.getByRole("option", { name: label, exact: true }).click();
+  await expect(operatorOf(menu, position)).toHaveText(label);
 }
 
 /** A condition's value box — or, named "From" or "To", a `between`'s end. */
@@ -563,8 +587,9 @@ test.describe("the simple editor", () => {
     const root = await mountGrid(mount, <FilterMenuGrid />);
     const filterMenu = await openFromHeaderMenu(root, page, "Joined");
 
-    await expect(operatorOf(filterMenu, 1)).toHaveValue("eq");
-    await expect(operatorOf(filterMenu, 1).locator("option")).toHaveText([
+    await expect(operatorOf(filterMenu, 1)).toHaveText("Equals");
+    await operatorOf(filterMenu, 1).click();
+    await expect(openOptions(page)).toHaveText([
       "Equals",
       "Does not equal",
       "Before",
@@ -573,6 +598,9 @@ test.describe("the simple editor", () => {
       "Is blank",
       "Is not blank",
     ]);
+    await page.keyboard.press("Escape");
+    await expect(openOptions(page)).toHaveCount(0);
+    await expect(filterMenu).toBeVisible();
     await expect(valueOf(filterMenu, 1)).toHaveAttribute("type", "date");
     await expect(valueOf(filterMenu, 1)).toHaveValue("");
     await expect(valueOf(filterMenu, 2)).toHaveValue("");
@@ -651,10 +679,61 @@ test.describe("the simple editor", () => {
     const filterMenu = await openFromHeaderMenu(root, page, "Active");
 
     await valueOf(filterMenu, 1).selectOption({ label: "true" });
-    await operatorOf(filterMenu, 1).press("Enter");
+    await valueOf(filterMenu, 1).press("Enter");
 
     await expect(filterMenu).toHaveCount(0);
     expect(await names(root)).toEqual(["Charlie", "Bravo"]);
+  });
+
+  test("Enter on a closed operator opens its list rather than applying, and picks from it", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(mount, <FilterMenuGrid />);
+    const filterMenu = await openFromHeaderMenu(root, page, "Score");
+
+    await operatorOf(filterMenu, 1).focus();
+    await page.keyboard.press("Enter");
+    await expect(openOptions(page).first()).toBeVisible();
+    await expect(filterMenu).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+
+    await expect(openOptions(page)).toHaveCount(0);
+    await expect(operatorOf(filterMenu, 1)).toHaveText("Greater than");
+    await expect(operatorOf(filterMenu, 1)).toBeFocused();
+    await expect(filterMenu).toBeVisible();
+    await expect(reported(root)).toHaveText("");
+  });
+
+  test("the operator list opens above the menu, and Escape closes the list before the menu", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(mount, <FilterMenuGrid />);
+    const filterMenu = await openFromHeaderMenu(root, page, "Score");
+
+    await operatorOf(filterMenu, 1).click();
+    const lessThan = page.getByRole("option", {
+      name: "Less than",
+      exact: true,
+    });
+    // Over the menu's own boxes, so a click lands on the option only if the
+    // list is drawn above them.
+    await expect(lessThan).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(lessThan).toHaveCount(0);
+    await expect(filterMenu).toBeVisible();
+
+    await chooseOperator(page, filterMenu, 1, "Less than");
+    await valueOf(filterMenu, 1).fill("10");
+    await button(filterMenu, "OK").click();
+
+    expect(await names(root)).toEqual(["Alice"]);
+    await expect(reported(root)).toHaveText(
+      '[{"kind":"operator","columnId":"score","operator":"lt","value":10}]',
+    );
   });
 
   test("Between takes a number at each end", async ({ mount, page }) => {
@@ -662,7 +741,7 @@ test.describe("the simple editor", () => {
     const filterMenu = await openFromHeaderMenu(root, page, "Score");
 
     await expect(valueOf(filterMenu, 1)).toHaveAttribute("type", "number");
-    await operatorOf(filterMenu, 1).selectOption({ label: "Between" });
+    await chooseOperator(page, filterMenu, 1, "Between");
     await expect(valueOf(filterMenu, 1)).toHaveCount(0);
     await valueOf(filterMenu, 1, "From").fill("10");
     await valueOf(filterMenu, 1, "To").fill("25");
@@ -681,7 +760,7 @@ test.describe("the simple editor", () => {
     const root = await mountGrid(mount, <FilterMenuGrid />);
     const filterMenu = await openFromHeaderMenu(root, page, "Joined");
 
-    await operatorOf(filterMenu, 1).selectOption({ label: "Before" });
+    await chooseOperator(page, filterMenu, 1, "Before");
     await valueOf(filterMenu, 1).fill("2024-01-01");
     await button(filterMenu, "OK").click();
 
@@ -711,7 +790,7 @@ test.describe("the simple editor", () => {
     const root = await mountGrid(mount, <FilterMenuGrid />);
     const filterMenu = await openFromHeaderMenu(root, page, "Joined");
 
-    await operatorOf(filterMenu, 1).selectOption({ label: "Is blank" });
+    await chooseOperator(page, filterMenu, 1, "Is blank");
     await expect(valueOf(filterMenu, 1)).toHaveCount(0);
     await button(filterMenu, "OK").click();
 
@@ -743,7 +822,7 @@ test.describe("the simple editor", () => {
     await filterButton(root, "Seen").click();
     const filterMenu = filterMenuOf(page, "Seen");
 
-    await expect(operatorOf(filterMenu, 1)).toHaveValue("lt");
+    await expect(operatorOf(filterMenu, 1)).toHaveText("Before");
     await expect(valueOf(filterMenu, 1)).toHaveAttribute(
       "type",
       "datetime-local",
@@ -765,7 +844,7 @@ test.describe("the simple editor", () => {
 
     await valueOf(filterMenu, 1).fill("Ch");
     await filterMenu.getByRole("radio", { name: "Or" }).check();
-    await operatorOf(filterMenu, 2).selectOption({ label: "Starts with" });
+    await chooseOperator(page, filterMenu, 2, "Starts with");
     await valueOf(filterMenu, 2).fill("Al");
     await button(filterMenu, "OK").click();
 
@@ -794,10 +873,10 @@ test.describe("the simple editor", () => {
     );
 
     filterMenu = await openFromHeaderMenu(root, page, "Name");
-    await expect(operatorOf(filterMenu, 1)).toHaveValue("contains");
+    await expect(operatorOf(filterMenu, 1)).toHaveText("Contains");
     await expect(valueOf(filterMenu, 1)).toHaveValue("Ch");
     await expect(filterMenu.getByRole("radio", { name: "Or" })).toBeChecked();
-    await expect(operatorOf(filterMenu, 2)).toHaveValue("startsWith");
+    await expect(operatorOf(filterMenu, 2)).toHaveText("Starts with");
     await expect(valueOf(filterMenu, 2)).toHaveValue("Al");
   });
 
@@ -815,9 +894,9 @@ test.describe("the simple editor", () => {
     );
     const filterMenu = await openFromHeaderMenu(root, page, "Score");
 
-    await expect(operatorOf(filterMenu, 1)).toHaveValue("gt");
+    await expect(operatorOf(filterMenu, 1)).toHaveText("Greater than");
     await expect(valueOf(filterMenu, 1)).toHaveValue("10");
-    await expect(operatorOf(filterMenu, 2)).toHaveValue("eq");
+    await expect(operatorOf(filterMenu, 2)).toHaveText("Equals");
     await expect(valueOf(filterMenu, 2)).toHaveValue("");
   });
 
@@ -835,13 +914,21 @@ test.describe("the simple editor", () => {
     );
     const filterMenu = await openFromHeaderMenu(root, page, "Name");
 
-    await expect(operatorOf(filterMenu, 1)).toHaveValue("gt");
-    await expect(
-      operatorOf(filterMenu, 1).locator("option").first(),
-    ).toHaveText("Greater than");
-    await expect(
-      operatorOf(filterMenu, 2).getByRole("option", { name: "Greater than" }),
-    ).toHaveCount(0);
+    await expect(operatorOf(filterMenu, 1)).toHaveText("Greater than");
+    await operatorOf(filterMenu, 1).click();
+    await expect(openOptions(page).first()).toHaveText("Greater than");
+    await page.keyboard.press("Escape");
+    await operatorOf(filterMenu, 2).click();
+    await expect(openOptions(page)).toHaveText([
+      "Contains",
+      "Does not contain",
+      "Equals",
+      "Does not equal",
+      "Starts with",
+      "Ends with",
+      "Is blank",
+      "Is not blank",
+    ]);
   });
 
   test("focus starts on the operator of a first condition that takes no value", async ({
@@ -868,7 +955,7 @@ test.describe("the simple editor", () => {
     const root = await mountGrid(mount, <FilterMenuGrid />);
     const filterMenu = await openFromHeaderMenu(root, page, "Score");
 
-    await operatorOf(filterMenu, 1).selectOption({ label: "Greater than" });
+    await chooseOperator(page, filterMenu, 1, "Greater than");
     await button(filterMenu, "OK").click();
 
     await expect(filterMenu).toBeVisible();
@@ -939,7 +1026,7 @@ test.describe("the simple editor", () => {
     const root = await mountGrid(mount, <FilterMenuGrid />);
     const filterMenu = await openFromHeaderMenu(root, page, "Score");
 
-    await operatorOf(filterMenu, 1).selectOption({ label: "Between" });
+    await chooseOperator(page, filterMenu, 1, "Between");
     await valueOf(filterMenu, 1, "From").fill("10");
     await button(filterMenu, "OK").click();
 
@@ -1003,7 +1090,7 @@ test.describe("the simple editor", () => {
     const filterMenu = await openFromHeaderMenu(root, page, "Name");
 
     await expect(filterMenu.getByText("Custom filter")).toBeVisible();
-    await expect(operatorOf(filterMenu, 1)).toHaveValue("contains");
+    await expect(operatorOf(filterMenu, 1)).toHaveText("Contains");
   });
 
   test("conditions set in code stay as they are through OK left alone", async ({
@@ -1107,7 +1194,7 @@ test.describe("the simple editor", () => {
       ]),
     );
     await expect(filterMenu).toBeVisible();
-    await expect(operatorOf(filterMenu, 1)).toHaveValue("startsWith");
+    await expect(operatorOf(filterMenu, 1)).toHaveText("Starts with");
     await expect(valueOf(filterMenu, 1)).toHaveValue("Br");
     await expect(valueOf(filterMenu, 1)).toBeFocused();
     await button(filterMenu, "OK").click();
@@ -1778,7 +1865,7 @@ test.describe("the excel editor", () => {
     await expect(operators).toHaveCount(0);
     await expect(checklistOf(filterMenu)).toHaveCount(0);
     await expect(submenuButton).toHaveCount(0);
-    await expect(operatorOf(filterMenu, 1)).toHaveValue("gt");
+    await expect(operatorOf(filterMenu, 1)).toHaveText("Greater than");
     await expect(valueOf(filterMenu, 1)).toBeFocused();
     await page.keyboard.type("10");
     await page.keyboard.press("Enter");
@@ -1862,7 +1949,7 @@ test.describe("the excel editor", () => {
       operators.getByRole("menuitemcheckbox", { name: "Equals" }),
     ).toHaveAttribute("aria-checked", "false");
     await greaterThan.click();
-    await expect(operatorOf(filterMenu, 1)).toHaveValue("gt");
+    await expect(operatorOf(filterMenu, 1)).toHaveText("Greater than");
     await expect(valueOf(filterMenu, 1)).toHaveValue("10");
     await page.keyboard.press("Escape");
 
@@ -1872,7 +1959,7 @@ test.describe("the excel editor", () => {
     await operators
       .getByRole("menuitemcheckbox", { name: "Less than", exact: true })
       .click();
-    await expect(operatorOf(filterMenu, 1)).toHaveValue("lt");
+    await expect(operatorOf(filterMenu, 1)).toHaveText("Less than");
     await expect(valueOf(filterMenu, 1)).toHaveValue("10");
     await button(filterMenu, "OK").click();
 
@@ -1971,7 +2058,7 @@ test.describe("the excel editor", () => {
   }) => {
     const root = await mountGrid(mount, <FilterMenuGrid />);
     let filterMenu = await openFromHeaderMenu(root, page, "Score");
-    await operatorOf(filterMenu, 1).selectOption("gt");
+    await chooseOperator(page, filterMenu, 1, "Greater than");
     await valueOf(filterMenu, 1).fill("10");
     await button(filterMenu, "OK").click();
     expect(await names(root)).toEqual(["Charlie", "Bravo"]);
@@ -1999,7 +2086,7 @@ test.describe("the excel editor", () => {
     await updateGrid(root, <FilterMenuGrid />);
     expect(await names(root)).toEqual(["Charlie"]);
     filterMenu = await openFromHeaderMenu(root, page, "Score");
-    await expect(operatorOf(filterMenu, 1)).toHaveValue("gt");
+    await expect(operatorOf(filterMenu, 1)).toHaveText("Greater than");
     await expect(valueOf(filterMenu, 1)).toHaveValue("10");
     await page.keyboard.press("Escape");
     filterMenu = await openFromHeaderMenu(root, page, "Name");

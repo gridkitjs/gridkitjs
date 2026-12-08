@@ -91,6 +91,7 @@ export default function ExcelFilterEditor<Row>({
   menu,
   controller,
   messages,
+  locale,
   initialFocusRef,
   applyFilter,
   columnValues,
@@ -177,6 +178,7 @@ export default function ExcelFilterEditor<Row>({
           menu={menu}
           controller={controller}
           messages={messages}
+          locale={locale}
           initialFocusRef={(element) => {
             conditionsFocus.current = element;
           }}

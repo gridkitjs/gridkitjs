@@ -44,6 +44,7 @@ export default function FilterMenu<Row>({
   controller,
   commands,
   messages,
+  locale,
   close,
   initialFocusRef,
   applyFilter,
@@ -93,6 +94,7 @@ export default function FilterMenu<Row>({
     menu,
     controller,
     messages,
+    locale,
     initialFocusRef,
     applyFilter,
   };

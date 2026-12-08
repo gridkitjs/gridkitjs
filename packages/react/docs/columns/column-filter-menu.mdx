@@ -85,7 +85,7 @@ While a column with a filter menu is filtered — by the menu, `setFilter`, a co
 
 One condition — an operator and a value — and an optional second, joined to the first by **And** or **Or**:
 
-- **The operator** lists the conditions the column offers, in its type's words: "Before" and "After" on a date column where a number reads "Less than" and "Greater than".
+- **The operator** is a forms [`Select`](/docs/forms/select) listing the conditions the column offers, in its type's words: "Before" and "After" on a date column where a number reads "Less than" and "Greater than". Its list opens above the menu, and typing a letter moves to the operator it starts.
 - **The value** goes in a box made for the column's `type`: a number box, a date picker on a `"date"` column, a date-and-time picker on a `"dateTime"` or `"time"` one, a true/false choice on a `"boolean"` one, and a text box on the rest. "Between" takes two, From and To; "Is blank" and "Is not blank" take none.
 - **The second condition** is optional: left empty, it is dropped.
 
@@ -232,22 +232,23 @@ The preset is core's, with the same names in every renderer — see [filtering](
 
 The menu is a dialog that holds a draft, so it keeps focus: tabbing out of it would drop the draft.
 
-| Key or action                                                            | Does                                                                                          |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| <Kbd>Alt</Kbd>+<Kbd>Shift</Kbd>+<Kbd>ArrowDown</Kbd> on a focused header | Opens its filter menu.                                                                        |
-| Opening it                                                               | Focus goes to the first condition's value box — or its operator, when that takes no value.    |
-| Opening the excel editor                                                 | Focus goes to its search box.                                                                 |
-| <Kbd>Tab</Kbd> / <Kbd>Shift</Kbd>+<Kbd>Tab</Kbd>                         | The next or previous control, wrapping round inside the menu. A disabled button is passed by. |
-| <Kbd>ArrowDown</Kbd> / <Kbd>ArrowUp</Kbd> in the checklist               | The next or previous value. The checklist is one stop for <Kbd>Tab</Kbd>.                     |
-| <Kbd>Home</Kbd> / <Kbd>End</Kbd> in the checklist                        | The first or last value, however long the list.                                               |
-| <Kbd>PageDown</Kbd> / <Kbd>PageUp</Kbd> in the checklist                 | As many values down or up as the list shows at once.                                          |
-| <Kbd>Space</Kbd> in the checklist, or a click on a value                 | Checks or unchecks the value.                                                                 |
-| <Kbd>Enter</Kbd> or <Kbd>ArrowDown</Kbd> on "Text filters"               | Opens its menu of conditions on the first; <Kbd>ArrowUp</Kbd> on the last.                    |
-| <Kbd>ArrowDown</Kbd> / <Kbd>ArrowUp</Kbd> in that menu                   | The next or previous condition. <Kbd>Enter</Kbd> chooses it, in place of the checklist.       |
-| <Kbd>Escape</Kbd> or <Kbd>Tab</Kbd> in that menu                         | Closes only the menu, giving focus back to "Text filters".                                    |
-| <Kbd>Enter</Kbd>                                                         | Anywhere but on a button — a box, a picker, a checkbox, the checklist — applies, as OK does.  |
-| <Kbd>Escape</Kbd>                                                        | Closes it without applying, giving focus back to the header.                                  |
-| A click outside it, a scroll or a resize                                 | Closes it without applying.                                                                   |
+| Key or action                                                             | Does                                                                                                                                  |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| <Kbd>Alt</Kbd>+<Kbd>Shift</Kbd>+<Kbd>ArrowDown</Kbd> on a focused header  | Opens its filter menu.                                                                                                                |
+| Opening it                                                                | Focus goes to the first condition's value box — or its operator, when that takes no value.                                            |
+| Opening the excel editor                                                  | Focus goes to its search box.                                                                                                         |
+| <Kbd>Tab</Kbd> / <Kbd>Shift</Kbd>+<Kbd>Tab</Kbd>                          | The next or previous control, wrapping round inside the menu. A disabled button is passed by.                                         |
+| <Kbd>ArrowDown</Kbd> / <Kbd>ArrowUp</Kbd> in the checklist                | The next or previous value. The checklist is one stop for <Kbd>Tab</Kbd>.                                                             |
+| <Kbd>Home</Kbd> / <Kbd>End</Kbd> in the checklist                         | The first or last value, however long the list.                                                                                       |
+| <Kbd>PageDown</Kbd> / <Kbd>PageUp</Kbd> in the checklist                  | As many values down or up as the list shows at once.                                                                                  |
+| <Kbd>Space</Kbd> in the checklist, or a click on a value                  | Checks or unchecks the value.                                                                                                         |
+| <Kbd>Enter</Kbd> or <Kbd>ArrowDown</Kbd> on "Text filters"                | Opens its menu of conditions on the first; <Kbd>ArrowUp</Kbd> on the last.                                                            |
+| <Kbd>ArrowDown</Kbd> / <Kbd>ArrowUp</Kbd> in that menu                    | The next or previous condition. <Kbd>Enter</Kbd> chooses it, in place of the checklist.                                               |
+| <Kbd>Escape</Kbd> or <Kbd>Tab</Kbd> in that menu                          | Closes only the menu, giving focus back to "Text filters".                                                                            |
+| <Kbd>Enter</Kbd>, <Kbd>Space</Kbd> or <Kbd>ArrowDown</Kbd> on an operator | Opens its list; <Kbd>ArrowDown</Kbd> / <Kbd>ArrowUp</Kbd> move in it, <Kbd>Enter</Kbd> picks, <Kbd>Escape</Kbd> closes only the list. |
+| <Kbd>Enter</Kbd>                                                          | Anywhere but on a button or an operator — a box, a picker, a checkbox, the checklist — applies, as OK does.                           |
+| <Kbd>Escape</Kbd>                                                         | Closes it without applying, giving focus back to the header.                                                                          |
+| A click outside it, a scroll or a resize                                  | Closes it without applying.                                                                                                           |
 
 <Kbd>Escape</Kbd> closes only the menu: it never reaches the grid, so the
 selection stays.
@@ -282,7 +283,7 @@ Every string the menu shows is a message — see [localization](/docs/react/loca
 | `cancelFilter`             | "Cancel"                                                                   |
 | `filterOperatorLabel`      | "Before" — a condition's operator, in its column type's words.             |
 | `filterConditionLabel`     | "Condition 1" — a condition's accessible name.                             |
-| `filterOperatorFieldLabel` | "Operator" — its operator picker's accessible name.                        |
+| `filterOperatorFieldLabel` | "Operator" — its operator select's accessible name.                        |
 | `filterValueLabel`         | "Value" — its value box's accessible name.                                 |
 | `filterFromLabel`          | "From" — a "Between" condition's first box.                                |
 | `filterToLabel`            | "To" — its second box.                                                     |
