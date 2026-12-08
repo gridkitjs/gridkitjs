@@ -24,6 +24,18 @@ GridKit is split into twelve published packages, so an app installs only what it
 
 The split follows what each layer needs to run. `core` needs no DOM, so it runs in Node, in tests and on a server. `dom` needs a browser but no framework. `react` only draws: every decision the grid makes comes from `core`, and every browser behaviour from `dom`, so a renderer for another framework reuses both.
 
+## A grid, forms or both
+
+| Your app             | Install                                            | Import                                                   |
+| -------------------- | -------------------------------------------------- | -------------------------------------------------------- |
+| A grid               | `@gridkitjs/react` and a theme                     | The theme's `styles.css`.                                |
+| Forms, with no grid  | `@gridkitjs/forms` and a theme                     | The theme's `forms.css`.                                 |
+| A grid and its forms | `@gridkitjs/react`, `@gridkitjs/forms` and a theme | The theme's `styles.css` alone: it includes `forms.css`. |
+
+`@gridkitjs/react` depends on `@gridkitjs/forms`, which draws the grid's own search boxes, pickers and filter inputs, so a grid app has the forms already. An app that draws forms itself lists `@gridkitjs/forms` too, so it can import from it, at a range that matches the one `@gridkitjs/react` depends on (`npm ls @gridkitjs/forms` shows it). Then the package manager keeps one copy. Two copies share no `FormsProvider`, so the grid's inputs would miss the app's locale and strings, and a development build warns in the console when a second copy draws.
+
+The grid and the forms share more than a stylesheet. Both read typed numbers and dates through `@gridkitjs/forms-core`, so "1.234,5" means the same in a filter box, a cell editor and a form field, and one [field definition](/docs/forms/shared-definitions) can describe a grid column and the form field that edits it.
+
 ## A React app
 
 <PackageInstall pkg="@gridkitjs/react @gridkitjs/theme-tailwind" />
@@ -48,7 +60,7 @@ Register its writer on the grid with `exportWriters`, and "Export to Excel" join
 
 <PackageInstall pkg="@gridkitjs/forms" />
 
-Form inputs, `Form`, `Field` and layout for React. They need no grid package. `@gridkitjs/react` depends on them too, since they draw the grid's own search boxes and filter inputs; install the version it depends on (`npm ls @gridkitjs/forms` shows it), so the app keeps one copy. See [Forms](/docs/forms).
+Form inputs, `Form`, `Field` and layout for React. They need no grid package. Beside a grid, match the range `@gridkitjs/react` depends on, as [a grid, forms or both](#a-grid-forms-or-both) says, so the app keeps one copy. See [Forms](/docs/forms).
 
 <PackageInstall pkg="@gridkitjs/forms-lookup" />
 
