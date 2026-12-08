@@ -22,6 +22,7 @@ import {
 import { useCallback, type ReactNode, type RefCallback } from "react";
 import { registerHandle } from "./focusFirstInvalid";
 import { withInputCheck } from "./inputValidator";
+import { warningStoreOf } from "./useFormWarnings";
 
 /** The values of a form `useForm` returned, typed by its default values. */
 export type FormsFormValues<TForm extends AnyFormApi> =
@@ -143,7 +144,10 @@ export type FormsFieldOptions<
   >,
   "name" | "mode"
 > &
-  BindingOptions<NonNullable<FormsFieldValue<TForm, TName>>> & {
+  BindingOptions<
+    NonNullable<FormsFieldValue<TForm, TName>>,
+    FormsFormValues<TForm>
+  > & {
     /** The form `useForm` returned. */
     readonly form: TForm;
     readonly name: TName;
@@ -184,6 +188,8 @@ export function useFormsField<
     onValidate,
     message,
     handleRef,
+    warn,
+    warnOn,
     ...fieldOptions
   } = options;
   const check = useInputCheck();
@@ -199,7 +205,7 @@ export function useFormsField<
   );
   const { meta } = field.state;
 
-  const bound = useFieldBinding<V>({
+  const bound = useFieldBinding<V, FormsFormValues<TForm>>({
     updateOn,
     onChange,
     onCommit,
@@ -207,6 +213,10 @@ export function useFormsField<
     onValidate,
     message,
     handleRef,
+    warn,
+    warnOn,
+    warnings: warningStoreOf(form),
+    values: () => form.store.state.values as FormsFormValues<TForm>,
     check,
     name,
     // Inside this function the form's type is still open, so TanStack's

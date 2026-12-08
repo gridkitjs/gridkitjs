@@ -1,7 +1,7 @@
 # @gridkitjs/forms-tanstack-form
 
-Binds the forms inputs to TanStack Form: `useFormsField`, `FormsField`
-and `focusFirstInvalid`. Private until its first release, so it needs no
+Binds the forms inputs to TanStack Form: `useFormsField`, `FormsField`,
+`focusFirstInvalid` and `useFormWarnings`. Private until its first release, so it needs no
 changeset yet. Read the root [Structure](../../AGENTS.md#structure)
 section for how it fits with the other forms packages.
 
@@ -33,8 +33,9 @@ class of its own, so it is not on the forms class-name list.
 
 `src/index.ts` is the only entry point: `useFormsField` and `FormsField`
 with their option, return and name types (`useFormsField.ts`) and
-`focusFirstInvalid` (`focusFirstInvalid.ts`). `inputValidator.ts` and
-`registerHandle` are internal.
+`focusFirstInvalid` (`focusFirstInvalid.ts`), and `useFormWarnings` with
+`FormWarnings` (`useFormWarnings.ts`). `inputValidator.ts`,
+`registerHandle` and `warningStoreOf` are internal.
 
 ## How it works
 
@@ -62,6 +63,13 @@ with their option, return and name types (`useFormsField.ts`) and
   `focusFirstInvalid` takes the registered names whose
   `getFieldMeta(name)?.errors` is non-empty, picks the first handle in
   document order (`firstInvalidHandle`) and focuses it.
+- **Warnings.** The form's warning store is `warningStoreOf(form)`,
+  `warningStoreFor(form.store)` from `@gridkitjs/forms`, keyed by the
+  store for the same reason as the handle registry. `useFormsField` hands
+  it to `useFieldBinding` with the field's `warn` and `warnOn` and
+  `form.store.state.values` as the rules' `values`; `useFormWarnings`
+  reads the same store's `list` through `useSyncExternalStore`. The
+  runner is forms-core's; TanStack Form never sees a warning.
 
 ## State and teardown
 
@@ -69,7 +77,8 @@ No lifecycle of its own: the input's is the forms-core controller's, the
 binding's is `useFieldBinding`'s, and the form's is TanStack Form's. The
 handle registry holds no listeners: the handle ref's cleanup takes a
 handle out, and the `WeakMap` lets go of a form's handles with its
-store.
+store. A field's warning rules leave the form's warning store when its
+binding unmounts.
 
 ## Commands
 
@@ -86,7 +95,8 @@ Vitest covers the parts without React, next to them: composing the
 validators (`inputValidator.test.ts`) and the document-order pick and
 registry (`focusFirstInvalid.test.ts`). Everything bound to an input is
 tested through Playwright in
-`apps/playground/tests-ct/forms-tanstack-form.spec.tsx`, with the
+`apps/playground/tests-ct/forms-tanstack-form.spec.tsx`, and its warnings
+in `forms-warnings.spec.tsx`, with the
 harnesses in `tests-ct/support/formLibraries/`, see
 [apps/playground/AGENTS.md](../../apps/playground/AGENTS.md); `src/`
 counts toward the coverage threshold. Its demo is on the playground's
