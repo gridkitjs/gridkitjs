@@ -7,16 +7,23 @@ import {
   PlaygroundSettingsProvider,
   usePlaygroundSettings,
 } from "../forms/settings";
+import { FieldArraysDemo } from "./FieldArraysDemo";
 import { ReactHookFormDemo } from "./ReactHookFormDemo";
+import { ServerErrorsDemo } from "./ServerErrorsDemo";
 import { TanStackFormDemo } from "./TanStackFormDemo";
 
-/** Each form library's demo, by the `?demo=` value that shows it alone. */
+/**
+ * Each form library's demo, then the recipes worth seeing work, by the
+ * `?demo=` value that shows one alone.
+ */
 const DEMOS: readonly {
   readonly id: string;
   readonly Demo: () => ReactNode;
 }[] = [
   { id: "react-hook-form", Demo: ReactHookFormDemo },
   { id: "tanstack-form", Demo: TanStackFormDemo },
+  { id: "field-arrays", Demo: FieldArraysDemo },
+  { id: "server-errors", Demo: ServerErrorsDemo },
 ];
 
 /** The demos `?demo=` names, or every demo when it names none of them. */

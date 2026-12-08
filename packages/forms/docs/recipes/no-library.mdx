@@ -1,0 +1,132 @@
+---
+title: "No library"
+description: "A plain Form posting FormData through a React 19 action with useActionState, reading the hidden inputs every forms input renders."
+---
+
+A form needs no form library. Every forms input with a `name` renders hidden inputs that hold its value in the same form in every locale, so `new FormData(form)` reads the whole form, and [`Form`](/docs/forms/form) refuses a submit while any input holds an error. A React 19 action posts the data, and `useActionState` holds the server's answer: the saved record, or the errors to show on the fields.
+
+## When to use it
+
+For most forms: a record edited and saved, a search, a dialog. A library earns its place with field arrays, a schema shared with other code or values that drive other fields; see [Forms with or without a library](/docs/forms/overview#forms-with-or-without-a-library).
+
+## Example
+
+```tsx title="App.tsx"
+import { startTransition, useActionState } from "react";
+import {
+  AmountInput,
+  DateRangeInput,
+  Form,
+  MessageSummary,
+  TextInput,
+} from "@gridkitjs/forms";
+
+interface Order {
+  readonly customer: string;
+  readonly from: string;
+  readonly to: string;
+  readonly amount: string;
+  readonly currency: string;
+}
+
+interface SaveState {
+  readonly saved: Order | null;
+  readonly errors: { readonly customer?: string; readonly price?: string };
+}
+
+const nothingSaved: SaveState = { saved: null, errors: {} };
+
+function text(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === "string" ? value : "";
+}
+
+// A stand-in for a server action that checks the order and saves it.
+async function saveOrder(
+  _previous: SaveState,
+  formData: FormData,
+): Promise<SaveState> {
+  const order: Order = {
+    customer: text(formData, "customer"),
+    from: text(formData, "period.start"),
+    to: text(formData, "period.end"),
+    amount: text(formData, "price.amount"),
+    currency: text(formData, "price.currency"),
+  };
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  if (Number(order.amount) > 10000) {
+    return {
+      saved: null,
+      errors: { price: "Orders over 10000 need approval" },
+    };
+  }
+  return { saved: order, errors: {} };
+}
+
+export function App() {
+  const [state, saveAction, pending] = useActionState(saveOrder, nothingSaved);
+
+  return (
+    <Form
+      aria-label="Order"
+      onSubmit={(event) => {
+        // Not `action`: React resets a form after its action, which would
+        // empty the fields the server refused.
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(() => {
+          saveAction(formData);
+        });
+      }}
+    >
+      <MessageSummary />
+      <TextInput
+        label="Customer"
+        name="customer"
+        required
+        message={state.errors.customer}
+      />
+      <DateRangeInput label="Period" name="period" />
+      <AmountInput
+        label="Price"
+        name="price"
+        currency="EUR"
+        required
+        message={state.errors.price}
+      />
+      <button type="submit" disabled={pending}>
+        Save
+      </button>
+      <output>{state.saved === null ? "" : JSON.stringify(state.saved)}</output>
+    </Form>
+  );
+}
+```
+
+The `Form` refuses a submit while Customer or Price is empty, before the action runs. The server's error on Price shows under it and in the `MessageSummary` until the next answer replaces it.
+
+## The hidden inputs
+
+Each input submits under its `name`, and a composite input under the name with a suffix per part:
+
+| Input                                                      | Submits                                                                                                      |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `TextInput`, `NumberInput`, `DateInput`, a single `Select` | `name`: the text, the number as `1234.5`, the ISO date, the chosen key; nothing or `""` while empty.         |
+| `DateRangeInput`, `NumberRangeInput` and the other ranges  | `name.start` and `name.end`, `""` for an open end. See [Ranges](/docs/forms/ranges).                         |
+| `AmountInput`                                              | `name.amount`, an exact decimal, and `name.currency`, its code. See [AmountInput](/docs/forms/amount-input). |
+| `Select multiple`                                          | `name` once per chosen key.                                                                                  |
+| `Checkbox`                                                 | `name`: `"true"` or `"false"`, so an unchecked box is still sent.                                            |
+
+Each input's page says what it submits.
+
+## Behaviour
+
+- **`onSubmit`, not `action`.** React resets a form after its `action` runs, putting every field back to its `defaultValue`, which would empty the fields the server refused. The sample stops the browser's submit in `onSubmit` and runs the action inside `startTransition`, so the fields keep what the user typed and `pending` still tracks the action. A form that is done once it saves can take `action={saveAction}` directly.
+- **The server's errors go in `message`.** A string `message` is an error, shown at once and listed in the summary. Only an input's own errors refuse a submit, so the user can change the field and send the order again, and the server's next answer decides.
+- **Messages show on the form's timing.** Every input's own messages (empty `required` fields, text it cannot read) show once the user leaves the field or tries to submit, as the [`showMessages`](/docs/forms/field#when-messages-show) setting says.
+
+## See also
+
+- [Form](/docs/forms/form) for submitting and `FormsProvider`.
+- [Message summary](/docs/forms/message-summary) for the list of problems.
+- [Field](/docs/forms/field#warnings) for warnings without a library.

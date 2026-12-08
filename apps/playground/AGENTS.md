@@ -18,6 +18,7 @@ Private, never published, so it needs no changeset.
 | `forms.html`, `src/forms/`                  | The [forms page](#forms-page) at `/forms.html`: page controls, an event log and one section per forms component.                                           |
 | `lookup.html`, `src/lookup/`                | The [lookup page](#lookup-page) at `/lookup.html`: the same controls and event log, with lookups on a slow record source.                                  |
 | `form-libraries.html`, `src/formLibraries/` | The [form libraries page](#form-libraries-page) at `/form-libraries.html`: the same controls and event log, with an order form bound to each form library. |
+| `src/recipes/`                              | The code samples of the forms recipes (`packages/forms/docs/recipes/`), never rendered: see [Recipe samples](#recipe-samples).                             |
 | `tests-ct/`                                 | Playwright component tests, one spec file per area.                                                                                                        |
 | `tests-ct/support/`                         | Test-only grids and harnesses the specs mount, plus coverage setup.                                                                                        |
 | `playwright/index.tsx`                      | The component-test entry; it imports `src/index.css`.                                                                                                      |
@@ -121,6 +122,26 @@ one alone. `accessibility.spec.tsx` scans the page with every form's
 errors and Price's warning showing. The adapter's own behaviour is
 tested through the harnesses in `tests-ct/support/formLibraries/`, never
 through the page.
+
+Below them are the recipes with behaviour worth seeing, from
+`packages/forms/docs/recipes/`: `FieldArraysDemo.tsx` (`?demo=field-arrays`),
+order lines in a TanStack Form array field added, moved and removed, and
+`ServerErrorsDemo.tsx` (`?demo=server-errors`), a react-hook-form order
+whose stand-in server refuses a quantity over the stock on its field and a
+closed customer's account for the whole order. `forms-recipes.spec.tsx`
+tests both through the page, mounting it with `?demo=` set so only that
+demo shows, and `accessibility.spec.tsx` scans them with their errors
+showing.
+
+## Recipe samples
+
+`src/recipes/` holds every code sample of the forms recipes pages, one file
+per sample, word for word as the page shows it (`fieldArraysRhf.tsx` is the
+react-hook-form sample of `recipes/field-arrays.mdx`, `useLeaveGuard.ts`
+the guard's hook), so the playground's `typecheck` and `lint` check them
+against the packages' source on every run. Nothing renders them. Change a
+sample in its file and its page together. `zod` and `@hookform/resolvers`
+are dev dependencies for the schemas samples.
 
 ## Component tests
 

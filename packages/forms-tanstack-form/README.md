@@ -24,13 +24,7 @@ const form = useForm({
   onSubmit: ({ value }) => save(value),
   onSubmitInvalid: focusFirstInvalid,
 });
-const quantity = useFormsField({
-  form,
-  name: "quantity",
-  validators: {
-    onChange: ({ value }) => (value === null ? "Enter a quantity" : undefined),
-  },
-});
+const quantity = useFormsField({ form, name: "quantity" });
 
 <Form
   noValidate
@@ -39,16 +33,21 @@ const quantity = useFormsField({
     void form.handleSubmit();
   }}
 >
-  <NumberInput label="Quantity" min={1} {...quantity.props} />
+  <NumberInput label="Quantity" required min={1} {...quantity.props} />
 </Form>;
 ```
 
-`FormsField` is the same binding as a component, for an array field's
-lines.
+The input's own rules, `required` and `min` here, block the submit
+beside the form's validators. `FormsField` is the same binding as a
+component, for an array field's lines.
 
 Warnings, which TanStack Form has not: give a field `warn` rules, and
 read them with `useFormWarnings(form)`, whose `store.check()` at submit
 lets the app ask "save anyway?". A warning never blocks the submit.
+
+The forms docs' recipes show field arrays, schemas, server errors,
+computed and dependent fields and an unsaved-changes guard with TanStack
+Form.
 
 Full documentation: [github.com/gridkitjs/gridkitjs](https://github.com/gridkitjs/gridkitjs#readme)
 

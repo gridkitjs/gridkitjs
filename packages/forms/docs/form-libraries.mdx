@@ -7,7 +7,7 @@ description: "Binding any forms input to a form library with useFieldBinding: th
 
 ## When to use it
 
-To write an adapter between the forms and a form library, or to bind an input to a store of your own that keeps values, flags and errors per field. The library owns the value and decides when the form submits; the input still reads, formats and checks what is typed, exactly as it does on its own. Adapters for react-hook-form and TanStack Form are planned, built on this hook.
+To write an adapter between the forms and a form library, or to bind an input to a store of your own that keeps values, flags and errors per field. The library owns the value and decides when the form submits; the input still reads, formats and checks what is typed, exactly as it does on its own. The adapters for [react-hook-form](/docs/forms-react-hook-form/overview) and [TanStack Form](/docs/forms-tanstack-form/overview) are built on this hook: an app on one of those libraries uses its adapter instead, and the [recipes](/docs/forms/recipes/field-arrays) show what the libraries own.
 
 ## Example
 

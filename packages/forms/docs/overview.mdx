@@ -80,6 +80,25 @@ export function App() {
 
 Saving with an empty name shows its error and moves focus to it; nothing reaches `onSubmit` until every field is valid.
 
+## Forms with or without a library
+
+The forms need no form library: each input holds its own value, reading and checks, `Form` refuses a submit while any input holds an error, and the hidden inputs every named input renders give the whole form as `FormData`. A form library is worth adding when the app needs what it owns. Two adapters bind every input, `Lookup` included, to one:
+
+| Path                                                                                             | Who holds the values                          | Choose it when                                                                                                         |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| No library                                                                                       | Each input, or the app's state                | Most forms: a record edited and saved, a dialog, a search. Post the `FormData`, through a React 19 action if you like. |
+| [react-hook-form](/docs/forms-react-hook-form/overview), with `@gridkitjs/forms-react-hook-form` | react-hook-form, through `useFormsController` | The app already uses react-hook-form, or wants its field arrays, schema resolvers and form state.                      |
+| [TanStack Form](/docs/forms-tanstack-form/overview), with `@gridkitjs/forms-tanstack-form`       | TanStack Form, through `useFormsField`        | The app already uses TanStack Form, or wants its typed field names, array fields and Standard Schema validators.       |
+
+An adapter hands the library each input's value, change, blur, name and handle, and shows the library's errors as the input's message. It adds no form state: values, dirty and touched flags, field arrays and the submit stay the library's. What it adds is what the library cannot know:
+
+- **The input's own errors block the library's submit.** Text the input cannot read ("12,3,4" in a number), its own rules (`min`, a disabled date) and a lookup code with no match or still being checked refuse the submit, as `Form` does without a library. With a react-hook-form resolver, wrap it in `withInputErrors`.
+- **Updating on commit.** `updateOn: "commit"` hands the library the value once an edit commits rather than on every change, for validation or watchers too costly to run per keystroke.
+- **Focus on the first field with an error**, through the input's handle, opening a collapsed section around it. react-hook-form does this itself; with TanStack Form, pass `focusFirstInvalid` as `onSubmitInvalid`.
+- **Warnings.** Neither library has messages that never block a submit. Without a library, [`useWarnings` and `warn` rules](/docs/forms/field#warnings) give them; with an adapter, a field's `warn` rules and `useFormWarnings`, whose `store.check()` at submit lets the app ask "save anyway?".
+
+The [recipes](/docs/forms/recipes/no-library) show the rest, in both libraries and without one where it applies: [no library](/docs/forms/recipes/no-library), [field arrays](/docs/forms/recipes/field-arrays), [schemas](/docs/forms/recipes/schemas), [server errors](/docs/forms/recipes/server-errors), [computed fields](/docs/forms/recipes/computed-fields), [dependent fields](/docs/forms/recipes/dependent-fields) and an [unsaved-changes guard](/docs/forms/recipes/unsaved-changes-guard). To bind another library, see [Form libraries](/docs/forms/form-libraries).
+
 ## Components
 
 - Inputs: [TextInput](/docs/forms/text-input), [SearchInput](/docs/forms/search-input), [NumberInput](/docs/forms/number-input), [PercentInput](/docs/forms/percent-input), [NumberRangeInput](/docs/forms/number-range-input), [AmountInput](/docs/forms/amount-input), [QuantityInput](/docs/forms/quantity-input), [MaskedInput](/docs/forms/masked-input), [DateInput](/docs/forms/date-input), [TimeInput](/docs/forms/time-input), [DateTimeInput](/docs/forms/date-time-input), [Calendar](/docs/forms/calendar), [RangeCalendar](/docs/forms/range-calendar), [DateRangeInput](/docs/forms/date-range-input), [DateTimeRangeInput](/docs/forms/date-time-range-input), [TimeRangeInput](/docs/forms/time-range-input), [PeriodInput](/docs/forms/period-input), [DurationInput](/docs/forms/duration-input), [Select](/docs/forms/select), [Autocomplete](/docs/forms/autocomplete), [TagInput](/docs/forms/tag-input), [TreeSelect](/docs/forms/tree-select), [ChoiceGroup](/docs/forms/choice-group), [ListBox](/docs/forms/list-box), [TransferList](/docs/forms/transfer-list), [ToggleGroup](/docs/forms/toggle-group), [FileInput](/docs/forms/file-input), [Checkbox](/docs/forms/checkbox), [Switch](/docs/forms/switch).
@@ -198,6 +217,7 @@ Until their 1.0, as for the grid, a minor release may also change what is covere
 - [Form](/docs/forms/form) for the form around the fields, submitting and `FormsProvider`.
 - [Field](/docs/forms/field) for the label, help text and messages around an input.
 - [Layout](/docs/forms/layout) for columns, sections, fieldsets and groups.
+- [Forms with or without a library](#forms-with-or-without-a-library) and the [recipes](/docs/forms/recipes/no-library), for field arrays, schemas, server errors and more.
 - [Events](/docs/forms/events) for what every input fires, and in what order.
 - [Stability](/docs/react/stability) for the grid's policy, which the forms follow.
 - [Forms class names](/docs/theme-tailwind/forms-class-names) and [forms tokens](/docs/theme-tailwind/tokens#forms) for restyling them.

@@ -1,0 +1,12 @@
+{
+  "title": "Recipes",
+  "order": [
+    "no-library",
+    "field-arrays",
+    "schemas",
+    "server-errors",
+    "computed-fields",
+    "dependent-fields",
+    "unsaved-changes-guard"
+  ]
+}

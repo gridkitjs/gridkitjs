@@ -1,0 +1,158 @@
+---
+title: "Schemas"
+description: "Validating a form with a Standard Schema such as zod: on TanStack Form's validators directly, through a react-hook-form resolver wrapped in withInputErrors."
+---
+
+A schema describes the form's values and their rules in one place, and the form library runs it. Any [Standard Schema](https://standardschema.dev) library works the same way; zod is the example here, and Valibot and ArkType read the same. TanStack Form takes the schema on its `validators` directly. react-hook-form takes it through a resolver from `@hookform/resolvers`, wrapped in `withInputErrors`.
+
+## When to use it
+
+When the rules already live in a schema shared with the server, or when there are enough of them that one object reads better than a rule per field. The inputs' own checks (text they cannot read, `min`, a lookup code with no match) still run beside the schema and still block the submit.
+
+## Empty is null
+
+A text, number, date or single-choice input gives `null` while it is empty, never `undefined` or `""`. A schema for the form's values accepts `null` and then refuses it with the "required" message, so its input type matches the form and its output type has no `null`:
+
+```ts
+z.string()
+  .nullable()
+  .pipe(z.string({ error: "Enter a customer" }));
+```
+
+## With react-hook-form
+
+react-hook-form runs no field rules when the form has a resolver, so wrap the resolver in [`withInputErrors`](/docs/forms-react-hook-form/overview#withinputerrors): it runs the schema, then adds each bound input's own error, so text an input cannot read still blocks the submit. `zodResolver(schema)` and `standardSchemaResolver(schema)` from `@hookform/resolvers` are wrapped the same way. In development the adapter warns in the console when the form's resolver is not wrapped.
+
+<PackageInstall pkg="zod @hookform/resolvers" />
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Form, MessageSummary, NumberInput, TextInput } from "@gridkitjs/forms";
+import {
+  useFormsController,
+  withInputErrors,
+} from "@gridkitjs/forms-react-hook-form";
+
+const orderSchema = z.object({
+  customer: z
+    .string()
+    .nullable()
+    .pipe(z.string({ error: "Enter a customer" })),
+  quantity: z
+    .number()
+    .nullable()
+    .pipe(z.number({ error: "Enter a quantity" }).max(1000, "At most 1000")),
+});
+
+type OrderInput = z.input<typeof orderSchema>;
+type Order = z.output<typeof orderSchema>;
+
+export function App() {
+  const [saved, setSaved] = useState<Order | null>(null);
+  const { control, handleSubmit } = useForm<OrderInput, unknown, Order>({
+    defaultValues: { customer: null, quantity: null },
+    resolver: withInputErrors(zodResolver(orderSchema)),
+  });
+  const customer = useFormsController({ control, name: "customer" });
+  const quantity = useFormsController({ control, name: "quantity" });
+
+  return (
+    <Form
+      noValidate
+      aria-label="Order"
+      onSubmit={(event) => {
+        void handleSubmit(setSaved)(event);
+      }}
+    >
+      <MessageSummary />
+      <TextInput label="Customer" {...customer.props} />
+      <NumberInput label="Quantity" min={1} {...quantity.props} />
+      <button type="submit">Save</button>
+      <output>{saved === null ? "" : JSON.stringify(saved)}</output>
+    </Form>
+  );
+}
+```
+
+`useForm` takes the schema's input type, the values the form holds, and its output type, the values `handleSubmit` hands over once the schema passes.
+
+## With TanStack Form
+
+A schema on the form's `validators` checks every field; TanStack Form puts each issue on the field its path names. The adapter puts the input's own check in front of each field's `onChange`, so nothing needs wrapping. A schema for one field goes on that field's `validators` in the same way.
+
+<PackageInstall pkg="zod" />
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { useForm } from "@tanstack/react-form";
+import { z } from "zod";
+import { Form, MessageSummary, NumberInput, TextInput } from "@gridkitjs/forms";
+import {
+  focusFirstInvalid,
+  useFormsField,
+} from "@gridkitjs/forms-tanstack-form";
+
+const orderSchema = z.object({
+  customer: z
+    .string()
+    .nullable()
+    .pipe(z.string({ error: "Enter a customer" })),
+  quantity: z
+    .number()
+    .nullable()
+    .pipe(z.number({ error: "Enter a quantity" }).max(1000, "At most 1000")),
+});
+
+type OrderInput = z.input<typeof orderSchema>;
+type Order = z.output<typeof orderSchema>;
+
+const startingOrder: OrderInput = { customer: null, quantity: null };
+
+export function App() {
+  const [saved, setSaved] = useState<Order | null>(null);
+  const form = useForm({
+    defaultValues: startingOrder,
+    validators: { onChange: orderSchema },
+    onSubmit: ({ value }) => {
+      setSaved(orderSchema.parse(value));
+    },
+    onSubmitInvalid: focusFirstInvalid,
+  });
+  const customer = useFormsField({ form, name: "customer" });
+  const quantity = useFormsField({ form, name: "quantity" });
+
+  return (
+    <Form
+      noValidate
+      aria-label="Order"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <MessageSummary />
+      <TextInput label="Customer" {...customer.props} />
+      <NumberInput label="Quantity" min={1} {...quantity.props} />
+      <button type="submit">Save</button>
+      <output>{saved === null ? "" : JSON.stringify(saved)}</output>
+    </Form>
+  );
+}
+```
+
+TanStack Form hands `onSubmit` the form's values as they are, not the schema's output, so the sample parses them once more for the output type.
+
+## Behaviour
+
+- **The input's error comes first.** While an input holds an error of its own ("Use “.” for decimals"), it shows that error rather than the schema's, which its stale value caused.
+- **Issues show as messages.** A schema issue's `message` is the field's message, through [`libraryErrorText`](/docs/forms/form-libraries#library-errors).
+- **Rules on the input stay.** `min={1}` on the input and `.min(1)` in the schema can sit together: the input checks as the user types, the schema at the library's moments.
+
+## See also
+
+- [react-hook-form adapter](/docs/forms-react-hook-form/overview#withinputerrors) for `withInputErrors`.
+- [TanStack Form adapter](/docs/forms-tanstack-form/overview#validators) for how the adapter composes validators.
+- [Server errors](/docs/forms/recipes/server-errors) for the rules only the server can check.

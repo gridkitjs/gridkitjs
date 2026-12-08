@@ -39,6 +39,7 @@
     "layout",
     "message-summary",
     "use-field-input",
-    "form-libraries"
+    "form-libraries",
+    "recipes"
   ]
 }

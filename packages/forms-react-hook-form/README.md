@@ -36,6 +36,10 @@ Warnings, which react-hook-form has not: give a field `warn` rules, and
 read them with `useFormWarnings(control)`, whose `store.check()` at
 submit lets the app ask "save anyway?". A warning never blocks the submit.
 
+The forms docs' recipes show field arrays, schemas, server errors,
+computed and dependent fields and an unsaved-changes guard with
+react-hook-form.
+
 Full documentation: [github.com/gridkitjs/gridkitjs](https://github.com/gridkitjs/gridkitjs#readme)
 
 ## License
