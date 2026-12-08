@@ -499,6 +499,11 @@ export {
   type TimeZoneDisambiguation,
   type ZonedReading,
 } from "./date/zone";
+export {
+  fieldNumberOptions,
+  type FieldFormat,
+  type FieldType,
+} from "./definition/fieldDefinition";
 export { inlineStep, type WritingDirection } from "./direction";
 export {
   createCompositeController,
