@@ -2359,33 +2359,14 @@
     gap: calc(var(--gridkit-spacing) * 1.5);
   }
 
-  .gridkit-filter-menu-value {
-    box-sizing: border-box;
-    min-width: 0;
-    padding: var(--gridkit-spacing) calc(var(--gridkit-spacing) * 2);
-    font: inherit;
-    color: var(--gridkit-fg);
-    background-color: var(--gridkit-surface);
-    border: var(--gridkit-border-width) solid var(--gridkit-line);
-    border-radius: var(--gridkit-control-radius);
-  }
-
-  /* The operator, a forms `Select` that `forms.css` draws. */
+  /* The operator and the value boxes, forms inputs that `forms.css` draws. */
   .gridkit-filter-menu .gridkit-filter-menu-operator {
     flex-basis: 100%;
   }
 
-  .gridkit-filter-menu-value {
+  .gridkit-filter-menu .gridkit-filter-menu-value {
     flex: 1 1 0;
-  }
-
-  .gridkit-filter-menu-value:focus-visible {
-    outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
-    outline-offset: 1px;
-  }
-
-  .gridkit-filter-menu-value[aria-invalid="true"] {
-    border-color: var(--gridkit-error);
+    min-width: 0;
   }
 
   .gridkit-filter-menu-invalid {

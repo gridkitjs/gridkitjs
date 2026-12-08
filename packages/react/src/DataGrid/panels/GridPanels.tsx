@@ -1,4 +1,4 @@
-import { useRef, type ReactNode, type RefCallback } from "react";
+import { Suspense, useRef, type ReactNode, type RefCallback } from "react";
 import type {
   FilterState,
   FormatLocale,
@@ -101,33 +101,38 @@ export default function GridPanels<Row>({
   }
   const { component: Panel, trapFocus } = panelKinds[panel.kind];
   return (
-    <Overlay
-      key={panel.key}
-      anchor={panel.anchor}
-      placement={panel.placement}
-      gap={panel.anchor instanceof Element ? ANCHOR_GAP : 0}
-      initialFocus={initialFocus}
-      returnFocusTo={panel.returnFocusTo}
-      returnFocusFallback={returnFocusFallback}
-      // A column the chooser hides can scroll the grid back under it.
-      ignoreScrollAfterInput
-      trapFocus={trapFocus}
-      scope={panel.scope}
-      onDismiss={close}
-    >
-      <Panel<Row>
-        target={panel.target}
-        controller={controller}
-        commands={commands}
-        messages={messages}
-        locale={locale}
-        close={close}
-        initialFocusRef={(element) => {
-          initialFocus.current = element;
-        }}
-        applyFilter={applyFilter}
-        columnValues={columnValues}
-      />
-    </Overlay>
+    // A panel whose inputs load apart from the grid, a date column's filter
+    // menu, shows once they have: the overlay then opens on its controls,
+    // focus on the first, as any panel does.
+    <Suspense fallback={null}>
+      <Overlay
+        key={panel.key}
+        anchor={panel.anchor}
+        placement={panel.placement}
+        gap={panel.anchor instanceof Element ? ANCHOR_GAP : 0}
+        initialFocus={initialFocus}
+        returnFocusTo={panel.returnFocusTo}
+        returnFocusFallback={returnFocusFallback}
+        // A column the chooser hides can scroll the grid back under it.
+        ignoreScrollAfterInput
+        trapFocus={trapFocus}
+        scope={panel.scope}
+        onDismiss={close}
+      >
+        <Panel<Row>
+          target={panel.target}
+          controller={controller}
+          commands={commands}
+          messages={messages}
+          locale={locale}
+          close={close}
+          initialFocusRef={(element) => {
+            initialFocus.current = element;
+          }}
+          applyFilter={applyFilter}
+          columnValues={columnValues}
+        />
+      </Overlay>
+    </Suspense>
   );
 }

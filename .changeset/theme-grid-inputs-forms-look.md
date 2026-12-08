@@ -7,7 +7,8 @@ Breaking: the grid's inputs are drawn by the forms stylesheet, with borders
 at about 3:1 contrast, 32px controls, the forms focus ring and states. The
 grid's own rules for those boxes are gone: the toolbar's search box, the
 column chooser's search box, checkboxes and list, the pager's page-size
-select, and the filter menu's operator. `.gridkit-toolbar-search` keeps only its width,
+select, and the filter menu's operator and value boxes, with the red border
+of a value box marked `[aria-invalid="true"]`. `.gridkit-toolbar-search` keeps only its width,
 `.gridkit-column-chooser-list` only its height
 (`--gridkit-column-chooser-max-height`), and `.gridkit-column-chooser-option`
 is gone.
@@ -15,10 +16,13 @@ is gone.
 **Before:** an override such as `.gridkit-toolbar-search { border-color: … }`,
 `.gridkit-column-chooser-option:hover { … }` or
 `.gridkit-grid-pager-page-size select { … }` restyled the box or the row, and
-`.gridkit-filter-menu-operator { … }` the operator's native select.
+`.gridkit-filter-menu-operator { … }` the operator's native select, and
+`.gridkit-filter-menu-value[aria-invalid="true"] { … }` a value box marked
+invalid.
 
-**After:** the first reaches the `<div>` around the box, not the box, and
-the others nothing.
+**After:** `.gridkit-toolbar-search` and `.gridkit-filter-menu-value` reach the
+`<div>` around the box, not the box, and the others nothing; an invalid
+value box is `.gridkit-forms-control.is-error`.
 
 **To migrate,** set the `--gridkit-forms-control-*` tokens, or style the
 `gridkit-forms-*` classes (`.gridkit-toolbar .gridkit-forms-control`,

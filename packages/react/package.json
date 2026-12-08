@@ -56,7 +56,8 @@
   "dependencies": {
     "@gridkitjs/core": "workspace:*",
     "@gridkitjs/dom": "workspace:*",
-    "@gridkitjs/forms": "workspace:^"
+    "@gridkitjs/forms": "workspace:^",
+    "@gridkitjs/forms-core": "workspace:^"
   },
   "devDependencies": {
     "@types/react": "^19.2.18",

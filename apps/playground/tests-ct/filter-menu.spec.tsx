@@ -4,6 +4,7 @@
 import type { Locator, Page } from "@playwright/test";
 import type { MountResult } from "@playwright/experimental-ct-react";
 import type { FilterState } from "@gridkitjs/core";
+import { Form } from "@gridkitjs/forms";
 import { DataGrid } from "@gridkitjs/react";
 import { expect, test } from "./support/coverage";
 import FilterMenuGrid, { type FilterMenuRow } from "./support/FilterMenuGrid";
@@ -12,16 +13,14 @@ import ImperativeApiGrid from "./support/ImperativeApiGrid";
 import ManyValuesGrid from "./support/ManyValuesGrid";
 import PinnedColumnsGrid from "./support/PinnedColumnsGrid";
 import PresetGrid from "./support/PresetGrid";
+import SavedFilterGrid from "./support/SavedFilterGrid";
+import SharedFieldsGrid from "./support/SharedFieldsGrid";
 import { waitForFocusReveal } from "./support/focusReveal";
 import { mountGrid, updateGrid } from "./support/mountGrid";
 import { scrollArea, scrollSideways } from "./support/scrollport";
 
 /** DataGrid's space between a menu or panel and what it opens below. */
 const ANCHOR_GAP = 4;
-
-/** Why a test that types into a date field skips in WebKit on Linux. */
-const DATE_FIELD_TAKES_NO_TYPING =
-  "WebKit on Linux sets a date field only from its picker, ignoring typed digits";
 
 function header(root: MountResult, name: string): Locator {
   return root.getByRole("columnheader", { name, exact: true });
@@ -55,6 +54,40 @@ function operatorOf(menu: Locator, position: number): Locator {
  */
 function openOptions(page: Page): Locator {
   return page.locator(".gridkit-forms-picker-popup").getByRole("option");
+}
+
+/**
+ * Types `text` into a value box as a user would: a text or number box's
+ * text, or a date box's segments from the first, in the locale's order.
+ */
+async function typeValue(box: Locator, text: string): Promise<void> {
+  const segments = box.getByRole("spinbutton");
+  if ((await segments.count()) > 0) {
+    await segments.first().click();
+    await box.page().keyboard.type(text);
+  } else {
+    await box.fill(text);
+  }
+}
+
+/** The texts of a date box's segments, in the order they show. */
+function segmentValues(box: Locator): Promise<string[]> {
+  return box
+    .getByRole("spinbutton")
+    .evaluateAll((inputs) =>
+      inputs.map((input) => (input as HTMLInputElement).value),
+    );
+}
+
+/** Opens a select value box's list and picks the option labelled `label`. */
+async function chooseValue(
+  page: Page,
+  box: Locator,
+  label: string,
+): Promise<void> {
+  await box.click();
+  await page.getByRole("option", { name: label, exact: true }).click();
+  await expect(box).toHaveText(label);
 }
 
 /** Opens a condition's operator list and picks the operator labelled `label`. */
@@ -91,6 +124,18 @@ function reported(root: MountResult): Locator {
 /** The grid's live region, which announcements are read from. */
 function liveRegion(root: MountResult): Locator {
   return root.locator('[role="status"]').first();
+}
+
+/** Opens a column's filter menu from its header's filter button. */
+async function openFromButton(
+  root: MountResult,
+  page: Page,
+  columnName: string,
+): Promise<Locator> {
+  await filterButton(root, columnName).click();
+  const filterMenu = filterMenuOf(page, columnName);
+  await expect(filterMenu).toBeVisible();
+  return filterMenu;
 }
 
 /** Right-clicks a header and waits for its context menu. */
@@ -601,9 +646,13 @@ test.describe("the simple editor", () => {
     await page.keyboard.press("Escape");
     await expect(openOptions(page)).toHaveCount(0);
     await expect(filterMenu).toBeVisible();
-    await expect(valueOf(filterMenu, 1)).toHaveAttribute("type", "date");
-    await expect(valueOf(filterMenu, 1)).toHaveValue("");
-    await expect(valueOf(filterMenu, 2)).toHaveValue("");
+    await expect(valueOf(filterMenu, 1).getByRole("spinbutton")).toHaveCount(3);
+    await expect(
+      valueOf(filterMenu, 1).getByRole("spinbutton").first(),
+    ).toHaveAttribute("aria-valuetext", "Empty");
+    await expect(
+      valueOf(filterMenu, 2).getByRole("spinbutton").first(),
+    ).toHaveAttribute("aria-valuetext", "Empty");
     await expect(filterMenu.getByRole("radio", { name: "And" })).toBeChecked();
     await expect(filterMenu.getByText("Custom filter")).toHaveCount(0);
   });
@@ -674,14 +723,47 @@ test.describe("the simple editor", () => {
     await expect(liveRegion(root)).toHaveText("");
   });
 
-  test("Enter on a picker applies too", async ({ mount, page }) => {
+  test("Enter in a number box or a date box commits it and applies the menu", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(mount, <FilterMenuGrid />);
+    let filterMenu = await openFromHeaderMenu(root, page, "Score");
+
+    await page.keyboard.type("21");
+    await page.keyboard.press("Enter");
+
+    await expect(filterMenu).toHaveCount(0);
+    expect(await names(root)).toEqual(["Bravo"]);
+
+    filterMenu = await openFromHeaderMenu(root, page, "Joined");
+    await expect(
+      valueOf(filterMenu, 1).getByRole("spinbutton").first(),
+    ).toBeFocused();
+    await page.keyboard.type("5/20/2024");
+    await page.keyboard.press("Enter");
+
+    await expect(filterMenu).toHaveCount(0);
+    await expect(reported(root)).toContainText('"columnId":"joined"');
+    expect(await names(root)).toEqual([]);
+  });
+
+  test("Enter on a select value box opens its list rather than applying", async ({
+    mount,
+    page,
+  }) => {
     const root = await mountGrid(mount, <FilterMenuGrid />);
     const filterMenu = await openFromHeaderMenu(root, page, "Active");
 
-    await valueOf(filterMenu, 1).selectOption({ label: "true" });
-    await valueOf(filterMenu, 1).press("Enter");
+    await expect(valueOf(filterMenu, 1)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(openOptions(page)).toHaveText(["true", "false"]);
+    await page.keyboard.press("Enter");
 
-    await expect(filterMenu).toHaveCount(0);
+    await expect(openOptions(page)).toHaveCount(0);
+    await expect(valueOf(filterMenu, 1)).toHaveText("true");
+    await expect(filterMenu).toBeVisible();
+    await button(filterMenu, "OK").click();
     expect(await names(root)).toEqual(["Charlie", "Bravo"]);
   });
 
@@ -740,7 +822,10 @@ test.describe("the simple editor", () => {
     const root = await mountGrid(mount, <FilterMenuGrid />);
     const filterMenu = await openFromHeaderMenu(root, page, "Score");
 
-    await expect(valueOf(filterMenu, 1)).toHaveAttribute("type", "number");
+    await expect(valueOf(filterMenu, 1)).toHaveAttribute(
+      "inputmode",
+      "decimal",
+    );
     await chooseOperator(page, filterMenu, 1, "Between");
     await expect(valueOf(filterMenu, 1)).toHaveCount(0);
     await valueOf(filterMenu, 1, "From").fill("10");
@@ -761,7 +846,7 @@ test.describe("the simple editor", () => {
     const filterMenu = await openFromHeaderMenu(root, page, "Joined");
 
     await chooseOperator(page, filterMenu, 1, "Before");
-    await valueOf(filterMenu, 1).fill("2024-01-01");
+    await typeValue(valueOf(filterMenu, 1), "1/1/2024");
     await button(filterMenu, "OK").click();
 
     expect(await names(root)).toEqual(["Alice"]);
@@ -772,12 +857,10 @@ test.describe("the simple editor", () => {
     const root = await mountGrid(mount, <FilterMenuGrid />);
     const filterMenu = await openFromHeaderMenu(root, page, "Active");
 
-    await expect(valueOf(filterMenu, 1).locator("option")).toHaveText([
-      "",
-      "true",
-      "false",
-    ]);
-    await valueOf(filterMenu, 1).selectOption({ label: "false" });
+    await expect(valueOf(filterMenu, 1)).toHaveText("");
+    await valueOf(filterMenu, 1).click();
+    await expect(openOptions(page)).toHaveText(["true", "false"]);
+    await page.getByRole("option", { name: "false", exact: true }).click();
     await button(filterMenu, "OK").click();
 
     expect(await names(root)).toEqual(["Alice"]);
@@ -823,11 +906,9 @@ test.describe("the simple editor", () => {
     const filterMenu = filterMenuOf(page, "Seen");
 
     await expect(operatorOf(filterMenu, 1)).toHaveText("Before");
-    await expect(valueOf(filterMenu, 1)).toHaveAttribute(
-      "type",
-      "datetime-local",
-    );
-    await valueOf(filterMenu, 1).fill("2024-05-20T12:00");
+    // Month, day, year, hour, minute and AM or PM.
+    await expect(valueOf(filterMenu, 1).getByRole("spinbutton")).toHaveCount(6);
+    await typeValue(valueOf(filterMenu, 1), "5/20/2024 12:00 PM");
     await button(filterMenu, "OK").click();
 
     await expect(root.locator("tbody tr td:first-child")).toHaveText([
@@ -979,46 +1060,59 @@ test.describe("the simple editor", () => {
     expect(await names(root)).toEqual(["Charlie", "Bravo"]);
   });
 
-  test("a number the box can't read marks its condition, even the optional second", async ({
+  test("a number the box can't read keeps the menu open with the box's own message, even in the optional second", async ({
     mount,
     page,
   }) => {
-    const root = await mountGrid(mount, <FilterMenuGrid />);
+    const root = await mountGrid(mount, <FilterMenuGrid locale="de-DE" />);
     const filterMenu = await openFromHeaderMenu(root, page, "Score");
 
     await valueOf(filterMenu, 1).fill("9");
-    await valueOf(filterMenu, 2).pressSequentially("1e");
+    // A point groups thousands in German, so "1.5" reads as no number, and
+    // the box says how this locale writes one.
+    await valueOf(filterMenu, 2).pressSequentially("1.5");
     await button(filterMenu, "OK").click();
 
+    await expect(filterMenu).toBeVisible();
     await expect(valueOf(filterMenu, 2)).toBeFocused();
     await expect(valueOf(filterMenu, 2)).toHaveAttribute(
       "aria-invalid",
       "true",
     );
+    await expect(
+      condition(filterMenu, 2).getByText(
+        "Use “,” for decimals and “.” between thousands",
+      ),
+    ).toBeVisible();
+    await expect(
+      filterMenu.locator(".gridkit-filter-menu-invalid"),
+    ).toHaveCount(0);
     await expect(valueOf(filterMenu, 1)).not.toHaveAttribute("aria-invalid");
     await expect(reported(root)).toHaveText("");
+
+    await valueOf(filterMenu, 2).fill("15");
+    await button(filterMenu, "OK").click();
+    await expect(filterMenu).toHaveCount(0);
   });
 
-  test("a date missing its year marks its condition, though nothing else was changed", async ({
+  test("a date missing its year keeps the menu open, though nothing else was changed", async ({
     mount,
     page,
-    browserName,
   }) => {
-    test.skip(
-      browserName === "webkit" && process.platform === "linux",
-      DATE_FIELD_TAKES_NO_TYPING,
-    );
     const root = await mountGrid(mount, <FilterMenuGrid />);
     const filterMenu = await openFromHeaderMenu(root, page, "Joined");
 
-    // The box reports no value, and no change, until the date is whole.
+    // The box hands over no value, and no change, until the date is whole.
     await page.keyboard.type("0315");
     await page.keyboard.press("Enter");
 
     await expect(filterMenu).toBeVisible();
-    await expect(valueOf(filterMenu, 1)).toHaveAccessibleDescription(
-      "Enter a date",
-    );
+    await expect(
+      condition(filterMenu, 1).getByText("Complete the date"),
+    ).toBeVisible();
+    await expect(
+      valueOf(filterMenu, 1).getByRole("spinbutton").first(),
+    ).toBeFocused();
     await expect(reported(root)).toHaveText("");
   });
 
@@ -1213,6 +1307,167 @@ test.describe("the simple editor", () => {
     filterMenu = await openFromHeaderMenu(root, page, "Name");
     await expect(valueOf(filterMenu, 1)).toHaveValue("");
   });
+
+  test("a number and a day typed as German writes them give the filter typed in English", async ({
+    mount,
+    page,
+  }) => {
+    async function typedFilter(
+      locale: string,
+      price: string,
+      opened: string,
+    ): Promise<string> {
+      const root = await mount(<SavedFilterGrid locale={locale} />);
+      let filterMenu = await openFromButton(root, page, "Price");
+      await typeValue(valueOf(filterMenu, 1), price);
+      await button(filterMenu, "OK").click();
+      await expect(filterMenu).toHaveCount(0);
+      filterMenu = await openFromButton(root, page, "Price");
+      await expect(valueOf(filterMenu, 1)).toHaveValue(price);
+      await button(filterMenu, "Cancel").click();
+      filterMenu = await openFromButton(root, page, "Opened");
+      await typeValue(valueOf(filterMenu, 1), opened);
+      await button(filterMenu, "OK").click();
+      await expect(filterMenu).toHaveCount(0);
+      await root.getByRole("button", { name: "Save state" }).click();
+      const saved = (await root.getByTestId("saved").textContent()) ?? "";
+      await root.unmount();
+      return saved;
+    }
+
+    const english = await typedFilter("en-US", "12.5", "3/1/2026");
+    const german = await typedFilter("de-DE", "12,5", "1.3.2026");
+
+    expect(english).toContain('"value":12.5');
+    expect(german).toBe(english);
+  });
+
+  test("the date picker opens above the menu, and a day picked in it applies", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(mount, <FilterMenuGrid />);
+    const filterMenu = await openFromHeaderMenu(root, page, "Joined");
+
+    await condition(filterMenu, 1)
+      .getByRole("button", { name: "Choose date" })
+      .click();
+    const calendar = page.getByRole("dialog", { name: "Choose date" });
+    await expect(calendar).toBeVisible();
+    // The calendar opens on the month of today, so go to May 2024 by typing
+    // the month in place of paging through it.
+    await page.keyboard.press("Escape");
+    await expect(calendar).toHaveCount(0);
+    await expect(filterMenu).toBeVisible();
+    await typeValue(valueOf(filterMenu, 1), "5/1/2024");
+    await condition(filterMenu, 1)
+      .getByRole("button", { name: "Choose date" })
+      .click();
+    await calendar
+      .getByRole("gridcell", { name: "Monday, May 20, 2024" })
+      .click();
+
+    await expect(calendar).toHaveCount(0);
+    expect(await segmentValues(valueOf(filterMenu, 1))).toEqual([
+      "05",
+      "20",
+      "2024",
+    ]);
+    await button(filterMenu, "OK").click();
+    await expect(filterMenu).toHaveCount(0);
+    expect(await names(root)).toEqual(["Charlie"]);
+  });
+
+  test("a column with options filters through a select of its labels", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(mount, <SharedFieldsGrid columns="spread" />);
+    const filterMenu = await openFromButton(root, page, "Status");
+
+    await valueOf(filterMenu, 1).click();
+    await expect(openOptions(page)).toHaveText([
+      "Awaiting payment",
+      "Paid",
+      "On its way",
+    ]);
+    await page.keyboard.press("Escape");
+    await chooseValue(page, valueOf(filterMenu, 1), "Paid");
+    await button(filterMenu, "OK").click();
+
+    await expect(filterMenu).toHaveCount(0);
+    await expect(root.locator("tbody tr")).toHaveCount(1);
+    await expect(root.locator("tbody tr")).toContainText("Cleo");
+  });
+
+  test("a grid inside a read-only form keeps its filter boxes editable", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <Form readOnly>
+        <FilterMenuGrid />
+      </Form>,
+    );
+    const filterMenu = await openFromHeaderMenu(root, page, "Score");
+
+    await expect(valueOf(filterMenu, 1)).not.toHaveAttribute("readonly");
+    await valueOf(filterMenu, 1).fill("21");
+    await button(filterMenu, "OK").click();
+
+    await expect(filterMenu).toHaveCount(0);
+    expect(await names(root)).toEqual(["Bravo"]);
+  });
+});
+
+test.describe("a restored filter in German, west of UTC", () => {
+  test.use({ locale: "de-DE", timezoneId: "America/Los_Angeles" });
+
+  test("shows its days as German writes them, and OK leaves it as saved", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<SavedFilterGrid locale="de-DE" restore />);
+    const save = root.getByRole("button", { name: "Save state" });
+    await expect(root.locator("tbody tr")).toHaveCount(2);
+    await save.click();
+    const before = (await root.getByTestId("saved").textContent()) ?? "";
+    const changes = (await root.getByTestId("changes").textContent()) ?? "";
+    expect(before).toContain('"value":"2026-02-28T23:00:00.000Z"');
+
+    // Price shares an And group with Cost, which the simple editor can't
+    // show: OK on its empty boxes leaves the group as it is.
+    let filterMenu = await openFromButton(root, page, "Price");
+    await expect(
+      filterMenu.locator(".gridkit-filter-menu-custom"),
+    ).toBeVisible();
+    await button(filterMenu, "OK").click();
+    await expect(filterMenu).toHaveCount(0);
+
+    // 23:00 UTC on 28 February is that afternoon in Los Angeles, where the
+    // row's cell shows the same day.
+    filterMenu = await openFromButton(root, page, "Opened");
+    expect(await segmentValues(valueOf(filterMenu, 1))).toEqual([
+      "28",
+      "02",
+      "2026",
+    ]);
+    await button(filterMenu, "OK").click();
+    await expect(filterMenu).toHaveCount(0);
+
+    // 08:00 UTC on 1 March is midnight in Los Angeles. Whether German pads
+    // the hour differs by browser.
+    filterMenu = await openFromButton(root, page, "Shipped");
+    const shipped = await segmentValues(valueOf(filterMenu, 1));
+    expect(shipped.slice(0, 3)).toEqual(["01", "03", "2026"]);
+    expect(shipped.slice(3).map(Number)).toEqual([0, 0]);
+    await button(filterMenu, "OK").click();
+    await expect(filterMenu).toHaveCount(0);
+
+    await save.click();
+    await expect(root.getByTestId("saved")).toHaveText(before);
+    await expect(root.getByTestId("changes")).toHaveText(changes);
+  });
 });
 
 test.describe("the excel editor", () => {
@@ -1235,18 +1490,6 @@ test.describe("the excel editor", () => {
 
   function option(menu: Locator, name: string): Locator {
     return checklistOf(menu).getByRole("option", { name, exact: true });
-  }
-
-  /** Opens a column's filter menu from its header's filter button. */
-  async function openFromButton(
-    root: MountResult,
-    page: Page,
-    columnName: string,
-  ): Promise<Locator> {
-    await filterButton(root, columnName).click();
-    const filterMenu = filterMenuOf(page, columnName);
-    await expect(filterMenu).toBeVisible();
-    return filterMenu;
   }
 
   /** The menu of conditions a "… filters" button opens, outside the filter menu. */

@@ -70,8 +70,6 @@ Logic that belongs lower, left here for now:
   for a cell or header is geometry, a `dom` concern.
 - `src/DataGrid/panels/useGridPanels.ts`: a panel's placement reads the grid's
   bounding box, also geometry for `dom`.
-- `holdsUnreadable` in `src/DataGrid/filterMenu/SimpleFilterEditor.tsx`: the
-  browser's `validity.badInput` check on a row's inputs.
 - `scrollToColumn` in `src/DataGrid/DataGrid.tsx`: finds a column's element
   and scrolls it into view, as `scrollToRow` does through the virtualizer.
 

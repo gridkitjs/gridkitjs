@@ -188,42 +188,42 @@ The [column chooser](/docs/react/column-chooser) is an overlay too, in a `.gridk
 
 ### Filter menu
 
-A column's [filter menu](/docs/react/column-filter-menu) is an overlay too. Its buttons and fields are native, so a disabled button is `:disabled`; a sort entry for the direction the column sorts in is `[aria-pressed="true"]`, a value box marked invalid `[aria-invalid="true"]`, and a checklist value `[aria-checked="true"]` while checked. A marked box and its message take `--gridkit-error`, by default the accent turned red, as light or dark as the accent.
+A column's [filter menu](/docs/react/column-filter-menu) is an overlay too. Its operator and value boxes are forms inputs ([forms class names](/docs/theme-tailwind/forms-class-names)): an invalid box is `.gridkit-forms-control.is-error`. Its buttons and other fields are native, so a disabled button is `:disabled`; a sort entry for the direction the column sorts in is `[aria-pressed="true"]`, and a checklist value `[aria-checked="true"]` while checked. The message under the conditions takes `--gridkit-error`, by default the accent turned red, as light or dark as the accent.
 
-| Class                                    | Element               | Description                                                                                                                 |
-| ---------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `.gridkit-filter-menu`                   | `<div>`               | The menu (`role="dialog"`): a fixed width, its surface, border, shadow and padding.                                         |
-| `.gridkit-filter-menu-form`              | `<form>`              | Everything inside it, in a column. Submitting it applies the editor.                                                        |
-| `.gridkit-filter-menu-sort`              | `<div>`               | The column's sort entries, set apart from what follows. Left out for a column that does not sort.                           |
-| `.gridkit-filter-menu-sort-item`         | `<button>`            | A sort entry, drawn as a menu item.                                                                                         |
-| `.gridkit-filter-menu-sort-icon`         | `<span>`              | The icon before its label: empty for "Clear sort", so labels line up; in accent while pressed.                              |
-| `.gridkit-filter-menu-conditions`        | `<div>`               | The simple editor: its conditions in a column, And/Or between them.                                                         |
-| `.gridkit-filter-menu-custom`            | `<p>`                 | "Custom filter" above either editor, or "Filtered by condition" above the checklist: a filter the editor can't show. Muted. |
-| `.gridkit-filter-menu-condition`         | `<div>`               | One condition (`role="group"`): its operator picker on a line of its own, its value boxes sharing the next.                 |
-| `.gridkit-filter-menu-operator`          | `<div>`               | A condition's operator picker, a forms `Select`.                                                                            |
-| `.gridkit-filter-menu-value`             | `<input>`, `<select>` | A value box: a true/false `<select>` on a boolean column; a "Between" has two. Red-bordered while `[aria-invalid="true"]`.  |
-| `.gridkit-filter-menu-combinator`        | `<div>`               | And/Or (`role="radiogroup"`), between the two conditions.                                                                   |
-| `.gridkit-filter-menu-combinator-option` | `<label>`             | One of its native radio buttons, with its text.                                                                             |
-| `.gridkit-filter-menu-invalid`           | `<p>`                 | The message under the conditions while one is marked invalid, in red.                                                       |
-| `.gridkit-filter-menu-values`            | `<div>`               | The excel editor: its search box, "Select all" and checklist in a column, with a note above or below when one applies.      |
-| `.gridkit-filter-menu-submenu`           | `<button>`            | "Number filters", opening the column's conditions beside the menu: drawn as a menu item, shaded while its menu is open.     |
-| `.gridkit-filter-menu-submenu-icon`      | `<span>`              | The icon before its label: a tick, in accent, while the column is filtered by conditions; empty otherwise.                  |
-| `.gridkit-filter-menu-submenu-indicator` | `<span>`              | The chevron at the end of its line.                                                                                         |
-| `.gridkit-filter-menu-back`              | `<button>`            | "Back to values", above a condition its menu chose, in place of the checklist: drawn as a menu item.                        |
-| `.gridkit-filter-menu-back-icon`         | `<span>`              | The chevron before its label.                                                                                               |
-| `.gridkit-filter-menu-search`            | `<input>`             | The excel editor's search box.                                                                                              |
-| `.gridkit-filter-menu-select-all`        | `<label>`             | "Select all", a native checkbox and its label, lined up with the checklist's drawn checkboxes.                              |
-| `.gridkit-filter-menu-checklist`         | `<div>`               | The values (`role="listbox"`): a fixed-height box that scrolls inside itself, only its visible values drawn.                |
-| `.gridkit-filter-menu-option`            | `<div>`               | A value (`role="option"`), checked while `[aria-checked="true"]`; a ring while focused by the keyboard.                     |
-| `.gridkit-filter-menu-option-check`      | `<span>`              | Its drawn checkbox: an outline, filled with the accent and ticked while the value is checked.                               |
-| `.gridkit-filter-menu-option-label`      | `<span>`              | Its label, ending in an ellipsis when too long for the menu.                                                                |
-| `.gridkit-filter-menu-option-count`      | `<span>`              | How many rows hold it, under `showCounts`. Muted, at the end of the line.                                                   |
-| `.gridkit-filter-menu-search-first`      | `<p>`                 | "Type to search 12,000 values", in the checklist's box while it waits for a search. Muted.                                  |
-| `.gridkit-filter-menu-more`              | `<p>`                 | "250 more, refine the search" (`role="status"`), under a checklist the value limit cut short. Muted.                        |
-| `.gridkit-filter-menu-actions`           | `<div>`               | The buttons: "Clear filter" at the start, Cancel and OK at the end.                                                         |
-| `.gridkit-filter-menu-clear`             | `<button>`            | "Clear filter".                                                                                                             |
-| `.gridkit-filter-menu-cancel`            | `<button>`            | Cancel.                                                                                                                     |
-| `.gridkit-filter-menu-apply`             | `<button>`            | OK, the form's submit button, tinted.                                                                                       |
+| Class                                    | Element    | Description                                                                                                                                                         |
+| ---------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.gridkit-filter-menu`                   | `<div>`    | The menu (`role="dialog"`): a fixed width, its surface, border, shadow and padding.                                                                                 |
+| `.gridkit-filter-menu-form`              | `<form>`   | Everything inside it, in a column. Submitting it applies the editor.                                                                                                |
+| `.gridkit-filter-menu-sort`              | `<div>`    | The column's sort entries, set apart from what follows. Left out for a column that does not sort.                                                                   |
+| `.gridkit-filter-menu-sort-item`         | `<button>` | A sort entry, drawn as a menu item.                                                                                                                                 |
+| `.gridkit-filter-menu-sort-icon`         | `<span>`   | The icon before its label: empty for "Clear sort", so labels line up; in accent while pressed.                                                                      |
+| `.gridkit-filter-menu-conditions`        | `<div>`    | The simple editor: its conditions in a column, And/Or between them.                                                                                                 |
+| `.gridkit-filter-menu-custom`            | `<p>`      | "Custom filter" above either editor, or "Filtered by condition" above the checklist: a filter the editor can't show. Muted.                                         |
+| `.gridkit-filter-menu-condition`         | `<div>`    | One condition (`role="group"`): its operator picker on a line of its own, its value boxes sharing the next.                                                         |
+| `.gridkit-filter-menu-operator`          | `<div>`    | A condition's operator picker, a forms `Select`.                                                                                                                    |
+| `.gridkit-filter-menu-value`             | `<div>`    | A value box, the forms input for the column's kind (number, date, date and time, text, or a select for true/false and for a column's options); a "Between" has two. |
+| `.gridkit-filter-menu-combinator`        | `<div>`    | And/Or (`role="radiogroup"`), between the two conditions.                                                                                                           |
+| `.gridkit-filter-menu-combinator-option` | `<label>`  | One of its native radio buttons, with its text.                                                                                                                     |
+| `.gridkit-filter-menu-invalid`           | `<p>`      | The message under the conditions while a condition is missing its value, in red. A value that doesn't read shows its box's own message.                             |
+| `.gridkit-filter-menu-values`            | `<div>`    | The excel editor: its search box, "Select all" and checklist in a column, with a note above or below when one applies.                                              |
+| `.gridkit-filter-menu-submenu`           | `<button>` | "Number filters", opening the column's conditions beside the menu: drawn as a menu item, shaded while its menu is open.                                             |
+| `.gridkit-filter-menu-submenu-icon`      | `<span>`   | The icon before its label: a tick, in accent, while the column is filtered by conditions; empty otherwise.                                                          |
+| `.gridkit-filter-menu-submenu-indicator` | `<span>`   | The chevron at the end of its line.                                                                                                                                 |
+| `.gridkit-filter-menu-back`              | `<button>` | "Back to values", above a condition its menu chose, in place of the checklist: drawn as a menu item.                                                                |
+| `.gridkit-filter-menu-back-icon`         | `<span>`   | The chevron before its label.                                                                                                                                       |
+| `.gridkit-filter-menu-search`            | `<input>`  | The excel editor's search box.                                                                                                                                      |
+| `.gridkit-filter-menu-select-all`        | `<label>`  | "Select all", a native checkbox and its label, lined up with the checklist's drawn checkboxes.                                                                      |
+| `.gridkit-filter-menu-checklist`         | `<div>`    | The values (`role="listbox"`): a fixed-height box that scrolls inside itself, only its visible values drawn.                                                        |
+| `.gridkit-filter-menu-option`            | `<div>`    | A value (`role="option"`), checked while `[aria-checked="true"]`; a ring while focused by the keyboard.                                                             |
+| `.gridkit-filter-menu-option-check`      | `<span>`   | Its drawn checkbox: an outline, filled with the accent and ticked while the value is checked.                                                                       |
+| `.gridkit-filter-menu-option-label`      | `<span>`   | Its label, ending in an ellipsis when too long for the menu.                                                                                                        |
+| `.gridkit-filter-menu-option-count`      | `<span>`   | How many rows hold it, under `showCounts`. Muted, at the end of the line.                                                                                           |
+| `.gridkit-filter-menu-search-first`      | `<p>`      | "Type to search 12,000 values", in the checklist's box while it waits for a search. Muted.                                                                          |
+| `.gridkit-filter-menu-more`              | `<p>`      | "250 more, refine the search" (`role="status"`), under a checklist the value limit cut short. Muted.                                                                |
+| `.gridkit-filter-menu-actions`           | `<div>`    | The buttons: "Clear filter" at the start, Cancel and OK at the end.                                                                                                 |
+| `.gridkit-filter-menu-clear`             | `<button>` | "Clear filter".                                                                                                                                                     |
+| `.gridkit-filter-menu-cancel`            | `<button>` | Cancel.                                                                                                                                                             |
+| `.gridkit-filter-menu-apply`             | `<button>` | OK, the form's submit button, tinted.                                                                                                                               |
 
 ## Theme classes
 
