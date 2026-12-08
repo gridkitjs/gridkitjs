@@ -20,6 +20,7 @@ its tests.
 | [`packages/forms`](packages/forms/AGENTS.md) (`@gridkitjs/forms`)                                                 | React form inputs and form structure. Renders `gridkit-forms-*` class names, no styles. Consumes `forms-core`, `forms-dom`, never the grid. Published.                                   |
 | [`packages/forms-lookup`](packages/forms-lookup/AGENTS.md) (`@gridkitjs/forms-lookup`)                            | The lookup input: a typed code resolved to a record. Builds on `forms` (its renderer entry) and is the one forms package that uses the grid, through `@gridkitjs/react` only. Published. |
 | [`packages/forms-react-hook-form`](packages/forms-react-hook-form/AGENTS.md) (`@gridkitjs/forms-react-hook-form`) | Binds the forms inputs to react-hook-form, on `forms`' shared binding. Library glue only, no form state, never the grid. Private until its first release.                                |
+| [`packages/forms-tanstack-form`](packages/forms-tanstack-form/AGENTS.md) (`@gridkitjs/forms-tanstack-form`)       | Binds the forms inputs to TanStack Form, on `forms`' shared binding. Library glue only, no form state, never the grid. Private until its first release.                                  |
 | [`apps/playground`](apps/playground/AGENTS.md)                                                                    | Vite app used to develop against, and the Playwright component tests. Private, never published.                                                                                          |
 | [`examples`](examples/AGENTS.md)                                                                                  | Standalone StackBlitz apps on the published packages. Not in the workspace.                                                                                                              |
 | [`scripts`](scripts/AGENTS.md)                                                                                    | Node scripts for the docs pipeline and for verifying the packed packages, with their smoke apps.                                                                                         |
@@ -159,7 +160,7 @@ Types: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `build`, `ci`,
 
 Scope is the package without its namespace — `core`, `dom`, `react`,
 `theme-tailwind`, `theme-css`, `export-xlsx`, `forms-core`, `forms-dom`,
-`forms`, `forms-lookup`, `forms-react-hook-form`, `playground` — or `examples`, and is omitted for repo-wide changes.
+`forms`, `forms-lookup`, `forms-react-hook-form`, `forms-tanstack-form`, `playground` — or `examples`, and is omitted for repo-wide changes.
 
 Breaking changes take a `!` before the colon (`feat(core)!: ...`) plus a
 `BREAKING CHANGE:` footer.

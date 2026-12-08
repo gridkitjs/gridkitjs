@@ -1,0 +1,266 @@
+---
+title: "Overview"
+description: "Binds GridKit forms inputs to TanStack Form: value, change, blur, errors and focus, with text an input cannot read blocking the submit."
+---
+
+@gridkitjs/forms-tanstack-form binds every [forms](/docs/forms/overview) input, `Lookup` included, to a [TanStack Form](https://tanstack.com/form) form. `useFormsField` is `useField` for a forms input: it returns `props` to spread onto the input, with the value, the change and blur handlers, the name, the handle and the field's errors as the input's `message`. `FormsField` is the same as a component, and `focusFirstInvalid` focuses the first field with an error after a refused submit, which TanStack Form leaves to the app. The library holds every value, error, dirty and touched flag and the submit; the adapter adds no form state.
+
+<Callout type="note" title="Not yet published">
+  This package is private while it is built: it is not on npm yet, and its API
+  may change before its first release.
+</Callout>
+
+## Install
+
+The package needs `@gridkitjs/forms` and `@tanstack/react-form` 1.33.3 or later beside it, both peer dependencies, so the app's one copy of each serves the binding too. React 19 is a peer dependency. It draws nothing, so it needs no stylesheet: install a theme for the forms as the [forms overview](/docs/forms/overview#install) shows.
+
+## When to use it
+
+When an app already keeps its forms in TanStack Form, or wants what it offers: typed field names, array fields, Standard Schema validators, async validation, dirty and touched state. The inputs still read, format and check what is typed, as they do on their own, and every error they hold blocks the library's submit. A form with no library needs none of this: [`Form`](/docs/forms/form) refuses a submit on the inputs' own errors by itself. To bind another library, see [Form libraries](/docs/forms/form-libraries), which this package is built on.
+
+## Example
+
+An order form. Customer and Quantity carry a TanStack Form validator asking for a value; Quantity adds the input's own `min`, and Delivery hands the form its value only once an edit commits.
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { useForm } from "@tanstack/react-form";
+import {
+  DateInput,
+  Form,
+  MessageSummary,
+  NumberInput,
+  Select,
+  TextInput,
+  type PlainDate,
+} from "@gridkitjs/forms";
+import {
+  focusFirstInvalid,
+  useFormsField,
+} from "@gridkitjs/forms-tanstack-form";
+
+interface Order {
+  readonly customer: string | null;
+  readonly quantity: number | null;
+  readonly delivery: PlainDate | null;
+  readonly warehouse: string | null;
+}
+
+const warehouses = [
+  { value: "north", label: "North" },
+  { value: "south", label: "South" },
+];
+
+const startingOrder: Order = {
+  customer: null,
+  quantity: null,
+  delivery: null,
+  warehouse: "north",
+};
+
+export function App() {
+  const [saved, setSaved] = useState<Order | null>(null);
+  const form = useForm({
+    defaultValues: startingOrder,
+    onSubmit: ({ value }) => {
+      setSaved(value);
+    },
+    onSubmitInvalid: focusFirstInvalid,
+  });
+  const customer = useFormsField({
+    form,
+    name: "customer",
+    validators: {
+      onChange: ({ value }) =>
+        value === null ? "Enter a customer" : undefined,
+    },
+  });
+  const quantity = useFormsField({
+    form,
+    name: "quantity",
+    validators: {
+      onChange: ({ value }) =>
+        value === null ? "Enter a quantity" : undefined,
+    },
+  });
+  const delivery = useFormsField({
+    form,
+    name: "delivery",
+    updateOn: "commit",
+  });
+  const warehouse = useFormsField({ form, name: "warehouse" });
+
+  return (
+    <Form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <MessageSummary />
+      <TextInput label="Customer" {...customer.props} />
+      <NumberInput label="Quantity" min={1} {...quantity.props} />
+      <DateInput label="Delivery" {...delivery.props} />
+      <Select label="Warehouse" options={warehouses} {...warehouse.props} />
+      <button type="submit">Save</button>
+      <output>{saved === null ? "" : JSON.stringify(saved)}</output>
+    </Form>
+  );
+}
+```
+
+Typing "12,3,4" or "0" in Quantity blocks the submit as an empty Customer does, and `focusFirstInvalid` focuses the first field with an error. `name` autocompletes from the form's default values, and `props.value` takes its type from them: `number | null` for Quantity, so the spread fits only an input of that value.
+
+## Options
+
+`useFormsField` takes the form `useForm` returned as `form`, and every option of TanStack Form's `useField` and `form.Field` (`name`, `validators`, `defaultValue`, `asyncDebounceMs`, `listeners` and the rest) except `mode`: an array field binds its lines, not the array. `validators.onChange` runs after the input's own check; see [Validators](#validators). These say how the input binds:
+
+| Option       | Type                                                | Default    | Description                                                                                                                                                     |
+| ------------ | --------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `updateOn`   | `"change" \| "commit"`                              | `"change"` | When the form gets the value: on every change, or once an edit commits (focus leaves, <Kbd>Enter</Kbd>, a pick). See [Updating on commit](#updating-on-commit). |
+| `onChange`   | `(event: FieldChangeEvent<Readonly<V>>) => void`    |            | The app's own handler, called after the binding's.                                                                                                              |
+| `onCommit`   | `(event: FieldCommitEvent<Readonly<V>>) => void`    |            | The same.                                                                                                                                                       |
+| `onBlur`     | `(event: FieldFocusEvent<Readonly<V>>) => void`     |            | The same.                                                                                                                                                       |
+| `onValidate` | `(event: FieldValidateEvent<Readonly<V>>) => void`  |            | The same.                                                                                                                                                       |
+| `message`    | `FieldMessageInput \| readonly FieldMessageInput[]` |            | The app's own messages, shown before the form's errors.                                                                                                         |
+| `handleRef`  | `Ref<InputHandle<Readonly<V>>>`                     |            | The input's [handle](/docs/forms/use-field-input#the-handle), which `focusFirstInvalid` focuses; this ref gets it as well.                                      |
+
+`V` is the field's value type in the form, without `null`. Pass the handlers here, not on the input: `props` carries the binding's own, which call these after them.
+
+## What it returns
+
+| Member  | Type                  | Description                                                                                                                                                                                                          |
+| ------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `props` | `BoundInputProps<V>`  | Spread onto the input: `name`, `value`, `onChange`, `onCommit`, `onBlur`, `onValidate`, `handleRef`, `message`, `invalid`, `disabled`. [What it returns](/docs/forms/form-libraries#what-it-returns) describes each. |
+| `field` | `FormsFieldApi<F, N>` | The field's `FieldApi`, as `useField` returns it: `field.state.meta`, `field.setValue`, `field.validate` and the rest.                                                                                               |
+
+Spread `props` after the input's other props, so the binding's value and handlers win. TanStack Form has no disabled field, so `props.disabled` is always `undefined`: disable an input with its own `disabled` after the spread, or through `Form`.
+
+The types name the form by its type, `F`, as `typeof form`: `FormsFormValues<F>` is its values, `FormsFieldName<F>` a field's name (dotted and bracketed, as in `lines[0].quantity`) and `FormsFieldValue<F, N>` the value of the field `N`.
+
+## FormsField
+
+`FormsField` is `useFormsField` as a component, as `form.Field` is `useField`: it takes the same options and a function as its children, called with what the hook returns. Use it where a hook per field can't be called, such as the lines of an array field:
+
+```tsx title="App.tsx"
+import { useForm } from "@tanstack/react-form";
+import { Form, NumberInput, TextInput } from "@gridkitjs/forms";
+import { FormsField, focusFirstInvalid } from "@gridkitjs/forms-tanstack-form";
+
+interface Line {
+  readonly product: string | null;
+  readonly quantity: number | null;
+}
+
+const emptyLine: Line = { product: null, quantity: null };
+
+export function App() {
+  const form = useForm({
+    defaultValues: { lines: [emptyLine] as Line[] },
+    onSubmitInvalid: focusFirstInvalid,
+  });
+
+  return (
+    <Form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <form.Field name="lines" mode="array">
+        {(lines) => (
+          <>
+            {lines.state.value.map((_, index) => (
+              <div key={index}>
+                <FormsField
+                  form={form}
+                  name={
+                    `lines[${String(index)}].product` as `lines[${number}].product`
+                  }
+                  validators={{
+                    onChange: ({ value }) =>
+                      value === null ? "Enter a product" : undefined,
+                  }}
+                >
+                  {({ props }) => <TextInput label="Product" {...props} />}
+                </FormsField>
+                <FormsField
+                  form={form}
+                  name={
+                    `lines[${String(index)}].quantity` as `lines[${number}].quantity`
+                  }
+                >
+                  {({ props }) => (
+                    <NumberInput label="Quantity" min={1} {...props} />
+                  )}
+                </FormsField>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                lines.pushValue(emptyLine);
+              }}
+            >
+              Add a line
+            </button>
+          </>
+        )}
+      </form.Field>
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+```
+
+TanStack Form names a line by its index, so key the lines the same way.
+
+## Inside a Form
+
+Draw the form as `<Form noValidate onSubmit={…}>`. [`Form`](/docs/forms/form) gives the layout, the settings every field shares (density, label position, `showMessages`, locale) and the registry [`MessageSummary`](/docs/forms/message-summary) lists; `noValidate` lets every submit through to the library. Without it, `Form` refuses a submit on the inputs' own errors before `form.handleSubmit()` runs, so the library's errors never show. A plain `<form>` works too, without the summary.
+
+`form.handleSubmit()` neither takes the event nor stops the browser's own submit, so call `event.preventDefault()` first, then `void form.handleSubmit()`: a promise-returning `onSubmit` is what ESLint's `no-misused-promises` refuses.
+
+## Behaviour
+
+- **The value goes in controlled.** `useForm`'s `defaultValues`, `form.reset()`, `setFieldValue` and an array field's moves show in the input with no `onChange`. An empty value is `null`, never `undefined`. The input's own `defaultValue` is not used, so its handle's `reset()` empties it: reset through TanStack Form instead.
+- **Every error the input holds blocks the submit.** Text it cannot read ("12,3,4" in a number), its own rules (`min`, `required` on the input, a disabled date, a file too large) and a lookup code with no match are the field's `onChange` error, so `canSubmit` turns `false` and the submit is refused. The error is the input's own message text.
+- **A lookup code still being checked refuses the submit.** The lookup shows its checking message; once the answer lands, the error clears and the next submit goes through.
+- **The form's errors show on the input.** A TanStack Form error shows as the input's `message`, through [`libraryErrorText`](/docs/forms/form-libraries#library-errors): a string, or an object with a `message` such as a Standard Schema issue. An error with no text marks the input `invalid`. While the input holds an error of its own, it shows that one: "Use “.” for decimals" explains the field better than the "Enter a quantity" its stale value caused.
+- **When errors show** follows the forms [`showMessages`](/docs/forms/field#when-messages-show) setting, since TanStack Form leaves that to the app. With `"touched"`, the default, the form's errors show once the field commits, loses focus or the form is submitted; `"input"` shows them once the field changes too, `"submit"` only after a submit attempt and `"always"` at once. The binding reads the setting where it runs: from a `FormsProvider` or `Form` around the component that calls `useFormsField`, or around the `FormsField`. A `showMessages` on the input itself, or on a `Form` drawn by the same component that calls `useFormsField`, times the input's own messages only.
+- **The library catches up with the input.** When the input's own error changes (the text reads again, a check ends), the binding runs the field's `onChange` validators again if the field holds an error or a submit was attempted. Before that, TanStack Form validates on its own causes.
+- **A reset restarts the input.** `form.reset()` clears the field's touched flag, and the input then [restarts](/docs/forms/use-field-input#the-handle) holding the form's value: text it could not read is dropped, its messages hide until they are due again, and no event fires. TanStack Form marks a field touched on a change or when focus leaves it, so a reset while focus is still in a field that has neither changed nor been left keeps that field's text.
+
+## Validators
+
+The binding hands `useField` the app's `validators` with the input's own check put first in `onChange`: while the input holds an error, that error is the result, and otherwise the app's `onChange` runs, a function or a Standard Schema (zod, Valibot, ArkType). TanStack Form runs `onChange` on every change and at a submit, so the input's error always reaches the submit. Every other validator (`onBlur`, `onSubmit`, `onMount`, `onDynamic` and every async one) and the form's own validators run as the app gave them.
+
+## Updating on commit
+
+With `updateOn: "commit"` the form gets the value when an edit commits, and only when it changed: `form.state.values` and the store keep the last committed value while the user types or steps, and the field's `onChange` validators run then. Use it where a change is expensive to validate or to watch. A value set through the input's handle with no commit does not reach the form: change it through TanStack Form instead.
+
+## Focus
+
+TanStack Form does not focus a field after a refused submit. Pass `focusFirstInvalid` as `useForm`'s `onSubmitInvalid`: it focuses the field that comes first on the page among the bound fields holding an error, through the input's handle. A composite input (a range, an amount, date segments) focuses its first part, and an input inside a collapsed [`FormSection`](/docs/forms/layout#formsection) opens it first. It reads the errors from the form, not from the page, which React may not have drawn yet. To do more on a refused submit, call it from a handler of your own with what that handler is given: `onSubmitInvalid: (invalid) => { focusFirstInvalid(invalid); … }`, where `Object.keys(invalid.formApi.getAllErrors().fields)` names the fields with an error.
+
+Only fields bound with `useFormsField` or `FormsField` can take focus. Focus does not move to a `MessageSummary`: the library owns the submit.
+
+## Exports
+
+| Export                                                                    | Section                                                  |
+| ------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `useFormsField`, `FormsFieldOptions`, `FormsFieldReturn`, `FormsFieldApi` | [Options](#options), [What it returns](#what-it-returns) |
+| `FormsFormValues`, `FormsFieldName`, `FormsFieldValue`                    | [What it returns](#what-it-returns)                      |
+| `FormsField`, `FormsFieldProps`                                           | [FormsField](#formsfield)                                |
+| `focusFirstInvalid`                                                       | [Focus](#focus)                                          |
+
+The types the props are written in (`BoundInputProps`, `BindingOptions`, `UpdateOn`, the events) come from `@gridkitjs/forms`.
+
+## See also
+
+- [Form libraries](/docs/forms/form-libraries), the binding this package is built on, for any library.
+- [Form](/docs/forms/form), for a form that refuses a submit on its own.
+- [Events](/docs/forms/events), what every input fires, and in what order.
+- [useFieldInput](/docs/forms/use-field-input#the-handle), for the handle `focusFirstInvalid` focuses.
