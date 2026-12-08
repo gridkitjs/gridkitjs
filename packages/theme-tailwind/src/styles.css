@@ -463,8 +463,8 @@
 
   /*
    * Slim scrollbars on the grid's own scroll regions, never on the page: the
-   * viewport, the tables' scroll area, the menus, and the column chooser and
-   * filter checklist lists. Chromium and Firefox honour
+   * viewport, the tables' scroll area, the menus, and the filter checklist.
+   * Chromium and Firefox honour
    * `scrollbar-width`/`scrollbar-color`; the `::-webkit-scrollbar` rules are
    * only for engines that do not, since a browser that supports the standard
    * properties ignores them anyway.
@@ -472,7 +472,6 @@
   .gridkit-data-grid-viewport,
   .gridkit-data-grid-tables,
   .gridkit-menu,
-  .gridkit-column-chooser-list,
   .gridkit-filter-menu-checklist {
     scrollbar-width: thin;
     scrollbar-color: var(--gridkit-scrollbar-thumb) transparent;
@@ -482,7 +481,6 @@
     .gridkit-data-grid-viewport::-webkit-scrollbar,
     .gridkit-data-grid-tables::-webkit-scrollbar,
     .gridkit-menu::-webkit-scrollbar,
-    .gridkit-column-chooser-list::-webkit-scrollbar,
     .gridkit-filter-menu-checklist::-webkit-scrollbar {
       width: 8px;
       height: 8px;
@@ -491,7 +489,6 @@
     .gridkit-data-grid-viewport::-webkit-scrollbar-track,
     .gridkit-data-grid-tables::-webkit-scrollbar-track,
     .gridkit-menu::-webkit-scrollbar-track,
-    .gridkit-column-chooser-list::-webkit-scrollbar-track,
     .gridkit-filter-menu-checklist::-webkit-scrollbar-track {
       background: transparent;
     }
@@ -499,7 +496,6 @@
     .gridkit-data-grid-viewport::-webkit-scrollbar-thumb,
     .gridkit-data-grid-tables::-webkit-scrollbar-thumb,
     .gridkit-menu::-webkit-scrollbar-thumb,
-    .gridkit-column-chooser-list::-webkit-scrollbar-thumb,
     .gridkit-filter-menu-checklist::-webkit-scrollbar-thumb {
       background-color: var(--gridkit-scrollbar-thumb);
       border-radius: 4px;
@@ -2228,8 +2224,9 @@
 
   /*
    * The column chooser, an overlay like the menus: a search box, "Show all",
-   * then a checkbox per column. A fixed width, so the panel does not jump
-   * sideways as a search narrows the list.
+   * then the list of columns, each a forms input that `forms.css` draws. A
+   * fixed width, so the panel does not jump sideways as a search narrows the
+   * list.
    */
   .gridkit-column-chooser {
     display: flex;
@@ -2245,80 +2242,17 @@
       var(--gridkit-overlay-shadow-color);
   }
 
-  .gridkit-column-chooser-search {
-    box-sizing: border-box;
-    width: 100%;
-    padding: var(--gridkit-spacing) calc(var(--gridkit-spacing) * 2);
-    font: inherit;
-    color: var(--gridkit-fg);
-    background-color: var(--gridkit-surface);
-    border: var(--gridkit-border-width) solid var(--gridkit-line);
-    border-radius: var(--gridkit-control-radius);
-  }
-
-  .gridkit-column-chooser-search::placeholder {
-    color: var(--gridkit-fg-muted);
-  }
-
-  .gridkit-column-chooser-search:focus-visible {
-    outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
-    outline-offset: 1px;
-  }
-
   /*
-   * Past about ten columns the list scrolls inside itself — a scroll there
-   * does not dismiss the chooser, as one outside would — while the search
-   * box and "Show all" stay put above it.
+   * Past about ten columns the list scrolls inside itself (a scroll there
+   * does not dismiss the chooser, as one outside would) while the search
+   * box and "Show all" stay put above it. Up to that it is as tall as its
+   * columns, not the forms list box's fixed height.
    */
-  .gridkit-column-chooser-list {
-    max-height: var(--gridkit-column-chooser-max-height);
-    margin: 0;
-    padding: 0;
-    overflow-y: auto;
-    list-style: none;
-  }
-
-  /* One checkbox and its label: "Show all", or a column. */
-  .gridkit-column-chooser-option {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--gridkit-spacing) * 2);
-    padding: var(--gridkit-spacing);
-    border-radius: var(--gridkit-control-radius);
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .gridkit-column-chooser-option:hover {
-    background-color: var(--gridkit-surface-muted);
-  }
-
-  /* "Show all", set apart from the columns it acts on. */
-  .gridkit-column-chooser-all {
-    padding-bottom: calc(var(--gridkit-spacing) * 1.5);
-    border-bottom: var(--gridkit-border-width) solid var(--gridkit-line);
-    border-radius: 0;
-  }
-
-  .gridkit-column-chooser-option input {
-    flex-shrink: 0;
-    margin: 0;
-    accent-color: var(--gridkit-accent);
-  }
-
-  .gridkit-column-chooser-option input:focus-visible {
-    outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
-    outline-offset: 1px;
-  }
-
-  /* A column that cannot be hidden, or the last one shown. */
-  .gridkit-column-chooser-option:has(> input:disabled) {
-    color: var(--gridkit-fg-muted);
-    cursor: default;
-  }
-
-  .gridkit-column-chooser-option:has(> input:disabled):hover {
-    background-color: transparent;
+  .gridkit-column-chooser
+    .gridkit-column-chooser-list
+    > .gridkit-forms-option-list {
+    block-size: auto;
+    max-block-size: var(--gridkit-column-chooser-max-height);
   }
 
   .gridkit-column-chooser-empty {

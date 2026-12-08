@@ -1,6 +1,7 @@
 import { useRef, type ReactNode, type RefCallback } from "react";
 import type {
   FilterState,
+  FormatLocale,
   GridCommandTarget,
   GridMessages,
   GridPanelKind,
@@ -24,6 +25,8 @@ export interface GridPanelProps<Row> {
   /** The grid's commands, for a panel running one so `onCommand` hears it. */
   readonly commands: GridCommandsApi<Row>;
   readonly messages: GridMessages;
+  /** The grid's `locale`, which the panel's inputs read in. */
+  readonly locale: FormatLocale;
   /** Closes the panel, giving focus back to where it was opened from. */
   readonly close: () => void;
   /**
@@ -70,6 +73,7 @@ interface GridPanelsProps<Row> {
   controller: DataGridController<Row>;
   commands: GridCommandsApi<Row>;
   messages: GridMessages;
+  locale: FormatLocale;
 }
 
 /**
@@ -82,6 +86,7 @@ export default function GridPanels<Row>({
   controller,
   commands,
   messages,
+  locale,
 }: GridPanelsProps<Row>) {
   const initialFocus = useRef<HTMLElement>(null);
   const applyFilter = useApplyFilter(
@@ -115,6 +120,7 @@ export default function GridPanels<Row>({
         controller={controller}
         commands={commands}
         messages={messages}
+        locale={locale}
         close={close}
         initialFocusRef={(element) => {
           initialFocus.current = element;

@@ -1399,6 +1399,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
         controller={controller}
         commands={commands}
         messages={messages}
+        locale={locale}
       />
       {paginated &&
         (pager?.template ? (

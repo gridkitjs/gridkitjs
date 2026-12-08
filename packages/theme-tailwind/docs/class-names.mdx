@@ -176,16 +176,15 @@ The grid's [context menu](/docs/react/context-menu) renders into `document.body`
 
 ### Column chooser
 
-The [column chooser](/docs/react/column-chooser) is an overlay too, in a `.gridkit-overlay` like a menu. Its checkboxes are native, so a disabled one is `:disabled` rather than an ARIA attribute.
+The [column chooser](/docs/react/column-chooser) is an overlay too, in a `.gridkit-overlay` like a menu. Its search box, "Show all" and its list of columns are forms inputs ([forms class names](/docs/theme-tailwind/forms-class-names)); a column that cannot be hidden is a disabled option.
 
-| Class                            | Element   | Description                                                                                           |
-| -------------------------------- | --------- | ----------------------------------------------------------------------------------------------------- |
-| `.gridkit-column-chooser`        | `<div>`   | The chooser (`role="dialog"`): a fixed width, its surface, border, shadow and padding.                |
-| `.gridkit-column-chooser-search` | `<input>` | The search box.                                                                                       |
-| `.gridkit-column-chooser-option` | `<label>` | A checkbox and its label: "Show all", or a column. Muted while its checkbox is disabled.              |
-| `.gridkit-column-chooser-all`    | `<label>` | "Show all", set apart from the list below it. Also a `.gridkit-column-chooser-option`.                |
-| `.gridkit-column-chooser-list`   | `<ul>`    | The columns, one `<li>` each. Scrolls inside itself past about ten, which does not close the chooser. |
-| `.gridkit-column-chooser-empty`  | `<p>`     | "No matching columns", in place of the list when the search matches none.                             |
+| Class                            | Element   | Description                                                                                                                            |
+| -------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `.gridkit-column-chooser`        | `<div>`   | The chooser (`role="dialog"`): a fixed width, its surface, border, shadow and padding.                                                 |
+| `.gridkit-column-chooser-search` | `<div>`   | The search box, a forms `SearchInput`.                                                                                                 |
+| `.gridkit-column-chooser-all`    | `<label>` | "Show all", a forms `Checkbox`, set apart from the list below it.                                                                      |
+| `.gridkit-column-chooser-list`   | `<div>`   | The columns, a forms `ListBox` of options checked while shown. Scrolls inside itself past about ten, which does not close the chooser. |
+| `.gridkit-column-chooser-empty`  | `<p>`     | "No matching columns", in place of the list when the search matches none.                                                              |
 
 ### Filter menu
 

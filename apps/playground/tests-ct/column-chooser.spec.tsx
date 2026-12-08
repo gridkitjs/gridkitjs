@@ -64,8 +64,18 @@ function chooserOf(page: Page): Locator {
   return page.getByRole("dialog", { name: "Columns" });
 }
 
+/** A column's option in the chooser's list. */
 function option(chooser: Locator, name: string): Locator {
-  return chooser.getByRole("checkbox", { name, exact: true });
+  return chooser.getByRole("option", { name, exact: true });
+}
+
+function showAllOf(chooser: Locator): Locator {
+  return chooser.getByRole("checkbox", { name: "Show all" });
+}
+
+/** The columns the list shows, in order. */
+function listed(chooser: Locator): Locator {
+  return chooser.locator(".gridkit-column-chooser-list .gridkit-forms-option");
 }
 
 function status(root: MountResult): Locator {
@@ -107,9 +117,7 @@ test.describe("column chooser", () => {
     expect(panel.y).toBeCloseTo(button.y + button.height + ANCHOR_GAP, 0);
     await expect(chooser).toHaveClass("gridkit-column-chooser");
 
-    await expect(chooser.locator(".gridkit-column-chooser-list li")).toHaveText(
-      ["Id", "Name", "Score", "Notes"],
-    );
+    await expect(listed(chooser)).toHaveText(["Id", "Name", "Score", "Notes"]);
     await expect(option(chooser, "Id")).toBeChecked();
     await expect(option(chooser, "Id")).toBeDisabled();
     await expect(option(chooser, "Name")).toBeChecked();
@@ -223,7 +231,7 @@ test.describe("column chooser", () => {
   }) => {
     const root = await mountGrid(mount, grid());
     const chooser = await openFromToolbar(root, page);
-    const showAll = option(chooser, "Show all");
+    const showAll = showAllOf(chooser);
 
     // Notes is hidden, so not every column shows.
     await expect(showAll).not.toBeChecked();
@@ -232,9 +240,7 @@ test.describe("column chooser", () => {
     ).toBe(true);
 
     await page.keyboard.type("O");
-    await expect(chooser.locator(".gridkit-column-chooser-list li")).toHaveText(
-      ["Score", "Notes"],
-    );
+    await expect(listed(chooser)).toHaveText(["Score", "Notes"]);
 
     await showAll.click();
 
@@ -249,6 +255,74 @@ test.describe("column chooser", () => {
     await expect(status(root)).toHaveText("2 columns hidden");
   });
 
+  test("the list is one tab stop the keys move through, passing over a column that cannot be hidden", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(mount, grid());
+    const chooser = await openFromToolbar(root, page);
+    const list = chooser.getByRole("listbox", { name: "Columns" });
+    await expect(list).toHaveAttribute("aria-multiselectable", "true");
+    await expect(option(chooser, "Id")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+
+    await page.keyboard.press("Tab");
+    await expect(showAllOf(chooser)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(option(chooser, "Name")).toBeFocused();
+
+    await page.keyboard.press("ArrowDown");
+    await expect(option(chooser, "Score")).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(option(chooser, "Notes")).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(option(chooser, "Name")).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(option(chooser, "Name")).toBeFocused();
+
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Space");
+    await expect(header(root, "Score")).toHaveCount(0);
+    await expect(option(chooser, "Score")).not.toBeChecked();
+    await expect(option(chooser, "Score")).toBeFocused();
+    await expect(status(root)).toHaveText("Score, column hidden");
+
+    await page.keyboard.press("Space");
+    expect(await headerNames(root)).toEqual(["Id", "Name", "Score"]);
+    await expect(option(chooser, "Score")).toBeChecked();
+
+    await page.keyboard.type("no");
+    await expect(option(chooser, "Notes")).toBeFocused();
+  });
+
+  test("Show all is checked, mixed or unchecked as the columns it lists are", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(mount, grid());
+    const chooser = await openFromToolbar(root, page);
+    const showAll = showAllOf(chooser);
+
+    await expect(showAll).toBeChecked({ indeterminate: true });
+
+    await option(chooser, "Notes").click();
+    await expect(showAll).toBeChecked();
+
+    await showAll.press("Space");
+    expect(await headerNames(root)).toEqual(["Id"]);
+    await expect(showAll).not.toBeChecked();
+    await expect(showAll).toBeFocused();
+
+    await option(chooser, "Name").click();
+    await expect(showAll).toBeChecked({ indeterminate: true });
+
+    await showAll.click();
+    expect(await headerNames(root)).toEqual(["Id", "Name", "Score", "Notes"]);
+    await expect(showAll).toBeChecked();
+  });
+
   test("a search matching nothing says so", async ({ mount, page }) => {
     const root = await mountGrid(mount, grid());
     const chooser = await openFromToolbar(root, page);
@@ -257,6 +331,7 @@ test.describe("column chooser", () => {
 
     await expect(chooser.getByRole("status")).toHaveText("No matching columns");
     await expect(chooser.getByRole("checkbox")).toHaveCount(0);
+    await expect(chooser.getByRole("option")).toHaveCount(0);
   });
 
   test("the last column shown cannot be hidden, by its checkbox or by Show all", async ({
@@ -271,9 +346,9 @@ test.describe("column chooser", () => {
     );
     const chooser = await openFromToolbar(root, page);
 
-    await option(chooser, "Show all").click();
-    await expect(option(chooser, "Show all")).toBeChecked();
-    await option(chooser, "Show all").click();
+    await showAllOf(chooser).click();
+    await expect(showAllOf(chooser)).toBeChecked();
+    await showAllOf(chooser).click();
 
     // Show all keeps the first column rather than hide them all.
     expect(await headerNames(root)).toEqual(["Id"]);
@@ -360,9 +435,7 @@ test.describe("column chooser", () => {
     await expect(header(root, "Name")).toHaveCount(0);
     await chooser.getByRole("searchbox").fill("s");
 
-    await expect(chooser.locator(".gridkit-column-chooser-list li")).toHaveText(
-      ["Score", "Notes"],
-    );
+    await expect(listed(chooser)).toHaveText(["Score", "Notes"]);
     await expect.poll(async () => (await boxOf(chooser)).x).toBe(before.x);
     expect((await boxOf(chooser)).y).toBe(before.y);
 

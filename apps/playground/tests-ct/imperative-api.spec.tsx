@@ -1357,7 +1357,7 @@ test("openColumnChooser opens the chooser at the grid's top-end corner, giving f
   expect(panel.x + panel.width).toBeCloseTo(grid.x + grid.width, 0);
   expect(panel.y).toBeCloseTo(grid.y, 0);
 
-  await chooser.getByRole("checkbox", { name: "id", exact: true }).click();
+  await chooser.getByRole("option", { name: "id", exact: true }).click();
   await expect(
     root.getByRole("columnheader", { name: "id", exact: true }),
   ).toHaveCount(0);

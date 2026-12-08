@@ -1,9 +1,9 @@
 ---
 title: "Column chooser"
-description: "A dialog for choosing which columns show — a checkbox per column, a search box and Show all — opened from the toolbar, a header's context menu or the ref."
+description: "A dialog for choosing which columns show: a list of columns, a search box and Show all, opened from the toolbar, a header's context menu or the ref."
 ---
 
-The column chooser is a small dialog listing every data column, hidden ones included, each with a checkbox: checked while the column shows. A search box narrows the list, and a "Show all" checkbox shows or hides every column the search lists at once. Each change applies as it is made — there is nothing to confirm or cancel.
+The column chooser is a small dialog listing every data column, hidden ones included, in one list whose options are checked while their column shows. A search box narrows the list, and a "Show all" checkbox shows or hides every column the search lists at once. Each change applies as it is made — there is nothing to confirm or cancel.
 
 ## Opening it
 
@@ -46,8 +46,8 @@ To leave the chooser out, list your own items without `column.choose`: `toolbar=
 
 ## The rules
 
-- A column with [`hideable: false`](/docs/react/column-definition#column-visibility) shows checked and disabled while it shows: the user cannot hide it. "Show all" leaves it alone, and does not count it. Hidden some other way — `hidden: true`, or the ref's `hideColumns` — it can still be shown.
-- The last column shown cannot be hidden: its checkbox is disabled, and "Show all" keeps the first of the columns it would hide rather than leave none.
+- A column with [`hideable: false`](/docs/react/column-definition#column-visibility) shows checked and disabled while it shows, and the keys pass over it: the user cannot hide it. "Show all" leaves it alone, and does not count it. Hidden some other way — `hidden: true`, or the ref's `hideColumns` — it can still be shown.
+- The last column shown cannot be hidden: its option is disabled, and "Show all" keeps the first of the columns it would hide rather than leave none.
 - Each change goes through `showColumns` and `hideColumns`, so it fires `onColumnVisibilityChange` and, with a controlled `columnVisibility`, only asks — as any change to the columns does.
 - A screen reader hears each change: "Score, column hidden" for one column, "3 columns hidden" for "Show all".
 
@@ -55,35 +55,38 @@ The chooser does not reorder columns; drag a header for that — see [column reo
 
 ## Keyboard & pointer interactions
 
-The chooser is a dialog of native controls, so it works as a form does.
+The chooser's search box, "Show all" and list are forms inputs: a [`SearchInput`](/docs/forms/search-input), a [`Checkbox`](/docs/forms/checkbox) and a [`ListBox`](/docs/forms/list-box) with several choices. The list is one stop for <Kbd>Tab</Kbd>, and the keys move inside it.
 
-| Key or action                                    | Does                                                                                                               |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| Opening it                                       | Focus goes to the search box.                                                                                      |
-| <Kbd>Tab</Kbd> / <Kbd>Shift</Kbd>+<Kbd>Tab</Kbd> | The next or previous control — the search box, "Show all", then each column.                                       |
-| <Kbd>Space</Kbd>, or a click                     | Toggles the checkbox. A disabled one does nothing.                                                                 |
-| <Kbd>Escape</Kbd>                                | Closes it, giving focus back to where it was opened from.                                                          |
-| A click outside it, a scroll or a resize         | Closes it — but not the scroll its own change causes, a grid scrolled to its end scrolling back as a column hides. |
+| Key or action                                                               | Does                                                                                                               |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Opening it                                                                  | Focus goes to the search box.                                                                                      |
+| <Kbd>Tab</Kbd> / <Kbd>Shift</Kbd>+<Kbd>Tab</Kbd>                            | The next or previous control: the search box, "Show all", then the list.                                           |
+| <Kbd>ArrowDown</Kbd> / <Kbd>ArrowUp</Kbd>, <Kbd>Home</Kbd> / <Kbd>End</Kbd> | In the list, the next, previous, first or last column, passing over one that cannot be hidden.                     |
+| A letter                                                                    | In the list, the next column whose header text starts with what is typed.                                          |
+| <Kbd>Space</Kbd>, or a click                                                | Shows or hides the column, or toggles "Show all". A disabled one does nothing.                                     |
+| The search box's clear button                                               | Empties the search box.                                                                                            |
+| <Kbd>Escape</Kbd>                                                           | Closes it, giving focus back to where it was opened from.                                                          |
+| A click outside it, a scroll or a resize                                    | Closes it — but not the scroll its own change causes, a grid scrolled to its end scrolling back as a column hides. |
 
 <Kbd>Escape</Kbd> closes only the chooser: it never reaches the grid, so the
 selection stays.
 
 ## Messages
 
-Every string the chooser shows or announces is a message — see [localization](/docs/react/localization):
+Every string the chooser shows or announces is a grid message, apart from the text its forms inputs draw themselves, such as the clear button's name, which is a forms message (see [the grid's inputs](/docs/react/localization#the-grids-inputs)):
 
-| Key                        | Default                                      |
-| -------------------------- | -------------------------------------------- |
-| `chooseColumns`            | "Choose columns" — the command's label.      |
-| `columnChooserLabel`       | "Columns" — the dialog's accessible name.    |
-| `columnChooserSearchLabel` | "Search columns" — the search box's name.    |
-| `searchPlaceholder`        | "Search…" — shown in the empty search box.   |
-| `showAllColumns`           | "Show all"                                   |
-| `noMatchingColumns`        | "No matching columns"                        |
-| `columnShown`              | "Name, column shown" — one column shown.     |
-| `columnHidden`             | "Name, column hidden" — one column hidden.   |
-| `columnsShown`             | "3 columns shown" — several shown at once.   |
-| `columnsHidden`            | "3 columns hidden" — several hidden at once. |
+| Key                        | Default                                                  |
+| -------------------------- | -------------------------------------------------------- |
+| `chooseColumns`            | "Choose columns" — the command's label.                  |
+| `columnChooserLabel`       | "Columns" — the dialog's and the list's accessible name. |
+| `columnChooserSearchLabel` | "Search columns" — the search box's name.                |
+| `searchPlaceholder`        | "Search…" — shown in the empty search box.               |
+| `showAllColumns`           | "Show all"                                               |
+| `noMatchingColumns`        | "No matching columns"                                    |
+| `columnShown`              | "Name, column shown" — one column shown.                 |
+| `columnHidden`             | "Name, column hidden" — one column hidden.               |
+| `columnsShown`             | "3 columns shown" — several shown at once.               |
+| `columnsHidden`            | "3 columns hidden" — several hidden at once.             |
 
 The theme's classes for it are listed under [column chooser](/docs/theme-tailwind/class-names#column-chooser). For a chooser of your own, [`resolveColumnChooser`](/docs/core/commands#the-column-chooser) from `@gridkitjs/core/renderer` works out the list, the "Show all" state and what it does.
 
