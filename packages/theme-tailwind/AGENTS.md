@@ -8,13 +8,13 @@ styles, plus a separate stylesheet for the forms packages. Published.
 
 The package ships `src/` as source, with no build step.
 
-| Path              | What it holds                                                                                                                                                                                                                                                                                   |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/styles.css`  | The stylesheet, exported as `@gridkitjs/theme-tailwind/styles.css`.                                                                                                                                                                                                                             |
-| `src/forms.css`   | The forms stylesheet, exported as `@gridkitjs/theme-tailwind/forms.css`: the styles of the forms packages, which work with or without `styles.css` (see [The forms stylesheet](#the-forms-stylesheet)).                                                                                         |
-| `src/tokens.json` | The token manifest, exported as `@gridkitjs/theme-tailwind/tokens.json`: every theme token's group, tier, type and default.                                                                                                                                                                     |
-| `src/presets/`    | The presets, exported as `@gridkitjs/theme-tailwind/presets/*`: one token-only `<id>.css` each, and `index.json` listing them in display order.                                                                                                                                                 |
-| `scripts/`        | Not shipped. The token, preset, selector and class-name tests, and the helpers they read the files with: `css.mjs` parses a stylesheet, `manifest.mjs` the manifest, `presets.mjs` the preset index. `token-docs.mjs` generates the docs' token tables, and `write-token-docs.mjs` writes them. |
+| Path              | What it holds                                                                                                                                                                                                                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/styles.css`  | The stylesheet, exported as `@gridkitjs/theme-tailwind/styles.css`.                                                                                                                                                                                                                                         |
+| `src/forms.css`   | The forms stylesheet, exported as `@gridkitjs/theme-tailwind/forms.css`: the styles of the forms packages, which work with or without `styles.css` (see [The forms stylesheet](#the-forms-stylesheet)).                                                                                                     |
+| `src/tokens.json` | The token manifest, exported as `@gridkitjs/theme-tailwind/tokens.json`: every theme token's group, tier, type and default.                                                                                                                                                                                 |
+| `src/presets/`    | The presets, exported as `@gridkitjs/theme-tailwind/presets/*`: one token-only `<id>.css` each, and `index.json` listing them in display order.                                                                                                                                                             |
+| `scripts/`        | Not shipped. The token, preset, selector, forms-root and class-name tests, and the helpers they read the files with: `css.mjs` parses a stylesheet, `manifest.mjs` the manifest, `presets.mjs` the preset index. `token-docs.mjs` generates the docs' token tables, and `write-token-docs.mjs` writes them. |
 
 There is no `typecheck` or `lint` script: `scripts/` is plain ESM `.mjs`
 with JSDoc types, like the repo's own [scripts](../../scripts/AGENTS.md).
@@ -78,8 +78,11 @@ tokens that are not colours, for the reason the comment at the top of
 
 `src/forms.css` styles the forms packages
 ([`forms`](../forms/AGENTS.md) and the packages under it), whose every
-class starts with `gridkit-forms-`. It has to work alone, in an app with no
-grid, and beside `styles.css` in either order, so:
+class starts with `gridkit-forms-`. `styles.css` imports it first thing
+(`@import "./forms.css"`), since the grid draws its own inputs with the forms
+components, so a grid app imports `styles.css` alone. It has to work alone,
+in an app with no grid, and beside `styles.css` in either order, since an
+app may still import it again after `styles.css`, so:
 
 - It declares the palette, the nine `basic` colours, and every other shared
   token its rules read, each with `styles.css`'s default, on
@@ -91,6 +94,14 @@ grid, and beside `styles.css` in either order, so:
   `.gridkit-dark`, and registered in `@theme inline`.
 - A token only forms read is `--gridkit-forms-<part>-<property>`, declared
   in `forms.css` alone, and listed in `tokens.json` like any other.
+
+Tailwind loads a stylesheet imported twice twice, so in that last setup the
+forms rules come again after the grid's. A grid rule on a forms input's root
+(a grid class the grid hands a forms component through `className`) sets
+only layout, and through two classes (`.gridkit-filter-menu
+.gridkit-filter-menu-value`), so it beats the forms' one-class rules in any
+order. Forms popups sit at the grid overlays' z-index, 60, so one opened
+from a grid menu draws above it; the lookup dialog sits at 40, under both.
 
 So adding a token to `forms.css` follows the steps above with
 `:where(:root)` in place of `:root`, and a rule there reading a shared
@@ -127,8 +138,9 @@ changeset listing both packages:
 pnpm --filter @gridkitjs/theme-css build
 ```
 
-The generator rewrites `@variant dark` and drops `@theme inline`, and fails
-on any other Tailwind-only syntax and on CSS nesting; keep those out of the
+The generator rewrites `@variant dark`, drops `@theme inline` and keeps the
+relative `@import "./forms.css"`, and fails on any other Tailwind-only
+syntax, any other `@import` and CSS nesting; keep those out of the
 stylesheet, or teach the generator first.
 
 ## What belongs here
@@ -175,6 +187,11 @@ falls under 3:1 (4.5:1 for High contrast).
 `forms.css`, other than `:root` and `:where(:root)`, names no `gridkit-`
 class, so every rule stays inside GridKit's elements and none restyles a
 host page's own.
+
+`scripts/forms-roots.test.mjs` fails when a selector in `styles.css` names
+a grid class that `react` writes in the `className` of a component it
+imports from `@gridkitjs/forms`, with fewer than two classes in all, for the
+reason [the forms stylesheet](#the-forms-stylesheet) gives.
 
 `scripts/class-names.test.mjs` fails when a class or `data-gridkit-*`
 attribute written in `core`, `dom` or `react` source, or a `data-gridkit-*`

@@ -5,11 +5,11 @@
  * repository by this package's scripts/write-stylesheet.mjs. Don't edit it
  * by hand: change the source and run the package's build.
  *
- * Import it alone, in an app with forms but no grid, or beside styles.css,
- * before or after it. It reads the grid's theme tokens and declares the
- * ones it needs, with the grid's defaults, on `:where(:root)` below. That
- * has no specificity, so a preset or a theme's own tokens on `:root` win
- * wherever they are loaded.
+ * styles.css imports it, so a grid app has it already. Import it alone in
+ * an app with forms but no grid. It reads the grid's theme tokens and
+ * declares the ones it needs, with the grid's defaults, on `:where(:root)`
+ * below. That has no specificity, so a preset or a theme's own tokens on
+ * `:root` win wherever they are loaded.
  *
  * Each colour is a raw `-light`/`-dark` pair and a live name the rules
  * read, pointed at one pair by whichever of these applies:
@@ -2269,10 +2269,12 @@
    * A field's picker popup: a panel in the document's body, placed below
    * its field by forms-dom's overlay, on the surface with a line round it
    * and the grid's overlay shadow. It takes its field's colour scheme and
-   * `dir`, not its font size: its text is the page's.
+   * `dir`, not its font size: its text is the page's. It sits at the grid
+   * overlays' z-index, so one opened from a grid menu, appended to the
+   * body after it, draws above it.
    */
   .gridkit-forms-picker-popup {
-    z-index: 50;
+    z-index: 60;
     padding: calc(var(--gridkit-spacing) * 2);
     font-size: var(--gridkit-font-size);
     color: var(--gridkit-fg);
@@ -2288,7 +2290,7 @@
    * button, drawn as a picker popup is, its text in the hint size.
    */
   .gridkit-forms-field-help {
-    z-index: 50;
+    z-index: 60;
     max-inline-size: min(20rem, calc(100vw - var(--gridkit-spacing) * 4));
     padding: calc(var(--gridkit-spacing) * 2) calc(var(--gridkit-spacing) * 3);
     font-size: var(--gridkit-hint-font-size);
@@ -2700,8 +2702,8 @@
    * A lookup's picker dialog: a modal panel centred in the viewport over
    * a backdrop covering the page, `--gridkit-forms-lookup-dialog-width`
    * by `--gridkit-forms-lookup-dialog-height` at most, and the whole
-   * screen on a small one. Both sit at z-index 40, so a forms popup (50)
-   * in its search fields and the grid's own menus (60) open above it.
+   * screen on a small one. Both sit at z-index 40, so a forms popup in its
+   * search fields and the grid's own menus, both at 60, open above it.
    * Its title, its search fields, the grid, the chosen strip and the
    * footer stack in a column, and the grid takes the height left.
    */

@@ -1,11 +1,10 @@
 /*
  * GridKit tailwind theme: the forms stylesheet.
  *
- * Import it after Tailwind, alone in an app with forms but no grid, or
- * beside `styles.css`, before or after it:
+ * `styles.css` imports it, so a grid app has it already. Import it after
+ * Tailwind in an app with forms but no grid:
  *
  *   @import "tailwindcss";
- *   @import "@gridkitjs/theme-tailwind/styles.css";
  *   @import "@gridkitjs/theme-tailwind/forms.css";
  *
  * It reads the same theme tokens as the grid, so a form and a grid on one
@@ -19,7 +18,8 @@
  * tokens on `:root`, win wherever they are loaded, even before this file:
  * declared on `:root`, a copy loaded after a preset would put the whole
  * page, the grid's included, back to the defaults. Beside `styles.css` the
- * two declare the same values, so either order draws the same.
+ * two declare the same values, so an app that also imports this file,
+ * before or after `styles.css`, draws the same.
  *
  * Dark mode works as in `styles.css`, whose comments describe the palette:
  * `@variant dark` follows the app's own `dark:` variant, and
@@ -2339,10 +2339,12 @@
    * A field's picker popup: a panel in the document's body, placed below
    * its field by forms-dom's overlay, on the surface with a line round it
    * and the grid's overlay shadow. It takes its field's colour scheme and
-   * `dir`, not its font size: its text is the page's.
+   * `dir`, not its font size: its text is the page's. It sits at the grid
+   * overlays' z-index, so one opened from a grid menu, appended to the
+   * body after it, draws above it.
    */
   .gridkit-forms-picker-popup {
-    z-index: 50;
+    z-index: 60;
     padding: calc(var(--gridkit-spacing) * 2);
     font-size: var(--gridkit-font-size);
     color: var(--gridkit-fg);
@@ -2358,7 +2360,7 @@
    * button, drawn as a picker popup is, its text in the hint size.
    */
   .gridkit-forms-field-help {
-    z-index: 50;
+    z-index: 60;
     max-inline-size: min(20rem, calc(100vw - var(--gridkit-spacing) * 4));
     padding: calc(var(--gridkit-spacing) * 2) calc(var(--gridkit-spacing) * 3);
     font-size: var(--gridkit-hint-font-size);
@@ -2770,8 +2772,8 @@
    * A lookup's picker dialog: a modal panel centred in the viewport over
    * a backdrop covering the page, `--gridkit-forms-lookup-dialog-width`
    * by `--gridkit-forms-lookup-dialog-height` at most, and the whole
-   * screen on a small one. Both sit at z-index 40, so a forms popup (50)
-   * in its search fields and the grid's own menus (60) open above it.
+   * screen on a small one. Both sit at z-index 40, so a forms popup in its
+   * search fields and the grid's own menus, both at 60, open above it.
    * Its title, its search fields, the grid, the chosen strip and the
    * footer stack in a column, and the grid takes the height left.
    */

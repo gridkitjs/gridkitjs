@@ -32,8 +32,10 @@ pnpm --filter @gridkitjs/theme-css build
 The generator moves `@variant dark` out of the rule declaring the palette
 (`:root`, or `:where(:root)` in `forms.css`) into a
 `@media (prefers-color-scheme: dark)` block on the same selector, placed
-before `.gridkit-light` and `.gridkit-dark`, drops `@theme inline`, and
-replaces the source's header comments with its own. It throws on any other at-rule it doesn't know, on
+before `.gridkit-light` and `.gridkit-dark`, drops `@theme inline`, keeps
+a top-level `@import` of a stylesheet it generates beside it (`styles.css`
+imports `./forms.css`, which this package ships), and replaces the source's
+header comments with its own. It throws on any other at-rule it doesn't know, on
 CSS nesting and on Tailwind's functions (`--spacing()`, `--alpha()`,
 `theme()`), so a Tailwind-only construct added to the source fails the
 build rather than shipping. Teach `scripts/stylesheet.mjs` to rewrite it,

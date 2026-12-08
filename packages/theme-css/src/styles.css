@@ -5,6 +5,9 @@
  * repository by this package's scripts/write-stylesheet.mjs. Don't edit it
  * by hand: change the source and run the package's build.
  *
+ * It imports forms.css, the forms stylesheet beside it, which draws the
+ * grid's inputs, so a grid app loads this one file.
+ *
  * The theme tokens are the `--gridkit-*` custom properties declared on
  * `:root` below. A theme overrides them on `:root`, in a stylesheet loaded
  * after this one.
@@ -19,6 +22,7 @@
  *    or on any ancestor of a grid.
  */
 
+@import "./forms.css";
 :root {
   /*
    * A default of `inherit` is the CSS-wide keyword even here: it leaves the

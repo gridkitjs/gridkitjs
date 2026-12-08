@@ -111,6 +111,19 @@ describe("toPlainCss", () => {
     assert.ok(!css.includes("The source's header"));
   });
 
+  test("keeps a relative @import of a stylesheet generated beside it", () => {
+    const css = toPlainCss(
+      source().replace(
+        "/* The source's header. */\n",
+        '/* The source\'s header. */\n\n@import "./forms.css";\n\n/* More of it. */\n',
+      ),
+    );
+    const [first, second] = postcss.parse(css).nodes;
+    assert.ok(first?.type === "atrule" && first.name === "import");
+    assert.equal(first.params, '"./forms.css"');
+    assert.ok(second?.type === "rule" && second.selector === ":root");
+  });
+
   test("keeps plain at-rules", () => {
     const css = toPlainCss(
       source("@media print {\n  .grid-row {\n    color: black;\n  }\n}\n"),
@@ -132,6 +145,12 @@ describe("toPlainCss", () => {
     ],
     ["a Tailwind function", ".grid-row {\n  padding: --spacing(2);\n}\n"],
     ["a @theme other than inline", "@theme {\n  --color-x: red;\n}\n"],
+    ["an @import of a package", '@import "tailwindcss";\n'],
+    ["an @import of a file it does not generate", '@import "./other.css";\n'],
+    [
+      "an @import inside a block",
+      '@layer base {\n  @import "./forms.css";\n}\n',
+    ],
   ]) {
     test(`throws on ${what}`, () => {
       assert.throws(() => toPlainCss(source(extra)));

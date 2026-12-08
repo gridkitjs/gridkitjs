@@ -21,7 +21,15 @@
  * or tokens that are not colours. Reading a live colour, it would keep the
  * light value inside `.gridkit-dark`. A default that reads another token
  * still follows an override of it, since both resolve on `:root`.
+ *
+ * The forms stylesheet comes first: the grid draws its own inputs with the
+ * forms components, so a grid app needs this one import. A rule here on a
+ * forms input's root sets only its layout, through two classes, so it wins
+ * over the forms' one-class rules even when an app imports `forms.css`
+ * again, which puts the forms' rules after these.
  */
+
+@import "./forms.css";
 
 /*
  * The palette. Each token is a raw `--gridkit-<name>-light` / `-dark` pair,
