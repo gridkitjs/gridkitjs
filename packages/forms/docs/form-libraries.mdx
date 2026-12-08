@@ -148,15 +148,15 @@ The handlers take `Readonly<V>` because the inputs hand out read-only values: a 
 
 `BoundInputProps<V>`, every one of them a prop each forms input takes, so `{...bound}` works on any input whose value is `V`:
 
-| Prop                                           | Description                                                                                         |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `name`                                         | The field's name.                                                                                   |
-| `value`                                        | The library's value, controlled. With `updateOn="commit"`, the value typed since, until it commits. |
-| `onChange`, `onCommit`, `onBlur`, `onValidate` | The binding's handlers, each calling the app's after it.                                            |
-| `handleRef`                                    | A ref callback the input must get: it connects `check` to the input.                                |
-| `message`                                      | The app's messages and the library's error texts, or `undefined`.                                   |
-| `invalid`                                      | `true` while the library holds an error with no text to show.                                       |
-| `disabled`                                     | As given.                                                                                           |
+| Prop                                           | Description                                                                                           |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `name`                                         | The field's name.                                                                                     |
+| `value`                                        | The library's value, controlled. With `updateOn="commit"`, the value typed since, until it commits.   |
+| `onChange`, `onCommit`, `onBlur`, `onValidate` | The binding's handlers, each calling the app's after it.                                              |
+| `handleRef`                                    | A ref callback the input must get: it connects `check` to the input.                                  |
+| `message`                                      | The app's messages and the library's error texts, or `undefined`.                                     |
+| `invalid`                                      | `true` while the library holds an error with no text to show.                                         |
+| `disabled`                                     | As given; left out when the library gives none, so an input's own `disabled` before the spread stays. |
 
 ## The input check
 

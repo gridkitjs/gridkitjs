@@ -58,7 +58,8 @@ export interface BoundInputProps<V> {
   readonly handleRef: RefCallback<InputHandle<Readonly<V>>>;
   readonly message: readonly FieldMessageInput[] | undefined;
   readonly invalid: boolean | undefined;
-  readonly disabled: boolean | undefined;
+  /** Left out when the library says nothing, so an input's own `disabled` before the spread stays. */
+  readonly disabled?: boolean;
 }
 
 /**
@@ -286,6 +287,6 @@ export function useFieldBinding<V>(
     handleRef,
     message,
     invalid: textless || undefined,
-    disabled,
+    ...(disabled === undefined ? {} : { disabled }),
   };
 }
