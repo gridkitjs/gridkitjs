@@ -22,3 +22,9 @@ export type {
   SingleLookupBaseProps,
   SingleLookupDetails,
 } from "./lookup/lookupBaseProps";
+export { definedInput } from "./definition/definedInput";
+export type {
+  DefinedDigits,
+  DefinedInput,
+  DefinedNumber,
+} from "./definition/definedInput";
