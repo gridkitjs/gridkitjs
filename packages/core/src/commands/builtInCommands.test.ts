@@ -33,7 +33,7 @@ const rows: readonly Order[] = [
  */
 const columns: readonly ColumnDefinition<Order>[] = [
   { field: "Id", type: "number", sortable: false, hideable: false },
-  { field: "Region", header: "Sales region", groupable: true },
+  { field: "Region", label: "Sales region", groupable: true },
   { field: "Amount", type: "number", resizable: true },
   { field: "Notes", hidden: true, resizable: true },
 ];

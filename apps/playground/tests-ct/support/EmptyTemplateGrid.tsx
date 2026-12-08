@@ -8,8 +8,8 @@ interface Row {
 }
 
 const columns: readonly ColumnDefinition<Row>[] = [
-  { field: "id", header: "Id", width: 100 },
-  { field: "name", header: "Name", width: 160 },
+  { field: "id", label: "Id", width: 100 },
+  { field: "name", label: "Name", width: 160 },
 ];
 
 /**

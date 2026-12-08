@@ -137,9 +137,9 @@ export function createCitySource(
 
 /** A picker grid's columns for cities. */
 export const cityColumns: readonly ColumnDefinition<City>[] = [
-  { field: "code", header: "Code", width: 100 },
-  { field: "name", header: "Name", width: 200 },
-  { field: "country", header: "Country", width: 110 },
+  { field: "code", label: "Code", width: 100 },
+  { field: "name", label: "Name", width: 200 },
+  { field: "country", label: "Country", width: 110 },
 ];
 
 /**

@@ -41,14 +41,14 @@ const orders: Order[] = [
 ];
 
 const columns: readonly ColumnDefinition<Order>[] = [
-  { field: "id", header: "Id", width: 80, pinned: "start" },
-  { field: "customer", header: "Customer", width: 160, pinned: "start" },
-  { field: "region", header: "Region", width: 200 },
-  { field: "status", header: "Status", width: 200 },
-  { field: "notes", header: "Notes", width: 480 },
+  { field: "id", label: "Id", width: 80, pinned: "start" },
+  { field: "customer", label: "Customer", width: 160, pinned: "start" },
+  { field: "region", label: "Region", width: 200 },
+  { field: "status", label: "Status", width: 200 },
+  { field: "notes", label: "Notes", width: 480 },
   {
     field: "amount",
-    header: "Amount",
+    label: "Amount",
     width: 140,
     type: "currency",
     pinned: "end",
@@ -162,9 +162,9 @@ const books: Book[] = [
 ];
 
 const columns: readonly ColumnDefinition<Book>[] = [
-  { field: "title", header: "Title", width: 240 },
-  { field: "author", header: "Author", width: 240 },
-  { field: "year", header: "Year", width: 120, type: "number" },
+  { field: "title", label: "Title", width: 240 },
+  { field: "author", label: "Author", width: 240 },
+  { field: "year", label: "Year", width: 120, type: "number" },
 ];
 
 function PinTitle({

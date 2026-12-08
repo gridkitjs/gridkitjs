@@ -23,8 +23,8 @@ const rows: Row[] = [
 ];
 
 const columns: ColumnDefinition<Row>[] = [
-  { field: "name", header: "Name" },
-  { field: "status", header: "Status" },
+  { field: "name", label: "Name" },
+  { field: "status", label: "Status" },
 ];
 
 /** A grid plus a pager drawn outside it, so a `use*State` hook hydrates too. */

@@ -71,7 +71,7 @@ export interface EditTemplateContext<Row> {
   readonly row: Row;
   readonly rowId: string;
   readonly columnId: string;
-  /** The column's header as text, to name the control by (`aria-label`). */
+  /** The column's label as text, to name the control by (`aria-label`). */
   readonly label: string;
   /** What the editor holds so far; `{ kind: "current" }` until it changes. */
   readonly draft: CellEditDraft;
@@ -108,13 +108,6 @@ export interface ColumnDefinition<
    * same field differently.
    */
   id?: string | undefined;
-  /**
-   * The column's name as plain text. The header shows it when there is no
-   * `headerTemplate`, and anything that needs the name as text rather than
-   * markup — a screen-reader announcement, an export — reads it even when
-   * there is one, since a template's output need not be text at all.
-   */
-  header?: string | undefined;
   /** Header content, or a function returning it at render time. */
   headerTemplate?: Node | (() => Node) | undefined;
   /**
@@ -369,7 +362,7 @@ export interface ResolvedColumn<Row, Node = string> {
   sized: boolean;
   /**
    * What the header shows: the column's own `headerTemplate`, else its
-   * `header`, else a label read off the field path. `string` is in the
+   * `label`, else a label read off the field path. `string` is in the
    * union because both fallbacks are text whatever `Node` is bound to.
    */
   label: Node | string;

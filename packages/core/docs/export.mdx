@@ -72,7 +72,7 @@ const columns: readonly ColumnDefinition<Order>[] = [
   { field: "Name" },
   {
     field: "CustomerId",
-    header: "Customer",
+    label: "Customer",
     valueFormatter: (id) => customerNames.get(String(id)) ?? "",
     exportValue: (id) => customerNames.get(String(id)) ?? null,
   },

@@ -52,11 +52,11 @@ const rows: Row[] = Array.from({ length: 30 }, (_, index) => ({
 
 /** Wider together than a phone, so the grid scrolls sideways. */
 const columns: readonly ColumnDefinition<Row>[] = [
-  { field: "id", header: "Id", width: 100 },
-  { field: "name", header: "Name", width: 160 },
-  { field: "city", header: "City", width: 160 },
-  { field: "score", header: "Score", width: 120, type: "number" },
-  { field: "notes", header: "Notes", width: 160 },
+  { field: "id", label: "Id", width: 100 },
+  { field: "name", label: "Name", width: 160 },
+  { field: "city", label: "City", width: 160 },
+  { field: "score", label: "Score", width: 120, type: "number" },
+  { field: "notes", label: "Notes", width: 160 },
 ];
 
 function grid(props: Partial<DataGridProps<Row>> = {}) {

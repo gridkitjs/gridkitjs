@@ -53,9 +53,9 @@ const books: Book[] = [
 ];
 
 const columns: readonly ColumnDefinition<Book>[] = [
-  { field: "title", header: "Title" },
-  { field: "author", header: "Author" },
-  { field: "year", header: "Year", type: "number" },
+  { field: "title", label: "Title" },
+  { field: "author", label: "Author" },
+  { field: "year", label: "Year", type: "number" },
 ];
 
 function SortIndicator({

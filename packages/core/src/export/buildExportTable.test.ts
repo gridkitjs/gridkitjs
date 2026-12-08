@@ -52,7 +52,7 @@ const orders: readonly Order[] = [
 ];
 
 const columns: readonly ColumnDefinition<Order>[] = [
-  { field: "Id", type: "number", header: "No." },
+  { field: "Id", type: "number", label: "No." },
   { field: "Region", width: 120 },
   { field: "Amount", type: "number" },
   { field: "Notes", hidden: true, width: 90 },
@@ -462,7 +462,7 @@ describe("buildExportTable", () => {
           columns: [
             {
               field: "Meta.tag",
-              header: "Tag",
+              label: "Tag",
               headerTemplate: () => "<i>Tag</i>",
             },
           ],

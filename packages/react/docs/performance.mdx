@@ -49,11 +49,11 @@ export default function App() {
   // Rebuilt only when the currency changes, not on every render of App.
   const columns = useMemo<readonly ColumnDefinition<Order>[]>(
     () => [
-      { field: "id", header: "Order", type: "number", width: 90 },
-      { field: "customer", header: "Customer" },
+      { field: "id", label: "Order", type: "number", width: 90 },
+      { field: "customer", label: "Customer" },
       {
         field: "total",
-        header: "Total",
+        label: "Total",
         type: "currency",
         format: { currency },
       },
@@ -124,10 +124,10 @@ const readings: Reading[] = Array.from({ length: 100_000 }, (_, index) => ({
 }));
 
 const columns: readonly ColumnDefinition<Reading>[] = [
-  { field: "id", header: "#", type: "number", width: 100 },
-  { field: "sensor", header: "Sensor" },
-  { field: "celsius", header: "°C", type: "decimal" },
-  { field: "recorded", header: "Recorded", type: "dateTime" },
+  { field: "id", label: "#", type: "number", width: 100 },
+  { field: "sensor", label: "Sensor" },
+  { field: "celsius", label: "°C", type: "decimal" },
+  { field: "recorded", label: "Recorded", type: "dateTime" },
 ];
 
 const getReadingId = (reading: Reading) => String(reading.id);

@@ -38,22 +38,22 @@ function rowsOf(count: number): Row[] {
 }
 
 const columns: readonly ColumnDefinition<Row>[] = [
-  { field: "name", header: "Name", width: 120 },
-  { field: "region", header: "Region", width: 100 },
-  { field: "score", header: "Score", width: 80, type: "number" },
-  { field: "code", header: "Code", width: 80, hidden: true },
-  { field: "notes", header: "Notes", width: 80, exportable: false },
+  { field: "name", label: "Name", width: 120 },
+  { field: "region", label: "Region", width: 100 },
+  { field: "score", label: "Score", width: 80, type: "number" },
+  { field: "code", label: "Code", width: 80, hidden: true },
+  { field: "notes", label: "Notes", width: 80, exportable: false },
 ];
 
 /** Seven shown columns: one more than a portrait page takes by default. */
 const wideColumns: readonly ColumnDefinition<Row>[] = [
-  { field: "name", header: "Name", width: 120 },
-  { field: "region", header: "Region", width: 100 },
-  { field: "score", header: "Score", width: 80, type: "number" },
-  { field: "code", header: "Code", width: 80 },
-  { field: "city", header: "City", width: 80 },
-  { field: "team", header: "Team", width: 80 },
-  { field: "owner", header: "Owner", width: 80 },
+  { field: "name", label: "Name", width: 120 },
+  { field: "region", label: "Region", width: 100 },
+  { field: "score", label: "Score", width: 80, type: "number" },
+  { field: "code", label: "Code", width: 80 },
+  { field: "city", label: "City", width: 80 },
+  { field: "team", label: "Team", width: 80 },
+  { field: "owner", label: "Owner", width: 80 },
 ];
 
 export interface PrintGridProps extends Omit<

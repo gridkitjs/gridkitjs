@@ -45,8 +45,8 @@ const picker: LookupPicker<number, Customer> = {
   rows: customers,
   toOption,
   columns: [
-    { field: "code", header: "Code" },
-    { field: "name", header: "Name" },
+    { field: "code", label: "Code" },
+    { field: "name", label: "Name" },
   ],
 };
 

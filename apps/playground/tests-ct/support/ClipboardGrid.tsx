@@ -52,14 +52,14 @@ const rows: Row[] = [
  * must leave alone.
  */
 const columns: readonly ColumnDefinition<Row, ReactNode>[] = [
-  { field: "name", header: "Name", width: 110 },
-  { field: "region", header: "Region", width: 90 },
-  { field: "score", header: "Score", width: 70, type: "number" },
-  { field: "code", header: "Code", width: 70, hidden: true },
-  { field: "notes", header: "Notes", width: 70, exportable: false },
+  { field: "name", label: "Name", width: 110 },
+  { field: "region", label: "Region", width: 90 },
+  { field: "score", label: "Score", width: 70, type: "number" },
+  { field: "code", label: "Code", width: 70, hidden: true },
+  { field: "notes", label: "Notes", width: 70, exportable: false },
   {
     field: "comment",
-    header: "Comment",
+    label: "Comment",
     width: 140,
     exportable: false,
     cellTemplate: ({ value, row }) => (

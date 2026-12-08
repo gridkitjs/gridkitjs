@@ -283,20 +283,20 @@ describe("resolveColumnLabel", () => {
     ).toBe("Application Id");
   });
 
-  test("shows header when no headerTemplate is set", () => {
+  test("shows label when no headerTemplate is set", () => {
     expect(
       resolveColumnLabel<SampleRow, string>({
         field: "Id",
-        header: "Identifier",
+        label: "Identifier",
       }),
     ).toBe("Identifier");
   });
 
-  test("lets a headerTemplate win over header", () => {
+  test("lets a headerTemplate win over label", () => {
     expect(
       resolveColumnLabel<SampleRow, string>({
         field: "Id",
-        header: "Identifier",
+        label: "Identifier",
         headerTemplate: "#",
       }),
     ).toBe("#");
@@ -313,11 +313,11 @@ describe("resolveColumnLabel", () => {
 });
 
 describe("resolveColumnHeaderText", () => {
-  test("prefers header, even beside a headerTemplate", () => {
+  test("prefers label, even beside a headerTemplate", () => {
     expect(
       resolveColumnHeaderText<SampleRow>({
         field: "Id",
-        header: "Identifier",
+        label: "Identifier",
         headerTemplate: () => ({ markup: true }),
       }),
     ).toBe("Identifier");

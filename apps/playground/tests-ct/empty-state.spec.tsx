@@ -17,8 +17,8 @@ interface Row {
 }
 
 const columns: readonly ColumnDefinition<Row>[] = [
-  { field: "id", header: "Id", width: 80 },
-  { field: "name", header: "Name", width: 160 },
+  { field: "id", label: "Id", width: 80 },
+  { field: "name", label: "Name", width: 160 },
 ];
 
 const rows: readonly Row[] = [
@@ -103,8 +103,8 @@ test.describe("an empty grid", () => {
     mount,
   }) => {
     const wideColumns: readonly ColumnDefinition<Row>[] = [
-      { field: "id", header: "Id", width: 400 },
-      { field: "name", header: "Name", width: 400 },
+      { field: "id", label: "Id", width: 400 },
+      { field: "name", label: "Name", width: 400 },
     ];
     const root = await mountGrid(
       mount,
