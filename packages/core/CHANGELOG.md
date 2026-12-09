@@ -1,5 +1,183 @@
 # @gridkitjs/core
 
+## 0.21.0
+
+### Minor Changes
+
+- dd9aed0: Cells can be edited. A column opts in with `editable` (`true`, or a
+  function of the row), and may add `valueParser`, `(text: string, row: Row |
+undefined) => unknown` (typed text to a value), `validate`, `(value:
+unknown, row: Row | undefined) => string | null` (a message refuses the
+  value), and `editTemplate` (a custom editor, given an
+  `EditTemplateContext`). The grid always passes both functions the cell's
+  row; `row` is typed `Row | undefined` because a form field built from the
+  same definition may have no record yet. The grid never writes the data: a
+  committed edit is reported once through the new `onCellEditCommit` option,
+  as a `CellEditCommitEvent` carrying the row, the column's `field`, the new
+  value and the previous one, and the app passes the new rows.
+
+  `GridController` holds the edit outside `GridState`, so `getState()` and the
+  saved state never include it: `getCellEdit()` returns a `CellEditState`
+  (`idle`, `editing` or `invalid`, with its `CellEditDraft`), and
+  `startCellEdit`, `setCellEditDraft`, `commitCellEdit` and `cancelCellEdit`
+  change it. A commit reads the draft, closes without a report when the value
+  equals the cell's own, then asks `validate`; a refusal keeps the edit open
+  as `invalid` with the message. `subscribe` also fires when the edit
+  changes, and an edit whose cell leaves the page, is hidden or stops being
+  editable is cancelled without a report.
+
+  `isCellEditable(view, cell)` says whether a cell may be edited; the
+  renderer entry gains `isColumnEditable`. `parseCellText(text, type, {
+locale, format })` reads typed text as the forms inputs do: numbers with
+  the locale's separators and the column's digits ("1.234,5" in German),
+  dates in the locale's order with ISO also accepted, date-times in
+  `format.timeZone` or the runtime's zone; `formatCellEditText` writes the
+  same forms; both take their options as a `CellTextOptions`. A cell edit
+  reads in the grid's `locale`. The
+  new message `cellEditUnreadable` asks for the column's kind of value
+  ("Enter a number"). `CellEditState` and `CellEditDraft` may gain members in
+  a minor release.
+
+  The new built-in command `edit.cell` ("Edit cell", the new `editCell`
+  message, with an `F2` shortcut hint) starts an edit, and shows only on a
+  cell `isCellEditable` accepts. `defaultContextMenu.cell` now starts with it
+  and a separator. A grid with no editable column is unchanged, its cell menu
+  included.
+
+- 6655cb6: Breaking: a date string without a time, such as `"2026-03-01"`, now reads as
+  that day at local midnight wherever the grid reads dates: cells of a `date`,
+  `dateTime` or `time` column when sorting, grouping, filtering and listing
+  checklist values, and operands of an operator filter set in code. It read as
+  midnight UTC, which falls on the day before west of UTC and never equalled a
+  day typed into the filter menu.
+
+  **Before:** `{ kind: "operator", columnId: "due", operator: "eq", value: "2026-03-01" }`
+  matched cells at 00:00 UTC.
+
+  **After:** it matches the cells for 1 March in the user's zone, as choosing
+  1 March in the filter menu does.
+
+  **To keep an exact moment,** pass a `Date` or an ISO string with an offset
+  (`"2026-03-01T00:00:00Z"`). Saved state is unaffected: it stores dates with a
+  time and a `Z`.
+
+- 734f5a7: The default `booleanTrue` and `booleanFalse` messages are "Yes" and "No",
+  the words a forms `Checkbox` shows in display mode, so a `FieldDefinition`
+  shared by a grid column and a `DefinedField` prints a boolean the same way in
+  both. Before, a boolean cell read "true" or "false"; now it reads "Yes" or
+  "No", and so do the filter menu's boolean value list, the excel filter's
+  checklist, group headers, a boolean `min` or `max` in the footer, a group
+  row or its summary row, and the text an export writes (`toCsv`, `toTsv`,
+  `toHtmlTable`, print and copy). A spreadsheet export and `values: "raw"`
+  still write real booleans.
+
+  `formatAggregateValue` takes the messages as an optional fifth argument, as
+  `formatCellValue` does, and reads a boolean result in their words; without
+  them it still reads "true" or "false".
+
+  To keep the old words, pass them as messages:
+
+  ```tsx
+  <DataGrid messages={{ booleanTrue: "true", booleanFalse: "false" }} />
+  ```
+
+- 6c1d644: `ColumnDefinition` extends `FieldDefinition` from `@gridkitjs/forms-core`,
+  so one definition can drive a column and a form field: spread it into a
+  column and add the grid's own settings (`{ ...price, width: 120 }`).
+  `FieldDefinition`, `FieldType` and `FieldFormat` are exported from
+  `@gridkitjs/core` too, and `FieldPath` is now forms-core's, the same type
+  under the same name.
+- 6c1d644: Breaking: `ColumnDefinition.header` is now `label`, the name a form field
+  shares through `FieldDefinition`. `header` is removed, with no alias.
+  `headerTemplate` and `headerClassName` keep their names, and so does
+  `ExportColumn.header`.
+
+  **Before:** `{ field: "price", header: "Price" }`
+
+  **After:** `{ field: "price", label: "Price" }`
+
+  **To migrate,** rename `header:` to `label:` in every column definition. The
+  label names the column wherever the header did: the header cell, the column
+  chooser, group chips, the filter menu, exports and announcements.
+
+- 6c1d644: A column's `options` (`{ value, label }[]`, from the shared field definition)
+  now decide how the grid reads and orders it. A cell holding an option's
+  `value` shows its `label` in the cell, group headers, the filter checklist
+  and exports' formatted text, and the search box and the text operators match
+  that label; an export's typed value stays the key, and a `valueFormatter`
+  still decides the text. The column sorts, groups and lists its checklist
+  values in the options' order, with values no option holds after them. Its
+  filter menu offers Equals, Does not equal and the blank tests
+  (`resolveColumnFilterMenu` gives `eq`, `ne`, `isEmpty`, `isNotEmpty`) unless
+  its `filterMenu.operators` name others. A column without `options` is
+  unchanged.
+- 6c1d644: A column with `required: true` (from the shared field definition) refuses to
+  commit a cell edit that leaves it blank (`null`, `undefined` or `""`): the
+  editor stays open showing the new `cellEditRequired` message ("Enter a
+  value"), and `validate` is not asked. Committing an empty cell unchanged
+  still closes the editor.
+- 6655cb6: `ColumnType` is now `FieldType` from `@gridkitjs/forms-core`, with the same
+  members; nothing changes for code that uses it. A number column's display
+  options come from forms-core's `fieldNumberOptions`, so a cell and a forms
+  number input agree on a currency's digits and a percent's scale.
+- 6655cb6: Breaking: a date string in a `date`, `dateTime` or `time` column, such as
+  `"2026-03-01"` or `"2026-03-01T09:30:00Z"`, is now formatted like a `Date`
+  when the column has a `format` or the grid a `locale`: in cells, group
+  headers, checklist values and exports' formatted text. A day without a time
+  is that local day. Without a `format` or a `locale`, and in columns of other
+  types, strings still print as they are.
+
+  **Before:** `"2026-03-01"` with `locale="de-DE"` showed `2026-03-01`.
+
+  **After:** `"1.3.2026"`.
+
+  To keep the string as it is, give the column
+  `valueFormatter: (value) => String(value ?? "")`.
+
+### Patch Changes
+
+- f179192: `WritingDirection`, `inlineStep`, `visibleRange`, `RowHeights`,
+  `VisibleRange` and `typeaheadIndex` are now defined in the new
+  `@gridkitjs/forms-core` package, which `@gridkitjs/core` depends on, so the
+  grid and the forms share one copy. `@gridkitjs/core/renderer` still exports
+  every one of them under the same name, so no import changes.
+- Updated dependencies [d540019]
+- Updated dependencies [0429fe8]
+- Updated dependencies [86602bd]
+- Updated dependencies [d540019]
+- Updated dependencies [d540019]
+- Updated dependencies [d540019]
+- Updated dependencies [d20ccb1]
+- Updated dependencies [0429fe8]
+- Updated dependencies [6c1d644]
+- Updated dependencies [c949161]
+- Updated dependencies [c949161]
+- Updated dependencies [6655cb6]
+- Updated dependencies [74c3d98]
+- Updated dependencies [f179192]
+- Updated dependencies [ce173b1]
+- Updated dependencies [06fabd4]
+- Updated dependencies [d20ccb1]
+- Updated dependencies [06fabd4]
+- Updated dependencies [d20ccb1]
+- Updated dependencies [66c5f18]
+- Updated dependencies [66c5f18]
+- Updated dependencies [06fabd4]
+- Updated dependencies [fa7e061]
+- Updated dependencies [d540019]
+- Updated dependencies [d540019]
+- Updated dependencies [d540019]
+- Updated dependencies [0429fe8]
+- Updated dependencies [86602bd]
+- Updated dependencies [d20ccb1]
+- Updated dependencies [86602bd]
+- Updated dependencies [e8fcdba]
+- Updated dependencies [23c5489]
+- Updated dependencies [48aa55a]
+- Updated dependencies [48aa55a]
+- Updated dependencies [d557a67]
+  - @gridkitjs/forms-core@0.1.0
+
 ## 0.20.0
 
 ### Minor Changes

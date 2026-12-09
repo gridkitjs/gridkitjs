@@ -1,6 +1,6 @@
 {
   "name": "@gridkitjs/forms-react-hook-form",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Binds GridKit forms inputs to react-hook-form: value, change, blur, errors and focus, with unreadable text blocking submit.",
   "license": "MIT",
   "author": "Blagoja Blazhevski",

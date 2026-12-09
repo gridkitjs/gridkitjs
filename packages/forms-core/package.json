@@ -1,6 +1,6 @@
 {
   "name": "@gridkitjs/forms-core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Framework-free form-input logic for GridKit: values and drafts, events, parsing, validation and messages.",
   "license": "MIT",
   "author": "Blagoja Blazhevski",
