@@ -7,6 +7,7 @@ import { expect, test } from "./support/coverage";
 import { compose } from "./support/forms/compose";
 import { eventItems, loggedEvents } from "./support/forms/loggedEvents";
 import NumberInputHarness from "./support/forms/NumberInputHarness";
+import NumberLocaleHarness from "./support/forms/NumberLocaleHarness";
 import { typeInto } from "./support/forms/typeInto";
 
 function amount(root: MountResult): Locator {
@@ -858,5 +859,76 @@ test.describe("PercentInput", () => {
     await expect(
       root.locator(".gridkit-forms-number-input-affix.is-start"),
     ).toHaveText("%");
+  });
+});
+
+test.describe("number inputs: a new locale", () => {
+  function switchLocale(root: MountResult): Promise<void> {
+    return root.getByRole("button", { name: "Switch locale" }).click();
+  }
+
+  test("writes every resting number in the new locale, and back", async ({
+    mount,
+  }) => {
+    const root = await mount(<NumberLocaleHarness />);
+    const price = root.getByRole("spinbutton", { name: "Price" });
+    const total = root.getByRole("spinbutton", { name: "Total" });
+    const rate = root.getByRole("spinbutton", { name: "Rate" });
+    const shipping = root.getByRole("spinbutton", { name: "Shipping Amount" });
+    await expect(price).toHaveValue("239,00");
+    await expect(total).toHaveValue("1.434,00");
+    await expect(rate).toHaveValue("12,5");
+    await expect(shipping).toHaveValue("4,50");
+
+    await switchLocale(root);
+
+    await expect(root.getByLabel("Locale")).toHaveText("en-US");
+    await expect(price).toHaveValue("239.00");
+    await expect(total).toHaveValue("1,434.00");
+    await expect(rate).toHaveValue("12.5");
+    await expect(shipping).toHaveValue("4.50");
+
+    await switchLocale(root);
+
+    await expect(price).toHaveValue("239,00");
+    await expect(total).toHaveValue("1.434,00");
+  });
+
+  test("a focused field with nothing typed takes the new locale's edit text", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<NumberLocaleHarness />);
+    const price = root.getByRole("spinbutton", { name: "Price" });
+    await price.focus();
+    await expect(price).toHaveValue("239,00");
+
+    await switchLocale(root);
+
+    await expect(price).toBeFocused();
+    await expect(price).toHaveValue("239.00");
+    await page.keyboard.press("Tab");
+    await expect(price).toHaveValue("239.00");
+  });
+
+  test("leaves text being typed as typed, and writes it in the new locale once committed", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(
+      <NumberLocaleHarness locales={["en-US", "de-DE"]} />,
+    );
+    const total = root.getByRole("spinbutton", { name: "Total" });
+    await total.focus();
+    await page.keyboard.type("2500");
+    await expect(total).toHaveValue("2500.00");
+
+    await switchLocale(root);
+
+    await expect(root.getByLabel("Locale")).toHaveText("de-DE");
+    await expect(total).toBeFocused();
+    await expect(total).toHaveValue("2500.00");
+    await page.keyboard.press("Tab");
+    await expect(total).toHaveValue("2.500,00");
   });
 });

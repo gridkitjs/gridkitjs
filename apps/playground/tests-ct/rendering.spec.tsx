@@ -305,8 +305,8 @@ test.describe("value formatting", () => {
 
     await expect(cell(root, 0, "due")).toHaveText("15/03/2024");
     await expect(cell(root, 1, "due")).toHaveText("01/12/2024");
-    await expect(cell(root, 0, "active")).toHaveText("true");
-    await expect(cell(root, 1, "active")).toHaveText("false");
+    await expect(cell(root, 0, "active")).toHaveText("Yes");
+    await expect(cell(root, 1, "active")).toHaveText("No");
   });
 
   test("without a format or locale, numbers and dates print as they always have", async ({

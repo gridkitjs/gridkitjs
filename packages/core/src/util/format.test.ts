@@ -504,6 +504,33 @@ describe("formatAggregateValue", () => {
     ).toBe("1");
   });
 
+  test("reads a boolean min or max in the messages given, as its cells do", () => {
+    const active = column("boolean");
+    const messages = { booleanTrue: "Yes", booleanFalse: "No" };
+
+    expect(
+      formatAggregateValue(
+        true,
+        { columnId: "Amount", fn: "max" },
+        active,
+        "en-US",
+        messages,
+      ),
+    ).toBe("Yes");
+    expect(
+      formatAggregateValue(
+        false,
+        { columnId: "Amount", fn: "min" },
+        active,
+        undefined,
+        messages,
+      ),
+    ).toBe("No");
+    expect(
+      formatAggregateValue(true, { columnId: "Amount", fn: "max" }, active),
+    ).toBe("true");
+  });
+
   test("formats by value alone for a column the grid does not have", () => {
     expect(
       formatAggregateValue(

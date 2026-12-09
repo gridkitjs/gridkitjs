@@ -3,6 +3,7 @@ import type {
   AggregateResults,
   AggregateState,
   FormatLocale,
+  GridMessages,
 } from "@gridkitjs/core";
 import type { ResolvedColumn } from "../DataGrid";
 import { classNames } from "../classNames";
@@ -24,6 +25,8 @@ interface GridGroupSummaryRowProps<Row> {
   columns: readonly ResolvedColumn<Row>[];
   /** The grid's `locale`, which values are formatted for. */
   locale: FormatLocale;
+  /** The words for a boolean result, from `messages`, memoised by `GridBody`. */
+  cellMessages: Pick<GridMessages, "booleanTrue" | "booleanFalse">;
   ref?: Ref<HTMLTableRowElement> | undefined;
 }
 
@@ -54,6 +57,7 @@ function GridGroupSummaryRowComponent<Row>({
   aggregates,
   columns,
   locale,
+  cellMessages,
   ref,
 }: GridGroupSummaryRowProps<Row>) {
   return (
@@ -104,6 +108,7 @@ function GridGroupSummaryRowComponent<Row>({
                   entry.column,
                   [],
                   locale,
+                  cellMessages,
                 ),
               )
               .flatMap((rendered, index) =>

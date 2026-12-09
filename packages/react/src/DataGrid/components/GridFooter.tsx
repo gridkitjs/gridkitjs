@@ -2,6 +2,7 @@ import type {
   AggregateResults,
   AggregateState,
   FormatLocale,
+  GridMessages,
 } from "@gridkitjs/core";
 import type { ResolvedColumn } from "../DataGrid";
 import { classNames } from "../classNames";
@@ -17,6 +18,8 @@ interface GridFooterProps<Row> {
   rows: readonly Row[];
   /** The grid's `locale`, which values are formatted for. */
   locale: FormatLocale;
+  /** The words for a boolean result, from `messages`. */
+  cellMessages: Pick<GridMessages, "booleanTrue" | "booleanFalse">;
   /** This row's `aria-rowindex`: the last of the grid's `aria-rowcount`. */
   ariaRowIndex: number;
 }
@@ -49,6 +52,7 @@ export default function GridFooter<Row>({
   results,
   rows,
   locale,
+  cellMessages,
   ariaRowIndex,
 }: GridFooterProps<Row>) {
   return (
@@ -85,6 +89,7 @@ export default function GridFooter<Row>({
                     entry.column,
                     rows,
                     locale,
+                    cellMessages,
                   ),
                 )
                 // Two values in one cell need a visible separator; a single

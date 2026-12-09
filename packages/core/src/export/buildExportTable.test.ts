@@ -307,7 +307,7 @@ describe("buildExportTable", () => {
 
       expect(first?.cells).toEqual([
         { value: 100, text: "€100.00" },
-        { value: true, text: "true" },
+        { value: true, text: "Yes" },
         { value: shipped, text: "15/03/2024" },
       ]);
     });
@@ -476,10 +476,10 @@ describe("buildExportTable", () => {
         ),
       ).toEqual([
         "0 Region: East (1)",
-        "1 Paid: false (1)",
+        "1 Paid: No (1)",
         "2",
         "0 Region: West (2)",
-        "1 Paid: true (2)",
+        "1 Paid: Yes (2)",
         "1",
         "3",
       ]);
@@ -608,6 +608,17 @@ describe("buildExportTable", () => {
         value: "50, 250",
         text: "50, 250",
       });
+    });
+
+    test("write a boolean min or max in the messages' words, keeping its value", () => {
+      const table = buildExportTable(
+        sourceFor({
+          columns: [{ field: "Paid", type: "boolean" }],
+          aggregates: [{ columnId: "Paid", fn: "max" }],
+        }),
+      );
+
+      expect(table.footer?.cells[0]).toEqual({ value: true, text: "Yes" });
     });
 
     test("write an empty result as empty text, not a dash", () => {

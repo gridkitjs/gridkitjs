@@ -350,6 +350,7 @@ export default function GridBody<Row>({
                 aggregates={aggregates}
                 columns={columns}
                 locale={locale}
+                cellMessages={cellMessages}
               />
             );
 

@@ -176,7 +176,7 @@ default reads a value the palette swaps, when a colour is missing from a palette
 disagrees with the files in `src/presets/`, when `default.css` differs from
 the manifest's defaults, when a preset is anything but one commented `:root`
 block of tokens or sets a colour by its live name, or when a preset's
-`fg` on `surface`, a choice list's active option, a chosen card, a pressed
+`fg` on `surface`, `accent-fg` on `accent`, a choice list's active option, a chosen card, a pressed
 toggle or a segmented track, a chosen calendar day's text on its fill, or
 `fg-muted` on `surface`, `surface-muted`, `selected` or a chosen card,
 falls under WCAG AA's 4.5:1 in either mode (7:1 for High contrast), or when a severity colour on `surface`, a form control's border

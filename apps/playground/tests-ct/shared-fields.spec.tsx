@@ -240,7 +240,7 @@ test.describe("the shared fields demo", () => {
       "",
       "Mar 20, 2026",
       "Mar 2, 2026, 2:00 PM",
-      "true",
+      "Yes",
     ]);
   });
 

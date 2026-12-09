@@ -51,13 +51,13 @@ A column definition is a `FieldDefinition` with the grid's own settings beside i
 
 A column with no `cellTemplate` shows the text `formatCellValue` makes of its value, and its aggregates read the same way. Some values always read the same:
 
-| Value                   | Text                                           |
-| ----------------------- | ---------------------------------------------- |
-| `null` / `undefined`    | Empty.                                         |
-| a value an option holds | Its option's `label`.                          |
-| boolean                 | `"true"` / `"false"`, or the `messages` given. |
-| string                  | As-is, but for an ISO date in a date column.   |
-| plain object or array   | JSON.                                          |
+| Value                   | Text                                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `null` / `undefined`    | Empty.                                                                                              |
+| a value an option holds | Its option's `label`.                                                                               |
+| boolean                 | `"true"` / `"false"`, or the `messages` given: the grid gives its own, `"Yes"` / `"No"` by default. |
+| string                  | As-is, but for an ISO date in a date column.                                                        |
+| plain object or array   | JSON.                                                                                               |
 
 Dates and numbers are formatted through `Intl` only once something asks for it: the column has a `format`, or a locale is passed (the grid's `locale` prop). Without either they print as they always have, so a grid upgraded without touching its columns shows exactly what it did:
 
@@ -87,11 +87,11 @@ formatCellValue(1234.5, { field: "Price", type: "number" });
 // "1234.5" — no format, no locale
 ```
 
-| Function                                                   | Type     | Description                                                                                                                                                                                             |
-| ---------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `formatCellValue(value, column, locale?, row?, messages?)` | `string` | The text a value reads as in `column` — the default cell rendering, and what an export writes. `messages` gives a boolean's words (`booleanTrue`/`booleanFalse`).                                       |
-| `formatAggregateValue(value, spec, column, locale?)`       | `string` | The text an aggregate result reads as. Counts read as plain numbers, and a sum or average never as an option's label; everything else as one of the column's values.                                    |
-| `formatGroupValue(value, column, locale, messages)`        | `string` | The text a group's own value reads as — a group header's name, and an export's group label. As the column's cells read it, except that `null`/`undefined` reads `messages.blankGroupValue` ("(blank)"). |
+| Function                                                        | Type     | Description                                                                                                                                                                                                         |
+| --------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `formatCellValue(value, column, locale?, row?, messages?)`      | `string` | The text a value reads as in `column` — the default cell rendering, and what an export writes. `messages` gives a boolean's words (`booleanTrue`/`booleanFalse`).                                                   |
+| `formatAggregateValue(value, spec, column, locale?, messages?)` | `string` | The text an aggregate result reads as. Counts read as plain numbers, and a sum or average never as an option's label; everything else as one of the column's values, a boolean `min` or `max` in `messages`' words. |
+| `formatGroupValue(value, column, locale, messages)`             | `string` | The text a group's own value reads as — a group header's name, and an export's group label. As the column's cells read it, except that `null`/`undefined` reads `messages.blankGroupValue` ("(blank)").             |
 
 Formatters are built once per type, locale and `format` object and reused, so keep a column's `format` defined once rather than recreating it per render.
 

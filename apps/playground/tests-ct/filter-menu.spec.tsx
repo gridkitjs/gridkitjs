@@ -780,11 +780,11 @@ test.describe("the simple editor", () => {
 
     await expect(valueOf(filterMenu, 1)).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(openOptions(page)).toHaveText(["true", "false"]);
+    await expect(openOptions(page)).toHaveText(["Yes", "No"]);
     await page.keyboard.press("Enter");
 
     await expect(openOptions(page)).toHaveCount(0);
-    await expect(valueOf(filterMenu, 1)).toHaveText("true");
+    await expect(valueOf(filterMenu, 1)).toHaveText("Yes");
     await expect(filterMenu).toBeVisible();
     await button(filterMenu, "OK").click();
     expect(await names(root)).toEqual(["Charlie", "Bravo"]);
@@ -876,14 +876,14 @@ test.describe("the simple editor", () => {
     await expect(reported(root)).toContainText('"operator":"lt"');
   });
 
-  test("a boolean condition picks true or false", async ({ mount, page }) => {
+  test("a boolean condition picks Yes or No", async ({ mount, page }) => {
     const root = await mountGrid(mount, <FilterMenuGrid />);
     const filterMenu = await openFromHeaderMenu(root, page, "Active");
 
     await expect(valueOf(filterMenu, 1)).toHaveText("");
     await valueOf(filterMenu, 1).click();
-    await expect(openOptions(page)).toHaveText(["true", "false"]);
-    await page.getByRole("option", { name: "false", exact: true }).click();
+    await expect(openOptions(page)).toHaveText(["Yes", "No"]);
+    await page.getByRole("option", { name: "No", exact: true }).click();
     await button(filterMenu, "OK").click();
 
     expect(await names(root)).toEqual(["Alice"]);
@@ -1570,7 +1570,7 @@ test.describe("the excel editor", () => {
     await page.keyboard.press("Escape");
 
     filterMenu = await openFromHeaderMenu(root, page, "Active");
-    await expect(optionsOf(filterMenu)).toHaveText(["false", "true"]);
+    await expect(optionsOf(filterMenu)).toHaveText(["No", "Yes"]);
   });
 
   test("a column's filterMenu.ui picks the excel editor over the grid's", async ({
@@ -1780,8 +1780,8 @@ test.describe("the excel editor", () => {
     );
 
     let filterMenu = await openFromHeaderMenu(root, page, "Active");
-    await expect(option(filterMenu, "false 1")).toBeVisible();
-    await expect(option(filterMenu, "true 2")).toBeVisible();
+    await expect(option(filterMenu, "No 1")).toBeVisible();
+    await expect(option(filterMenu, "Yes 2")).toBeVisible();
     await expect(
       checklistOf(filterMenu).locator(".gridkit-filter-menu-option-count"),
     ).toHaveText(["1", "2"]);
@@ -1789,7 +1789,7 @@ test.describe("the excel editor", () => {
 
     await updateGrid(root, <FilterMenuGrid filterMenu={{ ui: "excel" }} />);
     filterMenu = await openFromHeaderMenu(root, page, "Active");
-    await expect(option(filterMenu, "true")).toBeVisible();
+    await expect(option(filterMenu, "Yes")).toBeVisible();
     await expect(
       checklistOf(filterMenu).locator(".gridkit-filter-menu-option-count"),
     ).toHaveCount(0);
@@ -1822,7 +1822,7 @@ test.describe("the excel editor", () => {
     );
 
     let filterMenu = await openFromHeaderMenu(root, page, "Active");
-    await option(filterMenu, "false 1").click();
+    await option(filterMenu, "No 1").click();
     await button(filterMenu, "OK").click();
     expect(await names(root)).toEqual(["Charlie", "Bravo"]);
 
@@ -1832,7 +1832,7 @@ test.describe("the excel editor", () => {
 
     // A column's own filter leaves its list whole.
     filterMenu = await openFromHeaderMenu(root, page, "Active");
-    await expect(optionsOf(filterMenu)).toHaveText(["false 1", "true 2"]);
+    await expect(optionsOf(filterMenu)).toHaveText(["No 1", "Yes 2"]);
   });
 
   test("the column's filter changing while the menu is open shows the new one in place of what was checked", async ({

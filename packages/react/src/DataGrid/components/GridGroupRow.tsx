@@ -44,7 +44,7 @@ interface GridGroupRowProps<Row> {
   definitions: ReadonlyMap<string, ColumnDefinition<Row>>;
   /** The grid's `locale`, which values are formatted for. */
   locale: FormatLocale;
-  /** The words for a boolean or missing group value, from `messages` — memoised by `GridBody`. */
+  /** The words for a boolean or missing group value and a boolean result, from `messages` — memoised by `GridBody`. */
   cellMessages: Pick<
     GridMessages,
     "booleanTrue" | "booleanFalse" | "blankGroupValue"
@@ -140,6 +140,7 @@ function GridGroupRowComponent<Row>({
                   column,
                   [],
                   locale,
+                  cellMessages,
                 );
                 // An explicit `id` disambiguates two specs on the same
                 // column (e.g. both `sum` and `avg` of Amount) — when given,

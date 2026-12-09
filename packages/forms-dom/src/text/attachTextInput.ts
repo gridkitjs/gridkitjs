@@ -99,7 +99,9 @@ export interface AttachedTextInput {
   /**
    * Writes the controller's text into the control again: for text that
    * changed while the field did not, such as a choice's label arriving
-   * after its key. Never while an input method composes.
+   * after its key or a number written in a new locale. Never while an
+   * input method composes, nor while the pipeline inserts text of its own,
+   * which the field has not read yet.
    */
   readonly refresh: () => void;
   /**
@@ -774,7 +776,11 @@ export function attachTextInput<V, D extends object>(
     setOptions: (next) => {
       options = next;
     },
-    refresh: render,
+    refresh: () => {
+      if (state.kind !== "rewriting") {
+        render();
+      }
+    },
     detach: () => {
       if (state.kind === "detached") {
         return;
