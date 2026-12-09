@@ -111,6 +111,7 @@ export function App() {
 
 - **Inside a [`Field`](/docs/forms/field)** the control takes the field's `id`, description, and required and invalid states, `readOnly`, `disabled` and `mode` set on the field or the form win, and the field lists the input's messages and floats its label from the control's focus and text. Draw the messages yourself only outside a field.
 - **Disabled.** A disabled field is not validated: it shows none of its own messages.
+- **A new format.** When the text the value is written as changes while the value does not (a new locale, a new currency), the control shows the new text after that render. Text being typed stays as typed, and the next commit reads it and writes it the new way.
 - **Validity.** The control's custom validity holds the field's first error from the start, shown or not, so a plain `<form>` refuses to submit while the field holds one.
 - **Server rendering.** The control's text and the hidden input's value render on the server, and hydrate without a mismatch.
 - **`StrictMode`** mounts the field twice in development; each event still fires once.

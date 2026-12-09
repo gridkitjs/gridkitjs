@@ -576,11 +576,15 @@ export function useFieldInput<
     };
   }, [control, controller, toggle]);
   // Every render's options, the attaching render's included: this effect
-  // runs straight after the one above, before any event can arrive.
+  // runs straight after the one above, before any event can arrive. The
+  // format can change while the field does not (a new locale, a currency),
+  // so nothing else would write the text again; typed text is the field's
+  // draft and stays as typed.
   useLayoutEffect(() => {
     const attached = behaviour.current;
     if (attached?.kind === "text") {
       attached.handle.setOptions(textOptions);
+      attached.handle.refresh();
     } else if (attached?.kind === "toggle") {
       attached.handle.setOptions(toggleOptions);
     }
