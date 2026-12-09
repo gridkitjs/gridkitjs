@@ -59,9 +59,6 @@ const exportWriters = [
 
 const PAGE_SIZES = [15, 30, 50];
 
-/** Booleans as the form's checkbox reads them in display mode, in place of the grid's "true" and "false". */
-const messages = { booleanTrue: "Yes", booleanFalse: "No" };
-
 export interface OrdersGridProps {
   readonly orders: readonly Order[];
   readonly locale: string;
@@ -160,7 +157,6 @@ export function OrdersGrid({
       getRowId={(order) => order.id}
       label="Orders"
       locale={locale}
-      messages={messages}
       borders="horizontal"
       resizeMode="fixed"
       sortableColumns
