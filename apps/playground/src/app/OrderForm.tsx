@@ -275,6 +275,7 @@ export function OrderForm({
               key="edit"
               type="button"
               className={BUTTON.primary}
+              disabled={locked}
               onClick={onEdit}
             >
               Edit
@@ -283,6 +284,7 @@ export function OrderForm({
               key="delete"
               type="button"
               className={BUTTON.danger}
+              disabled={locked}
               onClick={onDelete}
             >
               Delete

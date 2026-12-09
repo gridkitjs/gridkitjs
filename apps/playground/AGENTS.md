@@ -161,7 +161,8 @@ cleared on every exit), `confirmingDelete` and `confirmingDiscard`. The
 form reports react-hook-form's `isDirty` into `editing` and `creating`;
 choosing another row, a new order or Close from a dirty form goes to
 `confirmingDiscard`, holding the form's state and where the user asked to
-go, until they discard or keep editing. While it is dirty,
+go, until they discard or keep editing. Either question takes focus, and
+answered "no" gives it back to what held it before. While it is dirty,
 `useUnloadGuard.ts` has the browser ask before the tab closes, as the
 forms unsaved-changes-guard recipe does. The grid's row selection is the
 panel's order. The form binds to react-hook-form through

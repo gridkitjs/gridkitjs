@@ -1,4 +1,11 @@
-import { useId, type Dispatch } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  type Dispatch,
+  type Ref,
+} from "react";
 import { BUTTON } from "./buttons";
 import { OrderForm } from "./OrderForm";
 import type { Order, OrderValues } from "./orders";
@@ -46,7 +53,6 @@ function shownOrder(
 ): Order | null | undefined {
   switch (state.kind) {
     case "closed":
-    case "confirmingDelete":
       return undefined;
     case "creating":
       return null;
@@ -61,17 +67,37 @@ function shownOrder(
   }
 }
 
-/** A question the panel asks before it goes on, taking focus so a keyboard user lands on it. */
+function isQuestion(state: PanelState): boolean {
+  return (
+    state.kind === "confirmingDelete" || state.kind === "confirmingDiscard"
+  );
+}
+
+/** Whether `after` is the answer "no" to the question `before` asked, back where it was asked. */
+function declined(before: PanelState, after: PanelState): boolean {
+  switch (before.kind) {
+    case "confirmingDiscard":
+      return after === before.writing;
+    case "confirmingDelete":
+      return after.kind === "viewing" && after.orderId === before.orderId;
+    default:
+      return false;
+  }
+}
+
+/** A question the panel asks before it goes on; the panel focuses its confirm button. */
 function Confirm({
   question,
   confirmLabel,
   cancelLabel,
+  confirmRef,
   onConfirm,
   onCancel,
 }: {
   readonly question: string;
   readonly confirmLabel: string;
   readonly cancelLabel: string;
+  readonly confirmRef: Ref<HTMLButtonElement>;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }) {
@@ -87,9 +113,9 @@ function Confirm({
       </p>
       <div className="mt-3 flex gap-3">
         <button
+          ref={confirmRef}
           type="button"
           className={BUTTON.danger}
-          autoFocus
           onClick={onConfirm}
         >
           {confirmLabel}
@@ -105,7 +131,9 @@ function Confirm({
 /**
  * The detail panel beside the grid, labelled by its heading: a hint while
  * no order is chosen, the order's form, and the confirm a delete or
- * leaving unsaved changes asks for.
+ * leaving unsaved changes asks for. A question takes focus as it opens,
+ * and answered "no" gives it back to the element focused last before it
+ * opened (the field being edited, or what asked), or else to the heading.
  */
 export function OrderPanel({
   state,
@@ -119,6 +147,46 @@ export function OrderPanel({
   const order = shownOrder(state, orders);
   const saving = state.kind === "saving";
   const discarding = state.kind === "confirmingDiscard";
+  const deleting = state.kind === "confirmingDelete";
+
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const previousState = useRef(state);
+  const lastFocused = useRef<HTMLElement | null>(null);
+  const focusBeforeQuestion = useRef<HTMLElement | null>(null);
+
+  // Followed as it moves, not read from document.activeElement as the
+  // question opens: by then the field being edited is disabled and may
+  // have lost focus.
+  useEffect(() => {
+    const note = (event: FocusEvent) => {
+      if (
+        !isQuestion(previousState.current) &&
+        event.target instanceof HTMLElement
+      ) {
+        lastFocused.current = event.target;
+      }
+    };
+    document.addEventListener("focusin", note);
+    return () => {
+      document.removeEventListener("focusin", note);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const before = previousState.current;
+    previousState.current = state;
+    if (isQuestion(state) && !isQuestion(before)) {
+      focusBeforeQuestion.current = lastFocused.current;
+      confirmRef.current?.focus();
+    } else if (declined(before, state)) {
+      const target = focusBeforeQuestion.current;
+      target?.focus();
+      if (target === null || document.activeElement !== target) {
+        headingRef.current?.focus();
+      }
+    }
+  }, [state]);
 
   return (
     <aside
@@ -126,7 +194,12 @@ export function OrderPanel({
       className="rounded-lg border border-gridkit-line bg-gridkit-surface p-5"
     >
       <div className="mb-4 flex items-start justify-between gap-3">
-        <h2 id={headingId} className="text-lg font-semibold">
+        <h2
+          ref={headingRef}
+          id={headingId}
+          tabIndex={-1}
+          className="text-lg font-semibold"
+        >
           {panelTitle(state)}
         </h2>
         {state.kind !== "closed" && (
@@ -152,6 +225,7 @@ export function OrderPanel({
           question={`Delete order ${state.orderId}? This can't be undone.`}
           confirmLabel="Delete order"
           cancelLabel="Keep it"
+          confirmRef={confirmRef}
           onConfirm={() => {
             onDelete(state.orderId);
           }}
@@ -165,6 +239,7 @@ export function OrderPanel({
           question="This order has changes that aren't saved. Discard them?"
           confirmLabel="Discard changes"
           cancelLabel="Keep editing"
+          confirmRef={confirmRef}
           onConfirm={() => {
             dispatch({ type: "discard" });
           }}
@@ -179,8 +254,8 @@ export function OrderPanel({
           key={order?.id ?? "new"}
           order={order}
           locale={locale}
-          editing={state.kind !== "viewing"}
-          locked={saving || discarding}
+          editing={state.kind !== "viewing" && !deleting}
+          locked={saving || discarding || deleting}
           saving={saving}
           onDirtyChange={(dirty) => {
             dispatch({ type: "dirtyChanged", dirty });

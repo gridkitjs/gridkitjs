@@ -298,9 +298,18 @@ test.describe("the orders back office", () => {
       "true",
     );
 
-    await orderForm(root, created)
-      .getByRole("button", { name: "Delete" })
-      .click();
+    const deleteButton = orderForm(root, created).getByRole("button", {
+      name: "Delete",
+      exact: true,
+    });
+    await deleteButton.press("Enter");
+    await expect(
+      root.getByRole("button", { name: "Delete order" }),
+    ).toBeFocused();
+    await root.getByRole("button", { name: "Keep it" }).click();
+    await expect(deleteButton).toBeFocused();
+
+    await deleteButton.click();
     await root.getByRole("button", { name: "Delete order" }).click();
     await expect(rowOf(root, created)).toHaveCount(0);
     await expect(
@@ -377,6 +386,18 @@ test.describe("the orders back office", () => {
     await discardQuestion.getByRole("button", { name: "Keep editing" }).click();
     await expect(discardQuestion).toHaveCount(0);
     await expect(quantity).toHaveValue("77");
+    await expect(
+      rowOf(root, first).getByRole("gridcell").first(),
+    ).toBeFocused();
+
+    // Asked with focus still in the field, as no click moved it.
+    await quantity.focus();
+    await panel(root)
+      .getByRole("button", { name: "Close" })
+      .dispatchEvent("click");
+    await expect(discardQuestion).toBeVisible();
+    await discardQuestion.getByRole("button", { name: "Keep editing" }).click();
+    await expect(quantity).toBeFocused();
 
     await root.getByRole("button", { name: "New order", exact: true }).click();
     await expect(discardQuestion).toBeVisible();
