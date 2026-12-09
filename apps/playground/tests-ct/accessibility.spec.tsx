@@ -7,6 +7,7 @@ import type React from "react";
 import type { Page } from "@playwright/test";
 import type { MountResult } from "@playwright/experimental-ct-react";
 import { DataGrid, type DataGridProps } from "@gridkitjs/react";
+import { OrdersApp } from "../src/app/OrdersApp";
 import { FormLibrariesPlayground } from "../src/formLibraries/FormLibrariesPlayground";
 import { FormsPlayground } from "../src/forms/FormsPlayground";
 import { expectNoAxeViolations, FORMS_SCOPE } from "./support/axe";
@@ -2479,6 +2480,67 @@ test("an axe scan of the form libraries page's order forms showing their errors 
     // halfway.
     await page.waitForFunction(() => document.getAnimations().length === 0);
     await expectNoAxeViolations(page, FORMS_SCOPE);
+  }
+});
+
+test("an axe scan of the orders page with an order's form showing an error and a warning finds no violations, light and dark", async ({
+  mount,
+  page,
+}) => {
+  // The page's body takes these from app.html's stylesheet, which the
+  // component tests do not load.
+  const root = await mount(
+    <div
+      style={{
+        color: "var(--gridkit-fg)",
+        backgroundColor: "var(--gridkit-surface)",
+      }}
+    >
+      <OrdersApp />
+    </div>,
+  );
+  const search = root.getByRole("searchbox", { name: "Search" });
+  await search.pressSequentially("SO-1200");
+  await search.press("Enter");
+  await root
+    .getByRole("grid", { name: "Orders" })
+    .locator("tbody tr")
+    .filter({ hasText: "SO-1200" })
+    .getByRole("gridcell")
+    .first()
+    .click();
+  const form = root.getByRole("form", { name: "Order SO-1200" });
+  await form.getByRole("button", { name: "Edit" }).click();
+  const quantity = form.getByRole("spinbutton", {
+    name: "Quantity",
+    exact: true,
+  });
+  await quantity.press("ControlOrMeta+a");
+  await quantity.pressSequentially("999");
+  const discount = form.getByRole("spinbutton", {
+    name: "Discount",
+    exact: true,
+  });
+  await discount.click();
+  await discount.press("ControlOrMeta+a");
+  await discount.pressSequentially("90");
+  await form.getByRole("button", { name: "Save" }).focus();
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(
+    form.getByText("A discount is between 0 % and 50 %").first(),
+  ).toBeVisible();
+  await expect(
+    form.locator(".gridkit-forms-message.is-warning").first(),
+  ).toBeVisible();
+  for (const scheme of ["Light", "Dark"]) {
+    await root.getByRole("radio", { name: scheme, exact: true }).click();
+    await expect(page.locator("html")).toContainClass(
+      `gridkit-${scheme.toLowerCase()}`,
+    );
+    // The controls' colours ease into the new scheme; axe would read them
+    // halfway.
+    await page.waitForFunction(() => document.getAnimations().length === 0);
+    await expectNoAxeViolations(page, ["header", "main"]);
   }
 });
 
