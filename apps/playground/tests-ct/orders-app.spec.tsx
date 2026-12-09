@@ -336,4 +336,101 @@ test.describe("the orders back office", () => {
       await page.evaluate((key) => localStorage.getItem(key), VIEW_STORAGE_KEY),
     ).toBeNull();
   });
+
+  test("unsaved changes ask before another row, a new order or Close takes their place", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountApp(mount, page);
+    const discardQuestion = root.getByRole("alertdialog", {
+      name: "This order has changes that aren't saved. Discard them?",
+    });
+    await expect(bodyRows(root)).toHaveCount(15);
+    const [first = "", second = ""] = (
+      await bodyRows(root).locator("td:first-child").allTextContents()
+    ).map((text) => text.trim());
+
+    // An edit with nothing changed leaves without asking.
+    await rowOf(root, first).getByRole("gridcell").first().click();
+    await orderForm(root, first).getByRole("button", { name: "Edit" }).click();
+    await rowOf(root, second).getByRole("gridcell").first().click();
+    await expect(
+      panel(root).getByRole("heading", { name: `Order ${second}` }),
+    ).toBeVisible();
+    await expect(discardQuestion).toHaveCount(0);
+
+    const form = orderForm(root, second);
+    await form.getByRole("button", { name: "Edit" }).click();
+    const quantity = form.getByRole("spinbutton", {
+      name: "Quantity",
+      exact: true,
+    });
+    await retype(quantity, "77");
+    await quantity.press("Tab");
+
+    await rowOf(root, first).getByRole("gridcell").first().click();
+    await expect(discardQuestion).toBeVisible();
+    await expect(
+      discardQuestion.getByRole("button", { name: "Discard changes" }),
+    ).toBeFocused();
+    await expect(rowOf(root, second)).toHaveAttribute("aria-selected", "true");
+    await discardQuestion.getByRole("button", { name: "Keep editing" }).click();
+    await expect(discardQuestion).toHaveCount(0);
+    await expect(quantity).toHaveValue("77");
+
+    await root.getByRole("button", { name: "New order", exact: true }).click();
+    await expect(discardQuestion).toBeVisible();
+    await discardQuestion
+      .getByRole("button", { name: "Discard changes" })
+      .click();
+    const created = root.getByRole("form", { name: "New order" });
+    await expect(created).toBeVisible();
+    await expect(rowOf(root, second)).not.toContainText("77");
+
+    await typeInto(
+      created.getByRole("spinbutton", { name: "Unit price", exact: true }),
+      "10",
+    );
+    await created
+      .getByRole("spinbutton", { name: "Unit price", exact: true })
+      .press("Tab");
+    await panel(root).getByRole("button", { name: "Close" }).click();
+    await expect(discardQuestion).toBeVisible();
+    await discardQuestion
+      .getByRole("button", { name: "Discard changes" })
+      .click();
+    await expect(
+      panel(root).getByRole("heading", { name: "Order details" }),
+    ).toBeVisible();
+  });
+
+  test("the language and colour scheme come from the URL and stay in it", async ({
+    mount,
+    page,
+  }) => {
+    await page.evaluate(() => {
+      window.history.replaceState(null, "", "?locale=de-DE&scheme=dark");
+    });
+    const root = await mountApp(mount, page);
+    const order = seeded(ORDER_ID);
+    await expect(root.getByRole("radio", { name: "Deutsch" })).toBeChecked();
+    await expect(root.getByRole("radio", { name: "Dark" })).toBeChecked();
+    await expect(page.locator("html")).toContainClass("gridkit-dark");
+    await expect(page.locator("html")).toHaveAttribute("lang", "de-DE");
+    await chooseOrder(root, ORDER_ID);
+    await expect(rowOf(root, ORDER_ID)).toContainText(
+      euros("de-DE", order.total),
+    );
+
+    await root.getByRole("radio", { name: "English (US)" }).click();
+    await root.getByRole("radio", { name: "Light" }).click();
+    await expect(page.locator("html")).toContainClass("gridkit-light");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
+    await expect(rowOf(root, ORDER_ID)).toContainText(
+      euros("en-US", order.total),
+    );
+    expect(await page.evaluate(() => window.location.search)).toBe(
+      "?scheme=light",
+    );
+  });
 });
