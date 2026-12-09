@@ -141,7 +141,9 @@ would build it on GridKit, where the other pages show one feature at a
 time. It loads the grid's stylesheet, which includes the forms', and has
 no page controls or event log: its header holds the language (`en-US` or
 `de-DE`, given to the grid's `locale` and a `FormsProvider` alike), the
-theme preset (from `src/presets.ts`) and the colour scheme.
+theme preset (from `src/presets.ts`) and the colour scheme, kept in the
+URL under the forms page's names (`?locale=de-DE&scheme=dark&preset=…`)
+by `appSettings.ts`, so a reload or a link keeps them.
 
 `src/app/orders.ts` holds the `Order` type and one `FieldDefinition` per
 field, which `OrdersGrid.tsx` spreads into its columns and `OrderForm.tsx`
@@ -155,8 +157,14 @@ through `serializeGridState` (`savedView.ts`) and put back on mount, until
 "Reset view". The detail panel (`OrderPanel.tsx`) follows `panelReducer`
 in `panelState.ts`: `closed`, `viewing` (the form in display mode),
 `editing`, `creating`, `saving` (a stand-in server's 400 ms, its timer
-cleared on every exit) and `confirmingDelete`. The grid's row selection is
-the panel's order. The form binds to react-hook-form through
+cleared on every exit), `confirmingDelete` and `confirmingDiscard`. The
+form reports react-hook-form's `isDirty` into `editing` and `creating`;
+choosing another row, a new order or Close from a dirty form goes to
+`confirmingDiscard`, holding the form's state and where the user asked to
+go, until they discard or keep editing. While it is dirty,
+`useUnloadGuard.ts` has the browser ask before the tab closes, as the
+forms unsaved-changes-guard recipe does. The grid's row selection is the
+panel's order. The form binds to react-hook-form through
 `@gridkitjs/forms-react-hook-form`, with a customer `Lookup` and its
 picker, a react-hook-form rule on Delivery and a credit-limit warning
 through `useFormWarnings`.
@@ -164,7 +172,9 @@ through `useFormWarnings`.
 `tests-ct/orders-app.spec.tsx` tests the page's flow by mounting
 `OrdersApp`: searching and filtering, choosing, editing and saving an
 order, a refused save, the warning, the German formats, a new order and a
-delete, and the saved view across a remount. `accessibility.spec.tsx`
+delete, the saved view across a remount, the question unsaved changes
+ask, and the language and colour scheme read from and written to the URL.
+`accessibility.spec.tsx`
 scans it with an error and a warning showing, light and dark.
 
 ## Recipe samples
