@@ -83,12 +83,12 @@ test.describe("the filter checklist", () => {
     await expect(
       menu.locator(".gridkit-filter-menu-select-all.gridkit-forms-checkbox"),
     ).toHaveCount(1);
-    const first = option(menu, "false 1");
+    const first = option(menu, "No 1");
     await expect(first).toHaveClass(/gridkit-forms-option/);
     await expect(first).toHaveAttribute("data-gridkit-forms-row", "0");
     await expect(first).toHaveAttribute("aria-checked", "true");
     await expect(first.locator(".gridkit-filter-menu-option-label")).toHaveText(
-      "false",
+      "No",
     );
     await expect(list.locator(".gridkit-filter-menu-option-count")).toHaveText([
       "1",

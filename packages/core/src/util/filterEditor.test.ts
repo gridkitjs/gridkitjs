@@ -413,7 +413,7 @@ describe("columnValueOptions", () => {
     );
   });
 
-  test("labels booleans in the grid's messages, true/false by default", () => {
+  test("labels booleans in the grid's messages, Yes/No by default", () => {
     interface FlagRow {
       Active: boolean;
     }
@@ -430,7 +430,7 @@ describe("columnValueOptions", () => {
         messages === undefined ? {} : { messages },
       ).options.map((option) => option.label);
 
-    expect(labels()).toEqual(["false", "true"]);
+    expect(labels()).toEqual(["No", "Yes"]);
     expect(labels({ booleanTrue: "ja", booleanFalse: "nein" })).toEqual([
       "nein",
       "ja",

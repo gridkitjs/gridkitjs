@@ -51,13 +51,13 @@ A column definition is a `FieldDefinition` with the grid's own settings beside i
 
 A column with no `cellTemplate` shows the text `formatCellValue` makes of its value, and its aggregates read the same way. Some values always read the same:
 
-| Value                   | Text                                           |
-| ----------------------- | ---------------------------------------------- |
-| `null` / `undefined`    | Empty.                                         |
-| a value an option holds | Its option's `label`.                          |
-| boolean                 | `"true"` / `"false"`, or the `messages` given. |
-| string                  | As-is, but for an ISO date in a date column.   |
-| plain object or array   | JSON.                                          |
+| Value                   | Text                                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `null` / `undefined`    | Empty.                                                                                              |
+| a value an option holds | Its option's `label`.                                                                               |
+| boolean                 | `"true"` / `"false"`, or the `messages` given: the grid gives its own, `"Yes"` / `"No"` by default. |
+| string                  | As-is, but for an ISO date in a date column.                                                        |
+| plain object or array   | JSON.                                                                                               |
 
 Dates and numbers are formatted through `Intl` only once something asks for it: the column has a `format`, or a locale is passed (the grid's `locale` prop). Without either they print as they always have, so a grid upgraded without touching its columns shows exactly what it did:
 
