@@ -1,5 +1,293 @@
 # @gridkitjs/react
 
+## 0.21.0
+
+### Minor Changes
+
+- 734f5a7: The default `booleanTrue` and `booleanFalse` messages are "Yes" and "No",
+  the words a forms `Checkbox` shows in display mode, so a `FieldDefinition`
+  shared by a grid column and a `DefinedField` prints a boolean the same way in
+  both. Before, a boolean cell read "true" or "false"; now it reads "Yes" or
+  "No", and so do the filter menu's boolean value list, the excel filter's
+  checklist, group headers, a boolean `min` or `max` in the footer, a group
+  row or its summary row, and the text an export writes (`toCsv`, `toTsv`,
+  `toHtmlTable`, print and copy). A spreadsheet export and `values: "raw"`
+  still write real booleans.
+
+  `formatAggregateValue` takes the messages as an optional fifth argument, as
+  `formatCellValue` does, and reads a boolean result in their words; without
+  them it still reads "true" or "false".
+
+  To keep the old words, pass them as messages:
+
+  ```tsx
+  <DataGrid messages={{ booleanTrue: "true", booleanFalse: "false" }} />
+  ```
+
+- ce173b1: Breaking: the column chooser draws its search box, "Show all" and columns
+  with forms inputs. The columns are one forms `ListBox`: one tab stop, the
+  arrows, Home, End and type-ahead to move (passing over a column that cannot
+  be hidden), Space to show or hide. Each column is a `role="option"` checked
+  by `aria-checked`, not a checkbox. The search box is a forms `SearchInput`,
+  and "Show all" a forms `Checkbox`, still `.gridkit-column-chooser-all` and
+  still a checkbox.
+
+  **Before:** `getByRole("checkbox", { name: "Price" })`,
+  `input.gridkit-column-chooser-search`, `.gridkit-column-chooser-list li`,
+  `.gridkit-column-chooser-option`.
+
+  **After:** `getByRole("option", { name: "Price" })`,
+  `div.gridkit-column-chooser-search` (the search box's root, the
+  `<input>` inside it), `.gridkit-column-chooser-list .gridkit-forms-option`;
+  `.gridkit-column-chooser-option` is gone.
+
+  **To migrate,** find a column by its option role, the search box by its
+  `searchbox` role, and style the list through the forms classes
+  (`.gridkit-forms-option`, `.gridkit-forms-checkbox`).
+
+- ce173b1: `@gridkitjs/react` now depends on `@gridkitjs/forms`, whose inputs draw the grid's search boxes, pickers and checklists; it installs with the grid. An app that draws forms of its own installs the version `@gridkitjs/react` depends on, so it keeps one copy.
+- 6c1d644: Re-exports `FieldDefinition`, `FieldType` and `FieldFormat`, so a column
+  and a form field can share one definition without another import.
+- ce173b1: Breaking: the excel editor of the filter menu draws its search box, "Select
+  all" and checklist with forms inputs. The checklist is a forms `ListBox`:
+  one tab stop, the arrows, Home, End, PageUp, PageDown and type-ahead to
+  move, Space or a click to check or uncheck, Enter to apply. Past a hundred
+  values it draws only those in view. The search box is a forms
+  `SearchInput`, with a clear button, and "Select all" a forms `Checkbox`,
+  still `.gridkit-filter-menu-select-all` and still a checkbox. Roles, names
+  and `aria-checked` are unchanged.
+
+  **Before:** `.gridkit-filter-menu-checklist[role="listbox"]` held
+  `.gridkit-filter-menu-option` items with `data-gridkit-checklist-item` and
+  `data-gridkit-checklist-index`, each with a `.gridkit-filter-menu-option-check`;
+  `.gridkit-filter-menu-search` was the `<input>`. Every value carried
+  `aria-setsize` and `aria-posinset`.
+
+  **After:** `.gridkit-filter-menu-checklist` is the list box's root, with the
+  `listbox` inside it; each value is a `.gridkit-forms-option` with
+  `data-gridkit-forms-row` and a `.gridkit-forms-option-check`, holding
+  `.gridkit-filter-menu-option-label` and `.gridkit-filter-menu-option-count`.
+  `.gridkit-filter-menu-search` is the search box's root `<div>`, the
+  `<input>` inside it. `aria-setsize` and `aria-posinset` are on the values
+  of a list past a hundred, the ones it draws a window of.
+
+  **To migrate,** find the values by their `option` role in the `listbox`
+  named "Values" and the search box by its `searchbox` role, and style the
+  values through the forms classes
+  (`.gridkit-filter-menu-checklist .gridkit-forms-option`).
+
+- ce173b1: Breaking: And/Or between the filter menu's two conditions is a forms
+  `ChoiceGroup`, still a radio group named "Combine conditions" with radios
+  named "And" and "Or", one stop for Tab, the arrow keys moving between them.
+  The `.gridkit-filter-menu-combinator-option` labels are gone.
+
+  **Before:** `.gridkit-filter-menu-combinator` held two
+  `label.gridkit-filter-menu-combinator-option`, each with a native radio.
+
+  **After:** `.gridkit-filter-menu-combinator` is the group's root `<div>`
+  (`role="radiogroup"`), its options `.gridkit-forms-choice-group-option`.
+  Tests that find the radios by role and name are unchanged.
+
+  **To migrate,** style the options through the forms classes
+  (`.gridkit-filter-menu-combinator .gridkit-forms-choice-group-option`).
+
+- ce173b1: Breaking: a filter menu condition's operator is a forms `Select`, a
+  select-only combobox named "Operator" listing the same operators in the
+  column type's words. Its list opens above the menu; Enter, Space or
+  ArrowDown on it opens the list and Enter picks from it, where Enter on the
+  native select applied the menu. Enter in a value box still applies.
+
+  **Before:** `select.gridkit-filter-menu-operator`;
+  `getByLabel("Operator").selectOption("gt")`, and Enter on it applied the
+  menu.
+
+  **After:** `.gridkit-filter-menu-operator` is the select's root `<div>`, the
+  `combobox` button inside it; click it, then the option:
+  `getByRole("combobox", { name: "Operator" }).click()`, then
+  `getByRole("option", { name: "Greater than" }).click()`.
+
+  **To migrate,** pick an operator by opening the combobox and choosing its
+  option, read the chosen one from the combobox's text rather than its
+  `value`, and style the box through the forms classes
+  (`.gridkit-filter-menu .gridkit-forms-select`).
+
+- ce173b1: Breaking: the filter menu's value boxes are forms inputs that read and show
+  values as the grid's `locale` writes them: a `NumberInput` with the column's
+  currency and digits ("12,5" in German; a percent box shows 25 for 0.25; no
+  exponents), a `DateInput` or `DateTimeInput` in the locale's order (a
+  date-and-time in the column's `format.timeZone`), a `TextInput`, and a
+  `Select` for true or false and for Equals or Does not equal on a column with
+  `options`, listing its labels. Text a box can't read keeps the menu open with
+  the box's own message ("Complete the date"); a value left out still shows
+  the message under the conditions. The date inputs load apart from the grid,
+  the first time a date column's menu opens. An app's `Form` around the grid
+  neither collects the boxes nor makes them read-only.
+
+  **Before:** `.gridkit-filter-menu-value` was the `<input>` or `<select>`,
+  marked `[aria-invalid="true"]`; a test filled it in a fixed format,
+  `getByLabel("Value").fill("12.5")` or `fill("2026-03-01")`, and picked a
+  boolean with `selectOption("true")`.
+
+  **After:** `.gridkit-filter-menu-value` is the input's root `<div>`, an
+  invalid box `.gridkit-forms-control.is-error` with `aria-invalid` on the
+  control inside; type the value as a user in that locale would
+  (`fill("12,5")` under `locale="de-DE"`), type a date into its segments
+  (`3/1/2026`), and pick from a select by opening it and clicking the option.
+
+  **To migrate,** find a box by its role and name (`spinbutton`, a `group` of
+  date segments, or a `combobox` named "Value", "From" or "To"), type values
+  in the grid's locale, and style the boxes through the forms classes
+  (`.gridkit-filter-menu .gridkit-forms-control`).
+
+- ce173b1: Breaking: the grid's own inputs take the text they draw themselves (a clear
+  button's name, a list's status lines) from the forms messages, not from the
+  grid's `messages`. Their names and placeholders are still grid messages.
+
+  **Before:** every string the grid showed was a `GridMessages` key.
+
+  **After:** the search boxes, the column chooser's list and the pager's
+  page-size select are forms inputs, whose own text is `FormsMessages`.
+
+  **To migrate,** an app that translates `messages` also passes the forms
+  strings: wrap the grid in `<FormsProvider messages={...}>` from
+  `@gridkitjs/forms`, installed at the version `@gridkitjs/react` depends on.
+
+- ce173b1: Breaking: the pager's page size is a forms `Select`, a select-only combobox
+  named "Rows per page" by the label after it, with the same sizes. The arrows,
+  Enter and Space open its list; picking a size changes the page size as
+  before.
+
+  **Before:** a native `<select>` inside `label.gridkit-grid-pager-page-size`;
+  `getByRole("combobox", { name: "Rows per page" }).selectOption("50")`.
+
+  **After:** a combobox button in `div.gridkit-grid-pager-page-size`, named by
+  `.gridkit-grid-pager-page-size-label`, which now has an `id`; click it, then
+  the option: `getByRole("option", { name: "50" })`.
+
+  **To migrate,** pick a size by opening the combobox and choosing its option,
+  and style the box through the forms classes (`.gridkit-forms-select`,
+  `.gridkit-forms-control`) rather than `.gridkit-grid-pager-page-size select`.
+
+- ce173b1: Breaking: the toolbar's search box is a forms `SearchInput`, with a search
+  icon and a clear button. Typing, Enter, Escape and the announcement work as
+  before.
+
+  **Before:** `input.gridkit-toolbar-search[data-gridkit-toolbar-item]`, with
+  the item's `itemAttributes` on it.
+
+  **After:** `div.gridkit-toolbar-search[data-gridkit-toolbar-item]` around the
+  forms box; the `<input>` inside keeps the item's `itemAttributes`.
+
+  **To migrate,** select the input by its role (`getByRole("searchbox", { name:
+"Search" })`) or by its `itemAttributes`, and style the box through the forms
+  classes (`.gridkit-forms-search-input`, `.gridkit-forms-control`) or the
+  `--gridkit-forms-control-*` tokens.
+
+### Patch Changes
+
+- 21f6c09: A control a `cellTemplate` or `headerTemplate` draws now keeps its keys. Before, the grid took the arrows, Home, End, Space, Enter, Escape and Ctrl+A pressed in it, so a space typed into an input selected the row, and focusing the control with Tab or a click moved focus to its cell. Now a text field, a textarea or a select keeps every key; a button, a link or a checkbox keeps Space and Enter (activating it without selecting the row) while the arrow keys still move the grid's focus; and Escape in any such control returns focus to its cell without clearing the selection. A grid without controls in its cells behaves as before.
+- Updated dependencies [dd9aed0]
+- Updated dependencies [6655cb6]
+- Updated dependencies [734f5a7]
+- Updated dependencies [6c1d644]
+- Updated dependencies [6c1d644]
+- Updated dependencies [6c1d644]
+- Updated dependencies [6c1d644]
+- Updated dependencies [6655cb6]
+- Updated dependencies [6655cb6]
+- Updated dependencies [f179192]
+- Updated dependencies [ce173b1]
+- Updated dependencies [f179192]
+- Updated dependencies [fa7e061]
+- Updated dependencies [23c5489]
+- Updated dependencies [d557a67]
+- Updated dependencies [d557a67]
+- Updated dependencies [5098846]
+- Updated dependencies [48aa55a]
+- Updated dependencies [c949161]
+- Updated dependencies [d540019]
+- Updated dependencies [0429fe8]
+- Updated dependencies [86602bd]
+- Updated dependencies [d540019]
+- Updated dependencies [d540019]
+- Updated dependencies [d540019]
+- Updated dependencies [d20ccb1]
+- Updated dependencies [0429fe8]
+- Updated dependencies [6c1d644]
+- Updated dependencies [c949161]
+- Updated dependencies [c949161]
+- Updated dependencies [6655cb6]
+- Updated dependencies [74c3d98]
+- Updated dependencies [f179192]
+- Updated dependencies [ce173b1]
+- Updated dependencies [06fabd4]
+- Updated dependencies [d20ccb1]
+- Updated dependencies [06fabd4]
+- Updated dependencies [d20ccb1]
+- Updated dependencies [66c5f18]
+- Updated dependencies [66c5f18]
+- Updated dependencies [06fabd4]
+- Updated dependencies [fa7e061]
+- Updated dependencies [d540019]
+- Updated dependencies [d540019]
+- Updated dependencies [d540019]
+- Updated dependencies [0429fe8]
+- Updated dependencies [86602bd]
+- Updated dependencies [d20ccb1]
+- Updated dependencies [86602bd]
+- Updated dependencies [e8fcdba]
+- Updated dependencies [23c5489]
+- Updated dependencies [48aa55a]
+- Updated dependencies [48aa55a]
+- Updated dependencies [d557a67]
+- Updated dependencies [0429fe8]
+- Updated dependencies [23395f6]
+- Updated dependencies [0429fe8]
+- Updated dependencies [6c1d644]
+- Updated dependencies [c949161]
+- Updated dependencies [74c3d98]
+- Updated dependencies [f179192]
+- Updated dependencies [c949161]
+- Updated dependencies [5098846]
+- Updated dependencies [ce173b1]
+- Updated dependencies [06fabd4]
+- Updated dependencies [d20ccb1]
+- Updated dependencies [66c5f18]
+- Updated dependencies [0934df6]
+- Updated dependencies [06fabd4]
+- Updated dependencies [66c5f18]
+- Updated dependencies [66c5f18]
+- Updated dependencies [66c5f18]
+- Updated dependencies [06fabd4]
+- Updated dependencies [8dedcf0]
+- Updated dependencies [734f5a7]
+- Updated dependencies [23395f6]
+- Updated dependencies [23395f6]
+- Updated dependencies [fa7e061]
+- Updated dependencies [0429fe8]
+- Updated dependencies [ce173b1]
+- Updated dependencies [d20ccb1]
+- Updated dependencies [ce173b1]
+- Updated dependencies [ce173b1]
+- Updated dependencies [e8fcdba]
+- Updated dependencies [86602bd]
+- Updated dependencies [86602bd]
+- Updated dependencies [e8fcdba]
+- Updated dependencies [ce173b1]
+- Updated dependencies [c949161]
+- Updated dependencies [23c5489]
+- Updated dependencies [0429fe8]
+- Updated dependencies [5098846]
+- Updated dependencies [48aa55a]
+- Updated dependencies [48aa55a]
+- Updated dependencies [d557a67]
+- Updated dependencies [21f6c09]
+- Updated dependencies [21f6c09]
+  - @gridkitjs/core@0.21.0
+  - @gridkitjs/dom@0.9.0
+  - @gridkitjs/forms@0.1.0
+  - @gridkitjs/forms-core@0.1.0
+
 ## 0.20.0
 
 ### Minor Changes

@@ -1,5 +1,0 @@
----
-"@gridkitjs/forms": minor
----
-
-`LookupBase` (from `@gridkitjs/forms/renderer`) holds several values with `multiple`: its value is the keys in the order chosen (`readonly K[] | null`), drawn as chips with each record's code and description (`gridkit-forms-lookup-chip-description`), and its root takes `is-multiple`. Enter, Tab or leaving the box resolves the typed code and adds its record; a code no single record has stays in the box with an error that blocks the form's submit until it is edited. When the source answers after focus has gone, the key is added as a commit of its own, after `onBlur`. `maxCount` caps the records and `maxChips` the chips shown while it is not focused; its events carry `LookupDetails`. The props are split into `SingleLookupBaseProps` and `MultipleLookupBaseProps` (both exported, with `LookupCommonProps`), and `LookupBaseProps` is their union. Display mode shows the description fields as text beside the code, and while the value's record loads the first description field reads "Loading…". Choice inputs' chips can carry a description after their label.
