@@ -85,7 +85,7 @@
   --gridkit-fg-dark: oklch(0.97 0.003 250);
   --gridkit-fg-muted-light: oklch(0.5 0.015 250);
   --gridkit-fg-muted-dark: oklch(0.7 0.015 250);
-  --gridkit-accent-light: oklch(0.6 0.17 255);
+  --gridkit-accent-light: oklch(0.56 0.17 255);
   --gridkit-accent-dark: oklch(0.7 0.15 255);
   --gridkit-selected-light: oklch(0.94 0.03 255);
   --gridkit-selected-dark: oklch(0.32 0.05 255);

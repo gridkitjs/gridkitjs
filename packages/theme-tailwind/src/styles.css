@@ -128,7 +128,12 @@
    */
   --gridkit-fg-muted-light: oklch(0.5 0.015 250);
   --gridkit-fg-muted-dark: oklch(0.7 0.015 250);
-  --gridkit-accent-light: oklch(0.6 0.17 255);
+  /*
+   * Text in `accent-fg` sits on the accent (a checked box's tick, an app's
+   * `bg-gridkit-accent text-gridkit-accent-fg` button), so each accent keeps
+   * WCAG AA's 4.5:1 against its `accent-fg`.
+   */
+  --gridkit-accent-light: oklch(0.56 0.17 255);
   --gridkit-accent-dark: oklch(0.7 0.15 255);
   --gridkit-selected-light: oklch(0.94 0.03 255);
   --gridkit-selected-dark: oklch(0.32 0.05 255);
