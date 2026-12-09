@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useState } from "react";
 import { FormsProvider } from "@gridkitjs/forms";
-import { AppHeader, type AppLocale } from "./AppHeader";
+import { AppHeader } from "./AppHeader";
+import { useAppSettings } from "./appSettings";
 import { OrderPanel } from "./OrderPanel";
 import { OrdersGrid } from "./OrdersGrid";
 import {
@@ -30,7 +31,8 @@ function upsert(orders: readonly Order[], order: Order): readonly Order[] {
  * server's answer would.
  */
 export function OrdersApp() {
-  const [locale, setLocale] = useState<AppLocale>("en-US");
+  const [settings, changeSettings] = useAppSettings();
+  const { locale } = settings;
   const [orders, setOrders] = useState(seedOrders);
   const [panel, dispatch] = useReducer(panelReducer, CLOSED);
 
@@ -56,8 +58,8 @@ export function OrdersApp() {
 
   return (
     <FormsProvider locale={locale}>
-      <div className="flex min-h-dvh flex-col" lang={locale}>
-        <AppHeader locale={locale} onLocaleChange={setLocale} />
+      <div className="flex min-h-dvh flex-col">
+        <AppHeader settings={settings} onChange={changeSettings} />
         <main className="grid flex-1 items-start gap-6 p-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
           <section aria-label="Order list" className="min-w-0">
             <OrdersGrid
