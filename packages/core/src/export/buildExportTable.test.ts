@@ -610,6 +610,17 @@ describe("buildExportTable", () => {
       });
     });
 
+    test("write a boolean min or max in the messages' words, keeping its value", () => {
+      const table = buildExportTable(
+        sourceFor({
+          columns: [{ field: "Paid", type: "boolean" }],
+          aggregates: [{ columnId: "Paid", fn: "max" }],
+        }),
+      );
+
+      expect(table.footer?.cells[0]).toEqual({ value: true, text: "Yes" });
+    });
+
     test("write an empty result as empty text, not a dash", () => {
       const table = buildExportTable(
         sourceFor({

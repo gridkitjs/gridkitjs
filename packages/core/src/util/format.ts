@@ -303,13 +303,15 @@ function aggregateFormatColumn<Row>(
  * grouping, where a cell prints its number as-is: that is how a grid has
  * always shown its totals, and a sum easily runs into the thousands. A
  * result one of the column's options holds, a `min` or `max`, still reads
- * as its label.
+ * as its label. A boolean `min` or `max` reads in `messages` when given,
+ * as the column's cells do.
  */
 export function formatAggregateValue<Row>(
   value: unknown,
   spec: AggregateSpec<Row>,
   column: ColumnDefinition<Row, unknown> | undefined,
   locale?: FormatLocale,
+  messages?: Pick<GridMessages, "booleanTrue" | "booleanFalse">,
 ): string {
   const target = aggregateFormatColumn(value, spec, column);
   if (
@@ -321,7 +323,7 @@ export function formatAggregateValue<Row>(
   ) {
     return value.toLocaleString();
   }
-  return formatCellValue(value, target, locale);
+  return formatCellValue(value, target, locale, undefined, messages);
 }
 
 /**

@@ -1388,6 +1388,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
               results={view.grandTotal}
               rows={view.rows.map((entry) => entry.row)}
               locale={locale}
+              cellMessages={messages}
               ariaRowIndex={view.rowCount + 2}
             />
           </table>

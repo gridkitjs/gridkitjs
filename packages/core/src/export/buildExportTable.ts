@@ -192,13 +192,18 @@ function aggregateCell<Row>(
   results: AggregateResults,
   specs: readonly AggregateSpec<Row>[],
   column: ColumnDefinition<Row, unknown>,
-  locale: FormatLocale,
+  { locale, messages }: Pick<CellContext<Row>, "locale" | "messages">,
 ): ExportCell {
   const parts = specs.flatMap((spec) => {
     const value = results.get(spec.id ?? spec.columnId);
     return value === null || value === undefined
       ? []
-      : [{ value, text: formatAggregateValue(value, spec, column, locale) }];
+      : [
+          {
+            value,
+            text: formatAggregateValue(value, spec, column, locale, messages),
+          },
+        ];
   });
   const [only] = parts;
   if (only === undefined) {
@@ -219,7 +224,7 @@ function aggregateCells<Row>(
     const specs = context.specsByColumn.get(entry.id);
     return specs === undefined
       ? EMPTY_CELL
-      : aggregateCell(results, specs, entry.column, context.locale);
+      : aggregateCell(results, specs, entry.column, context);
   });
 }
 
