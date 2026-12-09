@@ -32,6 +32,8 @@ function panelTitle(state: PanelState): string {
       return state.from === "creating"
         ? "New order"
         : `Order ${state.order.id}`;
+    case "confirmingDiscard":
+      return panelTitle(state.writing);
     default:
       return `Order ${state.orderId}`;
   }
@@ -52,14 +54,58 @@ function shownOrder(
       return state.from === "creating"
         ? null
         : findOrder(orders, state.order.id);
+    case "confirmingDiscard":
+      return shownOrder(state.writing, orders);
     default:
       return findOrder(orders, state.orderId);
   }
 }
 
+/** A question the panel asks before it goes on, taking focus so a keyboard user lands on it. */
+function Confirm({
+  question,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  onCancel,
+}: {
+  readonly question: string;
+  readonly confirmLabel: string;
+  readonly cancelLabel: string;
+  readonly onConfirm: () => void;
+  readonly onCancel: () => void;
+}) {
+  const questionId = useId();
+  return (
+    <div
+      role="alertdialog"
+      aria-labelledby={questionId}
+      className="mb-4 rounded border-2 border-gridkit-warning p-3"
+    >
+      <p id={questionId} className="text-sm">
+        {question}
+      </p>
+      <div className="mt-3 flex gap-3">
+        <button
+          type="button"
+          className={BUTTON.danger}
+          autoFocus
+          onClick={onConfirm}
+        >
+          {confirmLabel}
+        </button>
+        <button type="button" className={BUTTON.secondary} onClick={onCancel}>
+          {cancelLabel}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * The detail panel beside the grid, labelled by its heading: a hint while
- * no order is chosen, the order's form, or the confirm a delete asks for.
+ * no order is chosen, the order's form, and the confirm a delete or
+ * leaving unsaved changes asks for.
  */
 export function OrderPanel({
   state,
@@ -72,48 +118,60 @@ export function OrderPanel({
   const headingId = useId();
   const order = shownOrder(state, orders);
   const saving = state.kind === "saving";
+  const discarding = state.kind === "confirmingDiscard";
 
   return (
     <aside
       aria-labelledby={headingId}
       className="rounded-lg border border-gridkit-line bg-gridkit-surface p-5"
     >
-      <h2 id={headingId} className="mb-4 text-lg font-semibold">
-        {panelTitle(state)}
-      </h2>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <h2 id={headingId} className="text-lg font-semibold">
+          {panelTitle(state)}
+        </h2>
+        {state.kind !== "closed" && (
+          <button
+            type="button"
+            className={BUTTON.secondary}
+            disabled={saving}
+            onClick={() => {
+              dispatch({ type: "close" });
+            }}
+          >
+            Close
+          </button>
+        )}
+      </div>
       {state.kind === "closed" && (
         <p className="text-sm text-gridkit-fg-muted">
           Choose an order in the grid to see it here, or start a new one.
         </p>
       )}
       {state.kind === "confirmingDelete" && (
-        <div role="alertdialog" aria-labelledby={`${headingId}-confirm`}>
-          <p id={`${headingId}-confirm`} className="text-sm">
-            Delete order {state.orderId}? This can't be undone.
-          </p>
-          <div className="mt-4 flex gap-3">
-            <button
-              type="button"
-              className={BUTTON.danger}
-              // The confirm takes focus, so a keyboard user lands on it.
-              autoFocus
-              onClick={() => {
-                onDelete(state.orderId);
-              }}
-            >
-              Delete order
-            </button>
-            <button
-              type="button"
-              className={BUTTON.secondary}
-              onClick={() => {
-                dispatch({ type: "cancel" });
-              }}
-            >
-              Keep it
-            </button>
-          </div>
-        </div>
+        <Confirm
+          question={`Delete order ${state.orderId}? This can't be undone.`}
+          confirmLabel="Delete order"
+          cancelLabel="Keep it"
+          onConfirm={() => {
+            onDelete(state.orderId);
+          }}
+          onCancel={() => {
+            dispatch({ type: "cancel" });
+          }}
+        />
+      )}
+      {discarding && (
+        <Confirm
+          question="This order has changes that aren't saved. Discard them?"
+          confirmLabel="Discard changes"
+          cancelLabel="Keep editing"
+          onConfirm={() => {
+            dispatch({ type: "discard" });
+          }}
+          onCancel={() => {
+            dispatch({ type: "keepEditing" });
+          }}
+        />
       )}
       {order !== undefined && (
         <OrderForm
@@ -121,12 +179,12 @@ export function OrderPanel({
           key={order?.id ?? "new"}
           order={order}
           locale={locale}
-          editing={
-            state.kind === "editing" ||
-            state.kind === "creating" ||
-            state.kind === "saving"
-          }
+          editing={state.kind !== "viewing"}
+          locked={saving || discarding}
           saving={saving}
+          onDirtyChange={(dirty) => {
+            dispatch({ type: "dirtyChanged", dirty });
+          }}
           onSave={(values) => {
             onSave(order?.id ?? null, values);
           }}

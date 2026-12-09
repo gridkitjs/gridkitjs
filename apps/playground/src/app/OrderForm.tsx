@@ -105,7 +105,11 @@ export interface OrderFormProps {
   readonly locale: string;
   /** Whether the fields take edits, or show the order read-only. */
   readonly editing: boolean;
+  /** Whether the fields are held as they are, while a save or a question about them is open. */
+  readonly locked: boolean;
   readonly saving: boolean;
+  /** Told whether the form holds changes not saved, each time that changes. */
+  readonly onDirtyChange: (dirty: boolean) => void;
   readonly onSave: (values: OrderValues) => void;
   readonly onCancel: () => void;
   readonly onEdit: () => void;
@@ -125,7 +129,9 @@ export function OrderForm({
   order,
   locale,
   editing,
+  locked,
   saving,
+  onDirtyChange,
   onSave,
   onCancel,
   onEdit,
@@ -135,9 +141,10 @@ export function OrderForm({
     () => (order === null ? blankOrder() : valuesOfOrder(order)),
     [order],
   );
-  const { control, handleSubmit, reset, setFocus } = useForm<OrderValues>({
-    values,
-  });
+  const { control, handleSubmit, reset, setFocus, formState } =
+    useForm<OrderValues>({
+      values,
+    });
   const warnings = useFormWarnings(control);
   const recheck = () => {
     void warnings.store.check();
@@ -184,6 +191,12 @@ export function OrderForm({
     name: ["quantity", "unitPrice", "discount"],
   });
 
+  // Read during render, so react-hook-form re-renders the form as it changes.
+  const { isDirty } = formState;
+  useEffect(() => {
+    onDirtyChange(isDirty);
+  }, [isDirty, onDirtyChange]);
+
   useEffect(() => {
     if (editing) {
       setFocus("customerId");
@@ -195,7 +208,7 @@ export function OrderForm({
       noValidate
       aria-label={order === null ? "New order" : `Order ${order.id}`}
       mode={editing ? "edit" : "display"}
-      disabled={saving}
+      disabled={locked}
       onSubmit={(event) => {
         void handleSubmit(async (submitted) => {
           // A warning never blocks: show what there is, and save anyway.

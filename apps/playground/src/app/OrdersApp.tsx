@@ -10,8 +10,14 @@ import {
   type Order,
   type OrderValues,
 } from "./orders";
-import { CLOSED, panelOrderId, panelReducer } from "./panelState";
+import {
+  CLOSED,
+  hasUnsavedChanges,
+  panelOrderId,
+  panelReducer,
+} from "./panelState";
 import { seedOrders } from "./seedOrders";
+import { useUnloadGuard } from "./useUnloadGuard";
 
 /** How long the stand-in server takes to store an order. */
 const SAVE_DELAY = 400;
@@ -35,6 +41,7 @@ export function OrdersApp() {
   const { locale } = settings;
   const [orders, setOrders] = useState(seedOrders);
   const [panel, dispatch] = useReducer(panelReducer, CLOSED);
+  useUnloadGuard(hasUnsavedChanges(panel));
 
   useEffect(() => {
     if (panel.kind !== "saving") {
