@@ -257,6 +257,8 @@ guide.
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and the pull request checklist.
+Found a bug or want a feature? [Open an issue](https://github.com/gridkitjs/gridkitjs/issues/new/choose).
+To report a security problem, follow the [security policy](SECURITY.md).
 
 ## License
 
