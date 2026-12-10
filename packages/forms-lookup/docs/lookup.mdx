@@ -321,6 +321,10 @@ With `picker`, the box ends with a search button, and <Kbd>F4</Kbd> or a press o
 
 With `dropdown="grid"` and a `picker`, the suggestions are a compact [`DataGrid`](/docs/react/data-grid) under the box in place of the list, for records worth comparing column by column without opening the dialog. It opens, filters and pages as the suggestions do, from the same options or source, and draws each option's `data` as a row under the picker's `columns`, with a header row and the value's row selected. Without a `picker` the list shows.
 
+<LookupGridExample />
+
+The smallest setup:
+
 ```tsx title="App.tsx"
 import { Field } from "@gridkitjs/forms";
 import {

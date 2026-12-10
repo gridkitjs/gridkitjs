@@ -86,6 +86,10 @@ The calendar button after the end, <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</Kbd
 
 `presets` lists ranges to choose whole, shown as a list named "Presets" before the calendar in the popup; with `picker={false}`, a presets button in the box opens the list alone. None show unless given: pass `commonDatePresets` for today, yesterday, this week, the last 7 days, this month, last month, this quarter and year to date, or presets of your own.
 
+<DateRangePresetsExample />
+
+A rule of your own and a fixed range beside the common presets:
+
 ```tsx title="App.tsx"
 import {
   commonDatePresets,
