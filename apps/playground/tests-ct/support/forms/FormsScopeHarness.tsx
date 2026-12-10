@@ -13,6 +13,8 @@ export interface FormsScopeHarnessProps {
   readonly scoped?: boolean;
   /** The form's `readOnly`. */
   readonly readOnly?: boolean;
+  /** The scope's `embedded`. */
+  readonly embedded?: boolean;
 }
 
 /**
@@ -24,6 +26,7 @@ export interface FormsScopeHarnessProps {
 export default function FormsScopeHarness({
   scoped = true,
   readOnly = false,
+  embedded = false,
 }: FormsScopeHarnessProps) {
   const [submitted, setSubmitted] = useState(0);
   const filter = <TextInput label="Filter" required />;
@@ -44,7 +47,11 @@ export default function FormsScopeHarness({
         <button type="submit">Save</button>
         {createPortal(
           <div role="dialog" aria-label="Menu">
-            {scoped ? <FormsScope>{filter}</FormsScope> : filter}
+            {scoped ? (
+              <FormsScope embedded={embedded}>{filter}</FormsScope>
+            ) : (
+              filter
+            )}
           </div>,
           document.body,
         )}

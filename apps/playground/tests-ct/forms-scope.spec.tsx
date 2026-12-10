@@ -73,4 +73,27 @@ test.describe("FormsScope", () => {
     await expect(scoped).toHaveClass(/\bis-label-top\b/);
     await expect(scoped).not.toContainText("optional");
   });
+
+  test("marks its control boxes embedded when asked", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mount(<FormsScopeHarness embedded />);
+    await expect(root.locator(".gridkit-forms-control")).not.toHaveClass(
+      /\bis-embedded\b/,
+    );
+    await expect(menu(page).locator(".gridkit-forms-control")).toHaveClass(
+      /\bis-embedded\b/,
+    );
+  });
+
+  test("leaves its control boxes unmarked by default", async ({
+    mount,
+    page,
+  }) => {
+    await mount(<FormsScopeHarness />);
+    await expect(menu(page).locator(".gridkit-forms-control")).not.toHaveClass(
+      /\bis-embedded\b/,
+    );
+  });
 });

@@ -41,6 +41,11 @@ export interface FormSettings {
   readonly messageOverrides: Partial<FormsMessages> | undefined;
   /** Every string, the overrides laid over the defaults for `locale`. */
   readonly messages: FormsMessages;
+  /**
+   * The inputs are drawn inside another control, which draws their border
+   * and focus ring: set by a `FormsScope` only.
+   */
+  readonly embedded: boolean;
 }
 
 /** What one level (a form, a section, a field) sets; `undefined` takes the level above's. */
@@ -67,6 +72,7 @@ const DEFAULT_SETTINGS: FormSettings = {
   locale: undefined,
   messageOverrides: undefined,
   messages: defaultFormsMessages,
+  embedded: false,
 };
 
 const FormSettingsContext = createContext<FormSettings>(DEFAULT_SETTINGS);
@@ -105,6 +111,7 @@ export function resolveFormSettings(
       locale === parent.locale && messageOverrides === parent.messageOverrides
         ? parent.messages
         : resolveFormsMessages(messageOverrides, locale),
+    embedded: parent.embedded,
   };
 }
 
