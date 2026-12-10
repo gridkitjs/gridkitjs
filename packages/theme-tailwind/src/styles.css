@@ -444,10 +444,12 @@
    * scroll area, so its box covers every row however far the area scrolls
    * sideways; and at least `height` tall, so under a few rows the space
    * down to the footer is the body's. Positioned, as the box the loading
-   * overlay covers.
+   * overlay covers. Its own stacking context, so what the rows lift over each
+   * other (pinned cells, a cell's editor) stays under the header and footer.
    */
   .gridkit-data-grid-body {
     position: relative;
+    isolation: isolate;
     width: max-content;
     min-width: 100%;
     min-height: var(--gridkit-body-height, 0);
@@ -1636,6 +1638,104 @@
       .gridkit-grid-group-summary-cell
     ):has(+ .is-pinned-end.is-pinned-edge) {
     border-inline-end: none;
+  }
+
+  /*
+   * The cell being edited. Its content stays in the flow, hidden, so the
+   * cell and its row keep their size, and the editor is laid over it.
+   * Unclipped, so the error message can hang below it, and lifted over the
+   * other cells, pinned ones included (1), which the message would otherwise
+   * slip under; the body's stacking context keeps it under the header and
+   * footer. After the pinned cells' rules, whose `z-index` this outranks, and
+   * leaving their `position: sticky`, which already holds the editor.
+   */
+  .gridkit-data-grid .gridkit-grid-cell.is-editing {
+    overflow: visible;
+    z-index: 2;
+  }
+
+  .gridkit-data-grid
+    .gridkit-grid-cell.is-editing:not(.is-pinned-start, .is-pinned-end) {
+    position: relative;
+  }
+
+  .gridkit-data-grid .gridkit-grid-cell.is-editing > [inert] {
+    visibility: hidden;
+  }
+
+  /*
+   * Over the cell's padding box, leaving its borders in view, and opaque,
+   * so neither the content under it nor, in a pinned cell, the cells
+   * scrolled beneath show through. The grid's focus ring is drawn around it
+   * while anything in it has focus, whatever an `editTemplate` puts there.
+   */
+  .gridkit-data-grid .gridkit-cell-editor {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    color: var(--gridkit-fg);
+    background-color: var(--gridkit-surface);
+  }
+
+  .gridkit-data-grid .gridkit-cell-editor:focus-within {
+    outline: var(--gridkit-focus-ring-width) solid var(--gridkit-focus-ring);
+    outline-offset: calc(var(--gridkit-focus-ring-width) * -1);
+  }
+
+  .gridkit-data-grid .gridkit-cell-editor.is-invalid {
+    outline: var(--gridkit-focus-ring-width) solid var(--gridkit-error);
+    outline-offset: calc(var(--gridkit-focus-ring-width) * -1);
+  }
+
+  /*
+   * A built-in text or date field fills the editor, with the cell's own
+   * padding, font and alignment, so its text sits where the cell's did.
+   * The editor's ring stands in for its own.
+   */
+  .gridkit-data-grid .gridkit-cell-editor-input {
+    box-sizing: border-box;
+    flex: 1 1 auto;
+    align-self: stretch;
+    min-width: 0;
+    margin: 0;
+    padding: var(--gridkit-cell-padding-y) var(--gridkit-cell-padding-x);
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+    outline: none;
+  }
+
+  .gridkit-data-grid .gridkit-cell-editor-input[type="checkbox"] {
+    flex: none;
+    align-self: center;
+    margin-inline: var(--gridkit-cell-padding-x);
+    padding: 0;
+    accent-color: var(--gridkit-accent);
+  }
+
+  /*
+   * Under the editor, over the rows below rather than pushing them down, at
+   * least as wide as the cell and wrapping past a readable width.
+   */
+  .gridkit-data-grid .gridkit-cell-editor-error {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 100%;
+    max-width: calc(var(--gridkit-spacing) * 80);
+    padding: var(--gridkit-spacing) var(--gridkit-cell-padding-x);
+    color: var(--gridkit-error);
+    background-color: var(--gridkit-surface);
+    border: var(--gridkit-border-width) solid var(--gridkit-error);
+    border-radius: var(--gridkit-control-radius);
+    white-space: normal;
+    text-align: start;
   }
 
   /*
