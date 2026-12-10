@@ -1,5 +1,26 @@
 import { visibleRange, type VisibleRange } from "@gridkitjs/forms-core";
 
+/**
+ * The row `keepRow` keeps drawn while it is outside the window, and how the
+ * spacer on its side of the window splits around it: the renderer draws a
+ * spacer of `spaceBefore`, the row, then a spacer of `spaceAfter` in place
+ * of that side's one spacer, so the rows' total height stays the same.
+ */
+export interface KeptRow {
+  /** The row's place among all the rows. */
+  readonly index: number;
+  /** The height of the rows between the window's edge and the row, on the side nearer the list's start. */
+  readonly spaceBefore: number;
+  /** The height of the rows between the row and the window's edge, on the side nearer the list's end. */
+  readonly spaceAfter: number;
+}
+
+/** The window `onRange` reports: the rows to render, and the row kept drawn outside them. */
+export interface RowVirtualizerRange extends VisibleRange {
+  /** The row `keepRow` keeps while it is outside the window; `null` while none is kept or it is inside. */
+  readonly kept: KeptRow | null;
+}
+
 export interface RowVirtualizerOptions {
   /** The height assumed for a row not yet measured. */
   readonly estimatedRowHeight: number;
@@ -7,10 +28,10 @@ export interface RowVirtualizerOptions {
   readonly overscan: number;
   /**
    * The window of rows to render moved: called whenever a scroll, a resize
-   * of the scroll element, a measured row height or a change of rows moves
-   * it, and never with a window equal to the last.
+   * of the scroll element, a measured row height, a change of rows or of
+   * the row kept moves it, and never with a window equal to the last.
    */
-  readonly onRange: (range: VisibleRange) => void;
+  readonly onRange: (range: RowVirtualizerRange) => void;
 }
 
 export interface RowVirtualizer {
@@ -52,6 +73,17 @@ export interface RowVirtualizer {
     options?: ScrollIntoViewOptions,
   ) => void;
   /**
+   * Keeps row `index` drawn while it is outside the window, reported as the
+   * window's `kept` row, until called with `null` or `destroy`: for a row
+   * whose element must outlive scrolling away, such as one holding an
+   * input the user is typing in. One row at a time; a later call replaces
+   * it. Kept through `setRowCount` and `resetHeights`, it is reported
+   * again once the rows hold its index. The window is worked out from the
+   * scroll position as it is at the call, so a row scrolled into view just
+   * before it is released joins the window rather than being dropped.
+   */
+  readonly keepRow: (index: number | null) => void;
+  /**
    * Stops listening, measuring and scrolling, for good: every method does
    * nothing after it.
    */
@@ -74,12 +106,21 @@ type VirtualizerPhase =
 
 const READY: VirtualizerPhase = { kind: "ready" };
 
-function sameRange(a: VisibleRange, b: VisibleRange): boolean {
+function sameKeptRow(a: KeptRow | null, b: KeptRow | null): boolean {
+  return a === null || b === null
+    ? a === b
+    : a.index === b.index &&
+        a.spaceBefore === b.spaceBefore &&
+        a.spaceAfter === b.spaceAfter;
+}
+
+function sameRange(a: RowVirtualizerRange, b: RowVirtualizerRange): boolean {
   return (
     a.startIndex === b.startIndex &&
     a.endIndex === b.endIndex &&
     a.offsetBefore === b.offsetBefore &&
-    a.offsetAfter === b.offsetAfter
+    a.offsetAfter === b.offsetAfter &&
+    sameKeptRow(a.kept, b.kept)
   );
 }
 
@@ -89,7 +130,8 @@ function sameRange(a: VisibleRange, b: VisibleRange): boolean {
  * assuming a uniform one — rows are not uniform (`.is-wrapped` cells, group
  * header and summary rows), so a fixed-height virtualizer would either break
  * wrapping or rule it out. The renderer draws `onRange`'s window, with
- * spacers of `offsetBefore`/`offsetAfter` around it, and hands each row's
+ * spacers of `offsetBefore`/`offsetAfter` around it, and the `kept` row
+ * between two spacers in place of one of them, and hands each row's
  * element to `measureRow`.
  *
  * The heights are a mutable array, not a structure rebuilt per measurement:
@@ -108,29 +150,80 @@ export function createRowVirtualizer(
   let heights: (number | undefined)[] = [];
   let scrollTop = scrollElement.scrollTop;
   let viewportHeight = scrollElement.clientHeight;
-  let range: VisibleRange | null = null;
+  let range: RowVirtualizerRange | null = null;
   let phase: VirtualizerPhase = READY;
+  /** The row `keepRow` asked for, whether or not the rows hold it now. */
+  let keptIndex: number | null = null;
 
   const elements = new Map<number, HTMLElement>();
   const indexByElement = new Map<Element, number>();
   const refCallbacks = new Map<number, (element: HTMLElement | null) => void>();
 
+  /** The height of rows `from` up to, but not including, `to`. */
+  function heightBetween(from: number, to: number): number {
+    let total = 0;
+    for (let index = from; index < to; index++) {
+      total += heights[index] ?? estimatedRowHeight;
+    }
+    return total;
+  }
+
+  /** The kept row, when the rows hold it and `visible` leaves it out. */
+  function keptRowOutside(visible: VisibleRange): KeptRow | null {
+    if (keptIndex === null || keptIndex >= heights.length) {
+      return null;
+    }
+    if (keptIndex < visible.startIndex) {
+      return {
+        index: keptIndex,
+        spaceBefore: heightBetween(0, keptIndex),
+        spaceAfter: heightBetween(keptIndex + 1, visible.startIndex),
+      };
+    }
+    if (keptIndex > visible.endIndex) {
+      return {
+        index: keptIndex,
+        spaceBefore: heightBetween(visible.endIndex + 1, keptIndex),
+        spaceAfter: heightBetween(keptIndex + 1, heights.length),
+      };
+    }
+    return null;
+  }
+
   function recompute(): void {
     if (phase.kind === "destroyed") {
       return;
     }
-    const next = visibleRange(
+    const visible = visibleRange(
       heights,
       estimatedRowHeight,
       scrollTop,
       viewportHeight,
       overscan,
     );
+    const next = { ...visible, kept: keptRowOutside(visible) };
     if (range !== null && sameRange(range, next)) {
       return;
     }
     range = next;
     onRange(next);
+  }
+
+  /**
+   * Reads the kept row's height again when it is mounted and its height is
+   * not known: the spacers beside it add up to the side's height only with
+   * its real one, and its observer reports a change of size, not a height
+   * `resetHeights` forgot.
+   */
+  function measureKeptRow(): void {
+    const element = keptIndex === null ? undefined : elements.get(keptIndex);
+    if (
+      keptIndex !== null &&
+      element !== undefined &&
+      heights[keptIndex] === undefined
+    ) {
+      heights[keptIndex] = element.getBoundingClientRect().height;
+    }
   }
 
   const rowObserver = new ResizeObserver((entries) => {
@@ -163,14 +256,6 @@ export function createRowVirtualizer(
   }
   scrollElement.addEventListener("scroll", handleScroll, { passive: true });
 
-  function estimateOffsetBefore(index: number): number {
-    let total = 0;
-    for (let current = 0; current < index; current++) {
-      total += heights[current] ?? estimatedRowHeight;
-    }
-    return total;
-  }
-
   recompute();
 
   return {
@@ -186,6 +271,7 @@ export function createRowVirtualizer(
         phase = READY;
       }
       heights = new Array<number | undefined>(heights.length).fill(undefined);
+      measureKeptRow();
       recompute();
     },
     measureRow(index) {
@@ -236,10 +322,22 @@ export function createRowVirtualizer(
         return;
       }
       phase = { kind: "awaiting-row", index: clamped, options: scrollOptions };
-      scrollElement.scrollTop = estimateOffsetBefore(clamped);
+      scrollElement.scrollTop = heightBetween(0, clamped);
+    },
+    keepRow(index) {
+      if (phase.kind === "destroyed" || index === keptIndex) {
+        return;
+      }
+      keptIndex = index;
+      // Read now rather than at the next `scroll` event, which the browser
+      // sends a frame after a scroll made by script.
+      scrollTop = scrollElement.scrollTop;
+      measureKeptRow();
+      recompute();
     },
     destroy() {
       phase = { kind: "destroyed" };
+      keptIndex = null;
       scrollElement.removeEventListener("scroll", handleScroll);
       viewportObserver.disconnect();
       rowObserver.disconnect();

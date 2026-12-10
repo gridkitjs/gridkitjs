@@ -40,6 +40,7 @@ const disconnect = observeElementHeight(headerTable, (height) => {
 | `measureRow(index)`             | A ref callback for row `index`'s element, measuring it while mounted. The same function for the same index every time.                                                                                                        |
 | `measureRows(rows)`             | Reads the heights of rows already on screen, given as `[index, element]` pairs, and works out the window once: for rows drawn before the virtualizer was created, so its first window matches them. It does not observe them. |
 | `scrollToIndex(index, options)` | Scrolls a mounted row into view; jumps to an unmounted one's estimated offset, then scrolls to it properly once it mounts. A later call replaces one still waiting, and so does a row count that no longer holds its row.     |
+| `keepRow(index)`                | Keeps row `index` drawn while it is outside the window, until `keepRow(null)` or `destroy()`. One row at a time; see [keeping a row drawn](#keeping-a-row-drawn).                                                             |
 | `destroy()`                     | Stops listening, measuring and scrolling, for good: every method does nothing after it.                                                                                                                                       |
 
 ```ts
@@ -59,6 +60,28 @@ virtualizer.measureRow(index)(rowElement);
 ```
 
 The arithmetic is `visibleRange` from `@gridkitjs/core/renderer`; this owns the measured heights, the scroll and resize listeners, and one `ResizeObserver` for every mounted row.
+
+### Keeping a row drawn
+
+`keepRow(index)` keeps one row mounted while the window scrolls away from it, for a row whose element must outlive scrolling, such as one holding a field the user is typing in. While that row is outside the window, the range carries it as `kept: { index, spaceBefore, spaceAfter }`; inside the window, or with no row kept, `kept` is `null`. Draw the kept row at its own place, splitting the spacer on its side of the window around it: a spacer of `spaceBefore`, the row, then a spacer of `spaceAfter`, in place of that side's one spacer. The rows' total height stays what it was, so the scrollbar does not move. Keep measuring the row with `measureRow` as any other.
+
+```ts
+import { createRowVirtualizer } from "@gridkitjs/dom";
+
+const virtualizer = createRowVirtualizer(scrollElement, {
+  estimatedRowHeight: 40,
+  overscan: 4,
+  // kept before the window: spacer(kept.spaceBefore), row kept.index,
+  // spacer(kept.spaceAfter), rows startIndex..endIndex, spacer(offsetAfter);
+  // kept after it, the mirror; kept null: the two spacers as before
+  onRange: (range) => drawRows(range),
+});
+
+virtualizer.keepRow(editedIndex); // drawn wherever the window scrolls
+virtualizer.keepRow(null); // let it go
+```
+
+The kept index is a place among the rows, so pass the new one when the rows move. It survives `setRowCount` and `resetHeights`, and its height is read again after a reset. Releasing it reads the scroll position at once rather than waiting for the next `scroll` event, so a row scrolled into view just before it is released joins the window instead of unmounting for a frame.
 
 ## Infinite scroll
 
@@ -105,12 +128,14 @@ There is no retry or backoff. A load that fails and leaves `isLoadingMore` `fals
 
 ## Types
 
-| Type                    | Description                                                                                                                                                                                                                      |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RowVirtualizerOptions` | `{ estimatedRowHeight, overscan, onRange }` for `createRowVirtualizer`. `onRange` receives the `VisibleRange` from `@gridkitjs/core/renderer`, `{ startIndex, endIndex, offsetBefore, offsetAfter }`, with `endIndex` inclusive. |
-| `RowVirtualizer`        | `{ setRowCount, resetHeights, measureRow, measureRows, scrollToIndex, destroy }`, what `createRowVirtualizer` returns; tabled under [row virtualizer](#row-virtualizer).                                                         |
-| `InfiniteScrollOptions` | `{ sentinel, hasMore, onLoadMore?, isLoadingMore?, rootMargin? }`, tabled under [infinite scroll](#infinite-scroll).                                                                                                             |
-| `InfiniteScroll`        | `{ update, detach }`, what `attachInfiniteScroll` returns.                                                                                                                                                                       |
+| Type                    | Description                                                                                                                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RowVirtualizerOptions` | `{ estimatedRowHeight, overscan, onRange }` for `createRowVirtualizer`. `onRange` receives a `RowVirtualizerRange`.                                                                          |
+| `RowVirtualizerRange`   | The `VisibleRange` from `@gridkitjs/core/renderer`, `{ startIndex, endIndex, offsetBefore, offsetAfter }` with `endIndex` inclusive, plus `kept`: the `KeptRow` drawn outside it, or `null`. |
+| `KeptRow`               | `{ index, spaceBefore, spaceAfter }`: the row `keepRow` keeps, and the spacers to draw before and after it; see [keeping a row drawn](#keeping-a-row-drawn).                                 |
+| `RowVirtualizer`        | `{ setRowCount, resetHeights, measureRow, measureRows, scrollToIndex, keepRow, destroy }`, what `createRowVirtualizer` returns; tabled under [row virtualizer](#row-virtualizer).            |
+| `InfiniteScrollOptions` | `{ sentinel, hasMore, onLoadMore?, isLoadingMore?, rootMargin? }`, tabled under [infinite scroll](#infinite-scroll).                                                                         |
+| `InfiniteScroll`        | `{ update, detach }`, what `attachInfiniteScroll` returns.                                                                                                                                   |
 
 ## See also
 
