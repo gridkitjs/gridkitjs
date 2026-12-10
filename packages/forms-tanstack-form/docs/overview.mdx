@@ -109,6 +109,13 @@ export function App() {
 
 Typing "12,3,4" or "0" in Quantity blocks the submit as an empty Customer does, and `focusFirstInvalid` focuses the first field with an error. `name` autocompletes from the form's default values, and `props.value` takes its type from them: `number | null` for Quantity, so the spread fits only an input of that value.
 
+A whole order form on TanStack Form, with a zod schema on its validators and a warning, runs on StackBlitz:
+
+<StackblitzExample
+  path="forms-tanstack-form"
+  title="An order form with TanStack Form"
+/>
+
 ## Options
 
 `useFormsField` takes the form `useForm` returned as `form`, and every option of TanStack Form's `useField` and `form.Field` (`name`, `validators`, `defaultValue`, `asyncDebounceMs`, `listeners` and the rest) except `mode`: an array field binds its lines, not the array. `validators.onChange` runs after the input's own check; see [Validators](#validators). These say how the input binds:

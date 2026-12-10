@@ -93,6 +93,13 @@ export function App() {
 
 Typing "12,3,4" or "0" in Quantity blocks the submit as an empty Customer does, and react-hook-form focuses the first field with an error. `props.value` takes its type from the form's: `number | null` for Quantity, so the spread fits only an input of that value.
 
+A whole order form on react-hook-form, with a zod schema through `withInputErrors` and a warning, runs on StackBlitz:
+
+<StackblitzExample
+  path="forms-react-hook-form"
+  title="An order form with react-hook-form"
+/>
+
 ## Options
 
 `useFormsController` takes every prop of react-hook-form's `useController` (`name`, `control`, `rules`, `defaultValue`, `disabled`, `shouldUnregister` and the rest) and these, how the input binds:
