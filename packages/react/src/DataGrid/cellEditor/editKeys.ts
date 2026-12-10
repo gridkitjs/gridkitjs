@@ -45,9 +45,10 @@ function typesCharacter(press: EditKeyPress): boolean {
 /**
  * The draft a key pressed on a focused cell of `column` starts an edit with,
  * or `null` for a key that starts none. Enter and F2 start any editor on the
- * value the cell holds. A typed character starts a text or number field on
- * that character, and Backspace or Delete start one empty, a date field
- * included; nothing is cleared until the edit commits. A checkbox and an
+ * value the cell holds. A typed character starts a text, number or date
+ * editor on that character, which the editor types into its input, and
+ * Backspace or Delete start one empty; nothing is cleared until the edit
+ * commits. A checkbox, a select of the column's `options` and an
  * `editTemplate` start by Enter and F2 alone.
  *
  * Whether the cell may be edited at all is the controller's to say, when
@@ -64,16 +65,17 @@ export function startDraftForKey<Row>(
   if ((press.key === "Enter" || press.key === "F2") && plain) {
     return press.shiftKey ? null : CURRENT;
   }
-  const family = filterOperatorFamily(column.type);
-  if (column.editTemplate !== undefined || family === "boolean") {
+  if (
+    column.editTemplate !== undefined ||
+    column.options !== undefined ||
+    filterOperatorFamily(column.type) === "boolean"
+  ) {
     return null;
   }
   if ((press.key === "Backspace" || press.key === "Delete") && plain) {
     return { kind: "text", text: "" };
   }
-  return family !== "date" && typesCharacter(press)
-    ? { kind: "text", text: press.key }
-    : null;
+  return typesCharacter(press) ? { kind: "text", text: press.key } : null;
 }
 
 /**

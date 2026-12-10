@@ -44,3 +44,58 @@ export function isPressBesideEditorControls(
   const cell = target.closest(EDITING_CELL);
   return cell !== null && target.closest(FOCUSABLE) === cell;
 }
+
+/** The editor `element` is drawn in, or `null` outside one. */
+export function editorOf(element: Element): HTMLElement | null {
+  return element.closest<HTMLElement>(CELL_EDITOR);
+}
+
+/** The cell an editor is drawn in. */
+export function cellOf(editor: HTMLElement): HTMLElement {
+  return editor.closest<HTMLElement>("[data-gridkit-column]") ?? editor;
+}
+
+/**
+ * The elements the editor's controls own by `aria-controls` or `aria-owns`:
+ * a select's list, a date's calendar, drawn into the body while open.
+ */
+function ownedElements(editor: HTMLElement): HTMLElement[] {
+  const document = editor.ownerDocument;
+  const ids = Array.from(
+    editor.querySelectorAll("[aria-controls], [aria-owns]"),
+    (owner) =>
+      `${owner.getAttribute("aria-controls") ?? ""} ${owner.getAttribute("aria-owns") ?? ""}`,
+  )
+    .join(" ")
+    .split(/\s+/)
+    .filter((id) => id !== "");
+  return ids
+    .map((id) => document.getElementById(id))
+    .filter((element) => element !== null);
+}
+
+/**
+ * Whether `target` is inside the editor: in the cell it is drawn in, or in
+ * a popup one of its controls owns, wherever that is drawn.
+ */
+export function isInEditor(
+  editor: HTMLElement,
+  target: EventTarget | null,
+): boolean {
+  if (!(target instanceof Node)) {
+    return false;
+  }
+  return (
+    cellOf(editor).contains(target) ||
+    ownedElements(editor).some((owned) => owned.contains(target))
+  );
+}
+
+/** Whether `target` is a combobox whose list is closed. */
+export function isClosedCombobox(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.getAttribute("role") === "combobox" &&
+    target.getAttribute("aria-expanded") === "false"
+  );
+}

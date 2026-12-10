@@ -19,7 +19,10 @@ the grid: the grid draws its own inputs (search boxes, filter boxes, the
 pager's page size) with forms components. A grid part that draws them wraps
 them in `FormsScope` from `@gridkitjs/forms/renderer`, so an app's `Form`
 around the grid neither collects nor locks them; an app's templates are never
-wrapped.
+wrapped. The built-in cell editors (`src/DataGrid/cellEditor/`) are the input
+`definedInput` picks for the column, in a scope marked `embedded`, since the
+cell editor draws the box's border and focus ring; the date editors are
+imported lazily, so the calendar stays out of the grid's bundle.
 
 `@gridkitjs/forms-lookup` draws its grids with `DataGrid` through this public
 entry alone, so it gets no access the app does not have. `react` never imports

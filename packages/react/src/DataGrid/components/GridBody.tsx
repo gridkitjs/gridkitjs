@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useMemo,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -38,6 +39,10 @@ import {
 } from "../useGridNavigation";
 import type { DataGridController } from "../useGridController";
 import { startDraftForKey } from "../cellEditor/editKeys";
+import {
+  editsInDateEditor,
+  loadDateEditors,
+} from "../cellEditor/loadDateEditors";
 import {
   isInEditingCell,
   isPressBesideEditorControls,
@@ -131,6 +136,12 @@ export default function GridBody<Row>({
 }: GridBodyProps<Row>) {
   const { selectedCell, rowMode, cellMode, toggleOnClick } = selection;
   const editedCell = useEditedCell(controller);
+  const editsDates = columns.some(({ column }) => editsInDateEditor(column));
+  useEffect(() => {
+    if (editsDates) {
+      void loadDateEditors();
+    }
+  }, [editsDates]);
   // The full `rows` array otherwise — `virtualRange` is `null` whenever
   // `virtualized` is off, so this slice, and the spacer rows below, are a
   // no-op that reproduces today's output exactly.
