@@ -49,6 +49,14 @@ export interface AttachedSegments {
   readonly focus: (segment?: number | "firstEmpty") => void;
   /** Where typing stands (the segment typed in, or the free-text box with the segments' text it opened over) and the text it holds. */
   readonly getState: () => SegmentState;
+  /**
+   * Types `text` where typing stands as though the keyboard had: into the
+   * focused segment, or the free-text box while it shows. With focus
+   * outside the group it focuses the first empty segment first, as a press
+   * in the box does. For a renderer that opens the field from a key pressed
+   * somewhere else, such as a grid cell's editor started by typing.
+   */
+  readonly type: (text: string) => void;
   /** Removes every listener, the free-text box's pipeline included. */
   readonly detach: () => void;
 }
@@ -885,6 +893,26 @@ export function attachSegments<V, D extends object>(
     },
     focus: focusSegment,
     getState: () => state,
+    type: (text) => {
+      if (!focusWithin()) {
+        focusSegment("firstEmpty");
+      }
+      const focused = activeElement();
+      if (focused !== null && focused === textBox()) {
+        boxPipeline?.type(text);
+        return;
+      }
+      if (
+        focused instanceof HTMLInputElement &&
+        segmentInputs().includes(focused) &&
+        !focused.readOnly
+      ) {
+        run(
+          { type: "key", text },
+          { nativeEvent: null, inputType: "insertText", data: text },
+        );
+      }
+    },
     detach: () => {
       listeners.abort();
       focusGroup.detach();

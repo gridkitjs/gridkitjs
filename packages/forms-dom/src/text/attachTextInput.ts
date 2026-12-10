@@ -105,6 +105,16 @@ export interface AttachedTextInput {
    */
   readonly refresh: () => void;
   /**
+   * Types `text` over the selection as though the keyboard had, focusing
+   * the control first when focus is elsewhere: the app's `onBeforeInput`
+   * and the field's filter judge it as they would a key, so a number
+   * field's decimal separator moves to its decimals as typed. For a
+   * renderer that opens a field from a key pressed somewhere else, such as
+   * a grid cell's editor started by typing. Nothing happens on a read-only
+   * or disabled control, nor while the browser is in the middle of an edit.
+   */
+  readonly type: (text: string) => void;
+  /**
    * Removes every listener and clears the control's custom validity. The
    * controller is left as it is, so another control can be attached to it.
    */
@@ -415,7 +425,7 @@ export function attachTextInput<V, D extends object>(
   function decide(
     inputType: string | null,
     data: string | null,
-    nativeEvent: Event,
+    nativeEvent: Event | null,
     cancelable: boolean,
     composing: boolean,
   ): {
@@ -490,9 +500,10 @@ export function attachTextInput<V, D extends object>(
   /**
    * Types `data` as though the keyboard had: the app and the filter judge
    * it, then it is inserted. For a key whose own text is replaced, such as
-   * the keypad's decimal key.
+   * the keypad's decimal key, and for text typed from code (`nativeEvent`
+   * `null`).
    */
-  function typeText(data: string, nativeEvent: KeyboardEvent): void {
+  function typeText(data: string, nativeEvent: KeyboardEvent | null): void {
     const { edit, decision } = decide(
       "insertText",
       data,
@@ -779,6 +790,18 @@ export function attachTextInput<V, D extends object>(
     refresh: () => {
       if (state.kind !== "rewriting") {
         render();
+      }
+    },
+    type: (text) => {
+      if (state.kind !== "ready" || control.readOnly || control.disabled) {
+        return;
+      }
+      if (!hasFocus(control)) {
+        control.focus();
+      }
+      // A control that cannot take focus (hidden, inert) starts no edit to type into.
+      if (hasFocus(control)) {
+        typeText(text, null);
       }
     },
     detach: () => {
