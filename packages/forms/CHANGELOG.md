@@ -1,5 +1,21 @@
 # @gridkitjs/forms
 
+## 0.2.0
+
+### Minor Changes
+
+- 3cc43e7: `FormsScope` takes an `embedded` prop, for inputs drawn inside a control of
+  the renderer's, such as a grid cell's editor: each input's control box inside
+  it takes the new `is-embedded` state class, which the theme draws with no
+  border, background or focus ring of its own.
+- 3cc43e7: The renderer entry `@gridkitjs/forms/renderer` adds `typeIntoInput(handle, text)`, which types `text` into the input an input's `handleRef` handle belongs to as though the keyboard had, focusing it first when focus is elsewhere, for a package that opens an input from a key typed somewhere else, as a grid cell's editor is. It types over a text box's selection, or into the segment typing is in of a date or time input, through the input's own pipeline: `onBeforeInput` and the input's filter judge it as they would a key, so a fixed-decimal `NumberInput` moves to its decimals on a typed separator. It returns whether the input takes typing: the inputs built on `useFieldInput` and the segmented date and time inputs do; a checkbox, a switch and the choice inputs do not.
+
+### Patch Changes
+
+- Updated dependencies [af55bad]
+- Updated dependencies [3cc43e7]
+  - @gridkitjs/forms-dom@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

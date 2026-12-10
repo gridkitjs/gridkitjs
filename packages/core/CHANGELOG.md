@@ -1,5 +1,11 @@
 # @gridkitjs/core
 
+## 0.21.1
+
+### Patch Changes
+
+- af55bad: The grid controller reports, once, through `console.error`, a column with `editable` set while `getRowId` is not: rows are then told apart by position, so an edit open while the rows move follows the place rather than the row.
+
 ## 0.21.0
 
 ### Minor Changes

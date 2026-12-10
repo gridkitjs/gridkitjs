@@ -1,5 +1,21 @@
 # @gridkitjs/dom
 
+## 0.10.0
+
+### Minor Changes
+
+- af55bad: `GridFocusOptions` takes `keepsFocus(element)`: focus on an element inside a cell that it accepts stays there when `focusDrawnCell` draws a move to that cell, as focus on a control already did. `DataGrid` passes it for its cell editors, so an `editTemplate` that focuses a plain element with a `tabindex` (a `<div tabIndex={0}>` stepped through with the arrows) keeps focus when Tab or the ref opens it, where the grid used to take focus back to the cell and commit the edit.
+- 3cc43e7: Adds `focusCellEditor(editor, caret, control?)`, which moves focus into an editor drawn inside a grid cell: `control`, or its first focusable element without one, focused without the browser's scroll and with the cell then scrolled into view to the nearest edge. A text field gets its text selected (`"selectAll"`) or the caret after it (`"end"`), with the type `CellEditorCaret`.
+- af55bad: `createRowVirtualizer` can keep one row drawn while the window scrolls away from it: `keepRow(index)` keeps it until `keepRow(null)` or `destroy()`. While that row is outside the window, the range `onRange` reports carries it as `kept: { index, spaceBefore, spaceAfter }`, the spacers to draw before and after it in place of the one spacer on its side, so the rows' total height stays the same; `kept` is `null` otherwise. `onRange` now receives a `RowVirtualizerRange`, the `VisibleRange` it received before plus `kept`, and both packages export it with `KeptRow`.
+
+### Patch Changes
+
+- Updated dependencies [af55bad]
+- Updated dependencies [af55bad]
+- Updated dependencies [3cc43e7]
+  - @gridkitjs/core@0.21.1
+  - @gridkitjs/forms-dom@0.2.0
+
 ## 0.9.0
 
 ### Minor Changes

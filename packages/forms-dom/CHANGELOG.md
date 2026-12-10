@@ -1,5 +1,12 @@
 # @gridkitjs/forms-dom
 
+## 0.2.0
+
+### Minor Changes
+
+- af55bad: `createRowVirtualizer` can keep one row drawn while the window scrolls away from it: `keepRow(index)` keeps it until `keepRow(null)` or `destroy()`. While that row is outside the window, the range `onRange` reports carries it as `kept: { index, spaceBefore, spaceAfter }`, the spacers to draw before and after it in place of the one spacer on its side, so the rows' total height stays the same; `kept` is `null` otherwise. `onRange` now receives a `RowVirtualizerRange`, the `VisibleRange` it received before plus `kept`, and both packages export it with `KeptRow`.
+- 3cc43e7: `attachTextInput` and `attachSegments` return a `type(text)` that types `text` as though the keyboard had, focusing the control first when focus is elsewhere: over a text control's selection, or into the segment typing is in (the free-text box while it shows). The field's `beforeInput` and its filter judge it as they would a key, so a fixed-decimal number field moves to its decimals on a typed separator. It is for a renderer that opens a field from a key typed somewhere else, such as a grid cell's editor.
+
 ## 0.1.0
 
 ### Minor Changes
