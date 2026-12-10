@@ -60,6 +60,7 @@ import { useFormContext, type FormContextValue } from "./form/formContext";
 import { useHandleBasics } from "./inputHandle";
 import { setRef } from "./refs";
 import { useFormSettings, type FieldMode } from "./settings";
+import { withTypist } from "./typing";
 
 /** What an input does from code: focus it, read it, change it. */
 export interface InputHandle<V> {
@@ -593,23 +594,33 @@ export function useFieldInput<
   const basics = useHandleBasics(controller, disabled, messages.lookupChecking);
   useImperativeHandle(
     props.handleRef,
-    () => ({
-      element: control,
-      focus: (focusOptions) => {
-        basics.focus(control, focusOptions);
-      },
-      blur: () => {
-        control?.blur();
-      },
-      getValue: () => controller.getState().value,
-      getText: controller.getText,
-      setValue: controller.setValue,
-      reset: controller.reset,
-      revealMessages: controller.reveal,
-      getError: basics.getError,
-      restart: basics.restart,
-    }),
-    [control, controller, basics],
+    () => {
+      const handle: InputHandle<V> = {
+        element: control,
+        focus: (focusOptions) => {
+          basics.focus(control, focusOptions);
+        },
+        blur: () => {
+          control?.blur();
+        },
+        getValue: () => controller.getState().value,
+        getText: controller.getText,
+        setValue: controller.setValue,
+        reset: controller.reset,
+        revealMessages: controller.reveal,
+        getError: basics.getError,
+        restart: basics.restart,
+      };
+      return toggle
+        ? handle
+        : withTypist(handle, (text) => {
+            const attached = behaviour.current;
+            if (attached?.kind === "text") {
+              attached.handle.type(text);
+            }
+          });
+    },
+    [control, controller, basics, toggle],
   );
 
   const text = controller.getText();
