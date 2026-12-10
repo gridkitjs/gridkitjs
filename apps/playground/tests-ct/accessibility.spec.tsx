@@ -13,6 +13,7 @@ import { FormsPlayground } from "../src/forms/FormsPlayground";
 import { expectNoAxeViolations, FORMS_SCOPE } from "./support/axe";
 import { expect, test } from "./support/coverage";
 import { mountGrid } from "./support/mountGrid";
+import CellEditGrid from "./support/CellEditGrid";
 import ContextMenuGrid from "./support/ContextMenuGrid";
 import AmountInputHarness from "./support/forms/AmountInputHarness";
 import AutocompleteHarness from "./support/forms/AutocompleteHarness";
@@ -841,6 +842,32 @@ const scans: readonly Scan[] = [
     },
   },
   { name: "a grid with no rows", grid: () => scanGrid({ dataSource: [] }) },
+  {
+    name: "a grid with a cell editor open",
+    grid: () => (
+      <CellEditGrid editCell={{ rowId: "b", columnId: "name" }} label="Edit" />
+    ),
+    width: 900,
+    prepare: async (root) => {
+      await root.getByTestId("start-edit").click();
+      await expect(root.getByRole("textbox", { name: "Name" })).toBeFocused();
+    },
+  },
+  {
+    name: "a grid with a cell editor refusing its value",
+    grid: () => (
+      <CellEditGrid editCell={{ rowId: "b", columnId: "name" }} label="Edit" />
+    ),
+    width: 900,
+    prepare: async (root, page) => {
+      await root.getByTestId("start-edit").click();
+      await page.keyboard.press("Delete");
+      await root.getByTestId("commit-edit").click();
+      await expect(root.locator(".gridkit-cell-editor-error")).toHaveText(
+        "Enter a name",
+      );
+    },
+  },
   {
     name: "a grid loading more rows by infinite scroll",
     grid: () =>

@@ -1,7 +1,7 @@
 // Coverage is only collected when tests import `test`/`expect` from
 // ./support/coverage rather than directly from the CT package — see that
 // file for why.
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import type { MountResult } from "@playwright/experimental-ct-react";
 import { expect, test } from "./support/coverage";
 import { mountGrid } from "./support/mountGrid";
@@ -20,6 +20,28 @@ async function mountEditing(
     <CellEditGrid editCell={editCell} label="Editing" {...props} />,
     { width: 900 },
   );
+}
+
+/**
+ * Presses each key with `page.keyboard`, where focus is: `locator.press`
+ * focuses its element first, which would hide where focus went.
+ */
+async function pressInTurn(page: Page, keys: readonly string[]) {
+  for (const key of keys) {
+    await page.keyboard.press(key);
+  }
+}
+
+/** The grid's live region, which announcements are read from. */
+function liveRegion(root: MountResult): Locator {
+  return root.locator('[role="status"]').first();
+}
+
+/** Row clicks, double-clicks and selection changes — see `CellEditGrid`. */
+async function eventsOf(root: MountResult): Promise<string[]> {
+  return JSON.parse(
+    (await root.getByTestId("events").textContent()) ?? "[]",
+  ) as string[];
 }
 
 function row(root: MountResult, rowId: string): Locator {
@@ -411,5 +433,525 @@ test.describe("validation", () => {
       { x: message.x + 4, y: message.y + message.height / 2 },
     );
     expect(hit).toBe(true);
+  });
+});
+
+test.describe("starting an edit", () => {
+  test("F2 starts one on an editable cell, its text selected, and does nothing on another", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "b", columnId: "name" });
+    await cell(root, "b", "name").click();
+
+    await page.keyboard.press("F2");
+
+    const field = root.getByRole("textbox", { name: "Name" });
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("Bravo");
+    expect(await selectionOf(field)).toEqual([0, 5]);
+
+    await pressInTurn(page, ["Escape", "ArrowLeft", "F2"]);
+    await expect(cell(root, "b", "id")).toBeFocused();
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+  });
+
+  test("Enter starts one on an editable cell without selecting, and selects on another", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "b", columnId: "name" },
+      { selectable: { rows: "single", cells: "single" } },
+    );
+    // Reached by keys, which select nothing on the way.
+    await root.getByTestId("before-grid").click();
+    await pressInTurn(page, ["Tab", "ArrowDown", "ArrowDown", "ArrowRight"]);
+    await expect(cell(root, "b", "name")).toBeFocused();
+
+    await page.keyboard.press("Enter");
+
+    await expect(root.getByRole("textbox", { name: "Name" })).toBeFocused();
+    expect(await eventsOf(root)).toEqual([]);
+
+    await pressInTurn(page, ["Escape", "ArrowLeft", "Enter"]);
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+    expect(await eventsOf(root)).toEqual([
+      "rowSelection b",
+      "cellSelection b/id",
+    ]);
+  });
+
+  test("a typed character starts a text or number field on it, the caret after it", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "b", columnId: "amount" });
+    await cell(root, "b", "amount").click();
+
+    await page.keyboard.press("4");
+
+    const field = root.getByRole("textbox", { name: "Amount" });
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("4");
+    expect(await selectionOf(field)).toEqual([1, 1]);
+    await pressInTurn(page, ["2", "Enter"]);
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "b", columnId: "amount", value: 42, previousValue: 3 },
+    ]);
+  });
+
+  test("AltGr, reported as Ctrl and Alt, types a character too", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+    await cell(root, "a", "name").click();
+
+    await page.keyboard.press("Control+Alt+q");
+
+    await expect(root.getByRole("textbox", { name: "Name" })).toHaveValue("q");
+  });
+
+  test("typing, Space and a Ctrl shortcut start nothing where typing does not edit", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+    for (const columnId of ["due", "done", "status", "id"]) {
+      await cell(root, "a", columnId).click();
+      await page.keyboard.press("x");
+      await expect(cell(root, "a", columnId)).toBeFocused();
+    }
+    await cell(root, "a", "name").click();
+    await pressInTurn(page, ["Space", "Control+b"]);
+
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+    await expect(cell(root, "a", "name")).toBeFocused();
+  });
+
+  test("Backspace and Delete start an empty text or date field, and nothing on a checkbox or a template", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+    await cell(root, "a", "name").click();
+
+    await page.keyboard.press("Backspace");
+    const name = root.getByRole("textbox", { name: "Name" });
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue("");
+    await page.keyboard.press("Escape");
+    await expect(cell(root, "a", "name")).toHaveText("Alpha");
+
+    await cell(root, "a", "due").click();
+    await page.keyboard.press("Delete");
+    const due = cell(root, "a", "due").locator("input");
+    await expect(due).toBeFocused();
+    await expect(due).toHaveValue("");
+    await page.keyboard.press("Escape");
+
+    // Delete alone: Backspace that starts nothing is left to the browser,
+    // and WebKit takes it for going back a page.
+    for (const columnId of ["done", "status"]) {
+      await cell(root, "a", columnId).click();
+      await page.keyboard.press("Delete");
+      await expect(cell(root, "a", columnId)).toBeFocused();
+    }
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+    expect(await commitsOf(root)).toEqual([]);
+  });
+
+  test("a double-click starts one, selects once and is not reported as the row's", async ({
+    mount,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "b", columnId: "name" },
+      { selectable: { rows: "multiple", toggleOnClick: true } },
+    );
+
+    await cell(root, "b", "name").dblclick();
+
+    await expect(root.getByRole("textbox", { name: "Name" })).toBeFocused();
+    await expect(row(root, "b")).toHaveAttribute("aria-selected", "true");
+    expect(await eventsOf(root)).toEqual([
+      "rowSelection b",
+      "rowClick b",
+      "rowClick b",
+    ]);
+  });
+
+  test("a double-click on a cell that cannot be edited is the row's, as before", async ({
+    mount,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "b", columnId: "name" });
+
+    await cell(root, "b", "id").dblclick();
+
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+    expect(await eventsOf(root)).toEqual([
+      "rowClick b",
+      "rowClick b",
+      "rowDoubleClick b",
+    ]);
+  });
+
+  test("an editable cell names Enter and F2 among its shortcuts", async ({
+    mount,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "a", columnId: "name" },
+      { selectable: { cells: "single" }, contextMenu: true },
+    );
+
+    await expect(cell(root, "a", "name")).toHaveAttribute(
+      "aria-keyshortcuts",
+      "Space Enter F2 Shift+F10",
+    );
+    await expect(cell(root, "a", "id")).toHaveAttribute(
+      "aria-keyshortcuts",
+      "Space Enter Shift+F10",
+    );
+  });
+
+  test("without selection, only an editable cell has shortcuts", async ({
+    mount,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+
+    await expect(cell(root, "a", "name")).toHaveAttribute(
+      "aria-keyshortcuts",
+      "Enter F2",
+    );
+    await expect(cell(root, "a", "id")).not.toHaveAttribute(
+      "aria-keyshortcuts",
+    );
+  });
+});
+
+test.describe("ending an edit by key", () => {
+  test("Enter commits and gives focus back to the cell, where the arrows work at once", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+    await cell(root, "a", "name").click();
+
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Ace");
+    await page.keyboard.press("Enter");
+
+    await expect(cell(root, "a", "name")).toBeFocused();
+    await expect(cell(root, "a", "name")).toHaveText("Ace");
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "a", columnId: "name", value: "Ace", previousValue: "Alpha" },
+    ]);
+    await page.keyboard.press("ArrowRight");
+    await expect(cell(root, "a", "amount")).toBeFocused();
+  });
+
+  test("Enter on a refused value keeps the editor open and announces why", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+    await cell(root, "a", "name").click();
+
+    await pressInTurn(page, ["Enter", "Delete", "Enter"]);
+
+    const field = root.getByRole("textbox", { name: "Name" });
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(liveRegion(root)).toHaveText("Enter a name");
+    expect(await commitsOf(root)).toEqual([]);
+  });
+
+  test("Escape cancels, gives focus back to the cell and keeps the selection", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "a", columnId: "name" },
+      { selectable: { rows: "single" } },
+    );
+    await cell(root, "a", "name").click();
+    await expect(row(root, "a")).toHaveAttribute("aria-selected", "true");
+
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Zed");
+    await page.keyboard.press("Escape");
+
+    await expect(cell(root, "a", "name")).toBeFocused();
+    await expect(cell(root, "a", "name")).toHaveText("Alpha");
+    await expect(row(root, "a")).toHaveAttribute("aria-selected", "true");
+    expect(await commitsOf(root)).toEqual([]);
+  });
+
+  test("Tab commits and opens the next editable cell's editor, Shift+Tab the previous one's", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+    await cell(root, "a", "name").click();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Ace");
+
+    await page.keyboard.press("Tab");
+
+    const amount = root.getByRole("textbox", { name: "Amount" });
+    await expect(amount).toBeFocused();
+    expect(await selectionOf(amount)).toEqual([0, 4]);
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "a", columnId: "name", value: "Ace", previousValue: "Alpha" },
+    ]);
+
+    await page.keyboard.press("Shift+Tab");
+
+    const name = root.getByRole("textbox", { name: "Name" });
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue("Ace");
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(1);
+  });
+
+  test("Tab on a refused value stays in the editor", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "amount" });
+    await cell(root, "a", "amount").click();
+
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("-1");
+    await page.keyboard.press("Tab");
+
+    await expect(root.getByRole("textbox", { name: "Amount" })).toBeFocused();
+    await expect(liveRegion(root)).toHaveText("Enter 0 or more");
+  });
+
+  test("Tab past the row's last editable cell commits and leaves the grid", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "done" });
+    await cell(root, "a", "done").click();
+    await pressInTurn(page, ["Enter", "Space", "Tab"]);
+    await expect(root.getByRole("combobox", { name: "Status" })).toBeFocused();
+
+    await page.keyboard.press("Tab");
+
+    await expect(root.getByTestId("after-grid")).toBeFocused();
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "a", columnId: "done", value: false, previousValue: true },
+    ]);
+    // The tab stop stays on the cell Tab left from.
+    await expect(cell(root, "a", "status")).toHaveAttribute("tabindex", "0");
+  });
+
+  test("Shift+Tab before the row's first editable cell commits and leaves the grid backwards", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+    await cell(root, "a", "name").click();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Ace");
+
+    await page.keyboard.press("Shift+Tab");
+
+    await expect(root.getByTestId("before-grid")).toBeFocused();
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "a", columnId: "name", value: "Ace", previousValue: "Alpha" },
+    ]);
+  });
+
+  test("Shift+Tab out of the grid on a refused value comes back to the editor", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+    await cell(root, "a", "name").click();
+
+    await pressInTurn(page, ["Enter", "Delete", "Shift+Tab"]);
+
+    const name = root.getByRole("textbox", { name: "Name" });
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    await expect(liveRegion(root)).toHaveText("Enter a name");
+    await page.keyboard.type("Ada");
+    await page.keyboard.press("Enter");
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "a", columnId: "name", value: "Ada", previousValue: "Alpha" },
+    ]);
+  });
+
+  test("every other key stays in the editor", async ({ mount, page }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+    await cell(root, "a", "name").click();
+    await page.keyboard.press("Enter");
+
+    await pressInTurn(page, ["Home", "x", "ArrowDown", "PageDown", "F2"]);
+
+    const name = root.getByRole("textbox", { name: "Name" });
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue("xAlpha");
+
+    await page.keyboard.press("Escape");
+    await cell(root, "a", "done").click();
+    await page.keyboard.press("Enter");
+    const done = root.getByRole("checkbox", { name: "Done" });
+    await expect(done).toBeFocused();
+    await pressInTurn(page, ["ArrowDown", "ArrowLeft", "Space"]);
+    await expect(done).toBeFocused();
+    await expect(done).not.toBeChecked();
+  });
+
+  test("Shift+F10 and a right-click in an editor open no grid menu", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "a", columnId: "name" },
+      { contextMenu: true },
+    );
+    await cell(root, "a", "name").click();
+    await page.keyboard.press("Enter");
+    const field = root.getByRole("textbox", { name: "Name" });
+
+    await page.keyboard.press("Shift+F10");
+    await field.click({ button: "right" });
+
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect(field).toBeFocused();
+  });
+
+  test("a template's own commit gives focus back to the cell", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "b", columnId: "status" });
+    await cell(root, "b", "status").click();
+    await page.keyboard.press("Enter");
+    const select = root.getByRole("combobox", { name: "Status" });
+    await expect(select).toBeFocused();
+
+    await select.selectOption("open");
+
+    await expect(cell(root, "b", "status")).toBeFocused();
+    await expect(cell(root, "b", "status")).toHaveText("open");
+  });
+
+  test("an edit ended through the ref gives focus back to the cell", async ({
+    mount,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "b", columnId: "name" });
+    await press(root, "start-edit");
+    await expect(root.getByRole("textbox", { name: "Name" })).toBeFocused();
+
+    await press(root, "cancel-edit");
+
+    await expect(cell(root, "b", "name")).toBeFocused();
+  });
+});
+
+test.describe("focus leaving the editor", () => {
+  test("clicking another cell commits, and the click selects as it would", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "a", columnId: "name" },
+      { selectable: { rows: "single" } },
+    );
+    await cell(root, "a", "name").click();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Ace");
+
+    await cell(root, "b", "amount").click();
+
+    await expect(cell(root, "b", "amount")).toBeFocused();
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+    await expect(row(root, "b")).toHaveAttribute("aria-selected", "true");
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "a", columnId: "name", value: "Ace", previousValue: "Alpha" },
+    ]);
+  });
+
+  test("clicking outside the grid commits", async ({ mount, page }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+    await cell(root, "a", "name").click();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Ace");
+
+    await root.getByTestId("after-grid").click();
+
+    await expect(root.getByTestId("after-grid")).toBeFocused();
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "a", columnId: "name", value: "Ace", previousValue: "Alpha" },
+    ]);
+  });
+
+  test("a refused commit leaves the editor open and marked, focus where it went", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+    await cell(root, "a", "name").click();
+    await pressInTurn(page, ["Enter", "Delete"]);
+
+    await root.getByTestId("after-grid").click();
+
+    await expect(root.getByTestId("after-grid")).toBeFocused();
+    await expect(root.getByRole("textbox", { name: "Name" })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await expect(liveRegion(root)).toHaveText("Enter a name");
+    expect(await commitsOf(root)).toEqual([]);
+  });
+
+  test("a click or double-click in the editor is the editor's", async ({
+    mount,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "b", columnId: "name" },
+      { selectable: { rows: "single", cells: "single" } },
+    );
+    await press(root, "start-edit");
+    const field = root.getByRole("textbox", { name: "Name" });
+
+    await field.click();
+    await field.dblclick();
+
+    await expect(field).toBeFocused();
+    expect(await eventsOf(root)).toEqual([]);
+  });
+
+  test("a press beside a checkbox editor leaves focus on it", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "b", columnId: "done" });
+    await press(root, "start-edit");
+    const done = root.getByRole("checkbox", { name: "Done" });
+    await expect(done).toBeFocused();
+    const editor = await boxOf(root.locator(".gridkit-cell-editor"));
+
+    await page.mouse.click(
+      editor.x + editor.width - 4,
+      editor.y + editor.height / 2,
+    );
+
+    await expect(done).toBeFocused();
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(1);
   });
 });

@@ -160,7 +160,15 @@ const commands: readonly GridCommand<CellEditRow>[] = [
 
 export interface CellEditGridProps extends Omit<
   DataGridProps<CellEditRow>,
-  "columns" | "dataSource" | "getRowId" | "ref" | "commands"
+  | "columns"
+  | "dataSource"
+  | "getRowId"
+  | "ref"
+  | "commands"
+  | "onRowClick"
+  | "onRowDoubleClick"
+  | "onRowSelectionChange"
+  | "onCellSelectionChange"
 > {
   /** The cell the buttons start an edit on. */
   editCell: { readonly rowId: string; readonly columnId: string };
@@ -170,7 +178,10 @@ export interface CellEditGridProps extends Omit<
  * A grid with an editable column of every built-in editor's type, a custom
  * select editor, and a validated text, number and select column. Its rows
  * live here and take each commit back by its `field`, as an app would, and
- * each commit is listed in `commits` as JSON.
+ * each commit is listed in `commits` as JSON. Row clicks, double-clicks and
+ * selection changes are listed in `events`, one string each, such as
+ * `"rowDoubleClick b"`, `"rowSelection a"` or `"cellSelection a/name"`.
+ * A text field on each side of the grid takes the focus Tab moves out of it.
  *
  * The buttons drive the edit through the ref, from outside the grid, without
  * taking focus from the editor (`preventDefault` on the press), so what a
@@ -187,6 +198,11 @@ export default function CellEditGrid({
   const [commits, setCommits] = useState<
     readonly CellEditCommitEvent<CellEditRow>[]
   >([]);
+  const [events, setEvents] = useState<readonly string[]>([]);
+
+  function log(event: string) {
+    setEvents((current) => [...current, event]);
+  }
 
   function run(commandId: string) {
     api.current?.runCommand(commandId, { area: "cell", ...editCell });
@@ -217,6 +233,7 @@ export default function CellEditGrid({
           {testId}
         </button>
       ))}
+      <input aria-label="Before the grid" data-testid="before-grid" />
       <DataGrid
         {...props}
         ref={api}
@@ -224,6 +241,20 @@ export default function CellEditGrid({
         dataSource={rows}
         getRowId={(row) => row.id}
         commands={commands}
+        onRowClick={({ row }) => {
+          log(`rowClick ${row.rowId}`);
+        }}
+        onRowDoubleClick={({ row }) => {
+          log(`rowDoubleClick ${row.rowId}`);
+        }}
+        onRowSelectionChange={({ selected }) => {
+          log(`rowSelection ${selected.map((entry) => entry.rowId).join(",")}`);
+        }}
+        onCellSelectionChange={({ selected }) => {
+          log(
+            `cellSelection ${selected === null ? "" : `${selected.rowId}/${selected.columnId}`}`,
+          );
+        }}
         onCellEditCommit={(event) => {
           setCommits((current) => [...current, event]);
           setRows((current) =>
@@ -245,6 +276,8 @@ export default function CellEditGrid({
           })),
         )}
       </output>
+      <output data-testid="events">{JSON.stringify(events)}</output>
+      <input aria-label="After the grid" data-testid="after-grid" />
     </div>
   );
 }
