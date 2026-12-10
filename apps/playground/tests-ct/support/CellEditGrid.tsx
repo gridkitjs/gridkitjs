@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import type {
   CellEditCommitEvent,
+  CellEditState,
   ColumnDefinition,
   GridCommand,
 } from "@gridkitjs/core";
@@ -225,6 +226,14 @@ const commands: readonly GridCommand<CellEditRow>[] = [
   },
 ];
 
+/** One call a button made on the ref's edit methods, as `api-calls` lists it. */
+interface ApiCall {
+  readonly call: "start" | "commit" | "cancel";
+  readonly result: boolean | null;
+  /** `getCellEdit()` straight after the call. */
+  readonly edit: CellEditState | null;
+}
+
 export interface CellEditGridProps extends Omit<
   DataGridProps<CellEditRow>,
   | "columns"
@@ -256,7 +265,10 @@ export interface CellEditGridProps extends Omit<
  *
  * The buttons drive the edit through the ref, from outside the grid, without
  * taking focus from the editor (`preventDefault` on the press), so what a
- * test sees is the editor's doing, not a button's. Functions cannot cross
+ * test sees is the editor's doing, not a button's: the first four run a
+ * command on `editCell`, and the `api-*` ones call the ref's own edit
+ * methods, each call listed in `api-calls` as JSON with what it returned
+ * and `getCellEdit()` after it. Functions cannot cross
  * from a spec into the browser (see `ImperativeApiGrid`), so the templates,
  * the parser and the commands are defined here.
  */
@@ -274,6 +286,7 @@ export default function CellEditGrid({
     readonly CellEditCommitEvent<CellEditRow>[]
   >([]);
   const [events, setEvents] = useState<readonly string[]>([]);
+  const [apiCalls, setApiCalls] = useState<readonly ApiCall[]>([]);
 
   function log(event: string) {
     setEvents((current) => [...current, event]);
@@ -283,16 +296,42 @@ export default function CellEditGrid({
     api.current?.runCommand(commandId, { area: "cell", ...editCell });
   }
 
-  const buttons: readonly [string, string][] = [
-    ["start-edit", "edit.cell"],
-    ["type-into-cell", "test.typeIntoCell"],
-    ["commit-edit", "test.commitEdit"],
-    ["cancel-edit", "test.cancelEdit"],
+  function callApi(call: ApiCall["call"]) {
+    const grid = api.current;
+    if (grid === null) return;
+    let result: boolean | null = null;
+    switch (call) {
+      case "start":
+        result = grid.startCellEdit(editCell);
+        break;
+      case "commit":
+        result = grid.commitCellEdit();
+        break;
+      case "cancel":
+        grid.cancelCellEdit();
+        break;
+    }
+    const edit = grid.getCellEdit();
+    setApiCalls((current) => [...current, { call, result, edit }]);
+  }
+
+  /** What a button does: run a command on `editCell`, or call the ref. */
+  const buttons: readonly [
+    string,
+    { readonly command: string } | { readonly api: ApiCall["call"] },
+  ][] = [
+    ["start-edit", { command: "edit.cell" }],
+    ["type-into-cell", { command: "test.typeIntoCell" }],
+    ["commit-edit", { command: "test.commitEdit" }],
+    ["cancel-edit", { command: "test.cancelEdit" }],
+    ["api-start-edit", { api: "start" }],
+    ["api-commit-edit", { api: "commit" }],
+    ["api-cancel-edit", { api: "cancel" }],
   ];
 
   return (
     <div>
-      {buttons.map(([testId, commandId]) => (
+      {buttons.map(([testId, action]) => (
         <button
           key={testId}
           type="button"
@@ -302,7 +341,11 @@ export default function CellEditGrid({
             event.preventDefault();
           }}
           onClick={() => {
-            run(commandId);
+            if ("command" in action) {
+              run(action.command);
+            } else {
+              callApi(action.api);
+            }
           }}
         >
           {testId}
@@ -352,6 +395,7 @@ export default function CellEditGrid({
         )}
       </output>
       <output data-testid="events">{JSON.stringify(events)}</output>
+      <output data-testid="api-calls">{JSON.stringify(apiCalls)}</output>
       <input aria-label="After the grid" data-testid="after-grid" />
     </div>
   );

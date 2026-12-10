@@ -1,8 +1,10 @@
 // Coverage is only collected when tests import `test`/`expect` from
 // ./support/coverage rather than directly from the CT package — see that
 // file for why.
+import type { Locator } from "@playwright/test";
 import type { MountResult } from "@playwright/experimental-ct-react";
 import type {
+  CellEditState,
   CellSelectionState,
   ColumnDefinition,
   ColumnPinningEvent,
@@ -17,7 +19,9 @@ import type {
 } from "@gridkitjs/core";
 import { expect, test } from "./support/coverage";
 import { mountGrid, updateGrid } from "./support/mountGrid";
+import CellEditGrid, { type CellEditGridProps } from "./support/CellEditGrid";
 import ImperativeApiGrid from "./support/ImperativeApiGrid";
+import { scrollArea } from "./support/scrollport";
 import { isUncovered } from "./support/uncovered";
 
 /** DataGrid's space between a menu or panel and what it opens below. */
@@ -1490,5 +1494,177 @@ test.describe("filter menu", () => {
       .dispatchEvent("click");
 
     await expect(chooser).toBeVisible();
+  });
+});
+
+test.describe("cell editing", () => {
+  function mountEditing(
+    mount: Parameters<typeof mountGrid>[0],
+    editCell: CellEditGridProps["editCell"],
+    props: Omit<CellEditGridProps, "editCell"> = {},
+  ): Promise<MountResult> {
+    return mountGrid(
+      mount,
+      <CellEditGrid editCell={editCell} label="Edit from the ref" {...props} />,
+      { width: 1300 },
+    );
+  }
+
+  function editedCell(
+    root: MountResult,
+    rowId: string,
+    columnId: string,
+  ): Locator {
+    return root.locator(
+      `tbody tr[data-gridkit-row-id="${rowId}"] td[data-gridkit-column="${columnId}"]`,
+    );
+  }
+
+  /** What each `api-*` button's call returned, with `getCellEdit()` after it. */
+  async function apiCallsOf(root: MountResult): Promise<
+    {
+      call: string;
+      result: boolean | null;
+      edit: CellEditState;
+    }[]
+  > {
+    return JSON.parse(
+      (await root.getByTestId("api-calls").textContent()) ?? "[]",
+    ) as { call: string; result: boolean | null; edit: CellEditState }[];
+  }
+
+  async function commitsOf(root: MountResult): Promise<unknown[]> {
+    return JSON.parse(
+      (await root.getByTestId("commits").textContent()) ?? "[]",
+    ) as unknown[];
+  }
+
+  test("startCellEdit opens the editor with focus in it, and commitCellEdit commits it back to the cell", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "b", columnId: "name" });
+    const target = editedCell(root, "b", "name");
+
+    await root.getByTestId("api-start-edit").click();
+    const field = target.getByRole("textbox", { name: "Name" });
+    await expect(field).toBeFocused();
+    await page.keyboard.type("Beta");
+    await root.getByTestId("api-commit-edit").click();
+
+    await expect(target).toHaveText("Beta");
+    await expect(target).toBeFocused();
+    expect(await apiCallsOf(root)).toEqual([
+      {
+        call: "start",
+        result: true,
+        edit: {
+          kind: "editing",
+          rowId: "b",
+          columnId: "name",
+          draft: { kind: "current" },
+        },
+      },
+      { call: "commit", result: true, edit: { kind: "idle" } },
+    ]);
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "b", columnId: "name", value: "Beta", previousValue: "Bravo" },
+    ]);
+  });
+
+  test("commitCellEdit says false for a refused value, keeping the editor open, and cancelCellEdit closes it unreported", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "b", columnId: "name" });
+    const target = editedCell(root, "b", "name");
+
+    await root.getByTestId("api-start-edit").click();
+    await expect(target.getByRole("textbox", { name: "Name" })).toBeFocused();
+    await page.keyboard.press("Backspace");
+    await root.getByTestId("api-commit-edit").click();
+    await expect(target.locator(".gridkit-cell-editor-error")).toHaveText(
+      "Enter a name",
+    );
+    await root.getByTestId("api-cancel-edit").click();
+    await root.getByTestId("api-commit-edit").click();
+
+    await expect(target).toHaveText("Bravo");
+    await expect(target).toBeFocused();
+    const calls = await apiCallsOf(root);
+    expect(
+      calls.map(({ call, result, edit }) => [call, result, edit.kind]),
+    ).toEqual([
+      ["start", true, "editing"],
+      ["commit", false, "invalid"],
+      ["cancel", null, "idle"],
+      ["commit", false, "idle"],
+    ]);
+    expect(calls[1]?.edit).toMatchObject({ message: "Enter a name" });
+    expect(await commitsOf(root)).toEqual([]);
+  });
+
+  test("startCellEdit opens nothing, saying false, on a cell that is not editable", async ({
+    mount,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "b", columnId: "id" });
+
+    await root.getByTestId("api-start-edit").click();
+
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+    expect(await apiCallsOf(root)).toEqual([
+      { call: "start", result: false, edit: { kind: "idle" } },
+    ]);
+  });
+
+  test("startCellEdit opens nothing, saying false, on a row on another page, and stays on the page shown", async ({
+    mount,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "c", columnId: "name" },
+      { paginated: true, defaultPagination: { pageIndex: 0, pageSize: 2 } },
+    );
+
+    await root.getByTestId("api-start-edit").click();
+
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+    await expect(root.locator("tbody tr[data-gridkit-row-id]")).toHaveCount(2);
+    expect(await apiCallsOf(root)).toEqual([
+      { call: "start", result: false, edit: { kind: "idle" } },
+    ]);
+  });
+
+  test("startCellEdit on a row a virtualized grid has not drawn draws it, focuses its editor and scrolls it into view", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "r150", columnId: "name" },
+      { extraRows: 200, virtualized: true, height: 240 },
+    );
+    const target = editedCell(root, "r150", "name");
+    await expect(target).toHaveCount(0);
+
+    await root.getByTestId("api-start-edit").click();
+
+    const field = target.getByRole("textbox", { name: "Name" });
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("Row 150");
+    await expect(target).toBeInViewport();
+    const [area, cell] = await Promise.all([
+      scrollArea(root).boundingBox(),
+      target.boundingBox(),
+    ]);
+    expect(cell?.y).toBeGreaterThanOrEqual(area?.y ?? 0);
+    expect((cell?.y ?? 0) + (cell?.height ?? 0)).toBeLessThanOrEqual(
+      (area?.y ?? 0) + (area?.height ?? 0) + 1,
+    );
+
+    await page.keyboard.type("Edited");
+    await page.keyboard.press("Enter");
+    await expect(target).toHaveText("Edited");
+    await expect(target).toBeFocused();
   });
 });

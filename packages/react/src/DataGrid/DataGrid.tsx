@@ -43,8 +43,10 @@ import {
   type PaginationUnit,
   type ResizeMode,
   type ResolvedRow,
+  type CellEditState,
   type CellSelectionState,
   type SelectedCell as CoreSelectedCell,
+  type SelectedCellRef,
   type SelectedColumn as CoreSelectedColumn,
   type SelectionState,
   type CellSelectEvent as CoreCellSelectEvent,
@@ -348,6 +350,29 @@ export interface DataGridApi<Row>
    * ran.
    */
   runCommand(commandId: string, target?: GridCommandTarget): boolean;
+  /**
+   * The cell being edited and its draft, or `{ kind: "idle" }`. The same
+   * object until the edit changes.
+   */
+  getCellEdit(): CellEditState;
+  /**
+   * Opens the editor on a cell, `{ rowId, columnId }`, and moves focus into
+   * it, as the user starting an edit there would. An edit open on another
+   * cell is committed first, and cancelled if its commit is refused. A row
+   * of a virtualized grid that is not drawn is drawn at once and scrolled
+   * into view. Says whether the cell is being edited afterwards: `false`
+   * when it is not editable, or its row is not on the current page.
+   */
+  startCellEdit(cell: SelectedCellRef): boolean;
+  /**
+   * Commits the open edit, as Enter does: a value the column accepts closes
+   * it and is reported through `onCellEditCommit`, and a refusal keeps it
+   * open with its message. Says whether an edit closed: `false` when refused
+   * or when none was open.
+   */
+  commitCellEdit(): boolean;
+  /** Closes the open edit without committing it, as Escape does. */
+  cancelCellEdit(): void;
   /** Scrolls the row with the given id into view, if it is currently shown. */
   scrollToRow(rowId: string, options?: ScrollIntoViewOptions): void;
   /** Scrolls the column with the given id into view. */
@@ -1115,6 +1140,10 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
     ...panelApi(panels, controller),
     runCommand: (commandId, target = { area: "grid" }) =>
       commands.run(commandId, target, "api"),
+    getCellEdit: controller.getCellEdit,
+    startCellEdit: (cell) => controller.startCellEdit(cell),
+    commitCellEdit: controller.commitCellEdit,
+    cancelCellEdit: controller.cancelCellEdit,
     scrollToRow: (rowId, options) => {
       // `pageRows`, not `displayRows`: a data row's DOM position is its place
       // in the currently rendered page — with grouping active, that's its
