@@ -16,7 +16,7 @@ Each published package keeps its own docs as `.mdx` under
 e.g. `packages/react/docs/columns/`. They are rendered by the
 `gridkit-website` repo — there is no docs build here, so `.mdx` changes can
 only be previewed there: at [next.gridkitjs.com](https://next.gridkitjs.com)
-after the PR merges, or locally against a branch's manifest (see
+within a day of the PR merging, or locally against a branch's manifest (see
 [The docs manifest](#the-docs-manifest)). The production site,
 `gridkitjs.com`, shows them only after the next release.
 
@@ -42,12 +42,17 @@ are three, one per channel:
 | `docs-meta-next`     | The `docs-preview` workflow, on every push to `main` touching a package's `docs/`, `CHANGELOG.md` or `package.json`. | `next.gridkitjs.com`.                       |
 | `docs-meta-<branch>` | The `docs-preview` workflow, run by hand on that branch from the Actions tab (slashes become dashes).                | The website's `DOCS_MANIFEST_REF`, locally. |
 
-So a docs change reaches the next site when it merges and the live site
-with the next release: the release hands the website the new `docs-meta`
-commit, and the website's own release PR moves its pin. On `main`,
-`docs-preview` also POSTs a signed `{ ref, sha, manifestSha, ts }` to the
-next site's revalidation webhook (`vars.WEBSITE_NEXT_REVALIDATE_URL`; while
-it is unset the request is skipped with a notice). A branch preview notifies
+So a docs change reaches the next site within a day of merging and the live
+site with the next release: the release hands the website the new
+`docs-meta` commit, and the website's own release PR moves its pin. The
+next site renders `docs-meta-next` again only when told to, since that
+re-renders every page reading the docs: a daily scheduled run of
+`docs-preview` POSTs a signed `{ ref, sha, manifestSha, ts }` to its
+revalidation webhook (`vars.WEBSITE_NEXT_REVALIDATE_URL`; while it is unset
+the request is skipped with a notice) when `docs-meta-next` has a commit
+since the last successful scheduled or by-hand run on `main`. To show a
+change sooner, run `docs-preview` by hand on `main`: it publishes and
+notifies at once. A push only publishes, and a branch preview notifies
 nothing. Never commit to a manifest branch by hand; every commit on one is a
 workflow's.
 
