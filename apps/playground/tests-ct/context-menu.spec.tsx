@@ -6,6 +6,7 @@ import type { MountResult } from "@playwright/experimental-ct-react";
 import type { ColumnDefinition } from "@gridkitjs/core";
 import { DataGrid, type DataGridProps } from "@gridkitjs/react";
 import { expect, test } from "./support/coverage";
+import CellEditGrid from "./support/CellEditGrid";
 import ContextMenuGrid from "./support/ContextMenuGrid";
 import ContextMenuTriggerHarness from "./support/ContextMenuTriggerHarness";
 import { mountGrid, updateGrid } from "./support/mountGrid";
@@ -767,6 +768,96 @@ test.describe("cell menu", () => {
     const root = await mountGrid(mount, grid({ contextMenu: undefined }));
 
     await expect(bodyCell(root, 0, 1)).not.toHaveAttribute("aria-keyshortcuts");
+  });
+});
+
+test.describe("Edit cell", () => {
+  /** A grid of editable cells, the id column the one that is not. */
+  function mountEditable(mount: Parameters<typeof mountGrid>[0]) {
+    return mountGrid(
+      mount,
+      <CellEditGrid
+        editCell={{ rowId: "b", columnId: "name" }}
+        label="Edit from the menu"
+        contextMenu
+      />,
+      { width: 1300 },
+    );
+  }
+
+  function editableCell(
+    root: MountResult,
+    rowId: string,
+    columnId: string,
+  ): Locator {
+    return root.locator(
+      `tbody tr[data-gridkit-row-id="${rowId}"] td[data-gridkit-column="${columnId}"]`,
+    );
+  }
+
+  test("comes first on an editable cell, listing F2, and opens its editor with focus in it", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditable(mount);
+    const target = editableCell(root, "b", "name");
+
+    const menu = await openMenuOn(page, target, "Row menu");
+    const edit = item(menu, "Edit cell");
+    await expect(
+      menu.locator("[data-gridkit-menu-item]").first(),
+    ).toHaveAttribute("aria-keyshortcuts", "F2");
+    await expect(edit).toBeFocused();
+    await edit.click();
+
+    await expect(menu).toHaveCount(0);
+    const field = target.getByRole("textbox", { name: "Name" });
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("Bravo");
+    await page.keyboard.type("Beta");
+    await page.keyboard.press("Enter");
+    await expect(target).toHaveText("Beta");
+    await expect(target).toBeFocused();
+  });
+
+  test("Shift+F10 and Enter edit from the keyboard, focus staying in the editor as the menu closes", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditable(mount);
+    const target = editableCell(root, "c", "amount");
+    await target.click();
+
+    await page.keyboard.press("Shift+F10");
+    await expect(
+      item(page.getByRole("menu", { name: "Row menu" }), "Edit cell"),
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+
+    const field = target.getByRole("spinbutton", { name: "Amount" });
+    await expect(field).toBeFocused();
+    await page.keyboard.type("41");
+    await page.keyboard.press("Escape");
+    await expect(target).toHaveText("40");
+    await expect(target).toBeFocused();
+  });
+
+  test("is not listed on a cell that is not editable", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditable(mount);
+
+    const menu = await openMenuOn(
+      page,
+      editableCell(root, "b", "id"),
+      "Row menu",
+    );
+
+    await expect(item(menu, "Edit cell")).toHaveCount(0);
+    await expect(menu.locator("[data-gridkit-menu-item]").first()).toHaveText(
+      "Copy cell",
+    );
   });
 });
 

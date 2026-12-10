@@ -16,6 +16,7 @@ import {
   type GridFocusOptions,
   type GridFocusRows,
 } from "@gridkitjs/dom";
+import { isInCellEditor } from "./cellEditor/editorTargets";
 
 interface UseGridNavigationOptions {
   /**
@@ -132,6 +133,8 @@ export default function useGridNavigation({
     columnCount,
     isSkippableRow,
     virtualRange,
+    // A template's editor may focus any element of its own.
+    keepsFocus: isInCellEditor,
   };
   const [gridFocus] = useState(() => createGridFocus(options));
   // During render, like `useGridController`'s `setOptions`: the focus this

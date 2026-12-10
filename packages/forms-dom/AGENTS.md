@@ -118,8 +118,10 @@ picker specs through the forms.
 
 `createRowVirtualizer` (`src/rowVirtualizer.ts`) holds the measured
 heights, its scroll listener, a `ResizeObserver` on the scroll element and
-one shared by the rows; `destroy` releases them and drops a
-`scrollToIndex` still waiting for its row. `attachChecklist`
+one shared by the rows, and the row `keepRow` keeps drawn; `destroy`
+releases them, the kept row too, and drops a `scrollToIndex` still waiting
+for its row. The kept row is no phase of `VirtualizerPhase`: it holds no
+listener or timer, and the renderer lets it go with `keepRow(null)`. `attachChecklist`
 (`src/listbox/attachChecklist.ts`) holds its listeners, a
 `MutationObserver` on the list and a move waiting for its item to mount;
 `detach` releases them. `createLiveAnnouncer` (`src/announcer.ts`) holds

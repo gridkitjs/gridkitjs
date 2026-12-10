@@ -1286,4 +1286,44 @@ describe("createGridController: conflicting options", () => {
     expect(error.mock.calls[0]?.[0]).toContain("`defaultColumnSort`");
     expect(controller.getState().columnSort).toEqual([]);
   });
+
+  test("an editable column without getRowId is reported once, from creation or a later setOptions", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {
+      // Silenced: the call itself is what this test checks.
+    });
+    const editable: readonly ColumnDefinition<SampleRow>[] = [
+      { field: "Region", editable: (row) => row.Amount > 10 },
+    ];
+    const message =
+      "GridKit: a column is `editable` but `getRowId` is not set, so rows are told apart by position: an edit open while the rows move (a sort, new data) moves to the row taking its place. Set `getRowId`.";
+
+    const atCreation = createGridController<SampleRow>({
+      dataSource: data,
+      columns: editable,
+    });
+    atCreation.setOptions({ dataSource: data, columns: editable });
+    expect(error.mock.calls).toEqual([[message]]);
+
+    const later = createGridController<SampleRow>({
+      dataSource: data,
+      columns,
+    });
+    later.setOptions({ dataSource: data, columns: editable });
+    later.setOptions({ dataSource: [...data], columns: editable });
+    expect(error.mock.calls).toEqual([[message], [message]]);
+  });
+
+  test("nothing is reported with getRowId, or with no editable column", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {
+      // Silenced: a call would fail the test.
+    });
+
+    create({ columns: [{ field: "Region", editable: true }] });
+    createGridController<SampleRow>({
+      dataSource: data,
+      columns: [{ field: "Region", editable: false }, ...columns],
+    });
+
+    expect(error).not.toHaveBeenCalled();
+  });
 });

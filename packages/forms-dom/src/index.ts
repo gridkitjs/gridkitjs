@@ -112,8 +112,10 @@ export {
 } from "./overlay/placeOverlay";
 export {
   createRowVirtualizer,
+  type KeptRow,
   type RowVirtualizer,
   type RowVirtualizerOptions,
+  type RowVirtualizerRange,
 } from "./rowVirtualizer";
 export { scheduleTimeout } from "./scheduleTimeout";
 export {

@@ -51,6 +51,7 @@ Every getter reads the grid's state at the moment it is called, so a read straig
 | `getColumnSelection()`  | `SelectionState`                 | Selected column ids.                                                                                                                                                                                                                                                                                                                                                                                      |
 | `getCellSelection()`    | `CellSelectionState`             | The selected cell by its `kind`: `{ kind: "none" }` or `{ kind: "cell", rowId, columnId }`.                                                                                                                                                                                                                                                                                                               |
 | `getFocusedCell()`      | `GridFocus`                      | The cell currently holding the grid's single tab stop, in the shape `focusCell` takes: `{ area: "header", columnIndex }` or `{ area: "body", rowIndex, columnIndex }`. The same object until the focus moves. See [moving focus](#moving-focus).                                                                                                                                                          |
+| `getCellEdit()`         | `CellEditState`                  | The cell being edited and its draft, or `{ kind: "idle" }`. The same object until the edit changes. See [editing a cell](#editing-a-cell).                                                                                                                                                                                                                                                                |
 | `getState()`            | `GridState<Row>`                 | Every slice of state in one object — what `restoreState` takes back. See [saving and restoring a layout](/docs/react/state#saving-and-restoring-a-layout).                                                                                                                                                                                                                                                |
 
 ## Resolved row and column
@@ -112,6 +113,9 @@ Every getter reads the grid's state at the moment it is called, so a read straig
 | `openFilterMenu(columnId)`           | Opens a shown column's [filter menu](/docs/react/column-filter-menu) below its header, in place of any panel or context menu open. Returns whether it opened: not for a column with no filter menu. |
 | `closeFilterMenu()`                  | Closes the filter menu, if one is open, leaving any other panel open.                                                                                                                               |
 | `runCommand(commandId, target?)`     | Runs a command by id on `target` — `{ area: "grid" }` by default — when it can run there, firing `onCommand`. Returns whether it ran.                                                               |
+| `startCellEdit(cell)`                | Opens the editor on a cell, `{ rowId, columnId }`, and moves focus into it. Returns whether the cell is being edited afterwards. See [editing a cell](#editing-a-cell).                             |
+| `commitCellEdit()`                   | Commits the open edit, as <Kbd>Enter</Kbd> does. Returns whether an edit closed.                                                                                                                    |
+| `cancelCellEdit()`                   | Closes the open edit without committing it, as <Kbd>Escape</Kbd> does.                                                                                                                              |
 | `exportData(format, options?)`       | Exports the grid's view as a file of `format` without downloading it, and resolves to a `Blob` of it. See [export](/docs/react/export#from-the-ref).                                                |
 | `print(options?)`                    | Prints the grid's view through the browser's print dialog, and resolves once it closes. See [printing](/docs/react/printing#from-the-ref).                                                          |
 
@@ -207,6 +211,73 @@ export default function App() {
 }
 ```
 
+### Editing a cell
+
+`startCellEdit` opens the editor on a cell of an [editable column](/docs/core/editing#which-cells-are-editable), as the user starting an edit there would, and moves focus into it. It returns `false`, opening nothing, for a cell that is not editable and for a row on another page; it is not paged to. An edit open on another cell is committed first, and cancelled if its commit is refused. Under [`virtualized`](/docs/react/row-virtualization#an-open-editor-stays-drawn), a row that is not drawn is drawn at once and scrolled into view.
+
+`commitCellEdit` commits the open edit as <Kbd>Enter</Kbd> does: a value the column accepts closes the edit and is reported through `onCellEditCommit`, and a refusal keeps it open with its message. It returns whether an edit closed, `false` when refused or when none was open. `cancelCellEdit` closes it as <Kbd>Escape</Kbd> does, reporting nothing. Either one gives focus back to the cell when it was in the editor.
+
+`getCellEdit` returns the [edit state](/docs/core/editing#the-edit-state): `{ kind: "idle" }` with no editor open, `{ kind: "editing", rowId, columnId, draft }` while one is, and `kind: "invalid"`, with the refusal's `message` as well, after a refused commit.
+
+```tsx title="App.tsx"
+import { useRef, useState } from "react";
+import {
+  DataGrid,
+  type ColumnDefinition,
+  type DataGridApi,
+} from "@gridkitjs/react";
+
+interface Person {
+  id: number;
+  name: string;
+  city: string;
+}
+
+const people: Person[] = [
+  { id: 1, name: "Ada", city: "London" },
+  { id: 2, name: "Grace", city: "New York" },
+  { id: 3, name: "Linus", city: "Helsinki" },
+];
+
+const columns: readonly ColumnDefinition<Person>[] = [
+  { field: "name", label: "Name" },
+  { field: "city", label: "City", editable: true },
+];
+
+export default function App() {
+  const gridRef = useRef<DataGridApi<Person>>(null);
+  const [rows, setRows] = useState(people);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          gridRef.current?.startCellEdit({ rowId: "3", columnId: "city" });
+        }}
+      >
+        Edit Linus's city
+      </button>
+      <DataGrid
+        ref={gridRef}
+        columns={columns}
+        dataSource={rows}
+        getRowId={(person) => String(person.id)}
+        onCellEditCommit={(event) => {
+          setRows((current) =>
+            current.map((person) =>
+              String(person.id) === event.rowId
+                ? { ...person, [event.field]: event.value }
+                : person,
+            ),
+          );
+        }}
+      />
+    </>
+  );
+}
+```
+
 ## Setting and restoring state
 
 | Member                            | Fires                         | Description                                                                                                                                   |
@@ -233,7 +304,7 @@ export default function App() {
 subscribe(listener: () => void): () => void;
 ```
 
-Registers `listener` to be called after any render in which the grid's internal state may have changed — any getter above may return a different value once it fires, not just one. Returns an unsubscribe function.
+Registers `listener` to be called after any render in which the grid's internal state may have changed, and as the [cell edit](#editing-a-cell) changes, each character typed in an editor included — any getter above may return a different value once it fires, not just one. Returns an unsubscribe function.
 
 Most consumers should reach for one of the `use*State` hooks built on it instead of calling `subscribe` directly — each wraps it in [`useSyncExternalStore`](https://react.dev/reference/react/useSyncExternalStore) so a component elsewhere in the tree stays reactive with no `on*Change` prop to forward and no polling:
 

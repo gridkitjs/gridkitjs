@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
-import type { VisibleRange } from "@gridkitjs/core/renderer";
 import {
   bodyRowFrom,
   createRowVirtualizer,
+  type KeptRow,
   type RowVirtualizer,
+  type RowVirtualizerRange,
 } from "@gridkitjs/dom";
 
-export interface RowVirtualizerApi extends VisibleRange {
+export interface RowVirtualizerApi extends RowVirtualizerRange {
   /** Ref callback `GridBody` attaches to each rendered row's `<tr>`, keyed by that row's index in the full array. */
   measureRow: (index: number) => (element: HTMLTableRowElement | null) => void;
   /**
@@ -34,6 +35,11 @@ interface UseRowVirtualizerOptions {
   bodyTableRef: RefObject<HTMLTableElement | null>;
   estimatedRowHeight: number;
   overscan: number;
+  /**
+   * The index in `rows` of a row to keep drawn while it is outside the
+   * window, such as the one being edited; `null` for none.
+   */
+  keptIndex: number | null;
 }
 
 /**
@@ -43,17 +49,23 @@ interface UseRowVirtualizerOptions {
  */
 type RowWindow =
   | { readonly kind: "allRows" }
-  | { readonly kind: "range"; readonly range: VisibleRange };
+  | { readonly kind: "range"; readonly range: RowVirtualizerRange };
 
 const ALL_ROWS: RowWindow = { kind: "allRows" };
 
 /** A grid mounted with `enabled` on draws no rows until its virtualizer reports, which it does before paint. */
 const NO_ROWS: RowWindow = {
   kind: "range",
-  range: { startIndex: 0, endIndex: -1, offsetBefore: 0, offsetAfter: 0 },
+  range: {
+    startIndex: 0,
+    endIndex: -1,
+    offsetBefore: 0,
+    offsetAfter: 0,
+    kept: null,
+  },
 };
 
-function rangeOf(rowWindow: RowWindow, rowCount: number): VisibleRange {
+function rangeOf(rowWindow: RowWindow, rowCount: number): RowVirtualizerRange {
   if (rowWindow.kind === "range") {
     return rowWindow.range;
   }
@@ -62,6 +74,45 @@ function rangeOf(rowWindow: RowWindow, rowCount: number): VisibleRange {
     endIndex: rowCount - 1,
     offsetBefore: 0,
     offsetAfter: 0,
+    kept: null,
+  };
+}
+
+/**
+ * The row the body draws outside the window: `keptIndex`, or after the
+ * render that lets it go, the row the virtualizer still reports, until it
+ * reports the release. Releasing waits for the commit, where the
+ * virtualizer reads the scroll position anew: an edit ending with focus in
+ * it scrolls its row back into view as it ends, and the row then joins the
+ * window rather than unmounting for a render, which would drop the focus.
+ *
+ * The virtualizer is told of a row it does not report yet while this render
+ * runs, so the split it reports is normally the row's own. Until it reports
+ * one (a row index past the count it was last given, while new rows have
+ * not reached it yet), the row is drawn after the whole spacer on its side,
+ * for a render that is redrawn before paint.
+ */
+function keptRowOf(
+  range: RowVirtualizerRange,
+  keptIndex: number | null,
+  rowCount: number,
+): KeptRow | null {
+  const index = keptIndex ?? range.kept?.index ?? null;
+  if (
+    index === null ||
+    index >= rowCount ||
+    (index >= range.startIndex && index <= range.endIndex)
+  ) {
+    return null;
+  }
+  if (range.kept?.index === index) {
+    return range.kept;
+  }
+  return {
+    index,
+    spaceBefore:
+      index < range.startIndex ? range.offsetBefore : range.offsetAfter,
+    spaceAfter: 0,
   };
 }
 
@@ -105,6 +156,10 @@ function ignoreRow(): () => void {
  * could miss them when real heights differ from it, unmounting the focused
  * row all the same.
  *
+ * `keptIndex` is kept drawn outside the window through the virtualizer's
+ * `keepRow`, and returned as `kept` with the spacers around it, for as long
+ * as it is given.
+ *
  * Layout effects, so the window settles before paint rather than showing the
  * previous one for a frame — the same reason `useElementWidth` measures in a
  * layout effect.
@@ -123,10 +178,12 @@ export default function useRowVirtualizer({
   bodyTableRef,
   estimatedRowHeight,
   overscan,
+  keptIndex,
 }: UseRowVirtualizerOptions): RowVirtualizerApi {
   const [virtualizer, setVirtualizer] = useState<RowVirtualizer | null>(null);
   const instance = useRef<RowVirtualizer | null>(null);
   const rowCount = useRef(rows.length);
+  const keptRow = useRef(keptIndex);
   const [rowWindow, setRowWindow] = useState(enabled ? NO_ROWS : ALL_ROWS);
 
   // While rendering, as state that follows a prop is adjusted: the render
@@ -135,11 +192,28 @@ export default function useRowVirtualizer({
     setRowWindow(ALL_ROWS);
   }
 
+  // While rendering too, for the same reason: the render that starts
+  // keeping a row (an edit opened on one outside the window) draws it in
+  // its place between the spacers, where whatever focuses it then scrolls
+  // to, rather than somewhere it moves from a render later. The
+  // virtualizer reports the window at once, which re-runs this render.
+  // Letting a row go waits for the commit, below (see `keptRowOf`).
+  if (keptIndex !== null) {
+    virtualizer?.keepRow(keptIndex);
+  }
+
   useLayoutEffect(() => {
     rowCount.current = rows.length;
     instance.current?.setRowCount(rows.length);
     instance.current?.resetHeights();
   }, [rows]);
+
+  // After every commit, which also catches up a virtualizer that a render
+  // React threw away told of a row.
+  useLayoutEffect(() => {
+    keptRow.current = keptIndex;
+    instance.current?.keepRow(keptIndex);
+  });
 
   useLayoutEffect(() => {
     const element = scrollRef.current;
@@ -157,6 +231,7 @@ export default function useRowVirtualizer({
     // placed from the rows on screen rather than from estimated heights.
     created.setRowCount(rowCount.current);
     created.measureRows(mountedRows(bodyTableRef.current));
+    created.keepRow(keptRow.current);
     instance.current = created;
     setVirtualizer(created);
     return () => {
@@ -170,6 +245,7 @@ export default function useRowVirtualizer({
     endIndex: range.endIndex,
     offsetBefore: range.offsetBefore,
     offsetAfter: range.offsetAfter,
+    kept: keptRowOf(range, keptIndex, rows.length),
     measureRow: virtualizer?.measureRow ?? ignoreRow,
     scrollToIndex: (index, options) => {
       instance.current?.scrollToIndex(index, options);

@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import {
+  isCellEditable,
   resolveColumnHeaderText,
   type CellEditState,
   type FormatLocale,
@@ -36,6 +37,16 @@ function caretFor(edit: CellEditState): "end" | "selectAll" {
     : "selectAll";
 }
 
+/**
+ * Scrolls the cell an editor is drawn in wholly into view, to the nearest
+ * edge, clear of a header, footer or pinned column stuck over it by the
+ * scroll margins the grid gives its cells, which the browser's own scroll
+ * to a focused or typed-in field leaves out.
+ */
+function scrollCellIntoView(cell: HTMLElement): void {
+  cell.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
 interface CellEditorProps<Row> {
   readonly controller: DataGridController<Row>;
   readonly columnId: string;
@@ -46,6 +57,8 @@ interface CellEditorProps<Row> {
   readonly value: unknown;
   /** The grid's `locale`, which a commit reads typed text in. */
   readonly locale: FormatLocale;
+  /** Hands focus to the grid's tab stop once the change ending the edit is drawn (`useFocusTabStopWhenDrawn`). */
+  readonly focusTabStop: () => void;
 }
 
 /**
@@ -56,7 +69,9 @@ interface CellEditorProps<Row> {
  * once drawn. It ends the edit on Enter, Escape, Tab and focus leaving its
  * cell, and a template's `commit` and `cancel` are those of Enter and
  * Escape. A popup one of its controls owns, drawn elsewhere in the page (a
- * date's calendar), counts as inside it.
+ * date's calendar), counts as inside it. A virtualized grid keeps its row
+ * drawn while scrolled away, focus staying in it, and a key pressed in it
+ * scrolls it back.
  */
 export default function CellEditor<Row>({
   controller,
@@ -66,6 +81,7 @@ export default function CellEditor<Row>({
   row,
   value,
   locale,
+  focusTabStop,
 }: CellEditorProps<Row>) {
   const edit = useCellEditState(controller);
   const errorId = useId();
@@ -86,12 +102,17 @@ export default function CellEditor<Row>({
     }
   }, [controller, templated]);
 
-  // However the edit ends with focus in the editor (Enter, Escape, a
-  // template's own commit, the ref, a change that cancels it), focus goes
-  // back to its cell, which holds the tab stop, so the arrow keys work at
-  // once. Done while the editor is still in the document: once it is gone,
-  // the browser has dropped focus to the page. Focus the user moved
-  // elsewhere stays there.
+  // An edit that ends with focus in the editor keeps focus in the grid, so
+  // the arrow keys work at once; focus the user moved elsewhere stays there.
+  // Committed or cancelled (Enter, Escape, a template's own commit, the
+  // ref, another edit starting), focus goes back to its cell, which holds
+  // the tab stop. Done while the editor is still in the document: once it
+  // is gone, the browser has dropped focus to the page. A cell scrolled away
+  // is brought back with it, before a virtualized grid lets its row go.
+  // Ended by the grid because the cell can no longer be edited (its row left
+  // the page or the data, its column was hidden, `editable` turned false),
+  // focus goes to the tab stop once that change is drawn, the cell itself
+  // perhaps gone, and nothing scrolls back to a row that is no longer there.
   useLayoutEffect(() => {
     const editor = editorRef.current;
     return () => {
@@ -99,13 +120,20 @@ export default function CellEditor<Row>({
         window.clearTimeout(leaving.current);
       }
       if (
-        editor !== null &&
-        isInEditor(editor, editor.ownerDocument.activeElement)
+        editor === null ||
+        !isInEditor(editor, editor.ownerDocument.activeElement)
       ) {
-        cellOf(editor).focus({ preventScroll: true });
+        return;
       }
+      if (!isCellEditable(controller.getView(), { rowId, columnId })) {
+        focusTabStop();
+        return;
+      }
+      const cell = cellOf(editor);
+      cell.focus({ preventScroll: true });
+      scrollCellIntoView(cell);
     };
-  }, []);
+  }, [controller, rowId, columnId, focusTabStop]);
 
   if (
     edit.kind === "idle" ||
@@ -177,11 +205,19 @@ export default function CellEditor<Row>({
   }
 
   /**
+   * A key pressed in the editor first brings its cell back into view when
+   * the grid has been scrolled away from it, focus having stayed in the
+   * editor, as typing into a field does: every key, the ones a field types
+   * nothing for included.
+   *
    * Enter on a closed select commits, as on any other editor, rather than
    * opening its list; on an open one it picks. Taken here, ahead of the
    * select's own listener, which listens in the capture phase too.
    */
   function onKeyDownCapture(event: KeyboardEvent<HTMLDivElement>): void {
+    if (isOwnEvent(event)) {
+      scrollCellIntoView(cellOf(event.currentTarget));
+    }
     if (
       event.key === "Enter" &&
       !event.shiftKey &&

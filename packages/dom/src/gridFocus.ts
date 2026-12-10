@@ -43,6 +43,14 @@ export interface GridFocusOptions {
    * no lookup would find until it is scrolled into range.
    */
   readonly virtualRange?: FocusVirtualRange | null | undefined;
+  /**
+   * Whether focus on `element`, inside the cell a move lands on, stays
+   * there, as focus on a control `keyOrigin` sorts as text entry or a
+   * control does: markup the renderer draws that holds focus whatever it is,
+   * such as a cell editor, whose template may focus a plain element with a
+   * `tabindex`.
+   */
+  readonly keepsFocus?: ((element: Element) => boolean) | undefined;
 }
 
 export interface GridFocusController {
@@ -102,7 +110,8 @@ export interface GridFocusController {
    * returned — so the browser's focus follows a move to the cell now in the
    * markup. Does nothing unless a move to exactly that drawing is pending,
    * and leaves focus where it is when it is already on a control inside
-   * that cell (see `keyOrigin`), as when Tab or a click lands on one.
+   * that cell (see `keyOrigin`), as when Tab or a click lands on one, or on
+   * an element inside it that `keepsFocus` accepts.
    */
   readonly focusDrawnCell: (drawn: GridFocus) => void;
 }
@@ -349,9 +358,11 @@ export function createGridFocus(
         // a click.
         const active = cell.ownerDocument.activeElement;
         if (
+          active !== null &&
           active !== cell &&
           cell.contains(active) &&
-          keyOrigin(active) !== "grid"
+          (keyOrigin(active) !== "grid" ||
+            options.keepsFocus?.(active) === true)
         ) {
           return;
         }

@@ -1,4 +1,11 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { CellEditState, SelectedCellRef } from "@gridkitjs/core";
 import type { DataGridController } from "../useGridController";
 
@@ -23,10 +30,10 @@ function editedCellReader<Row>(
 }
 
 /**
- * Which cell is being edited, or `null`: for the body, which draws the
- * editor in that cell. It re-renders when an edit starts, ends or moves to
- * another cell, never as the user types, which only the editor follows
- * (`useCellEditState`).
+ * Which cell is being edited, or `null`: for the grid, which keeps that
+ * cell's row drawn and draws the editor in the cell. It re-renders when an
+ * edit starts, ends or moves to another cell, never as the user types,
+ * which only the editor follows (`useCellEditState`).
  *
  * Read while drawing as well as on change: the controller drops an edit
  * whose cell it can no longer edit during `setOptions`, which calls no
@@ -61,6 +68,37 @@ export function useAnnounceCellEditRefusals<Row>(
       last = edit;
     });
   }, [controller, announce]);
+}
+
+/**
+ * Returns what an editor calls, as it goes, to hand the focus it held to the
+ * grid's tab stop once the change that ended its edit is drawn: the cell
+ * `tabStopCell` finds then, clamped into the rows and columns left, which is
+ * not the edited cell when that cell is gone. Focused without scrolling, so
+ * the rows the user scrolled to stay on screen; a tab stop whose row is not
+ * drawn, outside a virtualized grid's window, takes nothing. Focus that
+ * something else took meanwhile, rather than falling to the page as the
+ * editor went, is left where it is.
+ */
+export function useFocusTabStopWhenDrawn(
+  tabStopCell: () => HTMLElement | null,
+): () => void {
+  const asked = useRef(false);
+  useLayoutEffect(() => {
+    if (!asked.current) return;
+    asked.current = false;
+    const cell = tabStopCell();
+    const active = cell?.ownerDocument.activeElement;
+    if (
+      cell != null &&
+      (active == null || active === cell.ownerDocument.body)
+    ) {
+      cell.focus({ preventScroll: true });
+    }
+  });
+  return useCallback(() => {
+    asked.current = true;
+  }, []);
 }
 
 /** The whole edit, draft and refusal included: for the editor alone. */

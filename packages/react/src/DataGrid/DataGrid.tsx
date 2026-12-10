@@ -43,8 +43,10 @@ import {
   type PaginationUnit,
   type ResizeMode,
   type ResolvedRow,
+  type CellEditState,
   type CellSelectionState,
   type SelectedCell as CoreSelectedCell,
+  type SelectedCellRef,
   type SelectedColumn as CoreSelectedColumn,
   type SelectionState,
   type CellSelectEvent as CoreCellSelectEvent,
@@ -72,7 +74,11 @@ import GroupByBar from "./components/GroupByBar";
 import { announcedCallbacks } from "./announcedCallbacks";
 import { ariaAttr } from "./ariaAttr";
 import { isInCellEditor } from "./cellEditor/editorTargets";
-import { useAnnounceCellEditRefusals } from "./cellEditor/useCellEdit";
+import {
+  useAnnounceCellEditRefusals,
+  useEditedCell,
+  useFocusTabStopWhenDrawn,
+} from "./cellEditor/useCellEdit";
 import { classNames } from "./classNames";
 import useGridCopy from "./clipboard/useGridCopy";
 import useGridCommands from "./commands/useGridCommands";
@@ -345,6 +351,29 @@ export interface DataGridApi<Row>
    * ran.
    */
   runCommand(commandId: string, target?: GridCommandTarget): boolean;
+  /**
+   * The cell being edited and its draft, or `{ kind: "idle" }`. The same
+   * object until the edit changes.
+   */
+  getCellEdit(): CellEditState;
+  /**
+   * Opens the editor on a cell, `{ rowId, columnId }`, and moves focus into
+   * it, as the user starting an edit there would. An edit open on another
+   * cell is committed first, and cancelled if its commit is refused. A row
+   * of a virtualized grid that is not drawn is drawn at once and scrolled
+   * into view. Says whether the cell is being edited afterwards: `false`
+   * when it is not editable, or its row is not on the current page.
+   */
+  startCellEdit(cell: SelectedCellRef): boolean;
+  /**
+   * Commits the open edit, as Enter does: a value the column accepts closes
+   * it and is reported through `onCellEditCommit`, and a refusal keeps it
+   * open with its message. Says whether an edit closed: `false` when refused
+   * or when none was open.
+   */
+  commitCellEdit(): boolean;
+  /** Closes the open edit without committing it, as Escape does. */
+  cancelCellEdit(): void;
   /** Scrolls the row with the given id into view, if it is currently shown. */
   scrollToRow(rowId: string, options?: ScrollIntoViewOptions): void;
   /** Scrolls the column with the given id into view. */
@@ -352,9 +381,9 @@ export interface DataGridApi<Row>
 
   /**
    * Registers `listener` to be called after any render in which the grid's
-   * internal state may have changed — every getter above may return a
-   * different value once `listener` fires, not just one. Returns an
-   * unsubscribe function. The primitive the `use*State` hooks under
+   * internal state may have changed, and as the cell edit changes, typing in
+   * an editor included — every getter above may return a different value
+   * once `listener` fires, not just one. Returns an unsubscribe function. The primitive the `use*State` hooks under
    * `packages/react/src/DataGrid/hooks/` build on; most consumers should
    * reach for one of those instead of calling `subscribe` directly.
    */
@@ -584,6 +613,16 @@ function tablesStyle(
   return Object.keys(style).length === 0 ? undefined : (style as CSSProperties);
 }
 
+/** The place of the data row `rowId` on the page drawn, or `-1` off it. */
+function pageRowIndex<Row>(
+  pageRows: readonly DisplayRow<Row>[],
+  rowId: string,
+): number {
+  return pageRows.findIndex(
+    (entry) => entry.kind === "data" && entry.rowId === rowId,
+  );
+}
+
 /**
  * What the empty message is handed, or `null` while it does not show: while
  * there are rows, in a grid with no columns for it to span, while the app
@@ -691,6 +730,14 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   const [readPagination] = useState(() => paginationReader(controller));
   const [readSelectedRows] = useState(() => selectedRowsReader(controller));
 
+  /** The cell being edited, whose row stays drawn when it scrolls away. */
+  const editedCell = useEditedCell(controller);
+  const editedRowIndex = useMemo(
+    () =>
+      editedCell === null ? -1 : pageRowIndex(view.pageRows, editedCell.rowId),
+    [view.pageRows, editedCell],
+  );
+
   /**
    * `enabled` is `virtualized` alone, independent of `height`: an `auto`
    * height body has no `overflow`, so its measured `clientHeight` covers
@@ -705,6 +752,8 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
     bodyTableRef,
     estimatedRowHeight,
     overscan,
+    // The editor and the text typed in it outlive scrolling away.
+    keptIndex: editedRowIndex === -1 ? null : editedRowIndex,
   });
 
   useEffect(() => {
@@ -802,6 +851,8 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
       return entry?.kind === "group-summary";
     },
   });
+  /** Where an editor's focus goes when the grid ends its edit under it. */
+  const focusTabStop = useFocusTabStopWhenDrawn(nav.tabStopCell);
 
   const overlay = useGridOverlay({
     nav,
@@ -996,22 +1047,38 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
 
   /**
    * Tells `subscribe`'s listeners once a render has drawn a change: to the
-   * controller's state or view — whether an action or a prop made it — or to
-   * the focused cell, which `@gridkitjs/dom`'s grid focus keeps apart from
-   * the controller.
+   * controller's state, view or cell edit — whether an action or a prop made
+   * it — or to the focused cell, which `@gridkitjs/dom`'s grid focus keeps
+   * apart from the controller.
    *
    * Gated on those values, not run after every render: `useSyncExternalStore`
    * re-renders a subscriber that is notified, and a subscriber that renders
    * this grid as a plain (non-memoized) child would re-render it in turn and
-   * be notified again, forever, though nothing ever changed. The state and
-   * view objects keep their identity until something in them changes, which
-   * is what breaks that cycle.
+   * be notified again, forever, though nothing ever changed. The state, view
+   * and edit objects keep their identity until something in them changes,
+   * which is what breaks that cycle.
    */
+  const cellEdit = controller.getCellEdit();
   useEffect(() => {
     for (const listener of subscribersRef.current) {
       listener();
     }
-  }, [view, state, nav.focus]);
+  }, [view, state, cellEdit, nav.focus]);
+
+  // Typing changes the edit's draft alone, which the editor draws through a
+  // subscription of its own without the grid rendering, so the listeners
+  // hear that change from the controller as it is made.
+  useEffect(() => {
+    let heard = controller.getCellEdit();
+    return controller.subscribe(() => {
+      const edit = controller.getCellEdit();
+      if (edit === heard) return;
+      heard = edit;
+      for (const listener of subscribersRef.current) {
+        listener();
+      }
+    });
+  }, [controller]);
 
   /**
    * No deps array: `nav`, `resize` and `virtualizer` are freshly
@@ -1092,17 +1159,17 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
     ...panelApi(panels, controller),
     runCommand: (commandId, target = { area: "grid" }) =>
       commands.run(commandId, target, "api"),
+    getCellEdit: controller.getCellEdit,
+    startCellEdit: (cell) => controller.startCellEdit(cell),
+    commitCellEdit: controller.commitCellEdit,
+    cancelCellEdit: controller.cancelCellEdit,
     scrollToRow: (rowId, options) => {
       // `pageRows`, not `displayRows`: a data row's DOM position is its place
       // in the currently rendered page — with grouping active, that's its
       // place in the grouped, flattened output; with pagination also active,
       // that's the page's own slice of it. A row on a different page isn't
       // in the DOM at all, so there is nothing to scroll to.
-      const index = controller
-        .getView()
-        .pageRows.findIndex(
-          (entry) => entry.kind === "data" && entry.rowId === rowId,
-        );
+      const index = pageRowIndex(controller.getView().pageRows, rowId);
       if (index === -1) return;
       // Under virtualization the target row may not be mounted at all —
       // `virtualizer.scrollToIndex` estimates, scrolls, and self-corrects
@@ -1346,6 +1413,8 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
               nav={nav}
               selection={selection}
               controller={controller}
+              editedCell={editedCell}
+              focusTabStop={focusTabStop}
               aggregates={aggregates}
               groupAggregateDisplay={groupAggregateDisplay}
               virtualRange={virtualized ? virtualizer : null}

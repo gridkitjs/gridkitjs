@@ -53,7 +53,7 @@ controller.setCellEditDraft({ kind: "text", text: "5" });
 controller.commitCellEdit(); // true: onCellEditCommit gets { value: 5, previousValue: 3, … }
 ```
 
-Give `getRowId` with an editable column: without it a row's id is its position, so an edit follows a position as rows move.
+Give `getRowId` with an editable column: without it a row's id is its position, so an edit follows a position as rows move. The controller reports a column with `editable` set and no `getRowId` once, through `console.error`, when it is created or given new options.
 
 ## Column options
 
@@ -133,17 +133,21 @@ Stored values keep one fixed form whatever the locale: the filter menu's operand
 
 An edit stays open while `isCellEditable` accepts its cell, and is cancelled, unreported, the moment it does not. The controller checks after every action and every `setOptions`, and once at the end of a `restoreState`:
 
-| Change during an edit                                          | The edit            |
-| -------------------------------------------------------------- | ------------------- |
-| A sort or filter that keeps the row on the page                | Kept                |
-| A page change, filter or sort that takes the row off the page  | Cancelled           |
-| Collapsing the row's group                                     | Cancelled           |
-| Hiding the column, or `columns` dropping it                    | Cancelled           |
-| Hiding another column; reordering, pinning or resizing any     | Kept                |
-| New `dataSource` with the row in it, its `editable` still true | Kept, draft and all |
-| The row gone from `dataSource`, or `editable(row)` now false   | Cancelled           |
+| Change during an edit                                                       | The edit            |
+| --------------------------------------------------------------------------- | ------------------- |
+| A sort or filter that keeps the row on the page                             | Kept                |
+| A page change, filter or sort that takes the row off the page               | Cancelled           |
+| A row grouping change that leaves the row on the page, its group open       | Kept                |
+| Collapsing the row's group, or row grouping that puts it in a collapsed one | Cancelled           |
+| Hiding the column, or `columns` dropping it                                 | Cancelled           |
+| Hiding another column; reordering, pinning or resizing any                  | Kept                |
+| A selection change, or `loading`                                            | Kept                |
+| New `dataSource` with the row in it, its `editable` still true              | Kept, draft and all |
+| The row gone from `dataSource`, or `editable(row)` now false                | Cancelled           |
 
-A `current` draft shows the new value when the data changes under it, and a commit reports the cell's value at commit time as `previousValue`. A cancel from an action calls the subscribers; one from `setOptions` does not, as nothing `setOptions` changes does.
+A change of sort, filter or row grouping sends an uncontrolled pagination back to the first page, so it cancels an edit on a later page even when the row still passes. A `current` draft shows the new value when the data changes under it, while any other draft keeps what the user typed, and a commit reports the cell's value at commit time as `previousValue`. A cancel from an action calls the subscribers; one from `setOptions` does not, as nothing `setOptions` changes does.
+
+In `DataGrid`, the user's own changes, such as a click on the pager, a header or the column chooser, move focus out of the editor first, which commits the edit. The rule above decides what anything else does to it: the `ref`, controlled props, new data, or a change made while a refused commit has left the edit open. When the grid cancels an edit whose editor held focus, focus goes to the grid's focused cell, clamped into the rows and columns left, without scrolling to it.
 
 ## The commit event
 
@@ -158,7 +162,7 @@ A `current` draft shows the new value when the data changes under it, and a comm
 | `value`         | `unknown` | The value committed, parsed and validated.                        |
 | `previousValue` | `unknown` | The cell's value at commit time, which may differ from its start. |
 
-Until the app passes new rows the cell shows what `dataSource` holds: there is no pending value.
+Until the app passes new rows the cell shows what `dataSource` holds: there is no pending value. An app writing the value in its handler shows it as the edit closes; one saving it first shows the old value until its new rows arrive, unless it writes the value at once and puts the old one back if the save fails; one refusing the change passes nothing, so the cell keeps its value, which the next commit reports as `previousValue`.
 
 ## Custom editors
 

@@ -46,6 +46,7 @@ import type {
   ResolvedGroupRow,
   ResolvedGroupSummaryRow,
   ResolvedRow,
+  SelectedCellRef,
   SortDirection,
 } from "../index";
 
@@ -106,6 +107,12 @@ describe("the types DataGrid's props and api name", () => {
     expectTypeOf<
       Extract<CellEditState, { kind: "editing" }>["draft"]
     >().toEqualTypeOf<CellEditDraft>();
+    expectTypeOf<
+      ReturnType<Api["getCellEdit"]>
+    >().toEqualTypeOf<CellEditState>();
+    expectTypeOf<
+      Parameters<Api["startCellEdit"]>[0]
+    >().toEqualTypeOf<SelectedCellRef>();
 
     expectTypeOf<Props["columnSort"]>().toEqualTypeOf<
       ColumnSortState | undefined

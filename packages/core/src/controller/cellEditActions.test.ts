@@ -417,6 +417,66 @@ describe("createGridController: an edit whose cell goes", () => {
     expect(controller.getCellEdit()).toBe(open);
   });
 
+  test("is kept when its column is resized", () => {
+    const { controller } = create();
+    controller.startCellEdit(amount, { kind: "text", text: "15" });
+    const open = controller.getCellEdit();
+    controller.resizeColumn("Amount", 240, "end");
+    controller.setColumnSizing({ Region: 200 });
+    expect(controller.getCellEdit()).toBe(open);
+  });
+
+  test("is kept by a grouping that leaves its row in an expanded group", () => {
+    const { controller } = create();
+    controller.startCellEdit(region);
+    const open = controller.getCellEdit();
+    controller.setGroupBy([{ columnId: "Region" }]);
+    expect(controller.getCellEdit()).toBe(open);
+  });
+
+  test("is cancelled by a grouping that puts its row in a collapsed group", () => {
+    const { controller } = create({
+      defaultGroupExpansion: { mode: "allCollapsed", except: [] },
+    });
+    controller.startCellEdit(region);
+    controller.setGroupBy([{ columnId: "Region" }]);
+    expect(controller.getCellEdit()).toEqual({ kind: "idle" });
+  });
+
+  test("is cancelled on a later page by a filter its row passes, which goes back to the first page", () => {
+    const { controller } = create({
+      paginated: true,
+      defaultPagination: { pageIndex: 1, pageSize: 2 },
+    });
+    controller.startCellEdit(region);
+    controller.setFilter([{ kind: "text", columnId: "Region", query: "%e%" }]);
+    expect(controller.getState().pagination.pageIndex).toBe(0);
+    expect(controller.getCellEdit()).toEqual({ kind: "idle" });
+  });
+
+  test("is cancelled, unreported, when a controlled page moves on", () => {
+    const { controller, base, listener } = create({
+      paginated: true,
+      pagination: { pageIndex: 0, pageSize: 2 },
+    });
+    controller.startCellEdit(amount);
+    listener.mockClear();
+    controller.setOptions({
+      ...base,
+      paginated: true,
+      pagination: { pageIndex: 1, pageSize: 2 },
+    });
+    expect(controller.getCellEdit()).toEqual({ kind: "idle" });
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  test("is cancelled by a restore that hides its column", () => {
+    const { controller } = create();
+    controller.startCellEdit(amount);
+    controller.restoreState({ columnVisibility: { Amount: false } });
+    expect(controller.getCellEdit()).toEqual({ kind: "idle" });
+  });
+
   test("is judged once at the end of a restore", () => {
     const { controller, listener } = create({
       paginated: true,

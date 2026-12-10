@@ -88,6 +88,7 @@ export {
   writingDirection,
   type AttachedChecklist,
   type ChecklistOptions,
+  type KeptRow,
   type LiveAnnouncer,
   type OverlayAlign,
   type OverlayAnchor,
@@ -102,4 +103,5 @@ export {
   type OverlaySize,
   type RowVirtualizer,
   type RowVirtualizerOptions,
+  type RowVirtualizerRange,
 } from "@gridkitjs/forms-dom";
