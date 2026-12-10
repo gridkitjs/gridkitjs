@@ -116,6 +116,10 @@ export function App() {
 
 The price cells read "1.234,50 €", and an edit that leaves one empty or negative is refused. The form's Price is a euro `NumberInput`, marked required, refusing a negative price with the same message. Status cells, their filter checklist and the form's `Select` all show "Open" and "Paid".
 
+A whole app built this way, an order grid with a filter menu in German and the form that edits the chosen order, with a customer lookup, runs on StackBlitz:
+
+<StackblitzExample path="forms-with-grid" title="Orders grid and form" />
+
 ## Props
 
 | Prop           | Type                                | Default | Description                                                                                                                                                        |

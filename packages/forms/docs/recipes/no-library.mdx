@@ -105,6 +105,10 @@ export function App() {
 
 The `Form` refuses a submit while Customer or Price is empty, before the action runs. The server's error on Price shows under it and in the `MessageSummary` until the next answer replaces it.
 
+A whole app posting a form this way, with a text, number, date range, select, checkbox and switch in three locales, runs on StackBlitz:
+
+<StackblitzExample path="forms-basic" title="A form with no library" />
+
 ## The hidden inputs
 
 Each input submits under its `name`, and a composite input under the name with a suffix per part:

@@ -159,6 +159,10 @@ export function App() {
 
 The form opens on customer 42, whose record `resolve` loads, so its code and name show. Typing `C-00` lists the customers it matches; typing `C-0042` and <Kbd>Tab</Kbd> chooses that customer; <Kbd>F4</Kbd> searches by name and city in the grid. A code that is no customer stays in the box with "No record has the code …", and the form refuses to submit until it is fixed.
 
+A customer lookup over a local list, with its picker, in an order form beside the orders grid, runs on StackBlitz:
+
+<StackblitzExample path="forms-with-grid" title="Orders grid and form" />
+
 ## Dependent lookups
 
 A lookup that depends on another field, a city on the country chosen, takes that field's value as `filters`. The app computes them from its own state, and they are compared by value, so an inline `{ country }` is fine. They reach the source's `search`, `resolve` and `matchCode`, and a server picker's `load` as `query.filters`. When they change, the value is checked again under them: a record they no longer admit is flagged with "“SKP” is not available with the current choices" and blocks a submit, or with `clearOnFiltersChange` the value is cleared. [Filters from other fields](/docs/forms-lookup/lookup#filters-from-other-fields) has a complete country and city form.
