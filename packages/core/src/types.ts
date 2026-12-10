@@ -10,6 +10,7 @@ import type { ExportScalar } from "./export/types";
 // Defined in forms-core, so a grid column and a form field share one
 // definition and its types.
 export type {
+  ChoiceOption,
   FieldDefinition,
   FieldFormat,
   FieldPath,

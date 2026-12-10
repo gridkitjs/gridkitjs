@@ -15,6 +15,7 @@ export type {
   CellEditDraft,
   CellEditState,
   CellTemplateContext,
+  ChoiceOption,
   ColumnDefinition,
   FieldDefinition,
   FieldFormat,

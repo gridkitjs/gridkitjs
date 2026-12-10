@@ -8,6 +8,7 @@ import type {
   CellEditCommitEvent,
   CellEditDraft,
   CellEditState,
+  ChoiceOption,
   ColumnAlignment,
   ColumnDefinition,
   ColumnFilterMenuOptions,
@@ -76,6 +77,9 @@ describe("the types DataGrid's props and api name", () => {
     expectTypeOf<Column["type"]>().toEqualTypeOf<ColumnType | undefined>();
     expectTypeOf<Column["type"]>().toEqualTypeOf<FieldType | undefined>();
     expectTypeOf<Column["format"]>().toEqualTypeOf<FieldFormat | undefined>();
+    expectTypeOf<Column["options"]>().toEqualTypeOf<
+      readonly ChoiceOption[] | undefined
+    >();
     expectTypeOf<Column["alignment"]>().toEqualTypeOf<
       ColumnAlignment | undefined
     >();

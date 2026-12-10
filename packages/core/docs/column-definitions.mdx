@@ -97,7 +97,7 @@ Formatters are built once per type, locale and `format` object and reused, so ke
 
 ## Columns with options
 
-A column's `options` list the values it holds, each a `ChoiceOption` (`{ value, label }`, from `@gridkitjs/forms-core`), in the order they mean something in: Low, Medium, High. `type` still says what kind of value the keys are. The grid then reads and orders the column by them:
+A column's `options` list the values it holds, each a `ChoiceOption` (`{ value, label }`, from `@gridkitjs/forms-core` and exported by `@gridkitjs/core` and `@gridkitjs/react` too), in the order they mean something in: Low, Medium, High. `type` still says what kind of value the keys are. The grid then reads and orders the column by them:
 
 - **Text.** A cell holding an option's `value` reads as its `label`: in the cell, a group header, the filter checklist, and an export's, a copy's or a print's text. An export's typed value stays the key. A text filter, the search box's included, and the text operators (`contains`, `notContains`, `startsWith`, `endsWith`) match the label. A `valueFormatter` still decides a cell's text, and a value no option holds reads as it would without options.
 - **Order.** The column sorts in the options' order, with values no option holds after every option, ordered among themselves by `type`. Descending reverses that order; blanks stay last either way. Row grouping and the filter checklist order the column's values the same way.
