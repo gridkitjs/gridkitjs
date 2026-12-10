@@ -72,7 +72,10 @@ import GroupByBar from "./components/GroupByBar";
 import { announcedCallbacks } from "./announcedCallbacks";
 import { ariaAttr } from "./ariaAttr";
 import { isInCellEditor } from "./cellEditor/editorTargets";
-import { useAnnounceCellEditRefusals } from "./cellEditor/useCellEdit";
+import {
+  useAnnounceCellEditRefusals,
+  useEditedCell,
+} from "./cellEditor/useCellEdit";
 import { classNames } from "./classNames";
 import useGridCopy from "./clipboard/useGridCopy";
 import useGridCommands from "./commands/useGridCommands";
@@ -584,6 +587,16 @@ function tablesStyle(
   return Object.keys(style).length === 0 ? undefined : (style as CSSProperties);
 }
 
+/** The place of the data row `rowId` on the page drawn, or `-1` off it. */
+function pageRowIndex<Row>(
+  pageRows: readonly DisplayRow<Row>[],
+  rowId: string,
+): number {
+  return pageRows.findIndex(
+    (entry) => entry.kind === "data" && entry.rowId === rowId,
+  );
+}
+
 /**
  * What the empty message is handed, or `null` while it does not show: while
  * there are rows, in a grid with no columns for it to span, while the app
@@ -691,6 +704,14 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   const [readPagination] = useState(() => paginationReader(controller));
   const [readSelectedRows] = useState(() => selectedRowsReader(controller));
 
+  /** The cell being edited, whose row stays drawn when it scrolls away. */
+  const editedCell = useEditedCell(controller);
+  const editedRowIndex = useMemo(
+    () =>
+      editedCell === null ? -1 : pageRowIndex(view.pageRows, editedCell.rowId),
+    [view.pageRows, editedCell],
+  );
+
   /**
    * `enabled` is `virtualized` alone, independent of `height`: an `auto`
    * height body has no `overflow`, so its measured `clientHeight` covers
@@ -705,6 +726,8 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
     bodyTableRef,
     estimatedRowHeight,
     overscan,
+    // The editor and the text typed in it outlive scrolling away.
+    keptIndex: editedRowIndex === -1 ? null : editedRowIndex,
   });
 
   useEffect(() => {
@@ -1098,11 +1121,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
       // place in the grouped, flattened output; with pagination also active,
       // that's the page's own slice of it. A row on a different page isn't
       // in the DOM at all, so there is nothing to scroll to.
-      const index = controller
-        .getView()
-        .pageRows.findIndex(
-          (entry) => entry.kind === "data" && entry.rowId === rowId,
-        );
+      const index = pageRowIndex(controller.getView().pageRows, rowId);
       if (index === -1) return;
       // Under virtualization the target row may not be mounted at all —
       // `virtualizer.scrollToIndex` estimates, scrolls, and self-corrects
@@ -1346,6 +1365,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
               nav={nav}
               selection={selection}
               controller={controller}
+              editedCell={editedCell}
               aggregates={aggregates}
               groupAggregateDisplay={groupAggregateDisplay}
               virtualRange={virtualized ? virtualizer : null}

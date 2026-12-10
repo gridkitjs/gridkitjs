@@ -68,6 +68,23 @@ const initialRows: readonly CellEditRow[] = [
   },
 ];
 
+/** Plain rows after the first three, `r1` onwards, for a grid tall enough to scroll. */
+function extraRowsOf(count: number): CellEditRow[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `r${String(index + 1)}`,
+    name: `Row ${String(index + 1)}`,
+    amount: index + 1,
+    price: 10,
+    share: 0.5,
+    level: "low",
+    code: "RW",
+    due: null,
+    updated: new Date(2024, 0, 1, 12, 0),
+    done: false,
+    status: "open",
+  }));
+}
+
 /**
  * How many times each row's cells have been drawn, by row id. Kept across
  * mounts, so a spec reads it before and after an action and compares the two
@@ -222,6 +239,8 @@ export interface CellEditGridProps extends Omit<
 > {
   /** The cell the buttons start an edit on. */
   editCell: { readonly rowId: string; readonly columnId: string };
+  /** How many plain rows follow the first three (`r1`, `r2`, …); none by default. */
+  extraRows?: number;
 }
 
 /**
@@ -243,10 +262,14 @@ export interface CellEditGridProps extends Omit<
  */
 export default function CellEditGrid({
   editCell,
+  extraRows = 0,
   ...props
 }: CellEditGridProps) {
   const api = useRef<DataGridApi<CellEditRow>>(null);
-  const [rows, setRows] = useState(initialRows);
+  const [rows, setRows] = useState(() => [
+    ...initialRows,
+    ...extraRowsOf(extraRows),
+  ]);
   const [commits, setCommits] = useState<
     readonly CellEditCommitEvent<CellEditRow>[]
   >([]);

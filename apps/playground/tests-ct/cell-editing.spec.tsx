@@ -6,6 +6,7 @@ import type { MountResult } from "@playwright/experimental-ct-react";
 import { expect, test } from "./support/coverage";
 import { mountGrid } from "./support/mountGrid";
 import CellEditGrid, { type CellEditGridProps } from "./support/CellEditGrid";
+import { scrollArea } from "./support/scrollport";
 
 async function mountEditing(
   mount: Parameters<typeof mountGrid>[0],
@@ -1351,5 +1352,199 @@ test.describe("focus leaving the editor", () => {
 
     await expect(done).toBeFocused();
     await expect(root.locator(".gridkit-cell-editor")).toHaveCount(1);
+  });
+});
+
+test.describe("scrolling away from an editor", () => {
+  /** A virtualized grid of 203 rows, about six of them on screen, editing `r5`'s name. */
+  function mountScrolling(
+    mount: Parameters<typeof mountGrid>[0],
+    props: Omit<CellEditGridProps, "editCell"> = {},
+  ): Promise<MountResult> {
+    return mountEditing(
+      mount,
+      { rowId: "r5", columnId: "name" },
+      { extraRows: 200, virtualized: true, height: 240, ...props },
+    );
+  }
+
+  /** Scrolls the rows to `top` and lets the virtualizer draw what is there. */
+  async function scrollRowsTo(root: MountResult, top: number): Promise<void> {
+    await scrollArea(root).evaluate((area, scrollTop) => {
+      area.scrollTop = scrollTop;
+      return new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      });
+    }, top);
+  }
+
+  /**
+   * The rows on screen, each with how far down the rows it starts, and the
+   * height of everything the area scrolls.
+   */
+  function rowsOnScreen(
+    root: MountResult,
+  ): Promise<{ height: number; rows: [string, number][] }> {
+    return scrollArea(root).evaluate((area) => {
+      const box = area.getBoundingClientRect();
+      const rows = Array.from(
+        area.querySelectorAll<HTMLElement>("tbody tr[data-gridkit-row-id]"),
+      )
+        .filter((element) => {
+          const rect = element.getBoundingClientRect();
+          return rect.bottom > box.top && rect.top < box.bottom;
+        })
+        .map((element): [string, number] => [
+          element.dataset.gridkitRowId ?? "",
+          Math.round(
+            element.getBoundingClientRect().top - box.top + area.scrollTop,
+          ),
+        ]);
+      return { height: Math.round(area.scrollHeight), rows };
+    });
+  }
+
+  /** `rowsOnScreen` once the rows just mounted are measured and placed. */
+  async function settledRowsOnScreen(
+    root: MountResult,
+  ): Promise<{ height: number; rows: [string, number][] }> {
+    let last = await rowsOnScreen(root);
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await scrollArea(root).evaluate(
+        () =>
+          new Promise((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(resolve));
+          }),
+      );
+      const next = await rowsOnScreen(root);
+      if (JSON.stringify(next) === JSON.stringify(last)) {
+        return next;
+      }
+      last = next;
+    }
+    return last;
+  }
+
+  async function startTyping(root: MountResult, page: Page): Promise<Locator> {
+    await cell(root, "r5", "name").click();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Ace");
+    return root.getByRole("textbox", { name: "Name" });
+  }
+
+  test("the editor stays drawn with its text and focus, the rows where they were", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountScrolling(mount);
+    // Measured once without an edit, so the pass with one reads the same
+    // heights.
+    await scrollRowsTo(root, 5000);
+    const unedited = await settledRowsOnScreen(root);
+    await scrollRowsTo(root, 0);
+    const name = await startTyping(root, page);
+    const startedAt = await rowsOnScreen(root);
+    const startTop = await scrollArea(root).evaluate((area) => area.scrollTop);
+
+    await scrollRowsTo(root, 5000);
+
+    await expect(row(root, "r5")).toHaveCount(1);
+    await expect(row(root, "r5")).not.toBeInViewport();
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue("Ace");
+    await expect.poll(() => rowsOnScreen(root)).toEqual(unedited);
+
+    await scrollRowsTo(root, startTop);
+
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue("Ace");
+    expect(await rowsOnScreen(root)).toEqual(startedAt);
+    await page.keyboard.press("Enter");
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "r5", columnId: "name", value: "Ace", previousValue: "Row 5" },
+    ]);
+  });
+
+  test("a key pressed in the editor brings it back into view", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountScrolling(mount);
+    const name = await startTyping(root, page);
+    await scrollRowsTo(root, 5000);
+    await expect(cell(root, "r5", "name")).not.toBeInViewport();
+
+    await page.keyboard.press("d");
+
+    await expect(cell(root, "r5", "name")).toBeInViewport();
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue("Aced");
+  });
+
+  test("Enter commits and gives focus back to the cell, in view", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountScrolling(mount);
+    await startTyping(root, page);
+    await scrollRowsTo(root, 5000);
+
+    await page.keyboard.press("Enter");
+
+    await expect(cell(root, "r5", "name")).toBeFocused();
+    await expect(cell(root, "r5", "name")).toBeInViewport();
+    await expect(cell(root, "r5", "name")).toHaveText("Ace");
+  });
+
+  test("an edit ended through the ref gives focus back to the cell, in view", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountScrolling(mount);
+    await startTyping(root, page);
+    await scrollRowsTo(root, 5000);
+
+    await press(root, "cancel-edit");
+
+    await expect(cell(root, "r5", "name")).toBeFocused();
+    await expect(cell(root, "r5", "name")).toBeInViewport();
+    await expect(cell(root, "r5", "name")).toHaveText("Row 5");
+  });
+
+  test("an edit ended by focus leaving lets the row go", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountScrolling(mount);
+    await startTyping(root, page);
+    await scrollRowsTo(root, 5000);
+
+    await root.getByTestId("after-grid").click();
+
+    await expect(row(root, "r5")).toHaveCount(0);
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "r5", columnId: "name", value: "Ace", previousValue: "Row 5" },
+    ]);
+  });
+
+  test("unmounting with the row kept drawn reports no error", async ({
+    mount,
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => {
+      errors.push(error.message);
+    });
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+    const root = await mountScrolling(mount);
+    await startTyping(root, page);
+    await scrollRowsTo(root, 5000);
+    await expect(row(root, "r5")).toHaveCount(1);
+
+    await root.unmount();
+
+    expect(errors).toEqual([]);
   });
 });

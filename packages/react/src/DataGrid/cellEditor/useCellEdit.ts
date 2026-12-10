@@ -23,10 +23,10 @@ function editedCellReader<Row>(
 }
 
 /**
- * Which cell is being edited, or `null`: for the body, which draws the
- * editor in that cell. It re-renders when an edit starts, ends or moves to
- * another cell, never as the user types, which only the editor follows
- * (`useCellEditState`).
+ * Which cell is being edited, or `null`: for the grid, which keeps that
+ * cell's row drawn and draws the editor in the cell. It re-renders when an
+ * edit starts, ends or moves to another cell, never as the user types,
+ * which only the editor follows (`useCellEditState`).
  *
  * Read while drawing as well as on change: the controller drops an edit
  * whose cell it can no longer edit during `setOptions`, which calls no
