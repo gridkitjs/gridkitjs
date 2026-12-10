@@ -1,0 +1,39 @@
+@import "@gridkitjs/theme-css/forms.css";
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background-color: var(--gridkit-surface);
+  color: var(--gridkit-fg);
+}
+
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.actions button {
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--gridkit-line);
+  border-radius: var(--gridkit-control-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.actions button[type="submit"] {
+  border-color: var(--gridkit-accent);
+  background: var(--gridkit-accent);
+  color: var(--gridkit-accent-fg);
+}
+
+pre {
+  font-size: 0.8125rem;
+}

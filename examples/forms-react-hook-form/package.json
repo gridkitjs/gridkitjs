@@ -1,0 +1,28 @@
+{
+  "name": "gridkit-example-forms-react-hook-form",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@gridkitjs/forms": "^0.1.0",
+    "@gridkitjs/forms-react-hook-form": "^0.1.0",
+    "@gridkitjs/theme-css": "^0.5.0",
+    "@hookform/resolvers": "^7.0.13",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-hook-form": "^7.93.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "@vitejs/plugin-react": "^6.0.5",
+    "typescript": "^6.0.3",
+    "vite": "^8.2.0"
+  }
+}
