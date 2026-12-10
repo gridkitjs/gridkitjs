@@ -610,3 +610,39 @@ test.describe("pinned columns", () => {
     expect(menu.y).toBeCloseTo(cell.y + cell.height, 0);
   });
 });
+
+test.describe("cell editing", () => {
+  test("Tab opens the next editable cell's editor, to the left, and Shift+Tab the previous one's", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      rtlGrid({
+        columns: columns.map((column) => ({
+          ...column,
+          editable: column.field !== "id",
+        })),
+      }),
+    );
+    const name = bodyCell(root, 0, 1);
+    const status = bodyCell(root, 0, 2);
+    await name.click();
+    await page.keyboard.press("Enter");
+    await expect(name.getByRole("textbox")).toBeFocused();
+
+    await page.keyboard.press("Tab");
+
+    await expect(status.getByRole("textbox")).toBeFocused();
+    await expect(name.locator(".gridkit-cell-editor")).toHaveCount(0);
+    const [nameBox, statusBox] = await Promise.all([
+      boxOf(name),
+      boxOf(status),
+    ]);
+    expect(statusBox.x + statusBox.width).toBeCloseTo(nameBox.x, 0);
+
+    await page.keyboard.press("Shift+Tab");
+
+    await expect(name.getByRole("textbox")).toBeFocused();
+  });
+});

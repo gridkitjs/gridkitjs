@@ -807,3 +807,35 @@ test.describe("keyboard focus", () => {
     });
   }
 });
+
+test.describe("editing a pinned cell", () => {
+  for (const columnId of ["c1", "c7"]) {
+    test(`keeps its editor at the edge, opaque over the cells scrolled under it, ${columnId}`, async ({
+      mount,
+      page,
+    }) => {
+      const root = await mountGrid(
+        mount,
+        <div style={STRIPED}>
+          <PinnedColumnsGrid height={300} editable />
+        </div>,
+      );
+      const area = scrollArea(root);
+      const row = root.locator('[data-gridkit-row-id="r3"]');
+      const cell = row.locator(`[data-gridkit-column="${columnId}"]`);
+      await cell.click();
+      await page.keyboard.press("Enter");
+      const editor = cell.locator(".gridkit-cell-editor");
+      await expect(editor.getByRole("textbox")).toBeFocused();
+
+      await scrollSideways(area, 0.5);
+
+      await expect(editor.getByRole("textbox")).toBeFocused();
+      await expectPinnedAtEdges(row, await scrollportOf(area));
+      const box = await editor.boundingBox();
+      if (box === null) throw new Error("the editor is not drawn");
+      expect(await isUncovered(editor)).toBe(true);
+      expect(await redPixels(page, box)).toBe(0);
+    });
+  }
+});

@@ -47,6 +47,11 @@ const columns: readonly ColumnDefinition<PinnedRow, ReactNode>[] = [
   }),
 ];
 
+/** `columns` with the pinned ones editable. */
+const editableColumns = columns.map((column) =>
+  column.pinned === undefined ? column : { ...column, editable: true },
+);
+
 const aggregates: AggregateState<PinnedRow> = Array.from(
   { length: COLUMN_COUNT - 1 },
   (_, index) => ({ columnId: `c${String(index + 1)}`, fn: "sum" as const }),
@@ -67,22 +72,24 @@ function rowsOf(count: number): PinnedRow[] {
 
 /**
  * A grid wider than its container, with columns pinned to both edges, a
- * grand-total footer and red blocks in every unpinned cell. Templates are
+ * grand-total footer and red blocks in every unpinned cell; with `editable`,
+ * the pinned columns can be edited. Templates are
  * functions, which a spec cannot pass across Playwright CT's bridge, so they
  * live here; the spec passes everything else.
  */
 export default function PinnedColumnsGrid({
   rowCount = 40,
+  editable = false,
   ...props
 }: Omit<
   DataGridProps<PinnedRow>,
   "columns" | "dataSource" | "getRowId" | "aggregates"
-> & { readonly rowCount?: number }) {
+> & { readonly rowCount?: number; readonly editable?: boolean }) {
   return (
     <DataGrid<PinnedRow>
       resizeMode="fixed"
       {...props}
-      columns={columns}
+      columns={editable ? editableColumns : columns}
       dataSource={rowsOf(rowCount)}
       getRowId={(row) => row.id}
       aggregates={aggregates}
