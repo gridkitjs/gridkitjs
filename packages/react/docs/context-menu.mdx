@@ -57,15 +57,16 @@ The header menu:
 
 The cell menu:
 
-| Item                | Command                   | Shown when                                                    |
-| ------------------- | ------------------------- | ------------------------------------------------------------- |
-| Copy cell           | `copy.cell`               | Always; disabled on a column with `exportable: false`.        |
-| Copy row            | `copy.row`                | Always. Copies the row's shown cells.                         |
-| Copy selection      | `copy.selection`          | Anything is selectable; disabled until something is selected. |
-| Select all rows     | `selection.selectAllRows` | `selectable.rows` is `"multiple"`; disabled with no rows.     |
-| Clear selection     | `selection.clear`         | Anything is selectable; disabled until something is selected. |
-| Expand all groups   | `group.expandAll`         | The grid is grouped.                                          |
-| Collapse all groups | `group.collapseAll`       | The grid is grouped.                                          |
+| Item                | Command                   | Shown when                                                                                   |
+| ------------------- | ------------------------- | -------------------------------------------------------------------------------------------- |
+| Edit cell           | `edit.cell`               | The cell can be edited. Opens its [editor](/docs/react/cell-editing), hinting <Kbd>F2</Kbd>. |
+| Copy cell           | `copy.cell`               | Always; disabled on a column with `exportable: false`.                                       |
+| Copy row            | `copy.row`                | Always. Copies the row's shown cells.                                                        |
+| Copy selection      | `copy.selection`          | Anything is selectable; disabled until something is selected.                                |
+| Select all rows     | `selection.selectAllRows` | `selectable.rows` is `"multiple"`; disabled with no rows.                                    |
+| Clear selection     | `selection.clear`         | Anything is selectable; disabled until something is selected.                                |
+| Expand all groups   | `group.expandAll`         | The grid is grouped.                                                                         |
+| Collapse all groups | `group.collapseAll`       | The grid is grouped.                                                                         |
 
 The copy items put the cell, the row or the selection on the clipboard — see [clipboard](/docs/react/clipboard).
 
@@ -309,4 +310,5 @@ Each menu's accessible name is a message — `headerMenuLabel`, "Name column men
 
 - [Toolbar](/docs/react/toolbar) for the same commands in a bar.
 - [Localization](/docs/react/localization) for the item labels.
+- [Cell editing](/docs/react/cell-editing) for what "Edit cell" opens.
 - [core: Commands and menus](/docs/core/commands) for the framework-free model.

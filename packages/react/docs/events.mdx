@@ -47,6 +47,12 @@ Neither fires for a group header or a group's summary row; a click there expands
 />
 ```
 
+## Cell editing
+
+| Prop               | Type                                        | Description                                                                                                                                                                                                                                                                                                                                  |
+| ------------------ | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onCellEditCommit` | `(event: CellEditCommitEvent<Row>) => void` | Fires once per committed edit to a cell of an `editable` column, after the editor has closed, with `{ rowId, columnId, field, row, value, previousValue }`. A cancelled or refused edit fires nothing. The grid never writes the value: write it into your rows and pass the new `dataSource`. See [cell editing](/docs/react/cell-editing). |
+
 ## Commands and the context menu
 
 | Prop                      | Type                                          | Description                                                                                                                                                                                                                                                      |
@@ -72,3 +78,4 @@ Every payload's fields are broken down where its feature lives, rather than repe
 - [Controlled and uncontrolled state](/docs/react/state) for holding the state these events report.
 - [Imperative handle](/docs/react/imperative-handle) for `subscribe` and the ref's reads.
 - [DataGrid](/docs/react/data-grid) for the full props list.
+- [Cell editing](/docs/react/cell-editing) for writing a committed value back.

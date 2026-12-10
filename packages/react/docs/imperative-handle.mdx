@@ -213,7 +213,7 @@ export default function App() {
 
 ### Editing a cell
 
-`startCellEdit` opens the editor on a cell of an [editable column](/docs/core/editing#which-cells-are-editable), as the user starting an edit there would, and moves focus into it. It returns `false`, opening nothing, for a cell that is not editable and for a row on another page; it is not paged to. An edit open on another cell is committed first, and cancelled if its commit is refused. Under [`virtualized`](/docs/react/row-virtualization#an-open-editor-stays-drawn), a row that is not drawn is drawn at once and scrolled into view.
+`startCellEdit` opens the editor on a cell of an [editable column](/docs/react/cell-editing), as the user starting an edit there would, and moves focus into it. It returns `false`, opening nothing, for a cell that is not editable and for a row on another page; it is not paged to. An edit open on another cell is committed first, and cancelled if its commit is refused. Under [`virtualized`](/docs/react/row-virtualization#an-open-editor-stays-drawn), a row that is not drawn is drawn at once and scrolled into view.
 
 `commitCellEdit` commits the open edit as <Kbd>Enter</Kbd> does: a value the column accepts closes the edit and is reported through `onCellEditCommit`, and a refusal keeps it open with its message. It returns whether an edit closed, `false` when refused or when none was open. `cancelCellEdit` closes it as <Kbd>Escape</Kbd> does, reporting nothing. Either one gives focus back to the cell when it was in the editor.
 
@@ -330,3 +330,4 @@ Each hook falls back to an empty/zero value before the grid mounts, the same way
 - [Row grouping](/docs/react/row-grouping) for `getGroupBy`/`getGroupExpansion`/`getDisplayRows`/`expandAllGroups`/`collapseAllGroups`, in depth.
 - [Pagination](/docs/react/pagination) for `getPagination`/`getPageCount`/`goToPage`/`nextPage`/`previousPage`/`setPageSize`, in depth.
 - [Aggregate functions](/docs/react/aggregate-functions) for `getAggregates`, and reading a group's own results off `getDisplayRows`, in depth.
+- [Cell editing](/docs/react/cell-editing) for `startCellEdit`/`commitCellEdit`/`cancelCellEdit`/`getCellEdit`, in depth.

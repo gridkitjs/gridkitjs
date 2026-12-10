@@ -13,6 +13,8 @@ A template is for markup: a link or a button in a cell, a badge, a style that de
 
 A control in a template, such as an input, a select or a button, keeps the keys it needs: a text field takes every key typed into it, and a button takes <Kbd>Space</Kbd> and <Kbd>Enter</Kbd> without selecting its row. <Kbd>Tab</Kbd> reaches it, and <Kbd>Escape</Kbd> returns focus to its cell; see [controls inside cells](/docs/react/accessibility#controls-inside-cells).
 
+To let the user change a cell's value, mark the column `editable` rather than drawing an input in a template: the grid then opens an editor on <Kbd>Enter</Kbd>, parses and validates what was typed, and reports one commit, with <Kbd>Escape</Kbd> to drop it; see [cell editing](/docs/react/cell-editing). A template's own controls suit what acts on the row instead, such as a button or a toggle that saves at once. A column's `editTemplate` draws a custom editor within editing.
+
 ## Formatted currency column
 
 <ColumnTemplatesExample />
@@ -99,5 +101,6 @@ Without Tailwind, give the element a class of your own and style it in your styl
 ## See also
 
 - [Column definitions](/docs/react/column-definition) for `format`, `valueFormatter`, `cellClassName` and every other field.
+- [Cell editing](/docs/react/cell-editing) for editing a value in place, and `editTemplate`.
 - [Theming](/docs/theme-tailwind#theme-tokens) for the palette tokens a template can use.
 - [Pagination](/docs/react/pagination) for `rowIndex` and `datasetIndex` on a paged grid.
