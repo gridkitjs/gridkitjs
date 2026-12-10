@@ -217,7 +217,7 @@ export default function App() {
 
 `commitCellEdit` commits the open edit as <Kbd>Enter</Kbd> does: a value the column accepts closes the edit and is reported through `onCellEditCommit`, and a refusal keeps it open with its message. It returns whether an edit closed, `false` when refused or when none was open. `cancelCellEdit` closes it as <Kbd>Escape</Kbd> does, reporting nothing. Either one gives focus back to the cell when it was in the editor.
 
-`getCellEdit` returns the [edit state](/docs/core/editing#the-edit-state): `{ kind: "idle" }`, or the cell's `rowId` and `columnId` with its `draft`, `kind: "invalid"` with a `message` after a refused commit.
+`getCellEdit` returns the [edit state](/docs/core/editing#the-edit-state): `{ kind: "idle" }` with no editor open, `{ kind: "editing", rowId, columnId, draft }` while one is, and `kind: "invalid"`, with the refusal's `message` as well, after a refused commit.
 
 ```tsx title="App.tsx"
 import { useRef, useState } from "react";
