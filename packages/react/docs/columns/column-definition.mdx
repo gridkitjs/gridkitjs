@@ -46,7 +46,7 @@ Every entry in `columns` is a `ColumnDefinition<Row>`, the same shape `defineCol
 
 ## Formatting values
 
-A column with no `cellTemplate` shows its value as text, and its aggregates in the footer and group headers read the same way. Booleans read `true` / `false`, `null` and `undefined` leave the cell empty, and a value one of the column's [`options`](#columns-with-options) holds shows that option's label.
+A column with no `cellTemplate` shows its value as text, and its aggregates in the footer and group headers read the same way. Booleans read "Yes" / "No", the `booleanTrue` and `booleanFalse` [messages](/docs/react/localization), `null` and `undefined` leave the cell empty, and a value one of the column's [`options`](#columns-with-options) holds shows that option's label.
 
 Dates and numbers are formatted through `Intl` only once you ask for it, by giving the column a `format` or the grid a [`locale`](/docs/react/data-grid#props). Until then they print as they always have: a number as-is (`1234.5`), a total in the footer or a group header with digit grouping (`1,234.5`), a date through `toLocaleString()`. Once asked, the column's `type` picks how:
 
