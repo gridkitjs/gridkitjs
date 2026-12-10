@@ -23,6 +23,7 @@ import {
   type ContextMenuRequest,
   type OverlayAnchor,
 } from "@gridkitjs/dom";
+import { isInCellEditor } from "../cellEditor/editorTargets";
 import type { GridCommandsApi } from "../commands/useGridCommands";
 import { overlayScope, type OverlayScope } from "../overlay/Overlay";
 import type { GridOverlayApi } from "../overlay/useGridOverlay";
@@ -240,6 +241,10 @@ export default function useContextMenu<Row>({
   }
 
   function handleRequest({ target, point }: ContextMenuRequest): boolean {
+    // A cell editor's menu is the browser's: cut, copy and paste for its text.
+    if (isInCellEditor(target)) {
+      return false;
+    }
     const place = placeAt(target, parts());
     return place !== null && openAt(place, point);
   }

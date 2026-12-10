@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, type ChangeEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  type ChangeEvent,
+  type FocusEvent,
+  type KeyboardEvent,
+} from "react";
 import {
   formatCellEditText,
   resolveColumnHeaderText,
@@ -21,7 +29,13 @@ import {
 import type { ColumnDefinition } from "../DataGrid";
 import { classNames } from "../classNames";
 import type { DataGridController } from "../useGridController";
+import { tabTarget } from "./editKeys";
 import { useCellEditState } from "./useCellEdit";
+
+/** The cell an editor is drawn in. */
+function cellOf(editor: HTMLElement): HTMLElement {
+  return editor.closest<HTMLElement>("[data-gridkit-column]") ?? editor;
+}
 
 type InputType = "text" | "date" | "datetime-local" | "checkbox";
 
@@ -228,6 +242,8 @@ interface CellEditorProps<Row> {
  * or the built-in editor for its `type`, and under it the message a refused
  * commit left. It follows the edit through a subscription of its own, so
  * typing re-renders it alone, not its row, and it takes focus once drawn.
+ * It ends the edit on Enter, Escape, Tab and focus leaving its cell, and a
+ * template's `commit` and `cancel` are those of Enter and Escape.
  */
 export default function CellEditor<Row>({
   controller,
@@ -241,6 +257,8 @@ export default function CellEditor<Row>({
   const edit = useCellEditState(controller);
   const errorId = useId();
   const editorRef = useRef<HTMLDivElement>(null);
+  /** The commit a Tab out of the grid holds until the browser has moved focus. */
+  const leaving = useRef<number | null>(null);
 
   // Once, as the edit starts: a later draft is the user's own typing, whose
   // caret the field keeps.
@@ -249,6 +267,24 @@ export default function CellEditor<Row>({
       focusCellEditor(editorRef.current, caretFor(controller.getCellEdit()));
     }
   }, [controller]);
+
+  // However the edit ends with focus in the editor (Enter, Escape, a
+  // template's own commit, the ref, a change that cancels it), focus goes
+  // back to its cell, which holds the tab stop, so the arrow keys work at
+  // once. Done while the editor is still in the document: once it is gone,
+  // the browser has dropped focus to the page. Focus the user moved
+  // elsewhere stays there.
+  useLayoutEffect(() => {
+    const editor = editorRef.current;
+    return () => {
+      if (leaving.current !== null) {
+        window.clearTimeout(leaving.current);
+      }
+      if (editor?.contains(editor.ownerDocument.activeElement) === true) {
+        cellOf(editor).focus({ preventScroll: true });
+      }
+    };
+  }, []);
 
   if (
     edit.kind === "idle" ||
@@ -260,6 +296,116 @@ export default function CellEditor<Row>({
   const error = edit.kind === "invalid" ? edit.message : null;
   const label = resolveColumnHeaderText(column);
   const setDraft = controller.setCellEditDraft;
+  const commit = () => {
+    controller.commitCellEdit();
+  };
+  const cancel = controller.cancelCellEdit;
+
+  /**
+   * Tab past the row's last editable cell (or Shift+Tab before its first):
+   * the browser's own Tab goes on from the cell, leaving the grid as it
+   * would from there, and the edit commits once it has. Until then the
+   * editor stays in the document, inert, so Tab skips it: Chromium and
+   * WebKit move focus nowhere when a `<select>` the key was pressed in is
+   * removed before the key's default action, which a commit drawn at once
+   * would do. A refused commit brings focus back into the editor.
+   */
+  function leaveGrid(editor: HTMLDivElement): void {
+    editor.inert = true;
+    cellOf(editor).focus({ preventScroll: true });
+    leaving.current = window.setTimeout(() => {
+      leaving.current = null;
+      if (controller.commitCellEdit() || !editor.isConnected) {
+        return;
+      }
+      editor.inert = false;
+      focusCellEditor(editor, "end");
+    });
+  }
+
+  /**
+   * Tab commits and opens the next editable cell's editor in the row, or
+   * the previous one's with Shift; a refused commit stays. Past the row's
+   * end it leaves the grid (`leaveGrid`).
+   */
+  function tab(event: KeyboardEvent<HTMLDivElement>, backwards: boolean): void {
+    const next = tabTarget(
+      controller.getView(),
+      { rowId, columnId },
+      backwards,
+    );
+    if (next === null) {
+      leaveGrid(event.currentTarget);
+      return;
+    }
+    event.preventDefault();
+    if (controller.commitCellEdit()) {
+      controller.startCellEdit(next);
+    }
+  }
+
+  /**
+   * Enter commits, Escape cancels and Tab moves on, unless the editor took
+   * the key for itself (`preventDefault`, a textarea's Enter) or an input
+   * method is composing with it. Every other key, and these with Ctrl, Alt
+   * or Meta, stays with the editor: the grid's handlers ignore keys from
+   * inside it (`isInCellEditor`).
+   */
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+    if (
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.metaKey
+    ) {
+      return;
+    }
+    switch (event.key) {
+      case "Enter":
+        event.preventDefault();
+        commit();
+        return;
+      case "Escape":
+        event.preventDefault();
+        cancel();
+        return;
+      case "Tab":
+        tab(event, event.shiftKey);
+        return;
+    }
+  }
+
+  /**
+   * Focus leaving the cell commits; a refused commit leaves the editor open
+   * and marked, focus where the user moved it. Judged a microtask later,
+   * once focus has settled: React blurs an input it moves with its row and
+   * focuses it again, and a window losing focus leaves it in the editor.
+   * Focus moving to another of the cell's own controls is no leaving.
+   */
+  function onBlur(event: FocusEvent<HTMLDivElement>): void {
+    const to = event.relatedTarget;
+    if (to instanceof Node && cellOf(event.currentTarget).contains(to)) {
+      return;
+    }
+    queueMicrotask(() => {
+      const editor = editorRef.current;
+      if (
+        editor === null ||
+        cellOf(editor).contains(editor.ownerDocument.activeElement)
+      ) {
+        return;
+      }
+      const open = controller.getCellEdit();
+      if (
+        open.kind !== "idle" &&
+        open.rowId === rowId &&
+        open.columnId === columnId
+      ) {
+        controller.commitCellEdit();
+      }
+    });
+  }
 
   const control = column.editTemplate ? (
     column.editTemplate({
@@ -277,10 +423,8 @@ export default function CellEditor<Row>({
       setText: (text) => {
         setDraft({ kind: "text", text });
       },
-      commit: () => {
-        controller.commitCellEdit();
-      },
-      cancel: controller.cancelCellEdit,
+      commit,
+      cancel,
     })
   ) : (
     <BuiltInEditor<Row>
@@ -301,6 +445,8 @@ export default function CellEditor<Row>({
         "gridkit-cell-editor",
         error === null ? "" : "is-invalid",
       )}
+      onKeyDown={onKeyDown}
+      onBlur={onBlur}
     >
       {control}
       {error !== null && (

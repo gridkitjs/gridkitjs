@@ -1,10 +1,12 @@
 import { keyOrigin } from "@gridkitjs/dom";
+import { isInCellEditor } from "./cellEditor/editorTargets";
 
 /**
  * Whether a key belongs to a control a template drew inside the grid rather
  * than to the grid: every key pressed in text entry, and Space or Enter
  * pressed on any other control. A control's navigation keys still move the
- * grid's focus, since it has no use for them.
+ * grid's focus, since it has no use for them. Every key pressed in a cell
+ * editor is the editor's, a checkbox editor's arrows included.
  */
 export function isControlKey(event: {
   readonly target: EventTarget;
@@ -12,6 +14,7 @@ export function isControlKey(event: {
 }): boolean {
   const origin = keyOrigin(event.target);
   return (
+    isInCellEditor(event.target) ||
     origin === "text-entry" ||
     (origin === "control" && (event.key === " " || event.key === "Enter"))
   );

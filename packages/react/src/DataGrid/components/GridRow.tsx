@@ -4,6 +4,7 @@ import {
   type FormatLocale,
   type GridMessages,
 } from "@gridkitjs/core";
+import { isColumnEditable } from "@gridkitjs/core/renderer";
 import { memo, type Ref } from "react";
 import type { ResolvedColumn } from "../DataGrid";
 import { ariaAttr } from "../ariaAttr";
@@ -57,6 +58,26 @@ interface GridRowProps<Row> {
   ref?: Ref<HTMLTableRowElement> | undefined;
 }
 
+/**
+ * A body cell's `aria-keyshortcuts`: Space and Enter select a selectable
+ * cell, Enter and F2 edit an editable one, and Shift+F10 opens the menu.
+ * The ContextMenu key needs no mention: it says what it does on its face.
+ */
+function cellShortcuts(
+  selectable: boolean,
+  editable: boolean,
+  contextMenu: boolean,
+): string {
+  return [
+    selectable ? "Space" : "",
+    selectable || editable ? "Enter" : "",
+    editable ? "F2" : "",
+    contextMenu ? "Shift+F10" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 function GridRowComponent<Row>({
   columns,
   rowId,
@@ -82,13 +103,6 @@ function GridRowComponent<Row>({
   controller,
   ref,
 }: GridRowProps<Row>) {
-  // The ContextMenu key needs no mention: it says what it does on its face.
-  const shortcuts = [
-    cellsSelectable ? "Space Enter" : "",
-    contextMenu ? "Shift+F10" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
   return (
     <tr
       // First, so the grid's own attributes below win over one of the same
@@ -130,6 +144,11 @@ function GridRowComponent<Row>({
         const value = accessDotted(row, column.field);
         const cellSelected = id === selectedColumnId;
         const editing = id === editingColumnId;
+        const shortcuts = cellShortcuts(
+          cellsSelectable,
+          isColumnEditable(column, row),
+          contextMenu,
+        );
         const content = column.cellTemplate
           ? column.cellTemplate({
               value,

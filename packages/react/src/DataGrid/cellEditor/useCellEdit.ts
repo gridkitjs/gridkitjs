@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { CellEditState, SelectedCellRef } from "@gridkitjs/core";
 import type { DataGridController } from "../useGridController";
 
@@ -37,6 +37,30 @@ export function useEditedCell<Row>(
 ): SelectedCellRef | null {
   const [read] = useState(() => editedCellReader(controller));
   return useSyncExternalStore(controller.subscribe, read, read);
+}
+
+/**
+ * Announces each refused commit's message, however the commit came (Enter,
+ * Tab, focus leaving, a template, the ref): focus stays where it was, and
+ * an input's changed description is not read out on its own. Starting,
+ * committing and cancelling say nothing, since focus moving into a named
+ * editor or back to the cell says it.
+ */
+export function useAnnounceCellEditRefusals<Row>(
+  controller: DataGridController<Row>,
+  announce: (text: string) => void,
+): void {
+  useEffect(() => {
+    let last = controller.getCellEdit();
+    return controller.subscribe(() => {
+      const edit = controller.getCellEdit();
+      // Each refusal is a new state, the same message again included.
+      if (edit !== last && edit.kind === "invalid") {
+        announce(edit.message);
+      }
+      last = edit;
+    });
+  }, [controller, announce]);
 }
 
 /** The whole edit, draft and refusal included: for the editor alone. */

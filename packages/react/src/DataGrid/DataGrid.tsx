@@ -71,6 +71,8 @@ import GridPager from "./components/GridPager";
 import GroupByBar from "./components/GroupByBar";
 import { announcedCallbacks } from "./announcedCallbacks";
 import { ariaAttr } from "./ariaAttr";
+import { isInCellEditor } from "./cellEditor/editorTargets";
+import { useAnnounceCellEditRefusals } from "./cellEditor/useCellEdit";
 import { classNames } from "./classNames";
 import useGridCopy from "./clipboard/useGridCopy";
 import useGridCommands from "./commands/useGridCommands";
@@ -678,6 +680,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
       columnOf,
     }),
   });
+  useAnnounceCellEditRefusals(controller, announce);
 
   /**
    * `getPagination()`'s value: the page shown — clamped, unlike the stored
@@ -1256,8 +1259,9 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
         )}
         onKeyDown={(event) => {
           // The keys that address the grid rather than a cell, caught here
-          // where everything bubbles to rather than in each of them.
-          if (!isOwnEvent(event)) return;
+          // where everything bubbles to rather than in each of them. A cell
+          // editor's keys, Escape included, are its own.
+          if (!isOwnEvent(event) || isInCellEditor(event.target)) return;
           if (event.key === "Escape") {
             // A gesture in flight has its own use for Escape — cancelling —
             // and gets it first.
