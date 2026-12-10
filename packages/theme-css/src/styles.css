@@ -1656,7 +1656,9 @@
 
   /*
    * Under the editor, over the rows below rather than pushing them down, at
-   * least as wide as the cell and wrapping past a readable width.
+   * least as wide as the cell and wrapping past a readable width. The text
+   * keeps the grid's colour, the error colour being too light to read at
+   * body size on the surface; the border carries it.
    */
   .gridkit-data-grid .gridkit-cell-editor-error {
     position: absolute;
@@ -1667,7 +1669,7 @@
     min-width: 100%;
     max-width: calc(var(--gridkit-spacing) * 80);
     padding: var(--gridkit-spacing) var(--gridkit-cell-padding-x);
-    color: var(--gridkit-error);
+    color: var(--gridkit-fg);
     background-color: var(--gridkit-surface);
     border: var(--gridkit-border-width) solid var(--gridkit-error);
     border-radius: var(--gridkit-control-radius);
