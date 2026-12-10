@@ -207,6 +207,8 @@ export function createGridController<Row, Node = string>(
   const listeners = new Set<() => void>();
   /** Slices already reported as given both ways, so each is reported once. */
   const reportedConflicts = new Set<SliceKey>();
+  /** Whether an editable column without `getRowId` has been reported. */
+  let reportedMissingRowId = false;
   let mode: ControllerMode = IDLE;
   const cellEdit = createCellEditActions<Row, Node>({
     getOptions: () => options,
@@ -217,6 +219,7 @@ export function createGridController<Row, Node = string>(
   let state = resolveSlices();
   let pagingInputs = pagingInputsOf(state, options);
   reportConflicts();
+  reportMissingRowId();
 
   function controlledValue<K extends SliceKey>(
     key: K,
@@ -271,6 +274,26 @@ export function createGridController<Row, Node = string>(
         `\`${key}\` and \`${defaultKey}\` are both set — \`${key}\` is controlled, so \`${defaultKey}\` is ignored.`,
       );
     }
+  }
+
+  /**
+   * Without `getRowId` a row's id is its position, so an edit open while the
+   * rows move (a sort, new data) follows the place rather than the row.
+   */
+  function reportMissingRowId(): void {
+    if (
+      reportedMissingRowId ||
+      options.getRowId !== undefined ||
+      !(options.columns ?? []).some(
+        (column) => column.editable !== undefined && column.editable !== false,
+      )
+    ) {
+      return;
+    }
+    reportedMissingRowId = true;
+    reportError(
+      "a column is `editable` but `getRowId` is not set, so rows are told apart by position: an edit open while the rows move (a sort, new data) moves to the row taking its place. Set `getRowId`.",
+    );
   }
 
   /**
@@ -610,6 +633,7 @@ export function createGridController<Row, Node = string>(
     setOptions(next) {
       options = next;
       reportConflicts();
+      reportMissingRowId();
       refresh();
     },
     getState: () => state,

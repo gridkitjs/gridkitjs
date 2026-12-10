@@ -53,7 +53,7 @@ controller.setCellEditDraft({ kind: "text", text: "5" });
 controller.commitCellEdit(); // true: onCellEditCommit gets { value: 5, previousValue: 3, … }
 ```
 
-Give `getRowId` with an editable column: without it a row's id is its position, so an edit follows a position as rows move.
+Give `getRowId` with an editable column: without it a row's id is its position, so an edit follows a position as rows move. The controller reports a column with `editable` set and no `getRowId` once, through `console.error`, when it is created or given new options.
 
 ## Column options
 
