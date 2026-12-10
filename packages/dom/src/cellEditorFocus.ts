@@ -24,10 +24,10 @@ function isSelectableText(
 }
 
 /**
- * Moves focus into an editor drawn inside a grid cell: onto its first
- * focusable element, and, when that is a text field, selects its text or
- * puts the caret after it, as `caret` says. Returns whether anything took
- * focus.
+ * Moves focus into an editor drawn inside a grid cell: onto `control`, or
+ * without one onto the editor's first focusable element, and, when that is
+ * a text field, selects its text or puts the caret after it, as `caret`
+ * says. Returns whether anything took focus.
  *
  * Focused without the browser's own scroll, which ignores the scroll margins
  * a renderer gives its cells for the header, footer and pinned columns
@@ -38,12 +38,16 @@ function isSelectableText(
 export function focusCellEditor(
   editor: HTMLElement,
   caret: CellEditorCaret,
+  control?: HTMLElement | null,
 ): boolean {
-  const target = editor.querySelector<HTMLElement>(FOCUSABLE);
+  const target = control ?? editor.querySelector<HTMLElement>(FOCUSABLE);
   if (target === null) {
     return false;
   }
   target.focus({ preventScroll: true });
+  if (target.ownerDocument.activeElement !== target) {
+    return false;
+  }
   if (isSelectableText(target)) {
     if (caret === "selectAll") {
       target.select();
