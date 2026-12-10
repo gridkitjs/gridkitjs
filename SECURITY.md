@@ -28,6 +28,6 @@ the maintainer will arrange a private route.
 
 ## What to expect
 
-The maintainer reads every report and replies in the private thread. GridKit
-is maintained by one person, so this policy sets no response times. A fix goes
-out as a normal release of the latest line.
+The maintainer reads every report and replies in the private thread. This
+policy sets no response times. A fix goes out as a normal release of the latest
+line.
