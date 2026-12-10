@@ -152,8 +152,8 @@ export type SelectionCallbacks<Row> = CoreSelectionCallbacks<Row, ReactNode>;
  * an action sees its result. Every setter changes the grid as the user's own
  * interaction would: it fires the slice's `on*Change` callback, and, for a
  * slice held through a controlled prop, only asks. `subscribe` is the
- * notify channel for state that changes; see
- * `packages/react/src/DataGrid/hooks/` for the public hooks built on it.
+ * notify channel for state that changes; the `use*State` hooks, such as
+ * `usePaginationState`, are built on it.
  */
 export interface DataGridApi<Row>
   extends GridExportApi, GridPrintApi, GridPanelApi {
@@ -188,16 +188,32 @@ export interface DataGridApi<Row>
   /** Every column in its current order, hidden ones included — what sorting, filtering and grouping read. */
   getDataColumns(): readonly DataColumn<Row>[];
 
+  /**
+   * The sizing state: widths keyed by column id, for the columns a resize,
+   * an autofit or the sizing props or setter sized. A column absent from it
+   * takes its definition's `width`, or `columnSizeDefaults`.
+   */
   getColumnSizing(): ColumnSizingState;
+  /**
+   * The column order state, as `columnOrder` takes it. Ids it leaves out
+   * keep their place among `columns`; `getDataColumns()` lists every column
+   * in the resulting order.
+   */
   getColumnOrder(): ColumnOrderState;
   /** Columns shown or hidden since the grid mounted. A column absent from it follows its definition's `hidden`. */
   getColumnVisibility(): ColumnVisibilityState;
   /** Columns pinned or unpinned since the grid mounted. A column absent from it follows its definition's `pinned`. */
   getColumnPinning(): ColumnPinningState;
+  /** The active sort, in priority order. Empty when nothing is sorted. */
   getColumnSort(): ColumnSortState;
   /** The filter the rows are shown through — every entry, ANDed together. */
   getFilter(): FilterState<Row>;
+  /** The active group-by stack, outer to inner. Empty when the rows are not grouped. */
   getGroupBy(): GroupByState;
+  /**
+   * Which groups are open: a mode, `"allExpanded"` or `"allCollapsed"`, and
+   * the group ids toggled against it in `except`.
+   */
   getGroupExpansion(): GroupExpansionState;
   /** The active page and page size. Meaningful even when `paginated` is off — it stays at page 0 over the grid's whole (single) page. */
   getPagination(): PaginationState;
@@ -210,6 +226,7 @@ export interface DataGridApi<Row>
    * group header's `aggregates` field.
    */
   getAggregates(): AggregateResults;
+  /** The selected row ids, as `getRowId` resolves them. */
   getRowSelection(): SelectionState;
   /**
    * The selected rows themselves, in the order they were selected — among
@@ -217,7 +234,9 @@ export interface DataGridApi<Row>
    * filtered out while selected is left out until it is back.
    */
   getSelectedRows(): readonly ResolvedRow<Row>[];
+  /** The selected column ids. */
   getColumnSelection(): SelectionState;
+  /** The selected cell, `{ kind: "cell", rowId, columnId }`, or `{ kind: "none" }`. */
   getCellSelection(): CellSelectionState;
   /**
    * The cell currently holding the grid's single tab stop, in the shape
@@ -248,7 +267,12 @@ export interface DataGridApi<Row>
    * `{ area: "header", columnIndex }`. Either index is held inside the grid.
    */
   focusCell(focus: GridFocus): void;
+  /** Clears the row, column and cell selection together, as Escape does. */
   clearSelection(): void;
+  /**
+   * Selects every data row on the current page, as Ctrl+A does, under
+   * `selectable.rows: "multiple"` only.
+   */
   selectAllRows(): void;
   /**
    * Selects rows by id, as far as `selectable.rows` allows: `"replace"` (the
@@ -383,9 +407,10 @@ export interface DataGridApi<Row>
    * Registers `listener` to be called after any render in which the grid's
    * internal state may have changed, and as the cell edit changes, typing in
    * an editor included — every getter above may return a different value
-   * once `listener` fires, not just one. Returns an unsubscribe function. The primitive the `use*State` hooks under
-   * `packages/react/src/DataGrid/hooks/` build on; most consumers should
-   * reach for one of those instead of calling `subscribe` directly.
+   * once `listener` fires, not just one. Returns an unsubscribe function.
+   * The `use*State` hooks, such as `usePaginationState`, are built on it;
+   * most consumers should reach for one of those instead of calling
+   * `subscribe` directly.
    */
   subscribe(listener: () => void): () => void;
 }
@@ -442,13 +467,17 @@ export interface PagerTemplateContext {
   pagination: PaginationState;
   /** `pagination.pageIndex + 1`, clamped — the display-ready page number. */
   currentPage: number;
+  /** How many pages there are, as `DataGridApi.getPageCount()` counts them. */
   pageCount: number;
   /** Passthrough of `pager.sizeOptions`, undefined when not given. */
   pageSizeOptions: readonly number[] | undefined;
   /** 0-based, same as `DataGridApi.goToPage` — not `currentPage`'s numbering. */
   goToPage: (pageIndex: number) => void;
+  /** Moves to the next page, as `DataGridApi.nextPage` does. */
   nextPage: () => void;
+  /** Moves to the previous page, as `DataGridApi.previousPage` does. */
   previousPage: () => void;
+  /** Changes the page size and goes back to the first page, as `DataGridApi.setPageSize` does. */
   setPageSize: (pageSize: number) => void;
 }
 
@@ -511,6 +540,11 @@ export interface EmptyTemplateContext {
  * and loading templates and the toolbar's custom entries.
  */
 export interface ReactRenderSlots<Row> {
+  /**
+   * The columns, in their starting order. Left out or empty, one column is
+   * inferred per field of the rows in `dataSource`, as
+   * `defineColumnsFromRows` does.
+   */
   columns?: readonly ColumnDefinition<Row>[] | undefined;
   /** Presentation options for the built-in pager. */
   pager?: PagerConfig | undefined;
