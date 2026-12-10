@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest something GridKit should do.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Look through the [open issues](https://github.com/gridkitjs/gridkitjs/issues) first in case it is already there.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do and what stops you.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: How it should work. A code sketch of the API helps.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other ways to solve it
+      description: What you do today, or other designs you thought of.
+    validations:
+      required: false

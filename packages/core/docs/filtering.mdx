@@ -55,7 +55,7 @@ An editor shows a custom filter as such; applying its draft replaces it.
 
 ## The values a checklist offers
 
-`columnValueOptions(rows, dataColumns, filter, columnId, { search?, limit?, locale?, messages? })` lists the column's distinct values, each with its `label` and the `count` of rows holding it:
+`columnValueOptions(rows, dataColumns, filter, columnId, { search?, limit?, locale?, messages? })`, its last argument a `ColumnValueQuery`, lists the column's distinct values as a `ColumnValueOptions`: `options`, each a `ColumnValueOption` with its `value`, its `label` and the `count` of rows holding it, beside `total`, `truncated`, `blanks` and the column's `columnType`:
 
 - **It cascades.** Values are counted over the rows that pass every entry _except_ those about this column, so one column's list narrows with the filters on the others, while its own pick never hides the values the user unchecked.
 - Values are told apart as an `in` entry tells them apart — as [grouping](/docs/react/row-grouping) does, except that on a date, date-time or time column a date string and the `Date` it names are one value — ordered as the column sorts (`compareValues` under its `type`, or its `options`' order), and labelled as its cells print (`formatCellValue`, with the column's `format`, `valueFormatter`, `options` and the `locale` given).
@@ -81,7 +81,7 @@ const values = valueCache.get(rows, dataColumns, filter, "Region", {
 });
 ```
 
-`get(rows, dataColumns, filter, columnId, query?)` takes a `ColumnValueCacheQuery` — `{ locale?, messages? }` — and returns the column's whole list — no `search` or `limit`, which the draft applies — and hands back the very object it returned last time while nothing the list depends on has changed:
+The cache is a `ColumnValueOptionsCache<Row>` with one method. `get(rows, dataColumns, filter, columnId, query?)` takes a `ColumnValueCacheQuery` — `{ locale?, messages? }` — and returns the column's whole list — no `search` or `limit`, which the draft applies — and hands back the very object it returned last time while nothing the list depends on has changed:
 
 - the `rows` and `dataColumns`, by identity;
 - the `locale` and `messages`, by identity — pass the grid's own, not an object made on each render;
@@ -110,7 +110,7 @@ if (draft.kind === "values") {
 
 The draft keys its checked values the way the column's `in` entry matches them, using the `columnType` that `columnValueOptions` returns. So a saved checklist on a date column whose cells hold ISO strings, which `restoreState` reads back as `Date`s, opens with those dates checked.
 
-`filterEditorReducer(draft, action)` is a plain reducer, so a renderer keeps the draft in whatever state it has — `useReducer`, a signal, a store:
+`filterEditorReducer(draft, action)` is a plain reducer, so a renderer keeps the draft in whatever state it has — `useReducer`, a signal, a store. Its `action` is a `FilterEditorAction<Row>`, one of:
 
 | Action                                               | Does                                                                                                              |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -144,6 +144,8 @@ const { items, needsSearch, hiddenCount, total } = filterChecklist(draft, {
   blanksLabel: messages.filterBlanks,
 });
 ```
+
+It returns a `FilterChecklist`:
 
 | Field         | Type                             | Description                                                                                                                                                          |
 | ------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

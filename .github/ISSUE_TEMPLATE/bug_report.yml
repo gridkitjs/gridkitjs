@@ -1,0 +1,66 @@
+name: Bug report
+description: Something in a GridKit package does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Look through the [open issues](https://github.com/gridkitjs/gridkitjs/issues) first in case it is already there. For a security problem, use the Security tab instead, as described in the [security policy](https://github.com/gridkitjs/gridkitjs/blob/main/SECURITY.md).
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      description: The package the problem is in. Pick the closest one if unsure.
+      multiple: true
+      options:
+        - "@gridkitjs/core"
+        - "@gridkitjs/dom"
+        - "@gridkitjs/react"
+        - "@gridkitjs/theme-tailwind"
+        - "@gridkitjs/theme-css"
+        - "@gridkitjs/export-xlsx"
+        - "@gridkitjs/forms-core"
+        - "@gridkitjs/forms-dom"
+        - "@gridkitjs/forms"
+        - "@gridkitjs/forms-lookup"
+        - "@gridkitjs/forms-react-hook-form"
+        - "@gridkitjs/forms-tanstack-form"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version of that package, for example 0.22.0.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and system
+      description: Browser and version, and your operating system. Add the React version if it matters.
+      placeholder: Firefox 150 on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: What you thought would happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: How to reproduce it
+      description: |
+        The smallest code that shows the problem, or a link to a project. A good start is one of the [examples](https://github.com/gridkitjs/gridkitjs/tree/main/examples), which open on StackBlitz, for instance [column sorting](https://stackblitz.com/github/gridkitjs/gridkitjs/tree/main/examples/column-sorting) or [forms](https://stackblitz.com/github/gridkitjs/gridkitjs/tree/main/examples/forms-basic). Change it until it shows your problem, then paste the link.
+    validations:
+      required: true

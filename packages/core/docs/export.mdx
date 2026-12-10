@@ -149,7 +149,7 @@ A CSV file has no header of its own saying how to read it, and spreadsheets gues
 
 ## TSV
 
-`toTsv` writes the table tab-separated with `"\n"` between records: the form a spreadsheet splits into cells when text is pasted into it, which is what a clipboard copy carries. There is no quoting a paste target agrees on, so a tab or line break inside a cell becomes a space. Unlike CSV it writes no byte order mark and leaves formulas alone: what is copied is exactly what the grid shows. Its one option is `values`, `"text"` or `"raw"`, as for CSV.
+`toTsv` writes the table tab-separated with `"\n"` between records: the form a spreadsheet splits into cells when text is pasted into it, which is what a clipboard copy carries. There is no quoting a paste target agrees on, so a tab or line break inside a cell becomes a space. Unlike CSV it writes no byte order mark and leaves formulas alone: what is copied is exactly what the grid shows. Its options are a `TsvOptions`, whose one field is `values`, `"text"` or `"raw"`, as for CSV.
 
 ## JSON
 
@@ -173,6 +173,8 @@ toJson(table, { space: 2 });
 toHtmlTable(table, { caption: "Sales, Q1" });
 // <table class="gridkit-export-table"><caption>Sales, Q1</caption><thead>…</thead><tbody>…</tbody></table>
 ```
+
+Its options are an `HtmlTableOptions`:
 
 | Option    | Type     | Default | Description                                              |
 | --------- | -------- | ------- | -------------------------------------------------------- |
@@ -311,18 +313,18 @@ const document = buildPrintDocument(buildExportTable(context), {
 
 The options are a `PrintOptions`: every `ExportOptions` field, which `buildPrintDocument` leaves to whoever built the table, and these:
 
-| Option        | Type                        | Default      | Description                                                                                                                        |
-| ------------- | --------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `title`       | `string`                    | —            | A heading above the table, and the document's title — what the browser prints in a page's header and names a PDF saved from print. |
-| `subtitle`    | `string`                    | —            | A line under the title.                                                                                                            |
-| `footer`      | `string`                    | —            | A line after the table, once, at the end of the document.                                                                          |
-| `timestamp`   | `boolean \| Date`           | `false`      | When the print was made, under the title: `true` for now, or a `Date` to print instead, as a medium date and a short time.         |
-| `locale`      | `string \| string[]`        | the grid's   | The language the timestamp is written in.                                                                                          |
-| `orientation` | `"portrait" \| "landscape"` | by the width | Which way the paper is turned: landscape for a table of more than six columns, else portrait.                                      |
-| `paperSize`   | `string`                    | `"A4"`       | A page size CSS names: `"A4"`, `"Letter"`, `"A3"`, `"Legal"`.                                                                      |
-| `pageNumbers` | `boolean`                   | `true`       | Whether each page is numbered, "3 / 12", where the browser can.                                                                    |
-| `fitToWidth`  | `boolean`                   | `false`      | Whether a wide table is squeezed onto the page — a smaller font and fixed columns that wrap their text — rather than run off it.   |
-| `styles`      | `string`                    | —            | CSS for the renderer to add after its print stylesheet. `buildPrintDocument` leaves it alone.                                      |
+| Option        | Type                                             | Default      | Description                                                                                                                        |
+| ------------- | ------------------------------------------------ | ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | `string`                                         | —            | A heading above the table, and the document's title — what the browser prints in a page's header and names a PDF saved from print. |
+| `subtitle`    | `string`                                         | —            | A line under the title.                                                                                                            |
+| `footer`      | `string`                                         | —            | A line after the table, once, at the end of the document.                                                                          |
+| `timestamp`   | `boolean \| Date`                                | `false`      | When the print was made, under the title: `true` for now, or a `Date` to print instead, as a medium date and a short time.         |
+| `locale`      | `string \| string[]`                             | the grid's   | The language the timestamp is written in.                                                                                          |
+| `orientation` | `PrintOrientation` (`"portrait" \| "landscape"`) | by the width | Which way the paper is turned: landscape for a table of more than six columns, else portrait.                                      |
+| `paperSize`   | `string`                                         | `"A4"`       | A page size CSS names: `"A4"`, `"Letter"`, `"A3"`, `"Legal"`.                                                                      |
+| `pageNumbers` | `boolean`                                        | `true`       | Whether each page is numbered, "3 / 12", where the browser can.                                                                    |
+| `fitToWidth`  | `boolean`                                        | `false`      | Whether a wide table is squeezed onto the page — a smaller font and fixed columns that wrap their text — rather than run off it.   |
+| `styles`      | `string`                                         | —            | CSS for the renderer to add after its print stylesheet. `buildPrintDocument` leaves it alone.                                      |
 
 A text option left out or set to `""` prints nothing, and the heading is left out altogether when it has no lines. Empty text is also the `title` of an untitled document.
 

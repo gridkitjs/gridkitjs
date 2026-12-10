@@ -10,7 +10,8 @@ import type { DataColumn, GridState, GridView, ResolvedRow } from "../types";
  * Where a command was asked for: the part of the grid a menu was opened on,
  * the toolbar item pressed, or nowhere in particular for a call through a
  * renderer's API. A built-in reads the column, row or group it acts on from
- * here, and is hidden on a target that has none.
+ * here, and is hidden on a target that has none. A minor release may add an
+ * area, so a `switch` over `area` needs a `default`.
  */
 export type GridCommandTarget =
   | { readonly area: "header"; readonly columnId: string }

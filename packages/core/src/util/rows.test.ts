@@ -32,6 +32,7 @@ function resolvedColumn(
     id: field,
     width: 100,
     sized: false,
+    header: field,
     label: field,
     resizable: false,
     reorderable: false,

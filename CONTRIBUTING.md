@@ -3,6 +3,12 @@
 This page is the short version. [AGENTS.md](AGENTS.md) and the files it links
 hold the details, for people and coding agents alike.
 
+Found a bug or want a feature? [Open an issue](https://github.com/gridkitjs/gridkitjs/issues/new/choose)
+first; the forms ask for what is needed. To report a security problem, follow
+the [security policy](SECURITY.md) instead. Opening a pull request fills in
+the [pull request template](.github/PULL_REQUEST_TEMPLATE.md), which repeats the
+checklist below.
+
 ## Setup
 
 You need Node 22 or newer and pnpm 10. Install and start the playground with

@@ -26,6 +26,8 @@ description: "The sizing logic underneath resizableColumns."
 | `DEFAULT_COLUMN_SIZES` | `{ width: 150, minWidth: 40, maxWidth: Infinity }` | The `ColumnSizeDefaults` a column falls back to when neither it nor `columnSizeDefaults` sizes it.          |
 | `KEYBOARD_STEP`        | `10`                                               | Pixels one <Kbd>Alt</Kbd>+<Kbd>ArrowLeft</Kbd> or <Kbd>Alt</Kbd>+<Kbd>ArrowRight</Kbd> moves a column edge. |
 
+`resolveColumnWidths` takes its `options` as a `ColumnResolveOptions`, every field optional: `sizes`, the `Partial<ColumnSizeDefaults>` a column without its own sizes falls back to (the grid's `columnSizeDefaults`); `resizable`, `reorderable` and `groupByDraggable`, the grid-level defaults a column's own setting overrides; and `pinning`, the `ColumnPinningState` laid over each definition's `pinned`. Whether columns fill the grid's width is a `ResizeMode`, `"fit"` or `"fixed"`, the grid's `resizeMode`.
+
 `direction` is a [`WritingDirection`](/docs/core/navigation#focus), `"ltr"` (the default) or `"rtl"`. In `"ltr"` the dragged edge is the column's right one and a rightward drag grows it; in `"rtl"` it is the left one, and a leftward drag grows it. @gridkitjs/dom's `startColumnResizeGesture` reads the direction from the page when the drag starts and passes it.
 
 ## The same logic, in the React grid

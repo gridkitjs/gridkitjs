@@ -55,8 +55,11 @@ export type Borders = "horizontal" | "vertical" | "all" | "none";
 
 /** Which hover highlighting a grid shows. Every member defaults to on. */
 export interface HoverableConfig {
+  /** Whether the row under the pointer is highlighted. */
   rows?: boolean | undefined;
+  /** Whether the column under the pointer is highlighted. */
   columns?: boolean | undefined;
+  /** Whether the cell under the pointer is highlighted. */
   cells?: boolean | undefined;
 }
 
@@ -96,6 +99,10 @@ export interface RowProps {
  * on what a setting is called or what it means.
  */
 export interface GridOptions<Row> {
+  /**
+   * The rows to show, each read through the columns' `field` paths. The
+   * grid never writes to them: to change the rows, pass a new array.
+   */
   dataSource?: readonly Row[] | undefined;
   /**
    * The app is fetching rows; the grid shows it and changes nothing else. A
@@ -167,7 +174,12 @@ export interface GridOptions<Row> {
    * what `dataSource` holds.
    */
   onCellEditCommit?: ((event: CellEditCommitEvent<Row>) => void) | undefined;
+  /** Which lines the grid draws between cells. Left out, none, as `"none"`. */
   borders?: Borders | undefined;
+  /**
+   * Which hover highlighting the grid shows: the row, the column and the
+   * cell under the pointer, each on unless set to `false`.
+   */
   hoverable?: HoverableConfig | undefined;
   /**
    * Which parts of the grid the user may select, and how many of each —
@@ -579,7 +591,9 @@ export interface SelectionCallbacks<Row, Node = string> {
   onRowSelect?: ((event: RowSelectEvent<Row>) => void) | undefined;
   /** Called once with every row one interaction selected. */
   onRowsSelect?: ((event: RowsSelectEvent<Row>) => void) | undefined;
+  /** Called once per row newly deselected. */
   onRowDeselect?: ((event: RowSelectEvent<Row>) => void) | undefined;
+  /** Called once with every row one interaction deselected. */
   onRowsDeselect?: ((event: RowsSelectEvent<Row>) => void) | undefined;
   /**
    * Called once per change with what it added, what it removed and everything
@@ -587,17 +601,31 @@ export interface SelectionCallbacks<Row, Node = string> {
    */
   onRowSelectionChange?:
     ((event: RowSelectionChangeEvent<Row>) => void) | undefined;
+  /** Called once per column newly selected. The last call names the last column. */
   onColumnSelect?: ((event: ColumnSelectEvent<Row, Node>) => void) | undefined;
+  /** Called once with every column one interaction selected. */
   onColumnsSelect?:
     ((event: ColumnsSelectEvent<Row, Node>) => void) | undefined;
+  /** Called once per column newly deselected. */
   onColumnDeselect?:
     ((event: ColumnSelectEvent<Row, Node>) => void) | undefined;
+  /** Called once with every column one interaction deselected. */
   onColumnsDeselect?:
     ((event: ColumnsSelectEvent<Row, Node>) => void) | undefined;
+  /**
+   * Called once per change with what it added, what it removed and every
+   * column selected after it — the one to persist from.
+   */
   onColumnSelectionChange?:
     ((event: ColumnSelectionChangeEvent<Row, Node>) => void) | undefined;
+  /** Called when a cell is selected. */
   onCellSelect?: ((event: CellSelectEvent<Row, Node>) => void) | undefined;
+  /** Called when the selected cell is deselected. */
   onCellDeselect?: ((event: CellSelectEvent<Row, Node>) => void) | undefined;
+  /**
+   * Called once per change with the cell selected and the cell deselected:
+   * moving from one cell to another fills both.
+   */
   onCellSelectionChange?:
     ((event: CellSelectionChangeEvent<Row, Node>) => void) | undefined;
 }

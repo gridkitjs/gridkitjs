@@ -112,7 +112,8 @@ export interface ResolvedToolbarCustom {
  * One entry of a toolbar as `resolveToolbar` hands it to a renderer to draw.
  * Each has a `key` — an item's id, `"search"`, or a separator's or spacer's
  * place among the entries — unique among the toolbar's entries, which the
- * renderer writes into the entry's `data-gridkit-toolbar-item`.
+ * renderer writes into the entry's `data-gridkit-toolbar-item`. A minor
+ * release may add an entry type, so a `switch` over `type` needs a `default`.
  */
 export type ResolvedToolbarItem =
   | ResolvedToolbarButton

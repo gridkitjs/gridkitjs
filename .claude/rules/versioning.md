@@ -62,6 +62,18 @@ markup or attribute change that breaks a consumer's selectors is breaking.
 renderer calls are the renderer tier, which may break in a minor; the summary
 still says so.
 
+**Which packages 1.0 covers.** `core` (its root entry), `react`,
+`export-xlsx`, `theme-tailwind` and `theme-css` go to 1.0 together; from
+then a break in them waits for a major. `dom` and the six forms packages
+stay at 0.x, where a break still goes in a minor, with one exception: the
+forms-core types a column definition is built from, `FieldDefinition` and
+the types its fields name (`FieldPath`, `FieldType`, `FieldFormat`,
+`ChoiceOption`), are covered by the grid's promise, so a break in them
+waits for a major of the grid. The `forms.css` the themes ship follows the
+forms packages: its `gridkit-forms-*` classes and `--gridkit-forms-*`
+tokens are not covered by the themes' 1.0. The stability page says the
+same under "Packages at 1.0" and "The forms stylesheet".
+
 Additions ship in a minor and are not breaking: a new optional prop or
 option, a new export, a new field on an object GridKit hands a consumer
 (events, template contexts, `GridState`, `GridView`, resolved rows and

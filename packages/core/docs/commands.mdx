@@ -162,7 +162,7 @@ A panel is a small dialog a renderer opens beside where it was asked for — the
 
 ### The column chooser
 
-`column.choose` opens the column chooser: a checkbox for every data column in column order, hidden ones included, a search box narrowing the list, and a "Show all" checkbox over what the search shows. `resolveColumnChooser({ columns, visibility, search })` — a `ColumnChooserInput` — works out what it draws, and what "Show all" does:
+`column.choose` opens the column chooser: a checkbox for every data column in column order, hidden ones included, a search box narrowing the list, and a "Show all" checkbox over what the search shows. `resolveColumnChooser({ columns, visibility, search })` — a `ColumnChooserInput` — works out what it draws, and what "Show all" does, as a `ColumnChooserModel`:
 
 ```ts
 import { resolveColumnChooser } from "@gridkitjs/core/renderer";

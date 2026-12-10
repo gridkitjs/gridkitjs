@@ -84,6 +84,10 @@ export interface ResolvedMenuSeparator {
   readonly key: string;
 }
 
-/** One entry of a menu as `resolveMenu` hands it to a renderer to draw. */
+/**
+ * One entry of a menu as `resolveMenu` hands it to a renderer to draw. A
+ * minor release may add an entry type, so a `switch` over `type` needs a
+ * `default`.
+ */
 export type ResolvedMenuEntry =
   ResolvedMenuItem | ResolvedMenuSubmenu | ResolvedMenuSeparator;

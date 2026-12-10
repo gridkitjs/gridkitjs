@@ -1,7 +1,7 @@
 import { memo, type Ref } from "react";
 import {
   formatGroupValue,
-  resolveColumnLabel,
+  resolveColumnHeader,
   type AggregateResults,
   type AggregateState,
   type FormatLocale,
@@ -124,7 +124,7 @@ function GridGroupRowComponent<Row>({
             aria-hidden="true"
           />
           <span className="gridkit-group-label">
-            {resolveColumnLabel(groupColumn)}:{" "}
+            {resolveColumnHeader(groupColumn)}:{" "}
             {formatGroupValue(value, groupColumn, locale, cellMessages)}
           </span>
           <span className="gridkit-group-count">({count})</span>
@@ -150,7 +150,7 @@ function GridGroupRowComponent<Row>({
                   spec.id ??
                   (column === undefined
                     ? spec.columnId
-                    : resolveColumnLabel(column));
+                    : resolveColumnHeader(column));
                 return (
                   <span key={key} className="gridkit-group-aggregate">
                     {aggregateLabel}: {rendered}

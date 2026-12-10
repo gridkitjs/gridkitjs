@@ -41,6 +41,7 @@ export type {
   CellSelectionMode,
   CellSelectionState,
   CellTemplateContext,
+  ChoiceOption,
   ColumnAlignment,
   ColumnFilterMenuOptions,
   ColumnOrderEvent,

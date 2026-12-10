@@ -14,7 +14,7 @@ description: "Every class name and data attribute the GridKit forms render, grou
 - A component page's "a severity" is one of `is-error`, `is-warning`, `is-info` and `is-success`, the most serious message shown, and "a density" is `is-compact` or `is-comfortable`; [state classes](#state-classes) lists every state.
 - A `data-gridkit-forms-*` attribute carries a value, such as a day's date, for a script or a test to find an element by. The forms' own behaviours find their elements by these attributes, never by class. The few `data-gridkit-*` attributes without `forms` belong to behaviours the forms share with the grid, and the grid's page lists them too.
 - `.gridkit-light` and `.gridkit-dark` are shared with the grid: one class on a wrapper pins the colour scheme of a grid and the forms inside it together. A lookup's picker dialog and dropdown, drawn in the document's body, take their field's scheme as `is-light` or `is-dark`, and the grid inside them as `.gridkit-light` or `.gridkit-dark` on `.gridkit-forms-lookup-grid-frame`. `.gridkit-forms-floating-above` is yours to set, on a field or any element around it, to raise a floating label above the control rather than onto its border (see [Field](/docs/forms/field#floating-label-looks)).
-- Class names, state classes and data attributes are public API: they change only in a release that says so.
+- Class names, state classes and data attributes are public API: they change only in a release that says so. They follow the [forms' versioning](/docs/forms/overview#stability), not the grid's: while the forms are at 0.x, a minor release of a theme may change them.
 
 ```css
 .gridkit-forms-checkbox.is-checked .gridkit-forms-checkbox-box {

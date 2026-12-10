@@ -47,7 +47,7 @@ export interface ExportSource<Row> {
     "groupBy" | "rowSelection" | "columnSizing"
   >;
   readonly options: {
-    readonly locale?: FormatLocale;
+    readonly locale?: FormatLocale | undefined;
     readonly aggregates?: AggregateState<Row> | undefined;
     readonly groupAggregateDisplay?: GroupAggregateDisplay | undefined;
     readonly columnSizeDefaults?: Partial<ColumnSizeDefaults> | undefined;
