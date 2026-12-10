@@ -1,0 +1,250 @@
+import { useRef, useState, type ReactNode } from "react";
+import type {
+  CellEditCommitEvent,
+  ColumnDefinition,
+  GridCommand,
+} from "@gridkitjs/core";
+import {
+  DataGrid,
+  type DataGridApi,
+  type DataGridProps,
+} from "@gridkitjs/react";
+
+export interface CellEditRow {
+  id: string;
+  name: string;
+  amount: number;
+  due: Date | null;
+  updated: Date;
+  done: boolean;
+  status: string;
+}
+
+const STATUSES = ["open", "closed", "blocked"];
+
+const initialRows: readonly CellEditRow[] = [
+  {
+    id: "a",
+    name: "Alpha",
+    amount: 12.5,
+    due: new Date(2024, 2, 1),
+    updated: new Date(2024, 2, 1, 9, 30),
+    done: true,
+    status: "open",
+  },
+  {
+    id: "b",
+    name: "Bravo",
+    amount: 3,
+    due: new Date(2024, 5, 15),
+    updated: new Date(2024, 5, 15, 14, 5),
+    done: false,
+    status: "closed",
+  },
+  {
+    id: "c",
+    name: "Charlie",
+    amount: 40,
+    due: null,
+    updated: new Date(2024, 11, 31, 23, 59),
+    done: false,
+    status: "open",
+  },
+];
+
+/**
+ * How many times each row's cells have been drawn, by row id. Kept across
+ * mounts, so a spec reads it before and after an action and compares the two
+ * (see `RowPropsGrid`).
+ */
+const renders = new Map<string, number>();
+
+const columns: readonly ColumnDefinition<CellEditRow, ReactNode>[] = [
+  {
+    field: "id",
+    width: 60,
+    // Counts once per row render: `GridRow` calls each template as it draws.
+    cellTemplate: ({ value, rowId }) => {
+      const count = (renders.get(rowId) ?? 0) + 1;
+      renders.set(rowId, count);
+      return <span data-renders={count}>{String(value)}</span>;
+    },
+  },
+  {
+    field: "name",
+    label: "Name",
+    width: 120,
+    editable: true,
+    validate: (value) => (value === "" ? "Enter a name" : null),
+  },
+  {
+    field: "amount",
+    label: "Amount",
+    type: "number",
+    width: 100,
+    editable: true,
+    validate: (value) =>
+      typeof value === "number" && value < 0 ? "Enter 0 or more" : null,
+  },
+  { field: "due", label: "Due", type: "date", width: 150, editable: true },
+  {
+    field: "updated",
+    label: "Updated",
+    type: "dateTime",
+    width: 200,
+    editable: true,
+  },
+  { field: "done", label: "Done", type: "boolean", width: 80, editable: true },
+  {
+    field: "status",
+    label: "Status",
+    width: 120,
+    editable: true,
+    validate: (value) => (value === "blocked" ? "Say why it is blocked" : null),
+    editTemplate: ({
+      value,
+      draft,
+      label,
+      error,
+      errorId,
+      setValue,
+      commit,
+    }) => (
+      <select
+        aria-label={label}
+        aria-invalid={error === null ? undefined : true}
+        aria-describedby={error === null ? undefined : errorId}
+        value={String(draft.kind === "value" ? draft.value : value)}
+        onChange={(event) => {
+          setValue(event.currentTarget.value);
+          commit();
+        }}
+      >
+        {STATUSES.map((status) => (
+          <option key={status}>{status}</option>
+        ))}
+      </select>
+    ),
+  },
+];
+
+/**
+ * Commands only a test runs, through the ref's `runCommand`: committing and
+ * cancelling the open edit, and starting one as typing a character would.
+ */
+const commands: readonly GridCommand<CellEditRow>[] = [
+  {
+    id: "test.commitEdit",
+    label: "Commit",
+    execute: ({ actions }) => {
+      actions.commitCellEdit();
+    },
+  },
+  {
+    id: "test.cancelEdit",
+    label: "Cancel",
+    execute: ({ actions }) => {
+      actions.cancelCellEdit();
+    },
+  },
+  {
+    id: "test.typeIntoCell",
+    label: "Type 7",
+    execute: ({ actions, target }) => {
+      if (target.area === "cell") {
+        actions.startCellEdit(target, { kind: "text", text: "7" });
+      }
+    },
+  },
+];
+
+export interface CellEditGridProps extends Omit<
+  DataGridProps<CellEditRow>,
+  "columns" | "dataSource" | "getRowId" | "ref" | "commands"
+> {
+  /** The cell the buttons start an edit on. */
+  editCell: { readonly rowId: string; readonly columnId: string };
+}
+
+/**
+ * A grid with an editable column of every built-in editor's type, a custom
+ * select editor, and a validated text, number and select column. Its rows
+ * live here and take each commit back by its `field`, as an app would, and
+ * each commit is listed in `commits` as JSON.
+ *
+ * The buttons drive the edit through the ref, from outside the grid, without
+ * taking focus from the editor (`preventDefault` on the press), so what a
+ * test sees is the editor's doing, not a button's. Functions cannot cross
+ * from a spec into the browser (see `ImperativeApiGrid`), so the templates,
+ * the parser and the commands are defined here.
+ */
+export default function CellEditGrid({
+  editCell,
+  ...props
+}: CellEditGridProps) {
+  const api = useRef<DataGridApi<CellEditRow>>(null);
+  const [rows, setRows] = useState(initialRows);
+  const [commits, setCommits] = useState<
+    readonly CellEditCommitEvent<CellEditRow>[]
+  >([]);
+
+  function run(commandId: string) {
+    api.current?.runCommand(commandId, { area: "cell", ...editCell });
+  }
+
+  const buttons: readonly [string, string][] = [
+    ["start-edit", "edit.cell"],
+    ["type-into-cell", "test.typeIntoCell"],
+    ["commit-edit", "test.commitEdit"],
+    ["cancel-edit", "test.cancelEdit"],
+  ];
+
+  return (
+    <div>
+      {buttons.map(([testId, commandId]) => (
+        <button
+          key={testId}
+          type="button"
+          tabIndex={-1}
+          data-testid={testId}
+          onMouseDown={(event) => {
+            event.preventDefault();
+          }}
+          onClick={() => {
+            run(commandId);
+          }}
+        >
+          {testId}
+        </button>
+      ))}
+      <DataGrid
+        {...props}
+        ref={api}
+        columns={columns}
+        dataSource={rows}
+        getRowId={(row) => row.id}
+        commands={commands}
+        onCellEditCommit={(event) => {
+          setCommits((current) => [...current, event]);
+          setRows((current) =>
+            current.map((row) =>
+              row.id === event.rowId
+                ? { ...row, [event.field]: event.value }
+                : row,
+            ),
+          );
+        }}
+      />
+      <output data-testid="commits">
+        {JSON.stringify(
+          commits.map(({ rowId, columnId, value, previousValue }) => ({
+            rowId,
+            columnId,
+            value,
+            previousValue,
+          })),
+        )}
+      </output>
+    </div>
+  );
+}
