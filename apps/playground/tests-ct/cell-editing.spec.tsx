@@ -4,8 +4,11 @@
 import type { Locator, Page } from "@playwright/test";
 import type { MountResult } from "@playwright/experimental-ct-react";
 import { expect, test } from "./support/coverage";
-import { mountGrid } from "./support/mountGrid";
-import CellEditGrid, { type CellEditGridProps } from "./support/CellEditGrid";
+import { mountGrid, updateGrid } from "./support/mountGrid";
+import CellEditGrid, {
+  type CellEditGridProps,
+  type GridCall,
+} from "./support/CellEditGrid";
 import { scrollArea } from "./support/scrollport";
 
 async function mountEditing(
@@ -1564,6 +1567,27 @@ test.describe("scrolling away from an editor", () => {
     ]);
   });
 
+  test("a row removed while scrolled away cancels its edit and leaves the grid where it was", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountScrolling(mount);
+    const scrollTop = () => scrollArea(root).evaluate((area) => area.scrollTop);
+    await startTyping(root, page);
+    await scrollRowsTo(root, 5000);
+    const scrolledTo = await scrollTop();
+
+    await root.getByTestId("remove-row").click();
+
+    await expect(row(root, "r5")).toHaveCount(0);
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+    await settledRowsOnScreen(root);
+    // Within the height of the row taken out above the rows on screen, which
+    // a browser that anchors scrolling to them takes off the scroll position.
+    expect(Math.abs((await scrollTop()) - scrolledTo)).toBeLessThan(60);
+    expect(await commitsOf(root)).toEqual([]);
+  });
+
   test("unmounting with the row kept drawn reports no error", async ({
     mount,
     page,
@@ -1583,5 +1607,563 @@ test.describe("scrolling away from an editor", () => {
     await root.unmount();
 
     expect(errors).toEqual([]);
+  });
+});
+
+/** The ids of the data rows drawn, in order. */
+function rowIdsOf(root: MountResult): Promise<string[]> {
+  return root
+    .locator("tbody tr[data-gridkit-row-id]")
+    .evaluateAll((rows) =>
+      rows.map((element) => element.getAttribute("data-gridkit-row-id") ?? ""),
+    );
+}
+
+/** Clicks one of `CellEditGrid`'s buttons, which leave focus where it is. */
+async function clickButton(root: MountResult, testId: string): Promise<void> {
+  await root.getByTestId(testId).click();
+}
+
+/** Opens `rowId`'s name with Enter and types "Ace" over it. */
+async function typeAce(root: MountResult, page: Page, rowId = "a") {
+  await cell(root, rowId, "name").click();
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Ace");
+}
+
+/** `rowId`'s name editor. */
+function nameEditor(root: MountResult, rowId = "a"): Locator {
+  return cell(root, rowId, "name").getByRole("textbox", { name: "Name" });
+}
+
+/** Expects the edit gone, nothing committed, and focus on `focused`. */
+async function expectCancelled(
+  root: MountResult,
+  focused: Locator,
+): Promise<void> {
+  await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+  await expect(focused).toBeFocused();
+  expect(await commitsOf(root)).toEqual([]);
+}
+
+const ACE_OVER_ALPHA = {
+  rowId: "a",
+  columnId: "name",
+  value: "Ace",
+  previousValue: "Alpha",
+};
+
+/** Two rows a page: `a` and `b` on the first, `c` alone on the second. */
+const TWO_A_PAGE = {
+  paginated: true,
+  defaultPagination: { pageIndex: 0, pageSize: 2 },
+} as const;
+
+const NAME_LAST = [
+  "id",
+  "amount",
+  "price",
+  "share",
+  "level",
+  "code",
+  "due",
+  "updated",
+  "done",
+  "status",
+  "name",
+];
+
+test.describe("the grid changing under an edit", () => {
+  const kept: readonly {
+    readonly change: string;
+    readonly call: GridCall;
+    readonly check?: (root: MountResult) => Promise<void>;
+  }[] = [
+    {
+      change: "a sort that keeps the row on the page",
+      call: {
+        method: "setColumnSort",
+        args: [[{ columnId: "amount", direction: "desc" }]],
+      },
+      check: async (root) => {
+        expect(await rowIdsOf(root)).toEqual(["c", "a", "b"]);
+      },
+    },
+    {
+      change: "a filter the row passes",
+      call: {
+        method: "setFilter",
+        args: [[{ kind: "text", columnId: "name", query: "%l%" }]],
+      },
+      check: async (root) => {
+        expect(await rowIdsOf(root)).toEqual(["a", "c"]);
+      },
+    },
+    {
+      change: "grouping that leaves the row's group expanded",
+      call: { method: "setGroupBy", args: [[{ columnId: "level" }]] },
+      check: async (root) => {
+        await expect(root.locator("tbody tr[data-gridkit-group]")).toHaveCount(
+          2,
+        );
+      },
+    },
+    {
+      change: "hiding another column",
+      call: { method: "hideColumns", args: [["amount"]] },
+    },
+    {
+      change: "reordering the column",
+      call: { method: "setColumnOrder", args: [NAME_LAST] },
+      check: async (root) => {
+        await expect(row(root, "a").locator("td").last()).toHaveAttribute(
+          "data-gridkit-column",
+          "name",
+        );
+      },
+    },
+    {
+      change: "pinning the column",
+      call: { method: "pinColumn", args: ["name", "end"] },
+      check: async (root) => {
+        await expect(cell(root, "a", "name")).toHaveClass(/is-pinned-end/);
+      },
+    },
+    {
+      change: "resizing the column",
+      call: { method: "setColumnSizing", args: [{ name: 220 }] },
+      check: async (root) => {
+        const editor = await boxOf(
+          cell(root, "a", "name").locator(".gridkit-cell-editor"),
+        );
+        expect(editor.width).toBeGreaterThan(200);
+      },
+    },
+    {
+      change: "a restore that keeps the cell",
+      call: {
+        method: "restoreState",
+        args: [
+          {
+            columnSort: [{ columnId: "amount", direction: "desc" }],
+            columnVisibility: { amount: false },
+          },
+        ],
+      },
+    },
+    {
+      change: "a selection change",
+      call: { method: "selectRows", args: [["b"]] },
+    },
+  ];
+
+  for (const { change, call, check } of kept) {
+    test(`${change} keeps the edit, its text and focus`, async ({
+      mount,
+      page,
+    }) => {
+      const root = await mountEditing(
+        mount,
+        { rowId: "a", columnId: "name" },
+        { calls: { change: call } },
+      );
+      await typeAce(root, page);
+
+      await clickButton(root, "change");
+
+      await expect(nameEditor(root)).toBeFocused();
+      await expect(nameEditor(root)).toHaveValue("Ace");
+      await check?.(root);
+      await page.keyboard.press("Enter");
+      expect(await commitsOf(root)).toEqual([ACE_OVER_ALPHA]);
+    });
+  }
+
+  const cancelled: readonly {
+    readonly change: string;
+    readonly call: GridCall;
+    readonly props?: Omit<CellEditGridProps, "editCell">;
+    /** The cell that takes focus: the tab stop, clamped into what is left. */
+    readonly focused: readonly [rowId: string, columnId: string];
+  }[] = [
+    {
+      change: "a page change",
+      call: { method: "nextPage", args: [] },
+      props: TWO_A_PAGE,
+      focused: ["c", "name"],
+    },
+    {
+      change: "a sort that takes the row off the page",
+      call: {
+        method: "setColumnSort",
+        args: [[{ columnId: "name", direction: "desc" }]],
+      },
+      props: TWO_A_PAGE,
+      focused: ["c", "name"],
+    },
+    {
+      change: "a filter the row fails",
+      call: {
+        method: "setFilter",
+        args: [[{ kind: "text", columnId: "name", query: "Bravo" }]],
+      },
+      focused: ["b", "name"],
+    },
+    {
+      change: "hiding the column",
+      call: { method: "hideColumns", args: [["name"]] },
+      focused: ["a", "amount"],
+    },
+    {
+      change: "a restore that hides the column",
+      call: {
+        method: "restoreState",
+        args: [{ columnVisibility: { name: false } }],
+      },
+      focused: ["a", "amount"],
+    },
+  ];
+
+  for (const { change, call, props, focused } of cancelled) {
+    test(`${change} cancels the edit, unreported, focus going to the tab stop`, async ({
+      mount,
+      page,
+    }) => {
+      const root = await mountEditing(
+        mount,
+        { rowId: "a", columnId: "name" },
+        { ...props, calls: { change: call } },
+      );
+      await typeAce(root, page);
+
+      await clickButton(root, "change");
+
+      await expectCancelled(root, cell(root, ...focused));
+    });
+  }
+
+  test("a filter sending the grid back to the first page cancels an edit on a later one", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "c", columnId: "name" },
+      {
+        ...TWO_A_PAGE,
+        calls: {
+          "next-page": { method: "nextPage", args: [] },
+          change: {
+            method: "setFilter",
+            args: [[{ kind: "text", columnId: "name", query: "%a%" }]],
+          },
+        },
+      },
+    );
+    await clickButton(root, "next-page");
+    await typeAce(root, page, "c");
+
+    await clickButton(root, "change");
+
+    await expectCancelled(root, cell(root, "a", "name"));
+  });
+
+  test("a controlled page change cancels the edit", async ({ mount, page }) => {
+    const editCell = { rowId: "a", columnId: "name" };
+    const root = await mountEditing(mount, editCell, {
+      paginated: true,
+      pagination: { pageIndex: 0, pageSize: 2 },
+    });
+    await typeAce(root, page);
+
+    await updateGrid(
+      root,
+      <CellEditGrid
+        editCell={editCell}
+        label="Editing"
+        paginated
+        pagination={{ pageIndex: 1, pageSize: 2 }}
+      />,
+      { width: 1300 },
+    );
+
+    await expectCancelled(root, cell(root, "c", "name"));
+  });
+
+  test("collapsing the row's group cancels the edit, focus going to a group row", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "a", columnId: "name" },
+      {
+        defaultGroupBy: [{ columnId: "level" }],
+        calls: { change: { method: "collapseAllGroups", args: [] } },
+      },
+    );
+    await typeAce(root, page);
+
+    await clickButton(root, "change");
+
+    await expectCancelled(
+      root,
+      root.locator("tbody tr[data-gridkit-group] > td:focus"),
+    );
+  });
+
+  test("grouping that puts the row in a collapsed group cancels the edit", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "a", columnId: "name" },
+      {
+        defaultGroupExpansion: { mode: "allCollapsed", except: [] },
+        calls: {
+          change: { method: "setGroupBy", args: [[{ columnId: "level" }]] },
+        },
+      },
+    );
+    await typeAce(root, page);
+
+    await clickButton(root, "change");
+
+    await expectCancelled(
+      root,
+      root.locator("tbody tr[data-gridkit-group] > td:focus"),
+    );
+  });
+
+  test("an edit refused as focus leaves for the pager is cancelled by the page change", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "a", columnId: "name" },
+      TWO_A_PAGE,
+    );
+    await cell(root, "a", "name").click();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Backspace");
+
+    const next = await boxOf(root.getByRole("button", { name: "Next" }));
+    await page.mouse.move(next.x + next.width / 2, next.y + next.height / 2);
+    await page.mouse.down();
+    await expect(root.locator(".gridkit-cell-editor")).toHaveClass(
+      /is-invalid/,
+    );
+    await page.mouse.up();
+
+    await expect(cell(root, "c", "name")).toHaveText("Charlie");
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+    // Focus stays where the press took it, out of the cells.
+    await expect(root.locator("td:focus")).toHaveCount(0);
+    expect(await commitsOf(root)).toEqual([]);
+  });
+
+  test("a click on a sortable header commits the edit, then sorts", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "a", columnId: "name" },
+      { sortableColumns: true },
+    );
+    await typeAce(root, page);
+
+    await root
+      .getByRole("columnheader", { name: "Amount" })
+      .locator(".gridkit-header-sort-toggle")
+      .click();
+
+    expect(await commitsOf(root)).toEqual([ACE_OVER_ALPHA]);
+    await expect(cell(root, "a", "name")).toHaveText("Ace");
+    expect(await rowIdsOf(root)).toEqual(["b", "a", "c"]);
+  });
+
+  test("hiding the column from the chooser commits the edit as focus moves there", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "a", columnId: "name" },
+      { toolbar: { items: ["column.choose"] } },
+    );
+    await typeAce(root, page);
+
+    await root.getByRole("button", { name: "Choose columns" }).click();
+    const chooser = page.getByRole("dialog", { name: "Columns" });
+    await chooser.getByRole("option", { name: "Name", exact: true }).click();
+
+    expect(await commitsOf(root)).toEqual([ACE_OVER_ALPHA]);
+    await expect(
+      root.getByRole("columnheader", { name: "Name", exact: true }),
+    ).toHaveCount(0);
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+  });
+});
+
+test.describe("new data during an edit", () => {
+  test("the same rows again keep the edit, its text and focus", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+    await typeAce(root, page);
+
+    await clickButton(root, "replace-rows");
+
+    await expect(nameEditor(root)).toBeFocused();
+    await expect(nameEditor(root)).toHaveValue("Ace");
+    await page.keyboard.press("Enter");
+    expect(await commitsOf(root)).toEqual([ACE_OVER_ALPHA]);
+  });
+
+  test("other fields of the row changing keep the edit and its text", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "a", columnId: "name" },
+      { rowChange: { amount: 99 } },
+    );
+    await typeAce(root, page);
+
+    await clickButton(root, "change-row");
+
+    await expect(cell(root, "a", "amount")).toHaveText("99");
+    await expect(nameEditor(root)).toBeFocused();
+    await expect(nameEditor(root)).toHaveValue("Ace");
+    await page.keyboard.press("Enter");
+    expect(await commitsOf(root)).toEqual([ACE_OVER_ALPHA]);
+  });
+
+  test("the edited value changing keeps the text typed, and the commit reports the new value as previous", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "a", columnId: "name" },
+      { rowChange: { name: "Zed" } },
+    );
+    await typeAce(root, page);
+
+    await clickButton(root, "change-row");
+
+    await expect(nameEditor(root)).toBeFocused();
+    await expect(nameEditor(root)).toHaveValue("Ace");
+    await page.keyboard.press("Enter");
+    expect(await commitsOf(root)).toEqual([
+      { ...ACE_OVER_ALPHA, previousValue: "Zed" },
+    ]);
+    await expect(cell(root, "a", "name")).toHaveText("Ace");
+  });
+
+  test("the edited value changing under an untouched editor shows the new value", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "a", columnId: "name" },
+      { rowChange: { name: "Zed" } },
+    );
+    await cell(root, "a", "name").click();
+    await page.keyboard.press("F2");
+    await expect(nameEditor(root)).toHaveValue("Alpha");
+
+    await clickButton(root, "change-row");
+
+    await expect(nameEditor(root)).toBeFocused();
+    await expect(nameEditor(root)).toHaveValue("Zed");
+    await page.keyboard.press("Enter");
+    expect(await commitsOf(root)).toEqual([]);
+    await expect(cell(root, "a", "name")).toHaveText("Zed");
+  });
+
+  test("the row gone cancels the edit, unreported, focus going to the row in its place", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+    await typeAce(root, page);
+
+    await clickButton(root, "remove-row");
+
+    await expect(row(root, "a")).toHaveCount(0);
+    await expectCancelled(root, cell(root, "b", "name"));
+  });
+});
+
+test.describe("after a commit", () => {
+  test("an app writing the value at once shows it as the edit closes", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+    await typeAce(root, page);
+
+    await page.keyboard.press("Enter");
+
+    await expect(cell(root, "a", "name")).toHaveText("Ace");
+    await expect(cell(root, "a", "name")).toBeFocused();
+    expect(await commitsOf(root)).toEqual([ACE_OVER_ALPHA]);
+  });
+
+  test("an app saving first shows the old value until it passes the new rows", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "a", columnId: "name" },
+      { commitHandling: "save" },
+    );
+    await typeAce(root, page);
+
+    await page.keyboard.press("Enter");
+
+    expect(await commitsOf(root)).toEqual([ACE_OVER_ALPHA]);
+    await expect(cell(root, "a", "name")).toHaveText("Alpha");
+    await expect(cell(root, "a", "name")).toBeFocused();
+    await page.keyboard.press("F2");
+    await expect(nameEditor(root)).toHaveValue("Alpha");
+    await page.keyboard.press("Escape");
+
+    await clickButton(root, "save-commits");
+
+    await expect(cell(root, "a", "name")).toHaveText("Ace");
+  });
+
+  test("an app ignoring the commit keeps the old value, which the next commit reports as previous", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "a", columnId: "name" },
+      { commitHandling: "ignore" },
+    );
+    await typeAce(root, page);
+    await page.keyboard.press("Enter");
+    await expect(cell(root, "a", "name")).toHaveText("Alpha");
+
+    await page.keyboard.press("Enter");
+    await expect(nameEditor(root)).toHaveValue("Alpha");
+    await page.keyboard.type("Bee");
+    await page.keyboard.press("Enter");
+
+    expect(await commitsOf(root)).toEqual([
+      ACE_OVER_ALPHA,
+      { ...ACE_OVER_ALPHA, value: "Bee" },
+    ]);
+    await expect(cell(root, "a", "name")).toHaveText("Alpha");
   });
 });
