@@ -2,7 +2,8 @@ import { inlineStep, type WritingDirection } from "@gridkitjs/forms-core";
 
 /**
  * The cell the grid's single tab stop sits on: a header cell, or a cell of
- * body row `rowIndex`. A body focus's `rowIndex` counts from `0`.
+ * body row `rowIndex`. A body focus's `rowIndex` counts from `0`. A minor
+ * release may add an area, so a `switch` over `area` needs a `default`.
  */
 export type GridFocus =
   | { readonly area: "header"; readonly columnIndex: number }

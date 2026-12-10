@@ -120,7 +120,7 @@ describe("resolveColumnWidths", () => {
     expect(totalColumnWidth([])).toBe(0);
   });
 
-  test("resolves each column's label, eagerly or lazily", () => {
+  test("resolves each column's header, eagerly or lazily", () => {
     const columns: readonly ColumnDefinition<SampleRow>[] = [
       { field: "Id", headerTemplate: "Identifier" },
       { field: "Name", headerTemplate: () => "Full name" },
@@ -129,11 +129,22 @@ describe("resolveColumnWidths", () => {
 
     const resolved = resolveColumnWidths(columns, {});
 
-    expect(resolved.map((entry) => entry.label)).toEqual([
+    expect(resolved.map((entry) => entry.header)).toEqual([
       "Identifier",
       "Full name",
       "Status",
     ]);
+  });
+
+  test("gives the deprecated label the very value header holds", () => {
+    const columns: readonly ColumnDefinition<SampleRow, object>[] = [
+      { field: "Id", headerTemplate: () => ({ markup: true }) },
+      { field: "Name", label: "Full name" },
+    ];
+
+    for (const entry of resolveColumnWidths(columns, {})) {
+      expect(entry.label).toBe(entry.header);
+    }
   });
 
   test("takes the column's own resizable over the grid default", () => {

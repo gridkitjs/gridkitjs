@@ -342,6 +342,25 @@ export default tseslint.config(
     },
   },
   {
+    // `resolveColumnLabel` and `ResolvedColumn.label` are deprecated for
+    // `resolveColumnHeader` and `header` but stay exported through 1.x, so the
+    // entry still exports the one and these tests check both still give what
+    // their replacements give.
+    files: [
+      "packages/core/src/index.ts",
+      "packages/core/src/util/grid.test.ts",
+      "packages/core/src/util/sizing.test.ts",
+    ],
+    rules: {
+      "@typescript-eslint/no-deprecated": [
+        "error",
+        {
+          allow: [{ from: "file", name: ["resolveColumnLabel", "label"] }],
+        },
+      ],
+    },
+  },
+  {
     languageOptions: {
       parserOptions: {
         // Resolves each file to its nearest tsconfig, which is what makes the

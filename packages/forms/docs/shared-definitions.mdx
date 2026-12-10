@@ -167,14 +167,14 @@ A number's `format` is laid over its type's own options, as the grid lays it: `{
 
 `FieldDefinition`, `FieldPath`, `FieldType` and `FieldFormat` come from `@gridkitjs/forms-core`. `@gridkitjs/forms`, `@gridkitjs/core` and `@gridkitjs/react` re-export them, so a grid-only app and a forms-only app each write definitions with the package they already have.
 
-| Type                        | Description                                                                                                                              |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `FieldDefinition<Row>`      | One field of a record, as a grid column and a form field both describe it. `ColumnDefinition<Row>` extends it.                           |
-| `FieldPath<Row>`            | Every path `field` autocompletes: a key of `Row`, or `"Parent.Child"` one level inside a nested object. Any other string still compiles. |
-| `FieldType`                 | `"string"`, `"number"`, `"decimal"`, `"currency"`, `"percent"`, `"date"`, `"dateTime"`, `"time"` or `"boolean"`.                         |
-| `FieldFormat`               | `Intl.NumberFormatOptions` or `Intl.DateTimeFormatOptions`.                                                                              |
-| `DefinedValue<D>`           | The value a `DefinedField` of the definition `D` holds.                                                                                  |
-| `DefinedFieldProps<D, Row>` | `DefinedField`'s props.                                                                                                                  |
+| Type                        | Description                                                                                                                                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FieldDefinition<Row>`      | One field of a record, as a grid column and a form field both describe it. `ColumnDefinition<Row>` extends it.                                                                            |
+| `FieldPath<Row>`            | Every path `field` autocompletes: a key of `Row`, or `"Parent.Child"` one level inside a nested object. Any other string still compiles.                                                  |
+| `FieldType`                 | `"string"`, `"number"`, `"decimal"`, `"currency"`, `"percent"`, `"date"`, `"dateTime"`, `"time"` or `"boolean"`. A minor release may add a type, so a `switch` over it needs a `default`. |
+| `FieldFormat`               | `Intl.NumberFormatOptions` or `Intl.DateTimeFormatOptions`.                                                                                                                               |
+| `DefinedValue<D>`           | The value a `DefinedField` of the definition `D` holds.                                                                                                                                   |
+| `DefinedFieldProps<D, Row>` | `DefinedField`'s props.                                                                                                                                                                   |
 
 A definition's fields:
 

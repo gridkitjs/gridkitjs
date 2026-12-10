@@ -220,7 +220,7 @@ describe("createCommandContext", () => {
     });
     const context = contextFor(controller, { area: "grid" });
 
-    expect(context.view.columns[0]?.label).toEqual({ tag: "b" });
+    expect(context.view.columns[0]?.header).toEqual({ tag: "b" });
     expectTypeOf(context.actions).not.toHaveProperty("setOptions");
     expectTypeOf(context.actions).not.toHaveProperty("subscribe");
   });

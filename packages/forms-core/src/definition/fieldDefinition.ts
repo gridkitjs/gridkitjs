@@ -5,7 +5,8 @@ import type { FieldPath } from "./fieldPath";
 /**
  * The kind of value a field holds, as a grid column and a form field both
  * name it: what it sorts, filters and exports as in a grid, and which input
- * edits it in a form.
+ * edits it in a form. A minor release may add a type, so a `switch` over it
+ * needs a `default`.
  */
 export type FieldType =
   | "string"

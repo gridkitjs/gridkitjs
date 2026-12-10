@@ -92,7 +92,7 @@ The edit is held by the controller, outside `GridState`, so `getState()`, `resto
 
 ## Starting, committing and cancelling
 
-`startCellEdit(cell, draft?)` opens an editor, `setCellEditDraft(draft)` changes what it holds, and `cancelCellEdit()` closes it. Starting on a cell while another is being edited commits that one first, and cancels it if the commit is refused, so another cell never blocks a start. `startCellEdit` returns `false`, starting nothing, on a cell `isCellEditable` rejects.
+`startCellEdit(cell, draft?)` opens an editor on `cell`, a `SelectedCellRef` (`{ rowId, columnId }`), `setCellEditDraft(draft)` changes what it holds, and `cancelCellEdit()` closes it. Starting on a cell while another is being edited commits that one first, and cancels it if the commit is refused, so another cell never blocks a start. `startCellEdit` returns `false`, starting nothing, on a cell `isCellEditable` rejects.
 
 `commitCellEdit()` goes in three steps:
 
