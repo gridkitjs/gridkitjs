@@ -1355,6 +1355,32 @@ test.describe("focus leaving the editor", () => {
   });
 });
 
+test("a template's editor focused on a plain element with a tabindex keeps focus as the tab stop moves to its cell", async ({
+  mount,
+  page,
+}) => {
+  const root = await mountEditing(
+    mount,
+    { rowId: "a", columnId: "done" },
+    { statusEditor: "div" },
+  );
+  await cell(root, "a", "done").click();
+  await page.keyboard.press("Enter");
+  await expect(cell(root, "a", "done").getByRole("checkbox")).toBeFocused();
+
+  await page.keyboard.press("Tab");
+
+  const editor = root.getByTestId("status-editor");
+  await expect(editor).toBeFocused();
+  await expect(cell(root, "a", "status")).toHaveAttribute("tabindex", "0");
+  await page.keyboard.press("ArrowDown");
+  await expect(editor).toHaveText("closed");
+  await expect(editor).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(cell(root, "a", "status")).toHaveText("closed");
+  await expect(cell(root, "a", "status")).toBeFocused();
+});
+
 test.describe("scrolling away from an editor", () => {
   /** A virtualized grid of 203 rows, about six of them on screen, editing `r5`'s name. */
   function mountScrolling(

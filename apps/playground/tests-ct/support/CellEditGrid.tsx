@@ -197,6 +197,41 @@ const columns: readonly ColumnDefinition<CellEditRow, ReactNode>[] = [
 ];
 
 /**
+ * `columns` with the status edited in a plain `<div tabindex="0">` that no
+ * role marks as a control, ArrowDown stepping to the next status.
+ */
+const focusableStatusColumns: readonly ColumnDefinition<
+  CellEditRow,
+  ReactNode
+>[] = columns.map((column) =>
+  column.field === "status"
+    ? {
+        ...column,
+        editTemplate: ({ value, draft, label, setValue }) => {
+          const status = String(draft.kind === "value" ? draft.value : value);
+          return (
+            <div
+              tabIndex={0}
+              aria-label={label}
+              data-testid="status-editor"
+              onKeyDown={(event) => {
+                if (event.key === "ArrowDown") {
+                  event.preventDefault();
+                  setValue(
+                    STATUSES[(STATUSES.indexOf(status) + 1) % STATUSES.length],
+                  );
+                }
+              }}
+            >
+              {status}
+            </div>
+          );
+        },
+      }
+    : column,
+);
+
+/**
  * Commands only a test runs, through the ref's `runCommand`: committing and
  * cancelling the open edit, and starting one as typing a character would.
  */
@@ -266,6 +301,8 @@ export interface CellEditGridProps extends Omit<
   editCell: { readonly rowId: string; readonly columnId: string };
   /** How many plain rows follow the first three (`r1`, `r2`, …); none by default. */
   extraRows?: number;
+  /** The status column's editor: the custom select (the default), or a focusable `<div>`. */
+  statusEditor?: "select" | "div";
 }
 
 /**
@@ -293,6 +330,7 @@ export interface CellEditGridProps extends Omit<
 export default function CellEditGrid({
   editCell,
   extraRows = 0,
+  statusEditor = "select",
   ...props
 }: CellEditGridProps) {
   const api = useRef<DataGridApi<CellEditRow>>(null);
@@ -386,7 +424,7 @@ export default function CellEditGrid({
       <DataGrid
         {...props}
         ref={api}
-        columns={columns}
+        columns={statusEditor === "div" ? focusableStatusColumns : columns}
         dataSource={rows}
         getRowId={(row) => row.id}
         commands={commands}
