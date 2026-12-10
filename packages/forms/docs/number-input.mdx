@@ -73,6 +73,8 @@ The value is a `number`, or with `valueType="decimal"` a string in normal form w
 
 While the field has focus it shows plain digits and the decimal separator, `-1234,5` in `de-DE`; once it leaves, the number grouped and padded, `-1.234,50`, with a currency or unit drawn beside the box's text. Keys that cannot be part of a number are refused before they show: letters, `e`, currency and percent signs, a second decimal separator, a group separator where the grouping does not allow it. Pastes are cleaned: "$1,234.50" pasted into a `de-DE` field becomes `1234,50`. Text that still cannot be read ("1.5" in `de-DE`) stays as typed with its message, and the value stays the last one read. Extra decimals round, and the rounded text is written on commit.
 
+<NumberLocaleExample />
+
 The keypad's decimal key types the field's separator on any keyboard layout, so the keypad "." of a US keyboard types "," in a German field.
 
 ## Fixed decimals
