@@ -1,4 +1,4 @@
 {
   "title": "Cells",
-  "order": ["cell-selection"]
+  "order": ["cell-selection", "cell-editing"]
 }
