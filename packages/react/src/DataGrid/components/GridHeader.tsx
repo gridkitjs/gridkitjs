@@ -340,7 +340,7 @@ export default function GridHeader<Row>({
                   <GroupIcon />
                 </span>
               )}
-              {entry.label}
+              {entry.header}
               {sortable && (
                 /*
                  * A pointer affordance only, and hidden from assistive
@@ -447,7 +447,7 @@ export default function GridHeader<Row>({
             }}
             aria-hidden="true"
           >
-            {draggedEntry.label}
+            {draggedEntry.header}
           </div>,
           document.body,
         )}

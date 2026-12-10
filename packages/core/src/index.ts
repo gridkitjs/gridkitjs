@@ -176,6 +176,7 @@ export {
   alignmentForType,
   defineColumnsFromRows,
   getColumnId,
+  resolveColumnHeader,
   resolveColumnHeaderText,
   resolveColumnLabel,
   resolveRowId,

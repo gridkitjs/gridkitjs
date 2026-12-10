@@ -49,6 +49,7 @@ function sized(
     id,
     width,
     sized: false,
+    header: id,
     label: id,
     resizable: false,
     reorderable: false,

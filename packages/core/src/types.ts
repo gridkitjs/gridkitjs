@@ -366,6 +366,13 @@ export interface ResolvedColumn<Row, Node = string> {
    * `label`, else a label read off the field path. `string` is in the
    * union because both fallbacks are text whatever `Node` is bound to.
    */
+  header: Node | string;
+  /**
+   * The same value as `header`.
+   *
+   * @deprecated Read `header`: this holds the header's content, not the
+   * column definition's `label`. Kept, with the same value, through 1.x.
+   */
   label: Node | string;
   /** Whether this column can be resized, after the grid-level default. */
   resizable: boolean;

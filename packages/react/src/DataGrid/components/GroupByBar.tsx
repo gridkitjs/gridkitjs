@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import {
-  resolveColumnLabel,
+  resolveColumnHeader,
   type GridMessages,
   type GroupByState,
 } from "@gridkitjs/core";
@@ -89,7 +89,9 @@ export default function GroupByBar<Row>({
 
   function labelFor(columnId: string) {
     const definition = definitions.get(columnId);
-    return definition === undefined ? columnId : resolveColumnLabel(definition);
+    return definition === undefined
+      ? columnId
+      : resolveColumnHeader(definition);
   }
 
   function moveByKeyboard(columnId: string, direction: -1 | 1): void {

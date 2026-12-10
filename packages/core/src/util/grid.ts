@@ -133,7 +133,7 @@ function labelFromField(field: string): string {
  * a function, or else its plain-text `label`, or else a label read off the
  * field path.
  */
-export function resolveColumnLabel<Row, Node>(
+export function resolveColumnHeader<Row, Node>(
   column: ColumnDefinition<Row, Node>,
 ): Node | string {
   const { headerTemplate } = column;
@@ -149,11 +149,24 @@ export function resolveColumnLabel<Row, Node>(
 }
 
 /**
+ * What a column's header shows, the same as `resolveColumnHeader`.
+ *
+ * @deprecated Call `resolveColumnHeader`: this returns the header's content,
+ * not the column definition's `label`. Kept, with the same result, through
+ * 1.x.
+ */
+export function resolveColumnLabel<Row, Node>(
+  column: ColumnDefinition<Row, Node>,
+): Node | string {
+  return resolveColumnHeader(column);
+}
+
+/**
  * A column's name as text, for wherever markup will not do — an
  * announcement, an export. Its `label` first, even beside a
- * `headerTemplate`, since a template's output need not be text; then the
- * label `resolveColumnLabel` gives, when that is a string; then the label
- * read off the field path.
+ * `headerTemplate`, since a template's output need not be text; then what
+ * `resolveColumnHeader` gives, when that is a string; then the label read
+ * off the field path.
  */
 export function resolveColumnHeaderText<Row>(
   column: ColumnDefinition<Row, unknown>,
@@ -161,8 +174,8 @@ export function resolveColumnHeaderText<Row>(
   if (column.label !== undefined) {
     return column.label;
   }
-  const label = resolveColumnLabel(column);
-  return typeof label === "string" ? label : labelFromField(column.field);
+  const header = resolveColumnHeader(column);
+  return typeof header === "string" ? header : labelFromField(column.field);
 }
 
 /** Which of a column header's keyboard interactions to announce. */

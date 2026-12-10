@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { describe, expectTypeOf, it } from "vitest";
 import type {
   AggregateFn,
@@ -44,6 +45,7 @@ import type {
   GroupExpansionState,
   PaginationChangeEvent,
   PaginationState,
+  ResolvedColumn,
   ResolvedGroupRow,
   ResolvedGroupSummaryRow,
   ResolvedRow,
@@ -98,6 +100,11 @@ describe("the types DataGrid's props and api name", () => {
     expectTypeOf<
       ArgumentOf<Props["emptyTemplate"]>
     >().toEqualTypeOf<EmptyTemplateContext>();
+
+    expectTypeOf<ReturnType<Api["getColumns"]>>().toEqualTypeOf<
+      readonly ResolvedColumn<Row>[]
+    >();
+    expectTypeOf<ResolvedColumn<Row>["header"]>().toEqualTypeOf<ReactNode>();
 
     expectTypeOf<ArgumentOf<Column["editTemplate"]>>().toEqualTypeOf<
       EditTemplateContext<Row>
