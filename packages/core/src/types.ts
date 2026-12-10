@@ -634,7 +634,7 @@ export interface AggregateSpec<Row> {
   readonly columnId: string;
   readonly fn: BuiltInAggregate | AggregateFn<Row>;
   /** Distinguishes two aggregates on the same column (e.g. both sum and avg of Amount). Defaults to columnId, mirroring ColumnDefinition.id defaulting to field. */
-  readonly id?: string;
+  readonly id?: string | undefined;
   /**
    * Overrides this aggregate's own cell alignment, in the grand-total
    * footer and a group's own summary row (`groupAggregateDisplay: "row"`)
@@ -644,7 +644,7 @@ export interface AggregateSpec<Row> {
    * `AggregateState` wins for that shared cell, since one `<td>` can only
    * take one `text-align`.
    */
-  readonly alignment?: ColumnAlignment;
+  readonly alignment?: ColumnAlignment | undefined;
 }
 
 /**
