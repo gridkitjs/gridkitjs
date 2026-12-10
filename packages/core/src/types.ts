@@ -609,7 +609,8 @@ export interface ResolvedGroupSummaryRow {
  * One entry of a grouped result: a data row (`kind: "data"`), a group header
  * (`kind: "group"`), or — only when `groupAggregateDisplay: "row"` is
  * active — that group's own summary row (`kind: "group-summary"`).
- * Discriminate with `entry.kind`.
+ * Discriminate with `entry.kind`; a minor release may add a kind, so a
+ * `switch` over it needs a `default`.
  */
 export type DisplayRow<Row> =
   ResolvedRow<Row> | ResolvedGroupRow | ResolvedGroupSummaryRow;
@@ -733,7 +734,8 @@ export interface GroupFilterEntry<Row> {
 /**
  * What an `OperatorFilterEntry` asks of a cell. `contains`, `notContains`,
  * `startsWith` and `endsWith` read the value as text; the rest compare it as
- * the column's `type` says.
+ * the column's `type` says. A minor release may add an operator, so a
+ * `switch` over it needs a `default`.
  */
 export type FilterOperator =
   | "eq"
