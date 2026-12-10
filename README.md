@@ -155,6 +155,7 @@ announced through a live region.
 | Arrows, Home, End, PageUp/PageDown | Move the focused cell           |
 | `Ctrl+Home` / `Ctrl+End`           | First and last cell of the grid |
 | Space / Enter                      | Toggle or replace the selection |
+| Enter / F2 on an editable cell     | Edit the cell                   |
 | `Ctrl+A` / Escape                  | Select every row / clear        |
 | `Ctrl+Arrow` on a header           | Reorder the column              |
 | `Alt+Arrow` on a header            | Resize the column               |
@@ -180,13 +181,24 @@ way in the grid's `locale` and share one look. A column definition is a
 `FieldDefinition`: spread one into a column and hand it to `DefinedField` for
 the form field that edits the same value.
 
+### Cell editing
+
+A column marked `editable` edits its cells in place: Enter, F2, a
+double-click or typing opens the forms input for the column's type over the
+cell, Enter commits and Escape cancels. The grid parses the text in its
+`locale`, checks `required` and the column's `validate`, and reports the value
+through `onCellEditCommit`; it never writes it, so your handler writes it into
+your rows and passes the new `dataSource`. `editTemplate` draws a custom
+editor, and the `ref` starts, commits and cancels an edit.
+
 ## Roadmap
 
 Not in GridKit yet:
 
-- [ ] **Editing**: inline cell and row editing, edit forms and edit events. A
-      `cellTemplate` can render inputs of your own that write back to your
-      rows meanwhile.
+- [ ] **Row editing and edit forms**: editing a whole row at once, and an
+      edit form opened from a row. A form beside the grid, built from the
+      same field definitions, edits a whole record meanwhile.
+- [ ] **Paste**: pasting into cells and cell ranges.
 - [ ] **Master-detail**: a detail row or panel that expands under a row.
 - [ ] **Column groups and spanning**: grouped headers over several columns,
       and row or column spanning of cells.
