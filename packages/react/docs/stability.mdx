@@ -1,6 +1,6 @@
 ---
 title: "Stability"
-description: "What GridKit promises from 1.0: which parts follow semantic versioning, which do not, and which changes a minor release may make."
+description: "What GridKit promises from 1.0: which packages and parts follow semantic versioning, which do not, and which changes a minor release may make."
 ---
 
 GridKit follows [semantic versioning](https://semver.org) from 1.0: a patch fixes bugs, a minor release adds, and only a major release breaks. This page says which parts of GridKit that promise covers, so you know what an upgrade can and cannot change under your app.
@@ -9,16 +9,23 @@ GridKit follows [semantic versioning](https://semver.org) from 1.0: a patch fixe
 
 Until 1.0, a minor release may break: read the changelog before upgrading across one. Every break is listed in the changelog with the code to change, before and after.
 
+## Packages at 1.0
+
+`@gridkitjs/core`, `@gridkitjs/react`, `@gridkitjs/export-xlsx`, `@gridkitjs/theme-tailwind` and `@gridkitjs/theme-css` reach 1.0 together, and this page's promise covers them. The others stay at 0.x for now, where a minor release may still break:
+
+- `@gridkitjs/dom`, the browser behaviours a renderer attaches, part of the [renderer tier](#renderer-tier).
+- The six forms packages: `@gridkitjs/forms-core`, `@gridkitjs/forms-dom`, `@gridkitjs/forms`, `@gridkitjs/forms-lookup`, `@gridkitjs/forms-react-hook-form` and `@gridkitjs/forms-tanstack-form`. Their own [policy](/docs/forms/overview#stability) applies from their 1.0. The forms-core types a column definition is built from are the exception: the grid's promise covers them, as the list below says.
+
 ## Covered from 1.0
 
 A change to any of these that breaks a correct app waits for a major release:
 
-- Everything exported from `@gridkitjs/core`, `@gridkitjs/react` and `@gridkitjs/export-xlsx`: functions, components, hooks, types and constants.
+- Everything exported from `@gridkitjs/core` (its root entry), `@gridkitjs/react` and `@gridkitjs/export-xlsx`: functions, components, hooks, types and constants.
 - `DataGrid`'s [props](/docs/react/data-grid#props) and its [`DataGridApi`](/docs/react/imperative-handle), the `ref` handle.
 - The [class names](/docs/theme-tailwind/class-names) the grid renders, its `is-*` state classes and its `data-gridkit-*` attributes, as that page lists them.
 - The ARIA roles and attributes on the [accessibility](/docs/react/accessibility) page.
-- The `--gridkit-*` [theme tokens](/docs/theme-tailwind/tokens) and the [preset](/docs/theme-tailwind/presets) file names, in both themes.
-- The shared [field definition](/docs/forms/shared-definitions), `FieldDefinition`, which `ColumnDefinition` extends: its `field`, `label`, `type`, `format`, `valueFormatter`, `valueParser`, `validate`, `options` and `required`, as a column reads them. `@gridkitjs/react` and `@gridkitjs/core` re-export it from `@gridkitjs/forms-core`, so a change to it is a change to `ColumnDefinition` and waits for a major release of the grid too.
+- The `--gridkit-*` [theme tokens](/docs/theme-tailwind/tokens) and the [preset](/docs/theme-tailwind/presets) file names, in both themes, apart from the `--gridkit-forms-*` tokens (see [the forms stylesheet](#the-forms-stylesheet)).
+- The shared [field definition](/docs/forms/shared-definitions), `FieldDefinition`, which `ColumnDefinition` extends: its `field`, `label`, `type`, `format`, `valueFormatter`, `valueParser`, `validate`, `options` and `required`, as a column reads them, and the types those fields name: `FieldPath`, `FieldType`, `FieldFormat` and `ChoiceOption`. `@gridkitjs/react` and `@gridkitjs/core` re-export them from `@gridkitjs/forms-core`, so a change to one is a change to `ColumnDefinition` and waits for a major release of the grid, even while forms-core is at 0.x.
 - The [saved-state format](/docs/react/state#saving-and-restoring-a-layout). It carries a `version`, so a layout saved by one release restores in every later one.
 
 ## Renderer tier
@@ -30,6 +37,10 @@ These are for writing a renderer of your own, and may change in a minor release.
 - `@gridkitjs/forms/renderer`, whose `FormsScope` and `definedInput` the grid draws its own inputs with. The forms components inside the grid are covered by the [forms' policy](/docs/forms/overview#stability).
 
 If you build a renderer on them, pin their exact versions and read the changelog before each upgrade. An app that renders with `DataGrid` does not import them, and is not affected.
+
+## The forms stylesheet
+
+Both themes ship `forms.css`, which `styles.css` imports: the styles of the forms packages, the inputs the grid draws in its toolbar, filter menu and pager among them. Its [`gridkit-forms-*` class names](/docs/theme-tailwind/forms-class-names) and state classes and its [`--gridkit-forms-*` tokens](/docs/theme-tailwind/tokens#forms) follow the forms packages' versioning, not the grid's: while the forms are at 0.x, a minor release of a theme may change them, and its changelog says so. The shared `--gridkit-*` tokens `forms.css` also reads, such as the palette and the spacing, are the grid's, and covered.
 
 ## Not covered
 
