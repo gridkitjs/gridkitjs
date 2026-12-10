@@ -18,7 +18,7 @@ import { useFieldContext } from "../field/fieldContext";
 import { FieldMessages } from "../field/FieldMessages";
 import { classNames } from "../field/parts";
 import { setRef } from "../refs";
-import type { Density, FieldMode } from "../settings";
+import { useFormSettings, type Density, type FieldMode } from "../settings";
 import type { TextControl } from "@gridkitjs/forms-dom";
 
 function Icon({ children }: { readonly children: ReactNode }) {
@@ -371,6 +371,7 @@ export function ControlBox({
   /** The native control. */
   readonly children: ReactNode;
 }) {
+  const { embedded } = useFormSettings();
   return (
     <div
       ref={boxRef}
@@ -382,6 +383,7 @@ export function ControlBox({
         readOnly && "is-readonly",
         loading && "is-loading",
         densityClass(density),
+        embedded && "is-embedded",
       )}
     >
       {start}

@@ -193,6 +193,19 @@ grid.addEventListener("keydown", (event) => {
 });
 ```
 
+### Focusing a cell's editor
+
+`focusCellEditor(editor, caret, control?)` moves focus into an editor a renderer has drawn inside a cell: onto `control`, or without one the first focusable element in `editor`, without the browser's own scroll, then scrolls the cell holding it (`[data-gridkit-column]`) into view to the nearest edge, as `focusDrawnCell` does, so the scroll margins for a stuck header, footer or pinned column count. When that element is a text field, `caret` places the caret: `"selectAll"` selects its text, to be typed over, and `"end"` puts the caret after it, to type on, as after an edit started by typing a character. Pass `control` when the editor holds elements a selector would find first that never take focus, such as a hidden input. It returns whether anything took focus.
+
+```ts
+import { focusCellEditor } from "@gridkitjs/dom";
+
+const editor = cell.querySelector<HTMLElement>(".my-editor");
+if (editor !== null) {
+  focusCellEditor(editor, startedByTyping ? "end" : "selectAll");
+}
+```
+
 ## Writing direction
 
 `writingDirection(element)` returns `"rtl"` when `element` lays out right to left and `"ltr"` otherwise, from its computed `direction`: what it inherits from a `dir` attribute or the CSS `direction` property. It returns a core [`WritingDirection`](/docs/core/navigation#focus) and is read afresh on every call, so a page that switches direction is followed from the next key press, gesture or overlay on. It is defined in `@gridkitjs/forms-dom`, which the forms packages share, and re-exported here; both names are the same function.
@@ -304,6 +317,7 @@ A live region speaks only when its text changes, so `announce` makes a repeat of
 | `GridFocusController`         | What `createGridFocus` returns. Its members are tabled under [focus movement](#focus-movement).                                                                                                                                                                                                                      |
 | `GridFocusRows`               | `{ getHeaderRow, getBodyRow }`, passed to `attach`: how to find the rendered header row, and body row `rowIndex`, each `null` while it is not rendered.                                                                                                                                                              |
 | `FocusVirtualRange`           | `{ startIndex, endIndex, scrollToIndex }`: the window of rows a virtualizer drew, and how to bring a row into it.                                                                                                                                                                                                    |
+| `CellEditorCaret`             | `"selectAll" \| "end"`, where `focusCellEditor` puts the caret in a text field. See [focusing a cell's editor](#focusing-a-cells-editor).                                                                                                                                                                            |
 | `ChecklistOptions`            | `{ onToggle, onFocusChange?, scrollToIndex }` for `attachChecklist`, tabled under [checklist](#checklist). Deprecated with it.                                                                                                                                                                                       |
 | `AttachedChecklist`           | `{ setCount, focusItem, detach }`, what `attachChecklist` returns. Deprecated with it.                                                                                                                                                                                                                               |
 | `KeyOrigin`                   | `"text-entry" \| "control" \| "grid"`, what `keyOrigin` returns. See [keys from controls in cells](#keys-from-controls-in-cells).                                                                                                                                                                                    |

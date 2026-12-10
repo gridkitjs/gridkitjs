@@ -18,6 +18,12 @@ export interface FormsScopeProps {
   readonly density?: Density | undefined;
   /** When an input's own messages show; the timing from above by default. */
   readonly showMessages?: ShowMessages | undefined;
+  /**
+   * The inputs are drawn inside a control of the renderer's, such as a
+   * grid's cell editor, which draws their border and focus ring: each
+   * control box takes `is-embedded`.
+   */
+  readonly embedded?: boolean | undefined;
   readonly children?: ReactNode;
 }
 
@@ -35,18 +41,21 @@ export function FormsScope({
   messages,
   density,
   showMessages,
+  embedded = false,
   children,
 }: FormsScopeProps) {
   const parent = useFormSettings();
   const settings = useMemo(
-    () =>
-      resolveFormSettings(resetFormSettings(parent), {
+    () => ({
+      ...resolveFormSettings(resetFormSettings(parent), {
         locale,
         messages,
         density,
         showMessages,
       }),
-    [parent, locale, messages, density, showMessages],
+      embedded,
+    }),
+    [parent, locale, messages, density, showMessages, embedded],
   );
   return (
     <FormContext value={null}>

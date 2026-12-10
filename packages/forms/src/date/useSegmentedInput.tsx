@@ -40,6 +40,7 @@ import { warnOnce } from "../dev";
 import { useHandleBasics } from "../inputHandle";
 import type { PickSource } from "../picker/useFieldPicker";
 import type { FieldMode } from "../settings";
+import { withTypist } from "../typing";
 import {
   isFocused,
   useControllerLifecycle,
@@ -49,6 +50,7 @@ import {
   useShownMessages,
   validatorsOf,
   type FieldInputProps,
+  type InputHandle,
 } from "../useFieldInput";
 
 /**
@@ -172,6 +174,8 @@ export interface SegmentsAccess {
   readonly getState: () => SegmentState | null;
   /** Focuses a segment, or the first empty one, as a press in the box does. */
   readonly focus: (segment?: number | "firstEmpty") => void;
+  /** Types text where typing stands, as though the keyboard had. */
+  readonly type: (text: string) => void;
 }
 
 export function createSegmentsAccess(): SegmentsAccess {
@@ -186,6 +190,9 @@ export function createSegmentsAccess(): SegmentsAccess {
     getState: () => current?.getState() ?? null,
     focus: (segment) => {
       current?.focus(segment);
+    },
+    type: (text) => {
+      current?.type(text);
     },
   };
 }
@@ -415,7 +422,7 @@ export function useSegmentedInput<V, D extends object>(
         group?.querySelector<HTMLInputElement>(
           "input[data-gridkit-forms-segment]",
         ) ?? null;
-      return {
+      const handle: InputHandle<V> = {
         get element() {
           return firstSegment();
         },
@@ -439,8 +446,9 @@ export function useSegmentedInput<V, D extends object>(
         getError: basics.getError,
         restart: basics.restart,
       };
+      return withTypist(handle, segments.type);
     },
-    [group, controller, basics],
+    [group, controller, basics, segments],
   );
 
   const text = controller.getText();

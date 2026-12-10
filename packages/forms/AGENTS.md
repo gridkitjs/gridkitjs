@@ -29,8 +29,8 @@ a new or renamed one is listed there.
 and into the docs as described under [Docs](#docs). `src/renderer.ts` is a
 second entry, `@gridkitjs/forms/renderer`, in the renderer tier: the parts a
 package that draws more of an input builds on (`LookupBase` for
-`@gridkitjs/forms-lookup`, `FormsScope` and `definedInput` for
-`@gridkitjs/react`), which may
+`@gridkitjs/forms-lookup`, `FormsScope`, `definedInput` and
+`typeIntoInput` for `@gridkitjs/react`), which may
 change in a minor release. It keeps
 the choice units internal while another package composes them; nothing an
 app needs goes there. The types an app writes
@@ -88,7 +88,10 @@ control's text is forms-dom's alone, so React renders it as `defaultValue`
 and never as a controlled `value`. StrictMode's second mount attaches again
 and leaves the controller usable. `forms-events.spec.tsx` and
 `forms-field-input.spec.tsx` cover it through the harness in
-`tests-ct/support/forms/`.
+`tests-ct/support/forms/`. Its handle, a toggle's apart, and
+`useSegmentedInput`'s are built with `withTypist` (`src/typing.ts`), which
+keys forms-dom's `type` by the handle in a `WeakMap` for the renderer
+entry's `typeIntoInput`; `forms-type-into-input.spec.tsx` covers it.
 
 `TextInput` and `SearchInput` (`src/text/`) are the reference inputs: each
 calls `useFieldInput` with its own `kind` and `FieldInputOptions`, and draws
@@ -483,8 +486,9 @@ one memoized context per level, the outermost an optional `FormsProvider`.
 `FormsScope` (`src/FormsScope.tsx`, renderer entry) starts a level apart
 from any form: it sets `FormContext` and `FieldContext` to `null` and puts
 what a form sets for its fields back at the defaults (`resetFormSettings`),
-keeping the locale, strings, density and message timing from above;
-`forms-scope.spec.tsx` covers it.
+keeping the locale, strings, density and message timing from above. Its
+`embedded` puts `is-embedded` on every `ControlBox` inside it, through the
+settings; `forms-scope.spec.tsx` covers it.
 Every binding hook passes `showMessages` to its controller and decides
 what it shows through forms-core's `messagesShown` (`ownMessages` in
 `src/useFieldInput.tsx` wraps it), so no input keeps a timing rule of its

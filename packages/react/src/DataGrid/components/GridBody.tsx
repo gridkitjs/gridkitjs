@@ -1,11 +1,14 @@
 import {
+  useEffect,
   useMemo,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type RefObject,
 } from "react";
 import {
   bodyFocus,
+  isCellEditable,
   type AggregateState,
   type DisplayRow,
   type FormatLocale,
@@ -14,6 +17,7 @@ import {
   type GroupAggregateDisplay,
   type ResolvedRow,
   type RowPointerEvent,
+  type SelectedCellRef,
 } from "@gridkitjs/core";
 import { intentOf } from "@gridkitjs/core/renderer";
 import {
@@ -34,6 +38,16 @@ import {
   type GridNavigationApi,
 } from "../useGridNavigation";
 import type { DataGridController } from "../useGridController";
+import { startDraftForKey } from "../cellEditor/editKeys";
+import {
+  editsInDateEditor,
+  loadDateEditors,
+} from "../cellEditor/loadDateEditors";
+import {
+  isInEditingCell,
+  isPressBesideEditorControls,
+} from "../cellEditor/editorTargets";
+import { useEditedCell } from "../cellEditor/useCellEdit";
 import type { RowVirtualizerApi } from "../useRowVirtualizer";
 import { isControlKey, isKeyActivatedControl } from "../controlKeys";
 import { isOwnEvent } from "../isOwnEvent";
@@ -56,7 +70,7 @@ interface GridBodyProps<Row> {
   activeColumnId: string | null;
   nav: GridNavigationApi;
   selection: GridSelectionApi;
-  /** What a group header's click or key press expands or collapses. */
+  /** What a group header expands or collapses, and what the cell being edited reads and writes. */
   controller: DataGridController<Row>;
   /** Active aggregates. Empty when none are active. */
   aggregates: AggregateState<Row>;
@@ -82,6 +96,12 @@ interface GridBodyProps<Row> {
   /** Whether a data cell, or a group row, opens the grid's context menu — for their `aria-keyshortcuts`. */
   cellMenu: boolean;
   groupMenu: boolean;
+}
+
+/** A data row's cell an event happened in, and the row's id. */
+interface DataCellHit {
+  readonly position: BodyCellTarget;
+  readonly rowId: string;
 }
 
 /**
@@ -115,6 +135,13 @@ export default function GridBody<Row>({
   groupMenu,
 }: GridBodyProps<Row>) {
   const { selectedCell, rowMode, cellMode, toggleOnClick } = selection;
+  const editedCell = useEditedCell(controller);
+  const editsDates = columns.some(({ column }) => editsInDateEditor(column));
+  useEffect(() => {
+    if (editsDates) {
+      void loadDateEditors();
+    }
+  }, [editsDates]);
   // The full `rows` array otherwise — `virtualRange` is `null` whenever
   // `virtualized` is off, so this slice, and the spacer rows below, are a
   // no-op that reproduces today's output exactly.
@@ -138,15 +165,45 @@ export default function GridBody<Row>({
   );
 
   /** The row and cell an event addresses, resolved once for every handler. */
-  function targetOf(
-    target: EventTarget,
-  ): { position: BodyCellTarget; rowId: string } | null {
+  function targetOf(target: EventTarget): DataCellHit | null {
     const position = bodyCellFrom(target);
     const entry = position === null ? undefined : rows[position.rowIndex];
     if (position === null || entry?.kind !== "data") {
       return null;
     }
     return { position, rowId: entry.rowId };
+  }
+
+  function cellRefOf(found: DataCellHit): SelectedCellRef {
+    return { rowId: found.rowId, columnId: found.position.columnId };
+  }
+
+  /**
+   * Starts an edit of the focused cell `found` when `event` is a key that
+   * starts one there (`startDraftForKey`), and says whether it did. On a
+   * cell that cannot be edited it starts none, and the key does what it
+   * did before.
+   */
+  function startEditByKey(
+    event: ReactKeyboardEvent,
+    found: DataCellHit,
+  ): boolean {
+    const column = definitions.get(found.position.columnId);
+    const draft =
+      column === undefined
+        ? null
+        : startDraftForKey(
+            {
+              key: event.key,
+              ctrlKey: event.ctrlKey,
+              metaKey: event.metaKey,
+              altKey: event.altKey,
+              shiftKey: event.shiftKey,
+              isComposing: event.nativeEvent.isComposing,
+            },
+            column,
+          );
+    return draft !== null && controller.startCellEdit(cellRefOf(found), draft);
   }
 
   function select(
@@ -219,15 +276,30 @@ export default function GridBody<Row>({
           bodyFocus(found.position.rowIndex, found.position.columnIndex),
         );
       }}
+      onMouseDown={(event) => {
+        if (isPressBesideEditorControls(event.target)) {
+          event.preventDefault();
+        }
+      }}
       onClick={(event) => {
-        if (isKeyActivatedControl(event)) return;
+        if (isKeyActivatedControl(event) || isInEditingCell(event.target)) {
+          return;
+        }
         const group = groupRowFrom(event.target);
         if (group !== null) {
           controller.toggleGroupExpansion(group.groupId);
           return;
         }
         const found = targetOf(event.target);
-        if (found !== null) {
+        // The second click of a double-click that starts an edit selects
+        // nothing more: under `toggleOnClick` it would take the first's back.
+        if (
+          found !== null &&
+          !(
+            event.detail > 1 &&
+            isCellEditable(controller.getView(), cellRefOf(found))
+          )
+        ) {
           select(found.rowId, found.position.columnId, event);
         }
         // After selecting, so a handler reading the selection sees this
@@ -235,6 +307,13 @@ export default function GridBody<Row>({
         reportRowPointer(event, onRowClick);
       }}
       onDoubleClick={(event) => {
+        if (isInEditingCell(event.target)) return;
+        const found = targetOf(event.target);
+        // A double-click on an editable cell edits it, and is not reported
+        // as the row's.
+        if (found !== null && controller.startCellEdit(cellRefOf(found))) {
+          return;
+        }
         reportRowPointer(event, onRowDoubleClick);
       }}
       onKeyDown={(event) => {
@@ -257,10 +336,14 @@ export default function GridBody<Row>({
           return;
         }
 
+        const found = targetOf(event.target);
+        if (found !== null && startEditByKey(event, found)) {
+          event.preventDefault();
+          return;
+        }
         // Space builds a selection up and Enter replaces it, matching the
         // Ctrl-click and the plain click they stand in for.
         if (event.key === " " || event.key === "Enter") {
-          const found = targetOf(event.target);
           if (found === null) return;
           // Taken whether or not anything is selectable: Space would otherwise
           // scroll the grid out from under the focused cell.
@@ -333,6 +416,12 @@ export default function GridBody<Row>({
                 cellMessages={cellMessages}
                 rowClassName={rowProps.className}
                 rowAttributes={rowProps.attributes}
+                // Narrowed to this row too, so an edit starting or ending
+                // re-renders the row it is in alone.
+                editingColumnId={
+                  editedCell?.rowId === entry.rowId ? editedCell.columnId : null
+                }
+                controller={controller}
               />
             );
           }

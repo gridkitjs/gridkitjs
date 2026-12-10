@@ -4,13 +4,16 @@ import {
   type FormatLocale,
   type GridMessages,
 } from "@gridkitjs/core";
+import { isColumnEditable } from "@gridkitjs/core/renderer";
 import { memo, type Ref } from "react";
 import type { ResolvedColumn } from "../DataGrid";
 import { ariaAttr } from "../ariaAttr";
+import CellEditor from "../cellEditor/CellEditor";
 import { classNames } from "../classNames";
 import { pinnedCellClassNames, pinnedCellStyle } from "../pinnedCell";
 import type { RowAttributes } from "../rowProps";
 import { textAlignFor } from "../textAlign";
+import type { DataGridController } from "../useGridController";
 import { tabIndexFor } from "../useGridNavigation";
 
 interface GridRowProps<Row> {
@@ -48,7 +51,31 @@ interface GridRowProps<Row> {
   rowClassName: string;
   /** The `data-*` attributes `getRowProps` gave this row — the same object while they read the same, so they do not defeat `memo`. */
   rowAttributes: RowAttributes;
+  /** Which of this row's cells is being edited, if any. */
+  editingColumnId: string | null;
+  /** What the editor of a cell being edited reads its draft from and writes it to. */
+  controller: DataGridController<Row>;
   ref?: Ref<HTMLTableRowElement> | undefined;
+}
+
+/**
+ * A body cell's `aria-keyshortcuts`: Space and Enter select a selectable
+ * cell, Enter and F2 edit an editable one, and Shift+F10 opens the menu.
+ * The ContextMenu key needs no mention: it says what it does on its face.
+ */
+function cellShortcuts(
+  selectable: boolean,
+  editable: boolean,
+  contextMenu: boolean,
+): string {
+  return [
+    selectable ? "Space" : "",
+    selectable || editable ? "Enter" : "",
+    editable ? "F2" : "",
+    contextMenu ? "Shift+F10" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function GridRowComponent<Row>({
@@ -72,15 +99,10 @@ function GridRowComponent<Row>({
   cellMessages,
   rowClassName,
   rowAttributes,
+  editingColumnId,
+  controller,
   ref,
 }: GridRowProps<Row>) {
-  // The ContextMenu key needs no mention: it says what it does on its face.
-  const shortcuts = [
-    cellsSelectable ? "Space Enter" : "",
-    contextMenu ? "Shift+F10" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
   return (
     <tr
       // First, so the grid's own attributes below win over one of the same
@@ -121,6 +143,22 @@ function GridRowComponent<Row>({
         // a second time.
         const value = accessDotted(row, column.field);
         const cellSelected = id === selectedColumnId;
+        const editing = id === editingColumnId;
+        const shortcuts = cellShortcuts(
+          cellsSelectable,
+          isColumnEditable(column, row),
+          contextMenu,
+        );
+        const content = column.cellTemplate
+          ? column.cellTemplate({
+              value,
+              row,
+              rowIndex,
+              datasetIndex,
+              rowId,
+              selected,
+            })
+          : formatCellValue(value, column, locale, row, cellMessages);
 
         return (
           <td
@@ -136,6 +174,7 @@ function GridRowComponent<Row>({
               id === activeColumnId ? "is-resizing" : "",
               cellSelected || selectedColumnIds.has(id) ? "is-selected" : "",
               column.wrap?.cells ? "is-wrapped" : "",
+              editing ? "is-editing" : "",
               pinnedCellClassNames(entry),
               column.cellClassName ?? "",
             )}
@@ -144,16 +183,27 @@ function GridRowComponent<Row>({
               ...pinnedCellStyle(entry),
             }}
           >
-            {column.cellTemplate
-              ? column.cellTemplate({
-                  value,
-                  row,
-                  rowIndex,
-                  datasetIndex,
-                  rowId,
-                  selected,
-                })
-              : formatCellValue(value, column, locale, row, cellMessages)}
+            {editing ? (
+              <>
+                {/*
+                 * The cell's own content stays, inert and out of the
+                 * accessibility tree, under the editor drawn over it, so the
+                 * cell and its row keep the size it gives them.
+                 */}
+                <span inert>{content}</span>
+                <CellEditor<Row>
+                  controller={controller}
+                  columnId={id}
+                  column={column}
+                  rowId={rowId}
+                  row={row}
+                  value={value}
+                  locale={locale}
+                />
+              </>
+            ) : (
+              content
+            )}
           </td>
         );
       })}

@@ -94,7 +94,7 @@ segments.detach();
 | `onOpenPicker` | `(nativeEvent: KeyboardEvent) => void` |            | <Kbd>F4</Kbd> or <Kbd>Alt</Kbd>+<Kbd>↓</Kbd> in a segment: the renderer opens its picker.                                                                                                         |
 | `isInside`     | `(node: Node) => boolean`              |            | Whether a node outside the group counts as inside the field: the picker popup, so focus moving there neither commits nor blurs it ([focus groups](/docs/forms-dom/form-navigation#focus-groups)). |
 
-The returned object also has `focus(segment?)`, which focuses a segment or the first empty one, and `getState()`, where typing stands and the text it holds, for a renderer's reading (a short year still being typed is not pivoted yet).
+The returned object also has `focus(segment?)`, which focuses a segment or the first empty one, `getState()`, where typing stands and the text it holds, for a renderer's reading (a short year still being typed is not pivoted yet), and `type(text)`, which types `text` where typing stands as though the keyboard had: into the focused segment, or the free-text box while it shows, focusing the first empty segment first when focus is outside the group. `type` is for a renderer that opens the field from a key pressed somewhere else, such as a grid cell's editor started by typing.
 
 ## The markup it finds
 

@@ -9,6 +9,7 @@ export {
   type BodyRowTarget,
   type GroupRowTarget,
 } from "./bodyTargets";
+export { focusCellEditor, type CellEditorCaret } from "./cellEditorFocus";
 export {
   attachContextMenuTrigger,
   type ContextMenuRequest,

@@ -5,6 +5,9 @@ import type {
   AggregateSpec,
   AggregateState,
   BuiltInAggregate,
+  CellEditCommitEvent,
+  CellEditDraft,
+  CellEditState,
   ColumnAlignment,
   ColumnDefinition,
   ColumnFilterMenuOptions,
@@ -22,6 +25,7 @@ import type {
   DataGridProps,
   DataMode,
   DisplayRow,
+  EditTemplateContext,
   EmptyTemplateContext,
   ExportScalar,
   FieldDefinition,
@@ -89,6 +93,19 @@ describe("the types DataGrid's props and api name", () => {
     expectTypeOf<
       ArgumentOf<Props["emptyTemplate"]>
     >().toEqualTypeOf<EmptyTemplateContext>();
+
+    expectTypeOf<ArgumentOf<Column["editTemplate"]>>().toEqualTypeOf<
+      EditTemplateContext<Row>
+    >();
+    expectTypeOf<
+      EditTemplateContext<Row>["draft"]
+    >().toEqualTypeOf<CellEditDraft>();
+    expectTypeOf<ArgumentOf<Props["onCellEditCommit"]>>().toEqualTypeOf<
+      CellEditCommitEvent<Row>
+    >();
+    expectTypeOf<
+      Extract<CellEditState, { kind: "editing" }>["draft"]
+    >().toEqualTypeOf<CellEditDraft>();
 
     expectTypeOf<Props["columnSort"]>().toEqualTypeOf<
       ColumnSortState | undefined

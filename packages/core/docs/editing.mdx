@@ -85,7 +85,7 @@ The draft is a `CellEditDraft`, also tagged by `kind`:
 | ------------ | ------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `current`    |         | Nothing: it is the cell's value as the data holds it now, so an untouched edit follows a value the app changes under it. |
 | `text`       | `text`  | The text read through the column's `valueParser`, or `parseCellText` by its `type`.                                      |
-| `value`      | `value` | The value as it is, unparsed: a checkbox's or a custom editor's choice.                                                  |
+| `value`      | `value` | The value as it is, unparsed: what a renderer's input has already read, or a custom editor's choice.                     |
 | `unreadable` |         | Nothing: input the editor could not read, such as a half-typed date, which a commit refuses rather than writing a blank. |
 
 The edit is held by the controller, outside `GridState`, so `getState()`, `restoreState` and `serializeGridState` never see it: an open editor is not layout to save. Both unions may gain a member in a minor release, so a `switch` over either needs a `default`.
