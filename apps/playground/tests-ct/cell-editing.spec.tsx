@@ -1425,10 +1425,21 @@ test.describe("scrolling away from an editor", () => {
     return last;
   }
 
+  /**
+   * Types into `r5`'s name, then waits two frames: Firefox scrolls a field's
+   * caret into view a moment after the key that moved it, which would undo a
+   * scroll made straight after typing.
+   */
   async function startTyping(root: MountResult, page: Page): Promise<Locator> {
     await cell(root, "r5", "name").click();
     await page.keyboard.press("Enter");
     await page.keyboard.type("Ace");
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
+    );
     return root.getByRole("textbox", { name: "Name" });
   }
 
