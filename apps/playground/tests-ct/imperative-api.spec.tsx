@@ -1604,6 +1604,24 @@ test.describe("cell editing", () => {
     expect(await commitsOf(root)).toEqual([]);
   });
 
+  test("subscribe's listeners hear every change to the edit, each character typed included", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "b", columnId: "name" });
+
+    await root.getByTestId("api-start-edit").click();
+    await expect(
+      editedCell(root, "b", "name").getByRole("textbox", { name: "Name" }),
+    ).toBeFocused();
+    await page.keyboard.type("Be");
+    await root.getByTestId("api-commit-edit").click();
+
+    await expect(root.getByTestId("heard-edits")).toHaveText(
+      JSON.stringify(["current", "B", "Be", "idle"]),
+    );
+  });
+
   test("startCellEdit opens nothing, saying false, on a cell that is not editable", async ({
     mount,
   }) => {

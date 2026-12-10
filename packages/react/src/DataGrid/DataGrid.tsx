@@ -380,9 +380,9 @@ export interface DataGridApi<Row>
 
   /**
    * Registers `listener` to be called after any render in which the grid's
-   * internal state may have changed — every getter above may return a
-   * different value once `listener` fires, not just one. Returns an
-   * unsubscribe function. The primitive the `use*State` hooks under
+   * internal state may have changed, and as the cell edit changes, typing in
+   * an editor included — every getter above may return a different value
+   * once `listener` fires, not just one. Returns an unsubscribe function. The primitive the `use*State` hooks under
    * `packages/react/src/DataGrid/hooks/` build on; most consumers should
    * reach for one of those instead of calling `subscribe` directly.
    */
@@ -1044,22 +1044,38 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
 
   /**
    * Tells `subscribe`'s listeners once a render has drawn a change: to the
-   * controller's state or view — whether an action or a prop made it — or to
-   * the focused cell, which `@gridkitjs/dom`'s grid focus keeps apart from
-   * the controller.
+   * controller's state, view or cell edit — whether an action or a prop made
+   * it — or to the focused cell, which `@gridkitjs/dom`'s grid focus keeps
+   * apart from the controller.
    *
    * Gated on those values, not run after every render: `useSyncExternalStore`
    * re-renders a subscriber that is notified, and a subscriber that renders
    * this grid as a plain (non-memoized) child would re-render it in turn and
-   * be notified again, forever, though nothing ever changed. The state and
-   * view objects keep their identity until something in them changes, which
-   * is what breaks that cycle.
+   * be notified again, forever, though nothing ever changed. The state, view
+   * and edit objects keep their identity until something in them changes,
+   * which is what breaks that cycle.
    */
+  const cellEdit = controller.getCellEdit();
   useEffect(() => {
     for (const listener of subscribersRef.current) {
       listener();
     }
-  }, [view, state, nav.focus]);
+  }, [view, state, cellEdit, nav.focus]);
+
+  // Typing changes the edit's draft alone, which the editor draws through a
+  // subscription of its own without the grid rendering, so the listeners
+  // hear that change from the controller as it is made.
+  useEffect(() => {
+    let heard = controller.getCellEdit();
+    return controller.subscribe(() => {
+      const edit = controller.getCellEdit();
+      if (edit === heard) return;
+      heard = edit;
+      for (const listener of subscribersRef.current) {
+        listener();
+      }
+    });
+  }, [controller]);
 
   /**
    * No deps array: `nav`, `resize` and `virtualizer` are freshly

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type {
   CellEditCommitEvent,
   CellEditState,
@@ -226,6 +226,22 @@ const commands: readonly GridCommand<CellEditRow>[] = [
   },
 ];
 
+/**
+ * An edit as `heard-edits` lists it: `"idle"`, the draft's text or value,
+ * or the draft's kind when it holds neither.
+ */
+function describeEdit(edit: CellEditState): string {
+  if (edit.kind === "idle") return "idle";
+  switch (edit.draft.kind) {
+    case "text":
+      return edit.draft.text;
+    case "value":
+      return String(edit.draft.value);
+    default:
+      return edit.draft.kind;
+  }
+}
+
 /** One call a button made on the ref's edit methods, as `api-calls` lists it. */
 interface ApiCall {
   readonly call: "start" | "commit" | "cancel";
@@ -268,7 +284,9 @@ export interface CellEditGridProps extends Omit<
  * test sees is the editor's doing, not a button's: the first four run a
  * command on `editCell`, and the `api-*` ones call the ref's own edit
  * methods, each call listed in `api-calls` as JSON with what it returned
- * and `getCellEdit()` after it. Functions cannot cross
+ * and `getCellEdit()` after it. A listener given to the ref's `subscribe`
+ * lists `getCellEdit()` in `heard-edits` each time it reads one that
+ * describes differently from the last (see `describeEdit`). Functions cannot cross
  * from a spec into the browser (see `ImperativeApiGrid`), so the templates,
  * the parser and the commands are defined here.
  */
@@ -287,6 +305,19 @@ export default function CellEditGrid({
   >([]);
   const [events, setEvents] = useState<readonly string[]>([]);
   const [apiCalls, setApiCalls] = useState<readonly ApiCall[]>([]);
+  const [heardEdits, setHeardEdits] = useState<readonly string[]>([]);
+
+  useEffect(() => {
+    const grid = api.current;
+    if (grid === null) return;
+    let heard = describeEdit(grid.getCellEdit());
+    return grid.subscribe(() => {
+      const edit = describeEdit(grid.getCellEdit());
+      if (edit === heard) return;
+      heard = edit;
+      setHeardEdits((current) => [...current, edit]);
+    });
+  }, []);
 
   function log(event: string) {
     setEvents((current) => [...current, event]);
@@ -396,6 +427,7 @@ export default function CellEditGrid({
       </output>
       <output data-testid="events">{JSON.stringify(events)}</output>
       <output data-testid="api-calls">{JSON.stringify(apiCalls)}</output>
+      <output data-testid="heard-edits">{JSON.stringify(heardEdits)}</output>
       <input aria-label="After the grid" data-testid="after-grid" />
     </div>
   );
