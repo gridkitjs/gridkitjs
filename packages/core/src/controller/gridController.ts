@@ -89,6 +89,7 @@ export interface GridControllerOptions<Row, Node = string>
  * its own — `onClick={controller.nextPage}`.
  */
 export interface GridController<Row, Node = string> {
+  /** The options last given, to `createGridController` or `setOptions`. */
   readonly getOptions: () => GridControllerOptions<Row, Node>;
   /**
    * Replaces the options, as a renderer does with its current props on every
