@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { CellEditingGrid } from "./demos/CellEditingGrid";
 import { PinnedColumnsGrid } from "./demos/PinnedColumnsGrid";
 import { ServerDataGrid } from "./demos/ServerDataGrid";
 import { SharedFieldsDemo } from "./demos/SharedFieldsDemo";
@@ -34,6 +35,10 @@ const demos: Readonly<Record<string, WalkthroughDemo>> = {
   server: {
     title: "Orders from a server",
     render: () => <ServerDataGrid />,
+  },
+  editing: {
+    title: "Editing cells",
+    render: () => <CellEditingGrid />,
   },
   "shared-fields": {
     title: "One definition for a grid and a form",

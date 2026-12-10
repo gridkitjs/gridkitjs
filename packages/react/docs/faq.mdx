@@ -44,7 +44,9 @@ No. `dataSource` is an array, and the grid never fetches. To sort, filter and pa
 
 ## Can users edit cells?
 
-Not yet: there is no built-in editing. See the [roadmap](https://github.com/gridkitjs/gridkitjs#roadmap) for the other features GridKit does not have today.
+Yes, one cell at a time. Mark a column `editable`, and the user opens an editor on a cell with <Kbd>Enter</Kbd>, <Kbd>F2</Kbd>, a double-click or by typing, then commits with <Kbd>Enter</Kbd> or drops the edit with <Kbd>Escape</Kbd>. The editor is the forms input for the column's type, the grid parses and validates the value, and `onCellEditCommit` reports it. The grid never writes it: your handler writes it into your rows and passes the new `dataSource`. See [cell editing](/docs/react/cell-editing).
+
+Editing a whole row at once, edit forms and pasting into cells are not built; see the [roadmap](https://github.com/gridkitjs/gridkitjs#roadmap). Meanwhile a form beside the grid, built from the same [field definitions](/docs/forms/shared-definitions), edits a whole record.
 
 ## Does it work in the Next.js App Router?
 

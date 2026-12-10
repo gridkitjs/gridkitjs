@@ -1,0 +1,468 @@
+---
+title: "Cell editing"
+description: "Edit a cell in place: editable columns, the built-in editor per type, parsing and validation, custom editors, and writing the value back."
+---
+
+A column marked `editable` lets the user change a cell's value in place: an editor opens over the cell, and <Kbd>Enter</Kbd> commits what was typed or <Kbd>Escape</Kbd> drops it. The grid parses the input, checks it against the column's `required` and `validate`, and reports the new value through `onCellEditCommit`. It never writes the value itself: your app owns the rows, writes the value into them and passes the new array as `dataSource`, and until it does the cell keeps showing what `dataSource` holds.
+
+## When to use it
+
+Use it when a user corrects or fills in one value at a time, and the app saves each change. For a control that acts on the row rather than changing one value (a button, a toggle that calls the server at once, a link), draw it in a [`cellTemplate`](/docs/react/column-templates) instead: the keys typed into a template's own control stay with it (see [controls inside cells](/docs/react/accessibility#controls-inside-cells)).
+
+## Example
+
+Each column opts in with `editable`. The commit handler writes the value into the row it names, through `field`, so one handler serves every column:
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import {
+  DataGrid,
+  type CellEditCommitEvent,
+  type ColumnDefinition,
+} from "@gridkitjs/react";
+
+interface Task {
+  id: string;
+  title: string;
+  estimate: number;
+  due: Date;
+  done: boolean;
+}
+
+const initialTasks: Task[] = [
+  {
+    id: "t1",
+    title: "Write the spec",
+    estimate: 3,
+    due: new Date(2026, 2, 2),
+    done: true,
+  },
+  {
+    id: "t2",
+    title: "Review it",
+    estimate: 1,
+    due: new Date(2026, 2, 4),
+    done: false,
+  },
+  {
+    id: "t3",
+    title: "Ship it",
+    estimate: 2,
+    due: new Date(2026, 2, 9),
+    done: false,
+  },
+];
+
+const columns: readonly ColumnDefinition<Task>[] = [
+  { field: "title", label: "Title", editable: true, required: true },
+  {
+    field: "estimate",
+    label: "Estimate (days)",
+    type: "number",
+    editable: true,
+    validate: (value) =>
+      typeof value === "number" && value > 0 ? null : "Enter a positive number",
+  },
+  { field: "due", label: "Due", type: "date", editable: true },
+  { field: "done", label: "Done", type: "boolean", editable: true },
+];
+
+export default function App() {
+  const [tasks, setTasks] = useState(initialTasks);
+
+  function writeBack({ rowId, field, value }: CellEditCommitEvent<Task>) {
+    setTasks((current) =>
+      current.map((task) =>
+        task.id === rowId ? { ...task, [field]: value } : task,
+      ),
+    );
+  }
+
+  return (
+    <DataGrid
+      label="Tasks"
+      columns={columns}
+      dataSource={tasks}
+      getRowId={(task) => task.id}
+      onCellEditCommit={writeBack}
+    />
+  );
+}
+```
+
+Give `getRowId` with an editable column. Without it a row's id is its position, so an edit, and the `rowId` a commit reports, would follow a position as rows move; the grid reports an editable column without `getRowId` once, through `console.error`.
+
+## Props
+
+On a column definition:
+
+| Prop           | Type                                                        | Default | Description                                                                                                                                               |
+| -------------- | ----------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `editable`     | `boolean \| ((row: Row) => boolean)`                        | `false` | Whether the user may edit this column's cells: every row, or the rows the function accepts.                                                               |
+| `valueParser`  | `(text: string, row: Row \| undefined) => unknown`          |         | Turns the editor's text into the value to commit. With it, a column without `options` edits its text in a text field. See [parsing](#parsing-typed-text). |
+| `required`     | `boolean`                                                   | `false` | Refuses to commit a blank value (`null`, `undefined` or `""`), with the message "Enter a value".                                                          |
+| `validate`     | `(value: unknown, row: Row \| undefined) => string \| null` |         | A message refuses the value and keeps the editor open showing it; `null` accepts it. Not asked for a value equal to the cell's own.                       |
+| `editTemplate` | `(context: EditTemplateContext<Row>) => ReactNode`          |         | Draws this column's editor in place of the built-in one. See [a custom editor](#a-custom-editor).                                                         |
+
+On `DataGrid`:
+
+| Prop               | Type                                        | Default | Description                                                                                                                |
+| ------------------ | ------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `onCellEditCommit` | `(event: CellEditCommitEvent<Row>) => void` |         | Called once per committed edit, after the editor has closed, with `{ rowId, columnId, field, row, value, previousValue }`. |
+
+The event's `row` is the row as `dataSource` holds it at commit time, `value` the parsed and validated value, and `previousValue` the cell's value at commit time, which may differ from the value the edit started on when new data arrived in between.
+
+## The app writes the value
+
+Until your app passes new rows, the cell shows what `dataSource` holds: there is no pending value. So the commit handler decides what the user sees:
+
+- **Writing at once**, as the example does, shows the new value as the editor closes.
+- **Saving first** shows the old value until the server answers and the new rows arrive. To show it at once, write it into your rows first and put the old value back if the save fails.
+- **Refusing** the change, by passing nothing new, leaves the old value in the cell, and the next commit on it reports that value as `previousValue`.
+
+A date column commits a `Date`. An app storing dates as strings converts in its handler, or gives the column a `valueParser`.
+
+## Editors by column type
+
+Without an `editTemplate`, a cell edits in the [forms](/docs/forms) input a form field with the same [field definition](/docs/forms/shared-definitions) draws, chosen by the column's `type`, `format` and `options`, in the grid's `locale`:
+
+| Column                          | Editor                                                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `options`, whatever its `type`  | A [`Select`](/docs/forms/select) of the options. `options` win over a `valueParser`.                     |
+| No `type`, or `string`          | A [`TextInput`](/docs/forms/text-input).                                                                 |
+| `number`, `decimal`, `currency` | A [`NumberInput`](/docs/forms/number-input), with the column's `format`: a currency's digits and symbol. |
+| `percent`                       | A [`PercentInput`](/docs/forms/percent-input): "25" edits 0.25.                                          |
+| `date`                          | A [`DateInput`](/docs/forms/date-input), with its calendar.                                              |
+| `dateTime`, `time`              | A [`DateTimeInput`](/docs/forms/date-time-input): a `time` column edits a date and a time.               |
+| `boolean`                       | A [`Checkbox`](/docs/forms/checkbox).                                                                    |
+| A `valueParser`, no `options`   | A `TextInput` holding the cell's text, which the parser reads on commit.                                 |
+
+The editor sits over the cell at its size, named by the column's header (`aria-label`). It draws no message of its own: the commit judges the value, and the message hangs under the cell without moving the rows. <Kbd>Space</Kbd> flips a checkbox without committing; <Kbd>Enter</Kbd> commits it. The date editors load apart from the grid, as soon as a grid with an editable date column is drawn, so the calendar stays out of the grid's bundle.
+
+## Parsing typed text
+
+A commit reads the editor's text the way the forms inputs read it, in the grid's `locale` with the column's `format`: under `"de-DE"`, "1.234,5" in a number column is 1234.5 and "1.3.2026" in a date column is the first of March. On every column but a text one, empty text commits `null`, and text that does not read is refused with "Enter a number", "Enter a date" or "Enter a value", by the column's kind: "12abc" in a number field, or a date not fully typed, never commits as blank. The rules per type are in [parsing and edit text](/docs/core/editing#parsing-and-edit-text).
+
+A `valueParser` replaces that reading. It cannot refuse: text it cannot read should become a value `validate` refuses, such as `NaN`.
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { DataGrid, type ColumnDefinition } from "@gridkitjs/react";
+
+interface Part {
+  id: string;
+  name: string;
+  tags: readonly string[];
+}
+
+const initialParts: Part[] = [
+  { id: "p1", name: "Bolt", tags: ["steel", "m6"] },
+  { id: "p2", name: "Washer", tags: ["nylon"] },
+];
+
+const columns: readonly ColumnDefinition<Part>[] = [
+  { field: "name", label: "Name" },
+  {
+    field: "tags",
+    label: "Tags",
+    editable: true,
+    valueFormatter: (value) => (Array.isArray(value) ? value.join(", ") : ""),
+    valueParser: (text) =>
+      text
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter((tag) => tag !== ""),
+  },
+];
+
+export default function App() {
+  const [parts, setParts] = useState(initialParts);
+
+  return (
+    <DataGrid
+      label="Parts"
+      columns={columns}
+      dataSource={parts}
+      getRowId={(part) => part.id}
+      onCellEditCommit={({ rowId, field, value }) => {
+        setParts((current) =>
+          current.map((part) =>
+            part.id === rowId ? { ...part, [field]: value } : part,
+          ),
+        );
+      }}
+    />
+  );
+}
+```
+
+## Validation
+
+A commit is refused, and the editor stays open with the typed text, when:
+
+1. the text does not read as the column's type;
+2. the column is `required` and the value is blank;
+3. `validate` returns a message.
+
+A value equal to the cell's own closes the editor without asking `validate`, so an editor the user only looked at always closes. A refused editor is marked `is-invalid` and `aria-invalid`, described by its message (`aria-describedby`), and the message is announced. Correcting the value clears the mark, and the next commit goes through. A refusal on <Kbd>Tab</Kbd> keeps focus in the editor; one as focus leaves for elsewhere keeps the editor open and marked while focus stays where it went.
+
+`validate` is synchronous: a check that needs the server belongs in the commit handler, which passes the old rows back on failure.
+
+## Editing some rows
+
+`editable` as a function decides per row. A cell it refuses opens no editor, and an edit open on a row it starts refusing, because new data changed the row, is cancelled.
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { DataGrid, type ColumnDefinition } from "@gridkitjs/react";
+
+interface Invoice {
+  id: string;
+  customer: string;
+  amount: number;
+  sent: boolean;
+}
+
+const initialInvoices: Invoice[] = [
+  { id: "i1", customer: "Northwind", amount: 1200, sent: true },
+  { id: "i2", customer: "Contoso", amount: 480, sent: false },
+];
+
+const columns: readonly ColumnDefinition<Invoice>[] = [
+  { field: "customer", label: "Customer" },
+  {
+    field: "amount",
+    label: "Amount",
+    type: "currency",
+    format: { currency: "EUR" },
+    editable: (invoice) => !invoice.sent,
+  },
+  { field: "sent", label: "Sent", type: "boolean", editable: true },
+];
+
+export default function App() {
+  const [invoices, setInvoices] = useState(initialInvoices);
+
+  return (
+    <DataGrid
+      label="Invoices"
+      columns={columns}
+      dataSource={invoices}
+      getRowId={(invoice) => invoice.id}
+      onCellEditCommit={({ rowId, field, value }) => {
+        setInvoices((current) =>
+          current.map((invoice) =>
+            invoice.id === rowId ? { ...invoice, [field]: value } : invoice,
+          ),
+        );
+      }}
+    />
+  );
+}
+```
+
+## A custom editor
+
+`editTemplate` draws the editor yourself. It receives an `EditTemplateContext<Row>`: the cell's `value`, `row`, `rowId` and `columnId`, the header text as `label`, the `draft` so far, a refused commit's `error` and the `errorId` of the element showing it, and four functions: `setValue(value)` makes a value the draft, `setText(text)` makes text the draft for the column's parser, `commit()` commits as <Kbd>Enter</Kbd> does, and `cancel()` drops the edit as <Kbd>Escape</Kbd> does. The fields are listed in [custom editors](/docs/core/editing#custom-editors).
+
+The grid focuses the template's first focusable element, and handles <Kbd>Enter</Kbd>, <Kbd>Escape</Kbd> and <Kbd>Tab</Kbd> around it, so a template needs to set the draft and nothing more. A template does not start by typing or by <Kbd>Backspace</Kbd>: <Kbd>Enter</Kbd>, <Kbd>F2</Kbd> or a double-click opens it.
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import { DataGrid, type ColumnDefinition } from "@gridkitjs/react";
+
+const PRIORITIES = ["low", "normal", "high"] as const;
+
+interface Ticket {
+  id: string;
+  subject: string;
+  priority: (typeof PRIORITIES)[number];
+}
+
+const initialTickets: Ticket[] = [
+  { id: "1", subject: "Login fails", priority: "high" },
+  { id: "2", subject: "Typo on the pricing page", priority: "low" },
+];
+
+const columns: readonly ColumnDefinition<Ticket>[] = [
+  { field: "subject", label: "Subject" },
+  {
+    field: "priority",
+    label: "Priority",
+    editable: true,
+    editTemplate: ({
+      value,
+      draft,
+      label,
+      error,
+      errorId,
+      setValue,
+      commit,
+    }) => (
+      <select
+        aria-label={label}
+        aria-invalid={error === null ? undefined : true}
+        aria-describedby={error === null ? undefined : errorId}
+        value={String(draft.kind === "value" ? draft.value : value)}
+        onChange={(event) => {
+          setValue(event.currentTarget.value);
+          commit();
+        }}
+      >
+        {PRIORITIES.map((priority) => (
+          <option key={priority}>{priority}</option>
+        ))}
+      </select>
+    ),
+  },
+];
+
+export default function App() {
+  const [tickets, setTickets] = useState(initialTickets);
+
+  return (
+    <DataGrid
+      label="Tickets"
+      columns={columns}
+      dataSource={tickets}
+      getRowId={(ticket) => ticket.id}
+      onCellEditCommit={({ rowId, field, value }) => {
+        setTickets((current) =>
+          current.map((ticket) =>
+            ticket.id === rowId ? { ...ticket, [field]: value } : ticket,
+          ),
+        );
+      }}
+    />
+  );
+}
+```
+
+A column with `options` already edits in a forms `Select`; a template is for an editor the forms inputs don't have. The draft is a union that may gain a member in a minor release, so a `switch` over `draft.kind` needs a `default`.
+
+## Keyboard and pointer
+
+On a focused cell, with no editor open:
+
+| Key                                      | On an editable cell                                                                                                                                                                                                                                                                                          | On any other cell           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| <Kbd>Enter</Kbd>                         | Opens the editor on the cell's value, its text selected. Selects nothing.                                                                                                                                                                                                                                    | Selects, as it always does. |
+| <Kbd>F2</Kbd>                            | Opens the editor on the cell's value, its text selected.                                                                                                                                                                                                                                                     | Nothing.                    |
+| A character                              | In a text, number, percent, currency, date or date-time column, opens the editor and types the character into it as a key press there would: a text field holds it with the caret after it, a currency's decimal separator moves to its cents, a date's first part takes a digit. Any other column: nothing. | Nothing.                    |
+| <Kbd>Backspace</Kbd> / <Kbd>Delete</Kbd> | In a text or date column, opens the editor empty; nothing is cleared until the edit commits. A boolean, `options` or `editTemplate` column: nothing.                                                                                                                                                         | Nothing.                    |
+| <Kbd>Space</Kbd>                         | Starts nothing; it selects, as on any other cell.                                                                                                                                                                                                                                                            | Selects, as it always does. |
+
+<Kbd>Ctrl</Kbd> and <Kbd>Alt</Kbd> held together count as <Kbd>AltGr</Kbd>, so a
+character typed with it opens the editor too; any other shortcut with
+<Kbd>Ctrl</Kbd> starts nothing.
+
+While the editor has focus, every key is the editor's, the grid's shortcuts and its context menu included, except:
+
+| Key                             | Does                                                                                                                                                                                                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <Kbd>Enter</Kbd>                | Commits, and focus goes back to the cell, where the arrows work at once. A refused value keeps the editor open, its message shown and announced.                                                                                                        |
+| <Kbd>Escape</Kbd>               | Cancels, reporting nothing, and focus goes back to the cell. The selection stays.                                                                                                                                                                       |
+| <Kbd>Tab</Kbd>                  | Commits and opens the editor of the row's next editable cell, in the order the columns are shown, so to the left in a right-to-left grid. After the row's last one, focus leaves the grid as <Kbd>Tab</Kbd> from the cell would. A refused value stays. |
+| <Kbd>Shift</Kbd>+<Kbd>Tab</Kbd> | The same towards the row's previous editable cell, leaving the grid backwards before the first. A refused value brings focus back to the editor.                                                                                                        |
+
+Each built-in editor keeps the keys it has in a form. On a `Select`, <Kbd>Alt</Kbd>+<Kbd>ArrowDown</Kbd> opens its list, where <Kbd>Enter</Kbd> picks an option and <Kbd>Escape</Kbd> closes the list, while <Kbd>Enter</Kbd> on the closed select commits. A date's calendar takes a day with <Kbd>Enter</Kbd> and closes with <Kbd>Escape</Kbd>, both without ending the edit. <Kbd>Space</Kbd> flips a checkbox without committing.
+
+With the pointer:
+
+- **A double-click** on an editable cell opens its editor. It is not reported through `onRowDoubleClick`, and its second click selects nothing more. On a cell that cannot be edited, a double-click is the row's, as always.
+- **A click or double-click inside the editor** is the editor's: it selects nothing and fires no row event. A popup an editor opens, such as a select's list or a date's calendar, counts as inside it.
+- **A click anywhere else** moves focus out of the editor, which commits, then does what it always does: a click on another cell selects it, one on a sortable header sorts.
+
+Starting an edit never changes the selection.
+
+## Focus
+
+| When                                                                                  | Focus goes                                                                                   |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| An edit starts, by key, double-click, the context menu or the `ref`                   | Into the editor.                                                                             |
+| <Kbd>Enter</Kbd> or <Kbd>Escape</Kbd> ends it, or the template's `commit` or `cancel` | Back to the cell.                                                                            |
+| The `ref`'s `commitCellEdit` or `cancelCellEdit` ends it, focus in the editor         | Back to the cell.                                                                            |
+| <Kbd>Tab</Kbd> commits it                                                             | Into the next editable cell's editor, or out of the grid after the row's last.               |
+| A click elsewhere commits it                                                          | Where the click put it.                                                                      |
+| The grid ends it because its cell can no longer be edited (below)                     | To the grid's focused cell, clamped into the rows and columns left, without scrolling to it. |
+
+## Scrolling and changes during an edit
+
+Under [`virtualized`](/docs/react/row-virtualization#an-open-editor-stays-drawn), the row being edited stays drawn while the grid scrolls away from it, at its own place among the rows, so the editor keeps its text and the browser's focus. A key pressed in it scrolls it back into view, and an edit ended with focus in it scrolls back to the cell. An edit ended by focus leaving lets the row go.
+
+Anything else that changes the grid leaves the edit open while its cell can still be edited, on the page shown, and cancels it, reporting nothing, the moment it cannot:
+
+| Change during an edit                                                   | The edit                                                                                                                     |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| A sort that keeps the row on the page                                   | Kept, with its text and focus, the editor moving with the row.                                                               |
+| A filter the row passes                                                 | Kept.                                                                                                                        |
+| Row grouping that leaves the row in an expanded group                   | Kept.                                                                                                                        |
+| Hiding another column; reordering, pinning or resizing any              | Kept.                                                                                                                        |
+| A selection change                                                      | Kept.                                                                                                                        |
+| A page change, or a sort or filter taking the row off the page          | Cancelled.                                                                                                                   |
+| A filter that sends the grid back to the first page from a later one    | Cancelled, even when the row passes.                                                                                         |
+| Collapsing the row's group, or grouping that puts it in a collapsed one | Cancelled.                                                                                                                   |
+| Hiding the column, directly or by `restoreState`                        | Cancelled.                                                                                                                   |
+| New `dataSource`: the same rows, or other fields of the row changed     | Kept, with its text and focus.                                                                                               |
+| New `dataSource`: the edited value changed                              | Kept. Text the user typed stays; an untouched editor shows the new value. A commit reports the new value as `previousValue`. |
+| New `dataSource` without the row, or `editable(row)` now false          | Cancelled.                                                                                                                   |
+
+The user's own changes through the pager, a sortable header or the column chooser move focus out of the editor first, so they commit the edit before they act. The table decides what the `ref`, controlled props and new data do, and what happens to an edit a refused commit has left open. See [when an edit ends on its own](/docs/core/editing#when-an-edit-ends-on-its-own) for the rule, and [live data](/docs/react/live-data) for updates arriving while the user edits.
+
+## From code
+
+The [`ref`](/docs/react/imperative-handle#editing-a-cell) opens, commits and cancels an edit, as the keys do:
+
+| Method                | Description                                                                                                                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `startCellEdit(cell)` | Opens the editor on `{ rowId, columnId }`, focus in it. Returns `false`, opening nothing, for a cell that cannot be edited or a row on another page. Under `virtualized`, an undrawn row is drawn and scrolled into view. |
+| `commitCellEdit()`    | Commits as <Kbd>Enter</Kbd> does. Returns `false` when the value is refused, keeping the editor open, or when no edit was open.                                                                                           |
+| `cancelCellEdit()`    | Closes the edit as <Kbd>Escape</Kbd> does, reporting nothing.                                                                                                                                                             |
+| `getCellEdit()`       | The [edit state](/docs/core/editing#the-edit-state): `{ kind: "idle" }`, `{ kind: "editing", rowId, columnId, draft }`, or `kind: "invalid"` with the refusal's `message`.                                                |
+
+`subscribe` listeners hear every change to the edit, each character typed included.
+
+The [context menu](/docs/react/context-menu) lists "Edit cell" (`edit.cell`, hinting <Kbd>F2</Kbd>) first on an editable cell, and not on any other; it opens the editor with focus in it, by pointer or with <Kbd>Shift</Kbd>+<Kbd>F10</Kbd> and <Kbd>Enter</Kbd>. In the editor itself, <Kbd>Shift</Kbd>+<Kbd>F10</Kbd> and a right-click open the browser's menu, not the grid's.
+
+## Accessibility
+
+An editable cell lists `Enter F2` in its `aria-keyshortcuts` (`Space Enter F2` with cell selection on). The editor is named by the column's header, and a refused one carries `aria-invalid` and `aria-describedby` pointing at its message. The live region announces a refused commit's message ("Enter a number"), however the commit came; opening, committing and cancelling announce nothing, since focus moving into the named editor or back to the cell says it. See [accessibility](/docs/react/accessibility#editing-cells).
+
+## Class names
+
+| Class                       | On                                                          |
+| --------------------------- | ----------------------------------------------------------- |
+| `is-editing`                | The cell being edited.                                      |
+| `gridkit-cell-editor`       | The editor's box over the cell; `is-invalid` while refused. |
+| `gridkit-cell-editor-error` | The refused commit's message under the cell.                |
+
+The theme draws the editor opaque over the cell, with a ring while it has focus; in a pinned column it stays opaque over the cells scrolled under it. See [class names](/docs/theme-tailwind/class-names).
+
+## Messages and localization
+
+| Key                  | Default                                                                                                                     |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `editCell`           | "Edit cell", the context menu's command.                                                                                    |
+| `cellEditUnreadable` | `(family) => string`: "Enter a number", "Enter a date", "Enter a value" or "Choose a value", by the column's kind of value. |
+| `cellEditRequired`   | "Enter a value", when a `required` column's commit is blank.                                                                |
+
+The editors read and write numbers and dates in the grid's `locale`; see [typed numbers and dates](/docs/react/localization#typed-numbers-and-dates).
+
+## What it does not do
+
+- Edit a whole row at once, or open a record in an edit form.
+- Paste into cells, or edit a range of cells.
+- Validate asynchronously, or show a "saving" state per cell.
+- Undo or redo an edit.
+- Report an edit starting or being cancelled: only commits are reported.
+- Move down on <Kbd>Enter</Kbd>, or wrap <Kbd>Tab</Kbd> to the next row.
+- Start an edit by typing through an input method (IME): open the editor with <Kbd>Enter</Kbd> or <Kbd>F2</Kbd> first.
+
+## See also
+
+- [core: Cell editing](/docs/core/editing) for the edit state, the parsing rules per type and the commit in full.
+- [Column definitions](/docs/react/column-definition) for every column option.
+- [Live data](/docs/react/live-data) for passing the rows an app writes.
+- [Column templates](/docs/react/column-templates) for controls of your own in a cell.
+- [Imperative handle](/docs/react/imperative-handle) for the `ref`.
+- [Field definitions](/docs/forms/shared-definitions) for one definition shared by a column and a form field.

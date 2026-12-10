@@ -1,4 +1,5 @@
 import { AggregatedGrid } from "./demos/AggregatedGrid";
+import { CellEditingGrid } from "./demos/CellEditingGrid";
 import { ContextMenuGrid } from "./demos/ContextMenuGrid";
 import { CustomPagerGrid } from "./demos/CustomPagerGrid";
 import { FilteredGrid } from "./demos/FilteredGrid";
@@ -62,6 +63,21 @@ export default function App() {
         definitions, each type drawn as its own input, are on a page of their
         own: <a href="?demo=shared-fields">?demo=shared-fields</a>.
       </p>
+      <h2 className="mt-8 text-lg font-bold">
+        <code>editable</code> columns, written back to state
+      </h2>
+      <p className="mt-2 text-sm text-gray-600">
+        Focus a cell and press <code>Enter</code> or <code>F2</code>, type, or
+        double-click to edit it; <code>Enter</code> commits, <code>Escape</code>{" "}
+        cancels and <code>Tab</code> moves to the next editable cell. Customer
+        refuses fewer than two letters and Crates anything but a whole number
+        above 0; Value is editable only on insured rows. Each commit is written
+        into the rows and logged below. Also on a page of its own:{" "}
+        <a href="?demo=editing">?demo=editing</a>.
+      </p>
+      <div className="mt-2">
+        <CellEditingGrid />
+      </div>
       <h2 className="mt-8 text-lg font-bold">
         Same data, <code>defaultFilter</code>-seeded
       </h2>

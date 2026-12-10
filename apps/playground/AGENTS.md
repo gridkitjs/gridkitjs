@@ -8,22 +8,22 @@ Private, never published, so it needs no changeset.
 
 ## Layout
 
-| Path                                        | What it holds                                                                                                                                              |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/App.tsx`                               | The grid page `pnpm dev` serves at `/`, built from the grids in `src/demos/`.                                                                              |
-| `src/index.css`                             | Tailwind plus `@gridkitjs/theme-tailwind/styles.css`, which includes `forms.css`, as an app with a grid and forms loads them, shared with the tests.       |
-| `src/PresetSwitcher.tsx`                    | Picks a theme preset; `?preset=<id>` links to one.                                                                                                         |
-| `src/presets.ts`                            | The theme's presets and `usePresetStyle`, which loads one after the stylesheets.                                                                           |
-| `src/Walkthrough.tsx`                       | One grid alone on a page: `/?demo=tour`, `grouped`, `pinned`, `server` or `shared-fields` (a form beside it, under a locale switch), `&dir=rtl`.           |
-| `forms.html`, `src/forms/`                  | The [forms page](#forms-page) at `/forms.html`: page controls, an event log and one section per forms component.                                           |
-| `lookup.html`, `src/lookup/`                | The [lookup page](#lookup-page) at `/lookup.html`: the same controls and event log, with lookups on a slow record source.                                  |
-| `form-libraries.html`, `src/formLibraries/` | The [form libraries page](#form-libraries-page) at `/form-libraries.html`: the same controls and event log, with an order form bound to each form library. |
-| `app.html`, `src/app/`                      | The [app page](#app-page) at `/app.html`: an orders back office, the grid and an order form beside it, as an app would build them.                         |
-| `src/recipes/`                              | The code samples of the forms recipes (`packages/forms/docs/recipes/`), never rendered: see [Recipe samples](#recipe-samples).                             |
-| `tests-ct/`                                 | Playwright component tests, one spec file per area.                                                                                                        |
-| `tests-ct/support/`                         | Test-only grids and harnesses the specs mount, plus coverage setup.                                                                                        |
-| `playwright/index.tsx`                      | The component-test entry; it imports `src/index.css`.                                                                                                      |
-| `playwright-ct.config.ts`                   | The suite's config: the browsers and phones, the Vite plugins, coverage.                                                                                   |
+| Path                                        | What it holds                                                                                                                                               |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/App.tsx`                               | The grid page `pnpm dev` serves at `/`, built from the grids in `src/demos/`.                                                                               |
+| `src/index.css`                             | Tailwind plus `@gridkitjs/theme-tailwind/styles.css`, which includes `forms.css`, as an app with a grid and forms loads them, shared with the tests.        |
+| `src/PresetSwitcher.tsx`                    | Picks a theme preset; `?preset=<id>` links to one.                                                                                                          |
+| `src/presets.ts`                            | The theme's presets and `usePresetStyle`, which loads one after the stylesheets.                                                                            |
+| `src/Walkthrough.tsx`                       | One grid alone on a page: `/?demo=tour`, `grouped`, `pinned`, `server`, `editing` or `shared-fields` (a form beside it, under a locale switch), `&dir=rtl`. |
+| `forms.html`, `src/forms/`                  | The [forms page](#forms-page) at `/forms.html`: page controls, an event log and one section per forms component.                                            |
+| `lookup.html`, `src/lookup/`                | The [lookup page](#lookup-page) at `/lookup.html`: the same controls and event log, with lookups on a slow record source.                                   |
+| `form-libraries.html`, `src/formLibraries/` | The [form libraries page](#form-libraries-page) at `/form-libraries.html`: the same controls and event log, with an order form bound to each form library.  |
+| `app.html`, `src/app/`                      | The [app page](#app-page) at `/app.html`: an orders back office, the grid and an order form beside it, as an app would build them.                          |
+| `src/recipes/`                              | The code samples of the forms recipes (`packages/forms/docs/recipes/`), never rendered: see [Recipe samples](#recipe-samples).                              |
+| `tests-ct/`                                 | Playwright component tests, one spec file per area.                                                                                                         |
+| `tests-ct/support/`                         | Test-only grids and harnesses the specs mount, plus coverage setup.                                                                                         |
+| `playwright/index.tsx`                      | The component-test entry; it imports `src/index.css`.                                                                                                       |
+| `playwright-ct.config.ts`                   | The suite's config: the browsers and phones, the Vite plugins, coverage.                                                                                    |
 
 Packages resolve to source, so editing a package hot-reloads the app; run it
 from the repo root with `pnpm dev` (see the root
