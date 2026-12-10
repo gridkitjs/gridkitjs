@@ -8,7 +8,7 @@ import type {
   ColumnSizingState,
   ResolvedColumn,
 } from "../types";
-import { alignmentForType, getColumnId, resolveColumnLabel } from "./grid";
+import { alignmentForType, getColumnId, resolveColumnHeader } from "./grid";
 import { placePinnedColumns, resolveColumnPin } from "./pinning";
 
 /**
@@ -77,6 +77,7 @@ export function resolveColumnWidths<Row, Node>(
   const sized = columns.map((column): ResolvedColumn<Row, Node> => {
     const id = getColumnId(column);
     const stored = sizing[id];
+    const header = resolveColumnHeader(column);
 
     return {
       column,
@@ -86,7 +87,8 @@ export function resolveColumnWidths<Row, Node>(
         stored ?? column.width ?? resolved.width,
         resolveColumnConstraints(column, resolved),
       ),
-      label: resolveColumnLabel(column),
+      header,
+      label: header,
       resizable: column.resizable ?? options?.resizable ?? false,
       reorderable: column.reorderable ?? options?.reorderable ?? false,
       groupByDraggable:

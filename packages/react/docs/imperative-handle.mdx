@@ -71,20 +71,21 @@ Every getter reads the grid's state at the moment it is called, so a read straig
 
 `ResolvedColumn<Row>`:
 
-| Field              | Type                            | Description                                                                                                        |
-| ------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `column`           | `ColumnDefinition<Row>`         | The column definition this was resolved from.                                                                      |
-| `id`               | `string`                        | The column's id.                                                                                                   |
-| `width`            | `number`                        | This column's current width, in px.                                                                                |
-| `sized`            | `boolean`                       | Whether `width` came from a user resize rather than the column definition or an autofit.                           |
-| `label`            | `Node \| string`                | What the header shows: the column's own `headerTemplate`, else its `header`, else a label read off the field path. |
-| `resizable`        | `boolean`                       | Whether this column can be resized, after the grid-level default.                                                  |
-| `reorderable`      | `boolean`                       | Whether this column can be dragged, after the grid-level default.                                                  |
-| `groupByDraggable` | `boolean`                       | Whether this column's header may be dragged into the group-by bar, after the grid-level default.                   |
-| `alignment`        | `"left" \| "center" \| "right"` | How this column's cells align, after falling back to its type.                                                     |
-| `pinned`           | `"start" \| "end" \| "none"`    | The edge this column is pinned to. See [pinned columns](/docs/core/view#pinned-columns).                           |
-| `pinOffset`        | `number`                        | How far, in px, a pinned column sits from its edge; `0` for an unpinned one.                                       |
-| `pinEdge`          | `boolean`                       | Whether this is the last column pinned to the start or the first pinned to the end.                                |
+| Field              | Type                            | Description                                                                                                                     |
+| ------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `column`           | `ColumnDefinition<Row>`         | The column definition this was resolved from.                                                                                   |
+| `id`               | `string`                        | The column's id.                                                                                                                |
+| `width`            | `number`                        | This column's current width, in px.                                                                                             |
+| `sized`            | `boolean`                       | Whether `width` came from a user resize rather than the column definition or an autofit.                                        |
+| `header`           | `ReactNode`                     | What the header shows: the column's own `headerTemplate`, else its `label`, else a label read off the field path.               |
+| `label`            | `ReactNode`                     | Deprecated: the same value as `header`, kept through 1.x. Read `header`; the column definition's own `label` is `column.label`. |
+| `resizable`        | `boolean`                       | Whether this column can be resized, after the grid-level default.                                                               |
+| `reorderable`      | `boolean`                       | Whether this column can be dragged, after the grid-level default.                                                               |
+| `groupByDraggable` | `boolean`                       | Whether this column's header may be dragged into the group-by bar, after the grid-level default.                                |
+| `alignment`        | `"left" \| "center" \| "right"` | How this column's cells align, after falling back to its type.                                                                  |
+| `pinned`           | `"start" \| "end" \| "none"`    | The edge this column is pinned to. See [pinned columns](/docs/core/view#pinned-columns).                                        |
+| `pinOffset`        | `number`                        | How far, in px, a pinned column sits from its edge; `0` for an unpinned one.                                                    |
+| `pinEdge`          | `boolean`                       | Whether this is the last column pinned to the start or the first pinned to the end.                                             |
 
 ## Actions
 
@@ -213,7 +214,7 @@ export default function App() {
 
 ### Editing a cell
 
-`startCellEdit` opens the editor on a cell of an [editable column](/docs/react/cell-editing), as the user starting an edit there would, and moves focus into it. It returns `false`, opening nothing, for a cell that is not editable and for a row on another page; it is not paged to. An edit open on another cell is committed first, and cancelled if its commit is refused. Under [`virtualized`](/docs/react/row-virtualization#an-open-editor-stays-drawn), a row that is not drawn is drawn at once and scrolled into view.
+`startCellEdit` opens the editor on a cell of an [editable column](/docs/react/cell-editing), as the user starting an edit there would, and moves focus into it. It takes the cell as a `SelectedCellRef`, `{ rowId, columnId }`. It returns `false`, opening nothing, for a cell that is not editable and for a row on another page; it is not paged to. An edit open on another cell is committed first, and cancelled if its commit is refused. Under [`virtualized`](/docs/react/row-virtualization#an-open-editor-stays-drawn), a row that is not drawn is drawn at once and scrolled into view.
 
 `commitCellEdit` commits the open edit as <Kbd>Enter</Kbd> does: a value the column accepts closes the edit and is reported through `onCellEditCommit`, and a refusal keeps it open with its message. It returns whether an edit closed, `false` when refused or when none was open. `cancelCellEdit` closes it as <Kbd>Escape</Kbd> does, reporting nothing. Either one gives focus back to the cell when it was in the editor.
 

@@ -55,16 +55,16 @@ export interface ColumnValueOption {
 /** What `columnValueOptions` narrows its list by. */
 export interface ColumnValueQuery {
   /** Keeps the values whose label contains this, ignoring case. */
-  readonly search?: string;
+  readonly search?: string | undefined;
   /** Keeps at most this many values, first in sorted order. */
-  readonly limit?: number;
+  readonly limit?: number | undefined;
   /** The locale labels are formatted for — the grid's own `locale`. */
-  readonly locale?: FormatLocale;
+  readonly locale?: FormatLocale | undefined;
   /**
    * The grid's own `messages`, over the defaults: a boolean is labelled
    * `booleanTrue`/`booleanFalse`, as its cells print it.
    */
-  readonly messages?: Partial<GridMessages>;
+  readonly messages?: Partial<GridMessages> | undefined;
 }
 
 export interface ColumnValueOptions {
@@ -137,7 +137,7 @@ export type FilterEditorAction<Row> =
        * Keeps the draft's own when omitted; a checklist draft's is the opened
        * filter's, or `"and"`.
        */
-      readonly combinator?: "and" | "or";
+      readonly combinator?: "and" | "or" | undefined;
     }
   /**
    * Back to "no filter" on the draft's own arm — every value checked, or no

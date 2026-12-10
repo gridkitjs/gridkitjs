@@ -25,7 +25,7 @@ controller.getState().pagination; // { pageIndex: 1, pageSize: 25 }
 
 ## Options
 
-createGridController takes a `GridControllerOptions<Row, Node>`: every [`GridOptions`](/docs/core#grid-options) field and selection callback — `SelectionCallbacks<Row, Node>`, the thirteen of `onRowSelect`, `onRowSelectionChange` and the rest — plus `columns` (inferred from `dataSource` when omitted or empty, as `defineColumnsFromRows` does) and `viewportWidth`, the width `resizeMode: "fit"` fills — `null` or absent where there is none, such as an export in Node — and `onSelectionDiff`, called after each row or column selection change with the ids it added and removed, including those with no row on screen, for a renderer's own feedback such as a live-region count.
+createGridController takes a `GridControllerOptions<Row, Node>`: every [`GridOptions`](/docs/core#grid-options) field and selection callback — `SelectionCallbacks<Row, Node>`, the thirteen of `onRowSelect`, `onRowSelectionChange` and the rest — plus `columns` (inferred from `dataSource` when omitted or empty, as `defineColumnsFromRows` does) and `viewportWidth`, the width `resizeMode: "fit"` fills — `null` or absent where there is none, such as an export in Node — and `onSelectionDiff`, called after each row or column selection change with the ids it added and removed, including those with no row on screen, for a renderer's own feedback such as a live-region count. Its `SelectionDiffEvent` is a [`SelectionDiff`](/docs/core/selection) (`added`, `removed`) plus `target`, `"rows"` or `"columns"`, and `selection`, the whole selection after the change.
 
 `setOptions(options)` replaces them all, as a renderer does with its current props on each update. Calling it again with equal options changes nothing, so it is safe to call on every render. It does not call subscribers: the renderer calling it is already drawing the result.
 
@@ -127,6 +127,8 @@ After every other action and every `setOptions`, an edit whose cell is no longer
 A filter saved by a release whose entries had no `kind` still restores: each entry's kind is told from its fields — `combinator`, `operator`, `value` or `query`. A saved state that can't be read, such as a corrupted filter or an entry with none of those fields, makes `restoreState` throw. The slices set before it stay set: `getState()` and the view show them, their callbacks fire and subscribers are called once if the state changed, before the error reaches the caller.
 
 `getState()` holds plain data except in the filter, where a `Date` value does not survive JSON and a predicate entry is a function. `serializeGridState(state)` returns a `SerializedGridState<Row>`, state that does survive it: a `Date` becomes its ISO string, which `restoreState` turns back into a `Date` — in a value entry always, in an operator entry when its column is a date, date-time or time column — and a predicate entry is left out with a `console.error` naming its column — along with any group it leaves empty.
+
+Its `filter` is a `SerializedFilterState<Row>`, an array of `SerializedFilterEntry<Row>`, each one of four kinds: a `TextFilterEntry` as it is; a `SerializedValueFilterEntry`, whose `value` is a `string`, `number` or `boolean`; a `SerializedOperatorFilterEntry`, whose `value` is a `SerializedFilterScalar` (`string | number | boolean | null`) or a list of them; and a `SerializedGroupFilterEntry`, whose `entries` are more of the same. Every other slice is the same type as in `GridState`.
 
 ```ts
 import { serializeGridState } from "@gridkitjs/core";

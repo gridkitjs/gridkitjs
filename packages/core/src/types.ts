@@ -10,6 +10,7 @@ import type { ExportScalar } from "./export/types";
 // Defined in forms-core, so a grid column and a form field share one
 // definition and its types.
 export type {
+  ChoiceOption,
   FieldDefinition,
   FieldFormat,
   FieldPath,
@@ -18,7 +19,8 @@ export type {
 
 /**
  * The value type of a column's cells: forms-core's `FieldType`, so a column
- * and a form field name a type the same way.
+ * and a form field name a type the same way. A minor release may add a type,
+ * so a `switch` over it needs a `default`.
  */
 export type ColumnType = FieldType;
 
@@ -365,6 +367,13 @@ export interface ResolvedColumn<Row, Node = string> {
    * `label`, else a label read off the field path. `string` is in the
    * union because both fallbacks are text whatever `Node` is bound to.
    */
+  header: Node | string;
+  /**
+   * The same value as `header`.
+   *
+   * @deprecated Read `header`: this holds the header's content, not the
+   * column definition's `label`. Kept, with the same value, through 1.x.
+   */
   label: Node | string;
   /** Whether this column can be resized, after the grid-level default. */
   resizable: boolean;
@@ -609,7 +618,8 @@ export interface ResolvedGroupSummaryRow {
  * One entry of a grouped result: a data row (`kind: "data"`), a group header
  * (`kind: "group"`), or — only when `groupAggregateDisplay: "row"` is
  * active — that group's own summary row (`kind: "group-summary"`).
- * Discriminate with `entry.kind`.
+ * Discriminate with `entry.kind`; a minor release may add a kind, so a
+ * `switch` over it needs a `default`.
  */
 export type DisplayRow<Row> =
   ResolvedRow<Row> | ResolvedGroupRow | ResolvedGroupSummaryRow;
@@ -633,7 +643,7 @@ export interface AggregateSpec<Row> {
   readonly columnId: string;
   readonly fn: BuiltInAggregate | AggregateFn<Row>;
   /** Distinguishes two aggregates on the same column (e.g. both sum and avg of Amount). Defaults to columnId, mirroring ColumnDefinition.id defaulting to field. */
-  readonly id?: string;
+  readonly id?: string | undefined;
   /**
    * Overrides this aggregate's own cell alignment, in the grand-total
    * footer and a group's own summary row (`groupAggregateDisplay: "row"`)
@@ -643,7 +653,7 @@ export interface AggregateSpec<Row> {
    * `AggregateState` wins for that shared cell, since one `<td>` can only
    * take one `text-align`.
    */
-  readonly alignment?: ColumnAlignment;
+  readonly alignment?: ColumnAlignment | undefined;
 }
 
 /**
@@ -733,7 +743,8 @@ export interface GroupFilterEntry<Row> {
 /**
  * What an `OperatorFilterEntry` asks of a cell. `contains`, `notContains`,
  * `startsWith` and `endsWith` read the value as text; the rest compare it as
- * the column's `type` says.
+ * the column's `type` says. A minor release may add an operator, so a
+ * `switch` over it needs a `default`.
  */
 export type FilterOperator =
   | "eq"

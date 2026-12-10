@@ -6,6 +6,7 @@ import {
   alignmentForType,
   buildKeyShortcuts,
   defineColumnsFromRows,
+  resolveColumnHeader,
   resolveColumnHeaderText,
   resolveColumnLabel,
   resolveRowId,
@@ -257,10 +258,10 @@ describe("alignmentForType", () => {
   });
 });
 
-describe("resolveColumnLabel", () => {
+describe("resolveColumnHeader", () => {
   test("takes the headerTemplate as given", () => {
     expect(
-      resolveColumnLabel<SampleRow, string>({
+      resolveColumnHeader<SampleRow, string>({
         field: "Id",
         headerTemplate: "#",
       }),
@@ -269,7 +270,7 @@ describe("resolveColumnLabel", () => {
 
   test("calls a lazy headerTemplate", () => {
     expect(
-      resolveColumnLabel<SampleRow, string>({
+      resolveColumnHeader<SampleRow, string>({
         field: "Id",
         headerTemplate: () => "Identifier",
       }),
@@ -277,15 +278,15 @@ describe("resolveColumnLabel", () => {
   });
 
   test("reads a label off the field path when no headerTemplate is set", () => {
-    expect(resolveColumnLabel<SampleRow, string>({ field: "Id" })).toBe("Id");
+    expect(resolveColumnHeader<SampleRow, string>({ field: "Id" })).toBe("Id");
     expect(
-      resolveColumnLabel<SampleRow, string>({ field: "Application.Id" }),
+      resolveColumnHeader<SampleRow, string>({ field: "Application.Id" }),
     ).toBe("Application Id");
   });
 
   test("shows label when no headerTemplate is set", () => {
     expect(
-      resolveColumnLabel<SampleRow, string>({
+      resolveColumnHeader<SampleRow, string>({
         field: "Id",
         label: "Identifier",
       }),
@@ -294,7 +295,7 @@ describe("resolveColumnLabel", () => {
 
   test("lets a headerTemplate win over label", () => {
     expect(
-      resolveColumnLabel<SampleRow, string>({
+      resolveColumnHeader<SampleRow, string>({
         field: "Id",
         label: "Identifier",
         headerTemplate: "#",
@@ -304,11 +305,24 @@ describe("resolveColumnLabel", () => {
 
   test("keeps an empty headerTemplate rather than falling back to the field", () => {
     expect(
-      resolveColumnLabel<SampleRow, string>({
+      resolveColumnHeader<SampleRow, string>({
         field: "Id",
         headerTemplate: "",
       }),
     ).toBe("");
+  });
+});
+
+describe("resolveColumnLabel", () => {
+  test("gives what resolveColumnHeader gives", () => {
+    const columns: ColumnDefinition<SampleRow>[] = [
+      { field: "Application.Id" },
+      { field: "Id", label: "Identifier" },
+      { field: "Id", label: "Identifier", headerTemplate: () => "#" },
+    ];
+    for (const column of columns) {
+      expect(resolveColumnLabel(column)).toBe(resolveColumnHeader(column));
+    }
   });
 });
 

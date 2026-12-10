@@ -45,7 +45,7 @@ export type CellTextParse =
  * with a column's `format`, the same options its cells are formatted with.
  */
 export interface CellTextOptions {
-  readonly locale?: FormatLocale;
+  readonly locale?: FormatLocale | undefined;
   readonly format?: FieldFormat | undefined;
 }
 

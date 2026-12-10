@@ -169,7 +169,7 @@ The line widths thin, thicken or remove the lines the grid's [`borders`](/docs/r
 
 ## Forms
 
-The forms stylesheet, `forms.css`, reads the tokens above too, so a form beside a grid follows the same palette, spacing and type, and it declares the `--gridkit-forms-*` tokens below, which only the [forms](/docs/forms) read. They are set on `:root` like any other, and with `forms.css` alone, in an app without the grid, every token on this page still works: the stylesheet declares the shared ones it reads at the same defaults. Its declarations sit on `:where(:root)`, so a token set on `:root` wins whichever file loads first.
+The forms stylesheet, `forms.css`, reads the tokens above too, so a form beside a grid follows the same palette, spacing and type, and it declares the `--gridkit-forms-*` tokens below, which only the [forms](/docs/forms) read. They are set on `:root` like any other, and with `forms.css` alone, in an app without the grid, every token on this page still works: the stylesheet declares the shared ones it reads at the same defaults. Its declarations sit on `:where(:root)`, so a token set on `:root` wins whichever file loads first. The `--gridkit-forms-*` tokens follow the [forms' versioning](/docs/forms/overview#stability), not the grid's [stability](/docs/react/stability#the-forms-stylesheet) promise.
 
 {/* tokens:forms */}
 

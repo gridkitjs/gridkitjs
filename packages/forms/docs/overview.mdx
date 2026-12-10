@@ -216,12 +216,13 @@ A minor release may add members to these unions, so a `switch` over one needs a 
 - `FieldMessage["source"]`, where a message came from.
 - `FieldPhase` (by `kind`), the field lifecycle: `idle`, `editing`, `checking`, `leaving`.
 - `FieldDraft` (by `kind`) and `TextReading` (by `kind`), what a field shows while it is edited.
+- `FieldType`, the kind of value a field holds (`"string"`, `"number"`, `"date"` and the rest). The grid's policy lists it as growable too.
 
 It may also add keys to `FormsMessages`: `messages` takes a partial set, so a translation without a new key shows its English default.
 
-`FieldDefinition`, with its `field`, `label`, `type`, `format`, `valueFormatter`, `valueParser`, `validate`, `options` and `required`, is covered by both policies: a grid column extends it, so a change to an existing field waits for a major release of the grid as well as of the forms. A minor release may add optional fields to it, which `DefinedField` and every column definition then accept; a definition written before keeps working.
+`FieldDefinition`, with its `field`, `label`, `type`, `format`, `valueFormatter`, `valueParser`, `validate`, `options` and `required`, and the types those fields name (`FieldPath`, `FieldType`, `FieldFormat` and `ChoiceOption`), is covered by both policies: a grid column extends it, so a change to an existing field waits for a major release of the grid as well as of the forms. A minor release may add optional fields to it, which `DefinedField` and every column definition then accept; a definition written before keeps working.
 
-Until their 1.0, as for the grid, a minor release may also change what is covered, and its changelog says so.
+Until their 1.0, as for the grid, a minor release may also change what is covered, and its changelog says so. That holds for `forms.css` too, after the themes that ship it reach 1.0: a minor release of a theme may change its `gridkit-forms-*` classes and `--gridkit-forms-*` tokens while the forms are at 0.x.
 
 ## See also
 
