@@ -14,6 +14,10 @@ export interface CellEditRow {
   id: string;
   name: string;
   amount: number;
+  price: number;
+  share: number;
+  level: string;
+  code: string;
   due: Date | null;
   updated: Date;
   done: boolean;
@@ -27,6 +31,10 @@ const initialRows: readonly CellEditRow[] = [
     id: "a",
     name: "Alpha",
     amount: 12.5,
+    price: 1234.5,
+    share: 0.25,
+    level: "low",
+    code: "AX",
     due: new Date(2024, 2, 1),
     updated: new Date(2024, 2, 1, 9, 30),
     done: true,
@@ -36,6 +44,10 @@ const initialRows: readonly CellEditRow[] = [
     id: "b",
     name: "Bravo",
     amount: 3,
+    price: 80,
+    share: 0.1,
+    level: "high",
+    code: "BR",
     due: new Date(2024, 5, 15),
     updated: new Date(2024, 5, 15, 14, 5),
     done: false,
@@ -45,6 +57,10 @@ const initialRows: readonly CellEditRow[] = [
     id: "c",
     name: "Charlie",
     amount: 40,
+    price: 15.25,
+    share: 0.5,
+    level: "low",
+    code: "CH",
     due: null,
     updated: new Date(2024, 11, 31, 23, 59),
     done: false,
@@ -85,6 +101,40 @@ const columns: readonly ColumnDefinition<CellEditRow, ReactNode>[] = [
     editable: true,
     validate: (value) =>
       typeof value === "number" && value < 0 ? "Enter 0 or more" : null,
+  },
+  {
+    field: "price",
+    label: "Price",
+    type: "currency",
+    format: { currency: "EUR" },
+    width: 110,
+    editable: true,
+  },
+  {
+    field: "share",
+    label: "Share",
+    type: "percent",
+    width: 90,
+    editable: true,
+  },
+  {
+    field: "level",
+    label: "Level",
+    type: "string",
+    options: [
+      { value: "low", label: "Low" },
+      { value: "high", label: "High" },
+      { value: "urgent", label: "Urgent" },
+    ],
+    width: 110,
+    editable: true,
+  },
+  {
+    field: "code",
+    label: "Code",
+    width: 90,
+    editable: true,
+    valueParser: (text) => text.trim().toUpperCase(),
   },
   { field: "due", label: "Due", type: "date", width: 150, editable: true },
   {
@@ -175,8 +225,10 @@ export interface CellEditGridProps extends Omit<
 }
 
 /**
- * A grid with an editable column of every built-in editor's type, a custom
- * select editor, and a validated text, number and select column. Its rows
+ * A grid with an editable column of every built-in editor's type (a
+ * currency in euros, a percent, a select of options, text read by a
+ * `valueParser` that upper-cases it), a custom select editor, and a
+ * validated text, number and select column. Its rows
  * live here and take each commit back by its `field`, as an app would, and
  * each commit is listed in `commits` as JSON. Row clicks, double-clicks and
  * selection changes are listed in `events`, one string each, such as

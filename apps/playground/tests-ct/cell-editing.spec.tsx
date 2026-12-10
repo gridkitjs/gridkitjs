@@ -7,9 +7,6 @@ import { expect, test } from "./support/coverage";
 import { mountGrid } from "./support/mountGrid";
 import CellEditGrid, { type CellEditGridProps } from "./support/CellEditGrid";
 
-const DATE_FIELD_TAKES_NO_TYPING =
-  "WebKit on Linux sets a date field only from its picker, ignoring typed digits";
-
 async function mountEditing(
   mount: Parameters<typeof mountGrid>[0],
   editCell: CellEditGridProps["editCell"],
@@ -18,7 +15,7 @@ async function mountEditing(
   return mountGrid(
     mount,
     <CellEditGrid editCell={editCell} label="Editing" {...props} />,
-    { width: 900 },
+    { width: 1300 },
   );
 }
 
@@ -91,6 +88,27 @@ async function selectionOf(field: Locator): Promise<[number, number]> {
     element.selectionStart ?? -1,
     element.selectionEnd ?? -1,
   ]);
+}
+
+/** A date or date-time editor's segments, in the order they show. */
+function segmentsOf(root: MountResult, rowId: string, columnId: string) {
+  return cell(root, rowId, columnId).getByRole("spinbutton");
+}
+
+/** The texts of a date or date-time editor's segments. */
+function segmentValues(
+  root: MountResult,
+  rowId: string,
+  columnId: string,
+): Promise<string[]> {
+  return segmentsOf(root, rowId, columnId).evaluateAll((inputs) =>
+    inputs.map((input) => (input as HTMLInputElement).value),
+  );
+}
+
+/** A local day or moment as the commits list writes it, in JSON. */
+function json(date: Date): string {
+  return date.toISOString();
 }
 
 test.describe("drawing the editor", () => {
@@ -180,13 +198,13 @@ test.describe("the built-in editors", () => {
     ]);
   });
 
-  test("a number column edits in a text field with a numeric keyboard", async ({
+  test("a number column edits in a number field with a numeric keyboard", async ({
     mount,
     page,
   }) => {
     const root = await mountEditing(mount, { rowId: "a", columnId: "amount" });
     await press(root, "start-edit");
-    const field = root.getByRole("textbox", { name: "Amount" });
+    const field = root.getByRole("spinbutton", { name: "Amount" });
 
     await expect(field).toHaveAttribute("type", "text");
     await expect(field).toHaveAttribute("inputmode", "decimal");
@@ -210,7 +228,7 @@ test.describe("the built-in editors", () => {
       { locale: "de-DE" },
     );
     await press(root, "start-edit");
-    const field = root.getByRole("textbox", { name: "Amount" });
+    const field = root.getByRole("spinbutton", { name: "Amount" });
 
     await expect(field).toHaveValue("12,5");
     await page.keyboard.type("1234,75");
@@ -227,7 +245,7 @@ test.describe("the built-in editors", () => {
   }) => {
     const root = await mountEditing(mount, { rowId: "b", columnId: "amount" });
     await press(root, "type-into-cell");
-    const field = root.getByRole("textbox", { name: "Amount" });
+    const field = root.getByRole("spinbutton", { name: "Amount" });
 
     await expect(field).toBeFocused();
     await expect(field).toHaveValue("7");
@@ -236,28 +254,37 @@ test.describe("the built-in editors", () => {
     await expect(field).toHaveValue("75");
   });
 
-  test("a date column edits in a date field holding the local day", async ({
+  test("a date column edits in a date input holding the local day, its first segment focused", async ({
     mount,
   }) => {
     const root = await mountEditing(mount, { rowId: "a", columnId: "due" });
     await press(root, "start-edit");
-    const field = cell(root, "a", "due").locator("input");
 
-    await expect(field).toBeFocused();
-    await expect(field).toHaveAttribute("type", "date");
-    await expect(field).toHaveAttribute("aria-label", "Due");
-    await expect(field).toHaveValue("2024-03-01");
+    await expect(
+      cell(root, "a", "due").getByRole("group", { name: "Due" }),
+    ).toBeVisible();
+    await expect(segmentsOf(root, "a", "due").first()).toBeFocused();
+    expect(await segmentValues(root, "a", "due")).toEqual(["03", "01", "2024"]);
   });
 
-  test("a date-time column edits in a date-time field", async ({ mount }) => {
+  test("a date-time column edits in a date-time input holding the wall clock", async ({
+    mount,
+  }) => {
     const root = await mountEditing(mount, { rowId: "b", columnId: "updated" });
     await press(root, "start-edit");
-    const field = cell(root, "b", "updated").locator("input");
 
-    await expect(field).toBeFocused();
-    await expect(field).toHaveAttribute("type", "datetime-local");
-    await expect(field).toHaveAttribute("aria-label", "Updated");
-    await expect(field).toHaveValue("2024-06-15T14:05");
+    await expect(
+      cell(root, "b", "updated").getByRole("group", { name: "Updated" }),
+    ).toBeVisible();
+    await expect(segmentsOf(root, "b", "updated").first()).toBeFocused();
+    expect(await segmentValues(root, "b", "updated")).toEqual([
+      "06",
+      "15",
+      "2024",
+      "2",
+      "05",
+      "PM",
+    ]);
   });
 
   test("a boolean column edits in a checkbox that toggles without committing", async ({
@@ -277,6 +304,378 @@ test.describe("the built-in editors", () => {
     await press(root, "commit-edit");
     expect(await commitsOf(root)).toEqual([
       { rowId: "a", columnId: "done", value: false, previousValue: true },
+    ]);
+  });
+});
+
+test.describe("each built-in editor: start, typed start, commit and cancel", () => {
+  test("text: Enter commits what is typed, Escape after a typed start commits nothing", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
+    await cell(root, "a", "name").click();
+    await page.keyboard.press("F2");
+    const field = root.getByRole("textbox", { name: "Name" });
+    await expect(field).toHaveValue("Alpha");
+    await page.keyboard.type("Ace");
+    await page.keyboard.press("Enter");
+    await expect(cell(root, "a", "name")).toHaveText("Ace");
+
+    await page.keyboard.press("Z");
+    await expect(field).toHaveValue("Z");
+    await page.keyboard.press("Escape");
+
+    await expect(cell(root, "a", "name")).toHaveText("Ace");
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "a", columnId: "name", value: "Ace", previousValue: "Alpha" },
+    ]);
+  });
+
+  test("number: a typed start replaces the value, Escape puts it back", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "amount" });
+    await cell(root, "a", "amount").click();
+    await page.keyboard.press("9");
+    const field = root.getByRole("spinbutton", { name: "Amount" });
+    await expect(field).toHaveValue("9");
+    await page.keyboard.press("Escape");
+    await expect(cell(root, "a", "amount")).toHaveText("12.5");
+
+    await page.keyboard.press("Enter");
+    await expect(field).toHaveValue("12.5");
+    await page.keyboard.type("7");
+    await page.keyboard.press("Enter");
+
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "a", columnId: "amount", value: 7, previousValue: 12.5 },
+    ]);
+  });
+
+  test("currency: the decimal separator typed on the cell jumps to the decimals", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "price" });
+    await expect(cell(root, "a", "price")).toHaveText("€1,234.50");
+    await cell(root, "a", "price").click();
+
+    await page.keyboard.press(".");
+
+    const field = root.getByRole("spinbutton", { name: "Price" });
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("0.00");
+    expect(await selectionOf(field)).toEqual([2, 2]);
+    await page.keyboard.type("75");
+    await expect(field).toHaveValue("0.75");
+    await page.keyboard.press("Enter");
+
+    await expect(cell(root, "a", "price")).toHaveText("€0.75");
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "a", columnId: "price", value: 0.75, previousValue: 1234.5 },
+    ]);
+  });
+
+  test("currency: shows and reads its amount in the grid's locale", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(
+      mount,
+      { rowId: "a", columnId: "price" },
+      { locale: "de-DE" },
+    );
+    // Intl puts a no-break space before the sign.
+    await expect(cell(root, "a", "price")).toHaveText("1.234,50 €");
+    await cell(root, "a", "price").click();
+
+    await page.keyboard.press(",");
+    const field = root.getByRole("spinbutton", { name: "Price" });
+    await expect(field).toHaveValue("0,00");
+    await page.keyboard.type("5");
+    await page.keyboard.press("Escape");
+
+    await expect(cell(root, "a", "price")).toHaveText("1.234,50 €");
+    expect(await commitsOf(root)).toEqual([]);
+  });
+
+  test("percent: edits the number shown and commits the fraction", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "share" });
+    await cell(root, "a", "share").click();
+    await page.keyboard.press("Enter");
+    const field = root.getByRole("spinbutton", { name: "Share" });
+    await expect(field).toHaveValue("25");
+    await page.keyboard.press("Escape");
+    expect(await commitsOf(root)).toEqual([]);
+
+    await page.keyboard.press("4");
+    await expect(field).toHaveValue("4");
+    await page.keyboard.type("0");
+    await page.keyboard.press("Enter");
+
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "a", columnId: "share", value: 0.4, previousValue: 0.25 },
+    ]);
+  });
+
+  test("date: a digit typed on the cell types into its first segment", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "due" });
+    await cell(root, "a", "due").click();
+
+    await page.keyboard.press("4");
+
+    expect(await segmentValues(root, "a", "due")).toEqual(["04", "01", "2024"]);
+    await page.keyboard.press("Escape");
+    await expect(cell(root, "a", "due")).toBeFocused();
+    expect(await commitsOf(root)).toEqual([]);
+
+    await page.keyboard.press("4");
+    await page.keyboard.press("Enter");
+    expect(await commitsOf(root)).toEqual([
+      {
+        rowId: "a",
+        columnId: "due",
+        value: json(new Date(2024, 3, 1)),
+        previousValue: json(new Date(2024, 2, 1)),
+      },
+    ]);
+  });
+
+  test("date-time: a digit typed on the cell types into its first segment", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "b", columnId: "updated" });
+    await cell(root, "b", "updated").click();
+
+    await page.keyboard.press("7");
+    expect(await segmentValues(root, "b", "updated")).toEqual([
+      "07",
+      "15",
+      "2024",
+      "2",
+      "05",
+      "PM",
+    ]);
+    await page.keyboard.press("Escape");
+    expect(await commitsOf(root)).toEqual([]);
+
+    await page.keyboard.press("F2");
+    await expect(segmentsOf(root, "b", "updated").first()).toBeFocused();
+    await page.keyboard.type("9");
+    await page.keyboard.press("Enter");
+    expect(await commitsOf(root)).toEqual([
+      {
+        rowId: "b",
+        columnId: "updated",
+        value: json(new Date(2024, 8, 15, 14, 5)),
+        previousValue: json(new Date(2024, 5, 15, 14, 5)),
+      },
+    ]);
+  });
+
+  test("boolean: Space toggles, Escape cancels and Enter commits", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "b", columnId: "done" });
+    await cell(root, "b", "done").click();
+    await page.keyboard.press("Enter");
+    const box = root.getByRole("checkbox", { name: "Done" });
+    await expect(box).not.toBeChecked();
+    await page.keyboard.press("Space");
+    await expect(box).toBeChecked();
+    await page.keyboard.press("Escape");
+    expect(await commitsOf(root)).toEqual([]);
+
+    await page.keyboard.press("F2");
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Enter");
+
+    await expect(cell(root, "b", "done")).toBeFocused();
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "b", columnId: "done", value: true, previousValue: false },
+    ]);
+  });
+
+  test("options: a select of them, which Enter commits while its list is closed", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "level" });
+    await cell(root, "a", "level").click();
+    await page.keyboard.press("Enter");
+    const select = root.getByRole("combobox", { name: "Level" });
+    await expect(select).toBeFocused();
+    await expect(select).toHaveText("Low");
+
+    await page.keyboard.press("Enter");
+
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+    await expect(cell(root, "a", "level")).toBeFocused();
+    expect(await commitsOf(root)).toEqual([]);
+  });
+
+  test("a valueParser column edits its text, which the parser reads on commit", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "code" });
+    await cell(root, "a", "code").click();
+
+    await page.keyboard.press("q");
+    const field = root.getByRole("textbox", { name: "Code" });
+    await expect(field).toHaveValue("q");
+    await page.keyboard.type("z ");
+    await page.keyboard.press("Enter");
+
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "a", columnId: "code", value: "QZ", previousValue: "AX" },
+    ]);
+  });
+});
+
+test.describe("an editor with a popup", () => {
+  test("a select's list opens on Alt+ArrowDown, Enter picks in it and the next Enter commits", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "level" });
+    await cell(root, "a", "level").click();
+    await page.keyboard.press("Enter");
+    const select = root.getByRole("combobox", { name: "Level" });
+
+    await page.keyboard.press("Alt+ArrowDown");
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await pressInTurn(page, ["ArrowDown", "Enter"]);
+
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+    await expect(select).toBeFocused();
+    await expect(select).toHaveText("High");
+    expect(await commitsOf(root)).toEqual([]);
+
+    await page.keyboard.press("Enter");
+    expect(await commitsOf(root)).toEqual([
+      { rowId: "a", columnId: "level", value: "high", previousValue: "low" },
+    ]);
+  });
+
+  test("Escape closes a select's list and leaves the edit open; the next Escape cancels", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "a", columnId: "level" });
+    await cell(root, "a", "level").click();
+    await page.keyboard.press("Enter");
+    const select = root.getByRole("combobox", { name: "Level" });
+
+    await select.click();
+    await page.getByRole("option", { name: "Urgent" }).click();
+    await expect(select).toHaveText("Urgent");
+    await page.keyboard.press("u");
+    await expect(page.getByRole("listbox")).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+
+    await expect(cell(root, "a", "level")).toHaveText("Low");
+    await expect(cell(root, "a", "level")).toBeFocused();
+    expect(await commitsOf(root)).toEqual([]);
+  });
+
+  test("a day picked in a date's calendar stays in the editor, for Enter to commit", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "b", columnId: "due" });
+    await cell(root, "b", "due").click();
+    await page.keyboard.press("Enter");
+    await cell(root, "b", "due")
+      .getByRole("button", { name: "Choose date" })
+      .click();
+    const calendar = page.getByRole("dialog", { name: "Choose date" });
+
+    await calendar
+      .getByRole("gridcell", { name: "Thursday, June 20, 2024" })
+      .click();
+
+    await expect(calendar).toHaveCount(0);
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(1);
+    expect(await segmentValues(root, "b", "due")).toEqual(["06", "20", "2024"]);
+    await segmentsOf(root, "b", "due").first().focus();
+    await page.keyboard.press("Enter");
+    expect(await commitsOf(root)).toEqual([
+      {
+        rowId: "b",
+        columnId: "due",
+        value: json(new Date(2024, 5, 20)),
+        previousValue: json(new Date(2024, 5, 15)),
+      },
+    ]);
+  });
+
+  test("keys in a date's calendar are the calendar's: Escape closes it, the next Escape cancels", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "b", columnId: "due" });
+    await cell(root, "b", "due").click();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Alt+ArrowDown");
+    const calendar = page.getByRole("dialog", { name: "Choose date" });
+    await expect(calendar).toBeVisible();
+
+    await pressInTurn(page, ["ArrowRight", "Enter"]);
+    await expect(calendar).toHaveCount(0);
+    expect(await segmentValues(root, "b", "due")).toEqual(["06", "16", "2024"]);
+    await page.keyboard.press("Alt+ArrowDown");
+    await expect(calendar).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(calendar).toHaveCount(0);
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(1);
+
+    await page.keyboard.press("Escape");
+
+    await expect(cell(root, "b", "due")).toBeFocused();
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+    expect(await commitsOf(root)).toEqual([]);
+  });
+
+  test("clicking another cell with a date's calendar open commits the edit", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountEditing(mount, { rowId: "b", columnId: "due" });
+    await cell(root, "b", "due").click();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Alt+ArrowDown");
+    await pressInTurn(page, ["ArrowRight", "Enter"]);
+    await page.keyboard.press("Alt+ArrowDown");
+    await expect(
+      page.getByRole("dialog", { name: "Choose date" }),
+    ).toBeVisible();
+
+    await cell(root, "a", "name").click();
+
+    await expect(cell(root, "a", "name")).toBeFocused();
+    await expect(root.locator(".gridkit-cell-editor")).toHaveCount(0);
+    expect(await commitsOf(root)).toEqual([
+      {
+        rowId: "b",
+        columnId: "due",
+        value: json(new Date(2024, 5, 16)),
+        previousValue: json(new Date(2024, 5, 15)),
+      },
     ]);
   });
 });
@@ -352,7 +751,7 @@ test.describe("validation", () => {
   }) => {
     const root = await mountEditing(mount, { rowId: "b", columnId: "amount" });
     await press(root, "start-edit");
-    const field = root.getByRole("textbox", { name: "Amount" });
+    const field = root.getByRole("spinbutton", { name: "Amount" });
     await page.keyboard.type("-2");
     await press(root, "commit-edit");
     await expect(field).toHaveAccessibleDescription("Enter 0 or more");
@@ -369,41 +768,39 @@ test.describe("validation", () => {
     ]);
   });
 
-  test("text a number column cannot read is refused", async ({
+  test("text a number field holds but cannot read is refused", async ({
     mount,
     page,
   }) => {
     const root = await mountEditing(mount, { rowId: "a", columnId: "amount" });
     await press(root, "start-edit");
-    await page.keyboard.type("12abc");
+    const field = root.getByRole("spinbutton", { name: "Amount" });
+    // The field refuses letters; a sign alone it holds, and reads as no number.
+    await page.keyboard.type("1a");
+    await expect(field).toHaveValue("1");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type("-");
 
     await press(root, "commit-edit");
 
-    await expect(
-      root.getByRole("textbox", { name: "Amount" }),
-    ).toHaveAccessibleDescription("Enter a number");
+    await expect(field).toHaveAccessibleDescription("Enter a number");
     expect(await commitsOf(root)).toEqual([]);
   });
 
-  test("a date the field cannot read yet is refused rather than committed as blank", async ({
+  test("a date the input cannot read yet is refused rather than committed as blank", async ({
     mount,
     page,
-    browserName,
   }) => {
-    test.skip(
-      browserName === "webkit" && process.platform === "linux",
-      DATE_FIELD_TAKES_NO_TYPING,
-    );
     const root = await mountEditing(mount, { rowId: "c", columnId: "due" });
     await press(root, "start-edit");
-    const field = cell(root, "c", "due").locator("input");
-    await expect(field).toBeFocused();
+    await expect(segmentsOf(root, "c", "due").first()).toBeFocused();
 
-    // The field reports no value, and no change, while the day is partial.
     await page.keyboard.type("03");
     await press(root, "commit-edit");
 
-    await expect(field).toHaveAccessibleDescription("Enter a date");
+    await expect(
+      cell(root, "c", "due").getByRole("group", { name: "Due" }),
+    ).toHaveAccessibleDescription("Enter a date");
     expect(await commitsOf(root)).toEqual([]);
   });
 
@@ -492,7 +889,7 @@ test.describe("starting an edit", () => {
 
     await page.keyboard.press("4");
 
-    const field = root.getByRole("textbox", { name: "Amount" });
+    const field = root.getByRole("spinbutton", { name: "Amount" });
     await expect(field).toBeFocused();
     await expect(field).toHaveValue("4");
     expect(await selectionOf(field)).toEqual([1, 1]);
@@ -519,7 +916,7 @@ test.describe("starting an edit", () => {
     page,
   }) => {
     const root = await mountEditing(mount, { rowId: "a", columnId: "name" });
-    for (const columnId of ["due", "done", "status", "id"]) {
+    for (const columnId of ["done", "level", "status", "id"]) {
       await cell(root, "a", columnId).click();
       await page.keyboard.press("x");
       await expect(cell(root, "a", columnId)).toBeFocused();
@@ -531,7 +928,7 @@ test.describe("starting an edit", () => {
     await expect(cell(root, "a", "name")).toBeFocused();
   });
 
-  test("Backspace and Delete start an empty text or date field, and nothing on a checkbox or a template", async ({
+  test("Backspace and Delete start an empty text or date editor, and nothing on a checkbox, a select or a template", async ({
     mount,
     page,
   }) => {
@@ -547,14 +944,13 @@ test.describe("starting an edit", () => {
 
     await cell(root, "a", "due").click();
     await page.keyboard.press("Delete");
-    const due = cell(root, "a", "due").locator("input");
-    await expect(due).toBeFocused();
-    await expect(due).toHaveValue("");
+    await expect(segmentsOf(root, "a", "due").first()).toBeFocused();
+    expect(await segmentValues(root, "a", "due")).toEqual(["", "", ""]);
     await page.keyboard.press("Escape");
 
     // Delete alone: Backspace that starts nothing is left to the browser,
     // and WebKit takes it for going back a page.
-    for (const columnId of ["done", "status"]) {
+    for (const columnId of ["done", "level", "status"]) {
       await cell(root, "a", columnId).click();
       await page.keyboard.press("Delete");
       await expect(cell(root, "a", columnId)).toBeFocused();
@@ -702,7 +1098,7 @@ test.describe("ending an edit by key", () => {
 
     await page.keyboard.press("Tab");
 
-    const amount = root.getByRole("textbox", { name: "Amount" });
+    const amount = root.getByRole("spinbutton", { name: "Amount" });
     await expect(amount).toBeFocused();
     expect(await selectionOf(amount)).toEqual([0, 4]);
     expect(await commitsOf(root)).toEqual([
@@ -728,7 +1124,9 @@ test.describe("ending an edit by key", () => {
     await page.keyboard.type("-1");
     await page.keyboard.press("Tab");
 
-    await expect(root.getByRole("textbox", { name: "Amount" })).toBeFocused();
+    await expect(
+      root.getByRole("spinbutton", { name: "Amount" }),
+    ).toBeFocused();
     await expect(liveRegion(root)).toHaveText("Enter 0 or more");
   });
 

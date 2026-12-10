@@ -869,6 +869,39 @@ const scans: readonly Scan[] = [
     },
   },
   {
+    name: "a grid with a date cell editor's calendar open",
+    grid: () => (
+      <CellEditGrid editCell={{ rowId: "b", columnId: "due" }} label="Edit" />
+    ),
+    width: 900,
+    prepare: async (root, page) => {
+      await root.getByTestId("start-edit").click();
+      await expect(
+        root
+          .getByRole("group", { name: "Due" })
+          .getByRole("spinbutton")
+          .first(),
+      ).toBeFocused();
+      await page.keyboard.press("Alt+ArrowDown");
+      await expect(
+        page.getByRole("dialog", { name: "Choose date" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "a grid with a select cell editor's list open",
+    grid: () => (
+      <CellEditGrid editCell={{ rowId: "b", columnId: "level" }} label="Edit" />
+    ),
+    width: 900,
+    prepare: async (root, page) => {
+      await root.getByTestId("start-edit").click();
+      await expect(root.getByRole("combobox", { name: "Level" })).toBeFocused();
+      await page.keyboard.press("Alt+ArrowDown");
+      await expect(page.getByRole("listbox")).toBeVisible();
+    },
+  },
+  {
     name: "a grid loading more rows by infinite scroll",
     grid: () =>
       scanGrid({
