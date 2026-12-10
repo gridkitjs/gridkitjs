@@ -1249,30 +1249,30 @@
     min-block-size: var(--gridkit-forms-control-height-comfortable);
   }
 
-  .gridkit-forms-control:has(
-    > :is(
-        .gridkit-forms-text-input-control,
-        .gridkit-forms-search-input-control,
-        .gridkit-forms-number-input-control,
-        .gridkit-forms-masked-input-control,
-        .gridkit-forms-duration-input-control,
-        .gridkit-forms-select-control,
-        .gridkit-forms-autocomplete-control,
-        .gridkit-forms-lookup-code,
-        .gridkit-forms-tag-input-control,
-        .gridkit-forms-list-box-search-control
-      ):focus
-  ),
-  .gridkit-forms-control:has(
-    :is(.gridkit-forms-segment, .gridkit-forms-date-text):focus
-  ),
-  .gridkit-forms-control:has(
-    > :is(
-        .gridkit-forms-amount-input-currency,
-        .gridkit-forms-quantity-input-unit
-      )
-      > .gridkit-forms-select-control:focus
-  ) {
+  .gridkit-forms-control:not(.is-embedded):has(
+      > :is(
+          .gridkit-forms-text-input-control,
+          .gridkit-forms-search-input-control,
+          .gridkit-forms-number-input-control,
+          .gridkit-forms-masked-input-control,
+          .gridkit-forms-duration-input-control,
+          .gridkit-forms-select-control,
+          .gridkit-forms-autocomplete-control,
+          .gridkit-forms-lookup-code,
+          .gridkit-forms-tag-input-control,
+          .gridkit-forms-list-box-search-control
+        ):focus
+    ),
+  .gridkit-forms-control:not(.is-embedded):has(
+      :is(.gridkit-forms-segment, .gridkit-forms-date-text):focus
+    ),
+  .gridkit-forms-control:not(.is-embedded):has(
+      > :is(
+          .gridkit-forms-amount-input-currency,
+          .gridkit-forms-quantity-input-unit
+        )
+        > .gridkit-forms-select-control:focus
+    ) {
     outline-width: var(--gridkit-focus-ring-width);
     outline-style: solid;
   }
@@ -1305,6 +1305,18 @@
   .gridkit-forms-control.is-disabled {
     color: var(--gridkit-fg-muted);
     border-color: var(--gridkit-line);
+  }
+
+  /*
+   * A box drawn inside another control, such as a grid cell's editor, which
+   * draws the border, background and focus ring around it: it draws none of
+   * them and fills that control's height, however short.
+   */
+  .gridkit-forms-control.is-embedded {
+    min-block-size: 0;
+    background-color: transparent;
+    border-width: 0;
+    border-radius: 0;
   }
 
   /*

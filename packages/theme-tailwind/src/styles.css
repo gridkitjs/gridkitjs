@@ -1689,32 +1689,23 @@
   }
 
   /*
-   * A built-in text or date field fills the editor, with the cell's own
-   * padding, font and alignment, so its text sits where the cell's did.
-   * The editor's ring stands in for its own.
+   * A built-in editor's forms input fills the editor, its box drawn with no
+   * border or ring of its own (`is-embedded`): the editor's ring stands in
+   * for it. The box keeps the cell's inline padding, so its text sits where
+   * the cell's did. A checkbox keeps its own size at the cell's start, so a
+   * press beside it is not a press on it.
    */
   .gridkit-data-grid .gridkit-cell-editor-input {
-    box-sizing: border-box;
+    --gridkit-forms-control-padding-x: var(--gridkit-cell-padding-x);
     flex: 1 1 auto;
     align-self: stretch;
     min-width: 0;
-    margin: 0;
-    padding: var(--gridkit-cell-padding-y) var(--gridkit-cell-padding-x);
-    font: inherit;
-    color: inherit;
-    text-align: inherit;
-    background-color: transparent;
-    border: none;
-    border-radius: 0;
-    outline: none;
   }
 
-  .gridkit-data-grid .gridkit-cell-editor-input[type="checkbox"] {
+  .gridkit-data-grid .gridkit-cell-editor-input.gridkit-forms-checkbox {
     flex: none;
     align-self: center;
     margin-inline: var(--gridkit-cell-padding-x);
-    padding: 0;
-    accent-color: var(--gridkit-accent);
   }
 
   /*
