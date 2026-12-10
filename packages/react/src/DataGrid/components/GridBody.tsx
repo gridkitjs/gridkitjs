@@ -34,6 +34,7 @@ import {
   type GridNavigationApi,
 } from "../useGridNavigation";
 import type { DataGridController } from "../useGridController";
+import { useEditedCell } from "../cellEditor/useCellEdit";
 import type { RowVirtualizerApi } from "../useRowVirtualizer";
 import { isControlKey, isKeyActivatedControl } from "../controlKeys";
 import { isOwnEvent } from "../isOwnEvent";
@@ -56,7 +57,7 @@ interface GridBodyProps<Row> {
   activeColumnId: string | null;
   nav: GridNavigationApi;
   selection: GridSelectionApi;
-  /** What a group header's click or key press expands or collapses. */
+  /** What a group header expands or collapses, and what the cell being edited reads and writes. */
   controller: DataGridController<Row>;
   /** Active aggregates. Empty when none are active. */
   aggregates: AggregateState<Row>;
@@ -115,6 +116,7 @@ export default function GridBody<Row>({
   groupMenu,
 }: GridBodyProps<Row>) {
   const { selectedCell, rowMode, cellMode, toggleOnClick } = selection;
+  const editedCell = useEditedCell(controller);
   // The full `rows` array otherwise — `virtualRange` is `null` whenever
   // `virtualized` is off, so this slice, and the spacer rows below, are a
   // no-op that reproduces today's output exactly.
@@ -333,6 +335,12 @@ export default function GridBody<Row>({
                 cellMessages={cellMessages}
                 rowClassName={rowProps.className}
                 rowAttributes={rowProps.attributes}
+                // Narrowed to this row too, so an edit starting or ending
+                // re-renders the row it is in alone.
+                editingColumnId={
+                  editedCell?.rowId === entry.rowId ? editedCell.columnId : null
+                }
+                controller={controller}
               />
             );
           }
