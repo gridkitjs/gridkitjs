@@ -1,6 +1,6 @@
 {
   "name": "@gridkitjs/forms",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "React form inputs and form structure for GridKit, styled by the GridKit themes.",
   "license": "MIT",
   "author": "Blagoja Blazhevski",
