@@ -216,6 +216,7 @@ A minor release may add members to these unions, so a `switch` over one needs a 
 - `FieldMessage["source"]`, where a message came from.
 - `FieldPhase` (by `kind`), the field lifecycle: `idle`, `editing`, `checking`, `leaving`.
 - `FieldDraft` (by `kind`) and `TextReading` (by `kind`), what a field shows while it is edited.
+- `FieldType`, the kind of value a field holds (`"string"`, `"number"`, `"date"` and the rest). The grid's policy lists it as growable too.
 
 It may also add keys to `FormsMessages`: `messages` takes a partial set, so a translation without a new key shows its English default.
 

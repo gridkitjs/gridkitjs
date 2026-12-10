@@ -19,7 +19,8 @@ export type {
 
 /**
  * The value type of a column's cells: forms-core's `FieldType`, so a column
- * and a form field name a type the same way.
+ * and a form field name a type the same way. A minor release may add a type,
+ * so a `switch` over it needs a `default`.
  */
 export type ColumnType = FieldType;
 
