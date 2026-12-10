@@ -74,6 +74,8 @@ interface GridBodyProps<Row> {
   controller: DataGridController<Row>;
   /** The cell being edited, or `null` — see `useEditedCell`. */
   editedCell: SelectedCellRef | null;
+  /** Where its editor hands focus when the grid ends the edit — see `useFocusTabStopWhenDrawn`. */
+  focusTabStop: () => void;
   /** Active aggregates. Empty when none are active. */
   aggregates: AggregateState<Row>;
   /** Where a group's aggregates render — inline in its header, or as its own summary row. */
@@ -213,6 +215,7 @@ export default function GridBody<Row>({
   selection,
   controller,
   editedCell,
+  focusTabStop,
   aggregates,
   groupAggregateDisplay,
   virtualRange,
@@ -391,6 +394,7 @@ export default function GridBody<Row>({
               editedCell?.rowId === entry.rowId ? editedCell.columnId : null
             }
             controller={controller}
+            focusTabStop={focusTabStop}
           />
         );
       }

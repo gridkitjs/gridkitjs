@@ -52,6 +52,8 @@ gridRef.current?.scrollToRow("row-2000");
 
 The row holding an open cell editor stays mounted while the grid scrolls away from it, at its own place among the rows, so the editor keeps what was typed in it and keeps the browser's focus. A key pressed in it brings it back into view, as typing into any field does, and an edit that ends with focus in its editor, on <Kbd>Enter</Kbd>, <Kbd>Escape</Kbd> or from the `ref`, scrolls its cell back into view as focus returns there. Once the edit ends, the row is unmounted with the others outside the window.
 
+An edit the grid ends itself, because its cell can no longer be edited (its row left the page or the data, its column was hidden), does not scroll back: the focus its editor held goes to the grid's focused cell, clamped into the rows left, where it is. When that cell's row is outside the window, nothing in the grid takes focus, and the rows the user scrolled to stay on screen.
+
 ## Turning `virtualized` on and off
 
 `virtualized` can change at any time. Turning it on keeps every row mounted until the grid has worked out the window around the scroll position, then unmounts the rest, so a focused cell in that window keeps the browser's focus. That window comes from the rows' measured heights, not `estimatedRowHeight`, so it is the rows on screen and the scroll position stays put, however far the real heights are from the estimate. A `scrollToRow` in the same commit, such as one from a parent's layout effect, already scrolls the virtualized body.

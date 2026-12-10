@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import {
+  isCellEditable,
   resolveColumnHeaderText,
   type CellEditState,
   type FormatLocale,
@@ -56,6 +57,8 @@ interface CellEditorProps<Row> {
   readonly value: unknown;
   /** The grid's `locale`, which a commit reads typed text in. */
   readonly locale: FormatLocale;
+  /** Hands focus to the grid's tab stop once the change ending the edit is drawn (`useFocusTabStopWhenDrawn`). */
+  readonly focusTabStop: () => void;
 }
 
 /**
@@ -78,6 +81,7 @@ export default function CellEditor<Row>({
   row,
   value,
   locale,
+  focusTabStop,
 }: CellEditorProps<Row>) {
   const edit = useCellEditState(controller);
   const errorId = useId();
@@ -98,13 +102,17 @@ export default function CellEditor<Row>({
     }
   }, [controller, templated]);
 
-  // However the edit ends with focus in the editor (Enter, Escape, a
-  // template's own commit, the ref, a change that cancels it), focus goes
-  // back to its cell, which holds the tab stop, so the arrow keys work at
-  // once. Done while the editor is still in the document: once it is gone,
-  // the browser has dropped focus to the page. Focus the user moved
-  // elsewhere stays there. A cell scrolled away is brought back with it,
-  // before a virtualized grid lets its row go.
+  // An edit that ends with focus in the editor keeps focus in the grid, so
+  // the arrow keys work at once; focus the user moved elsewhere stays there.
+  // Committed or cancelled (Enter, Escape, a template's own commit, the
+  // ref, another edit starting), focus goes back to its cell, which holds
+  // the tab stop. Done while the editor is still in the document: once it
+  // is gone, the browser has dropped focus to the page. A cell scrolled away
+  // is brought back with it, before a virtualized grid lets its row go.
+  // Ended by the grid because the cell can no longer be edited (its row left
+  // the page or the data, its column was hidden, `editable` turned false),
+  // focus goes to the tab stop once that change is drawn, the cell itself
+  // perhaps gone, and nothing scrolls back to a row that is no longer there.
   useLayoutEffect(() => {
     const editor = editorRef.current;
     return () => {
@@ -112,15 +120,20 @@ export default function CellEditor<Row>({
         window.clearTimeout(leaving.current);
       }
       if (
-        editor !== null &&
-        isInEditor(editor, editor.ownerDocument.activeElement)
+        editor === null ||
+        !isInEditor(editor, editor.ownerDocument.activeElement)
       ) {
-        const cell = cellOf(editor);
-        cell.focus({ preventScroll: true });
-        scrollCellIntoView(cell);
+        return;
       }
+      if (!isCellEditable(controller.getView(), { rowId, columnId })) {
+        focusTabStop();
+        return;
+      }
+      const cell = cellOf(editor);
+      cell.focus({ preventScroll: true });
+      scrollCellIntoView(cell);
     };
-  }, []);
+  }, [controller, rowId, columnId, focusTabStop]);
 
   if (
     edit.kind === "idle" ||

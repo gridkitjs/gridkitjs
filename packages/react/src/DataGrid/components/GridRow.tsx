@@ -55,6 +55,8 @@ interface GridRowProps<Row> {
   editingColumnId: string | null;
   /** What the editor of a cell being edited reads its draft from and writes it to. */
   controller: DataGridController<Row>;
+  /** Where that editor hands focus when the grid ends its edit — see `useFocusTabStopWhenDrawn`. */
+  focusTabStop: () => void;
   ref?: Ref<HTMLTableRowElement> | undefined;
 }
 
@@ -101,6 +103,7 @@ function GridRowComponent<Row>({
   rowAttributes,
   editingColumnId,
   controller,
+  focusTabStop,
   ref,
 }: GridRowProps<Row>) {
   return (
@@ -199,6 +202,7 @@ function GridRowComponent<Row>({
                   row={row}
                   value={value}
                   locale={locale}
+                  focusTabStop={focusTabStop}
                 />
               </>
             ) : (
@@ -218,7 +222,8 @@ function GridRowComponent<Row>({
  *
  * Every prop above is a scalar or already memoised for that reason, and no
  * handler reaches here at all: the body delegates its events, so a row has
- * nothing to compare that changes each render.
+ * nothing to compare that changes each render. `focusTabStop`, the one
+ * function, keeps its identity for the grid's whole life.
  *
  * `memo` erases the type parameter, and the cast puts it back — the standard
  * price of memoising a generic component.

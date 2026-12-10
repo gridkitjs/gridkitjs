@@ -77,6 +77,7 @@ import { isInCellEditor } from "./cellEditor/editorTargets";
 import {
   useAnnounceCellEditRefusals,
   useEditedCell,
+  useFocusTabStopWhenDrawn,
 } from "./cellEditor/useCellEdit";
 import { classNames } from "./classNames";
 import useGridCopy from "./clipboard/useGridCopy";
@@ -850,6 +851,8 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
       return entry?.kind === "group-summary";
     },
   });
+  /** Where an editor's focus goes when the grid ends its edit under it. */
+  const focusTabStop = useFocusTabStopWhenDrawn(nav.tabStopCell);
 
   const overlay = useGridOverlay({
     nav,
@@ -1411,6 +1414,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
               selection={selection}
               controller={controller}
               editedCell={editedCell}
+              focusTabStop={focusTabStop}
               aggregates={aggregates}
               groupAggregateDisplay={groupAggregateDisplay}
               virtualRange={virtualized ? virtualizer : null}
