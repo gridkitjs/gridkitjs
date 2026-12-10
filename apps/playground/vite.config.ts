@@ -14,6 +14,7 @@ export default defineConfig({
         forms: path.resolve(import.meta.dirname, "forms.html"),
         lookup: path.resolve(import.meta.dirname, "lookup.html"),
         formLibraries: path.resolve(import.meta.dirname, "form-libraries.html"),
+        app: path.resolve(import.meta.dirname, "app.html"),
       },
     },
   },

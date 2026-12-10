@@ -27,6 +27,10 @@ export default function App() {
         <a href="forms.html" className="text-blue-700 underline">
           forms playground
         </a>
+        . The grid and the forms together, as an app would use them:{" "}
+        <a href="app.html" className="text-blue-700 underline">
+          orders back office
+        </a>
         .
       </p>
       <p className="mt-2 text-sm text-gray-600">

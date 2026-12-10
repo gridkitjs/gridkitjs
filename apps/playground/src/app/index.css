@@ -1,0 +1,11 @@
+/*
+ * The orders page loads the grid's stylesheet, which includes the forms',
+ * as an app with a grid and forms would.
+ */
+@import "tailwindcss";
+@import "@gridkitjs/theme-tailwind/styles.css";
+
+body {
+  background-color: var(--gridkit-surface-muted);
+  color: var(--gridkit-fg);
+}
