@@ -1,5 +1,13 @@
 # @gridkitjs/forms-tanstack-form
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [3cc43e7]
+- Updated dependencies [3cc43e7]
+  - @gridkitjs/forms@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
