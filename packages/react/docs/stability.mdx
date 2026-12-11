@@ -1,6 +1,6 @@
 ---
 title: "Stability"
-description: "What GridKit promises from 1.0: which packages and parts follow semantic versioning, which do not, and which changes a minor release may make."
+description: "What GridKit promises from 1.0: which parts follow semantic versioning, which changes a minor release may make, and what each release is checked with."
 ---
 
 GridKit follows [semantic versioning](https://semver.org) from 1.0: a patch fixes bugs, a minor release adds, and only a major release breaks. This page says which parts of GridKit that promise covers, so you know what an upgrade can and cannot change under your app.
@@ -92,6 +92,28 @@ From 1.0, these still count as breaking and wait for a major release:
 - Renaming or removing anything this page lists as covered.
 - Changing an existing type or documented behaviour.
 - Adding anything your app must now provide: a new required option, prop, input field or callback parameter.
+
+## Supported environments
+
+GridKit is checked with what this section lists, on every pull request. Anything else may work, but nothing tests it.
+
+| Environment      | Supported                                                                                                                                                                                     | How it is checked                                                                                                                                                                                                            |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React            | React 19: `@gridkitjs/react` declares `react` and `react-dom` `^19.0.0` as peer dependencies.                                                                                                 | The browser tests, the server rendering tests and the fresh apps below all run React 19.2.                                                                                                                                   |
+| Node.js          | Node 22 or later, as each JavaScript package's `engines` field says: for server rendering, for builds, and for running `@gridkitjs/core` or `@gridkitjs/export-xlsx` in a script or a server. | CI runs every check on Node 24, and installs the packed packages into a fresh Node app that writes a spreadsheet.                                                                                                            |
+| Tailwind CSS     | Tailwind 4, from 4.3.3: `@gridkitjs/theme-tailwind` declares `tailwindcss` `^4.3.3` as a peer dependency. `@gridkitjs/theme-css` needs no Tailwind.                                           | Fresh Vite and Next.js apps build with the Tailwind theme on Tailwind 4.3.3, and a fresh Vite app with the plain CSS theme.                                                                                                  |
+| Browsers         | The desktop versions of Chromium, Firefox and WebKit, the engine behind Safari.                                                                                                               | The Playwright component suite runs in each, including its [right-to-left](/docs/react/localization#right-to-left) tests. Its touch tests run in an emulated Android phone with Chromium and an emulated iPhone with WebKit. |
+| Server rendering | `DataGrid` renders on the server and hydrates in the browser.                                                                                                                                 | A test renders the grid to a string and hydrates it, and a fresh Next.js app prerenders a page holding a grid.                                                                                                               |
+
+The browser tests run in the browser builds that ship with the Playwright release the repository uses, which follows Playwright's updates: they check current browsers, not older versions. Nothing is tested on a physical phone or tablet, in Firefox on Android, with React 18, with Node 20 or with Tailwind 3.
+
+### Assistive technology
+
+Every pull request runs automated checks in the three desktop browsers: tests of the grid's roles and ARIA attributes, its keyboard navigation and its live announcements, and an [axe](https://github.com/dequelabs/axe-core) scan of each state the [accessibility](/docs/react/accessibility#conformance-and-testing) page lists, which must report no violations. Screen readers are not yet checked: no one has worked through the grid with NVDA, JAWS, VoiceOver or TalkBack. GridKit makes no WCAG conformance claim.
+
+### Fixes
+
+Until 1.0, only the latest minor release line of each package gets fixes, the one npm's `latest` tag points to. A fix for a problem in an older line ships in the latest one, and you [upgrade](/docs/react/upgrading) to get it. The repository's [security policy](https://github.com/gridkitjs/gridkitjs/blob/main/SECURITY.md) says the same for security fixes.
 
 ## See also
 
