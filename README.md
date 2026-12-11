@@ -34,6 +34,12 @@ Guides and full API reference live at **[gridkitjs.com](https://gridkitjs.com)**
 - [Forms with react-hook-form](https://gridkitjs.com/en/docs/forms-react-hook-form/overview) and [with TanStack Form](https://gridkitjs.com/en/docs/forms-tanstack-form/overview) — the adapters that bind the forms inputs to a form library
 - [Forms core](https://gridkitjs.com/en/docs/forms-core/overview) and [Forms DOM](https://gridkitjs.com/en/docs/forms-dom/overview) — the logic and browser behaviours under the forms, for writing a renderer
 
+[Stability](https://gridkitjs.com/en/docs/react/stability) says what a release
+may change and lists the [supported React, Node, Tailwind and browser
+versions](https://gridkitjs.com/en/docs/react/stability#supported-environments).
+[Upgrading](https://gridkitjs.com/en/docs/react/upgrading) lists the changes to
+make when you move to the latest release.
+
 The `.mdx` sources live in this repo under each package's `docs/` folder, but
 this repo has no docs build — they're only rendered by the separate
 `gridkit-website` repo.
