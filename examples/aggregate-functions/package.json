@@ -9,9 +9,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@gridkitjs/core": "^0.21.0",
-    "@gridkitjs/react": "^0.21.0",
-    "@gridkitjs/theme-tailwind": "^0.16.0",
+    "@gridkitjs/core": "^0.21.1",
+    "@gridkitjs/react": "^0.22.0",
+    "@gridkitjs/theme-tailwind": "^0.17.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

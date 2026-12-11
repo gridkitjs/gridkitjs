@@ -9,10 +9,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@gridkitjs/forms": "^0.1.0",
-    "@gridkitjs/forms-lookup": "^0.1.0",
-    "@gridkitjs/react": "^0.21.0",
-    "@gridkitjs/theme-css": "^0.5.0",
+    "@gridkitjs/forms": "^0.2.0",
+    "@gridkitjs/forms-lookup": "^0.1.1",
+    "@gridkitjs/react": "^0.22.0",
+    "@gridkitjs/theme-css": "^0.6.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
