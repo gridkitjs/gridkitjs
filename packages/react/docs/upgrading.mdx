@@ -1,0 +1,528 @@
+---
+title: "Upgrading"
+description: "Move an app from an earlier 0.x release of GridKit to the latest one: what to install together, then each change that needs action, most common first."
+---
+
+This page takes an app from an earlier 0.x release of GridKit to the latest one. Each section is one change you may have to make: who it affects, the code before and after, and what to search your code for. The packages' changelogs list every change; this page gathers the ones that need action since `@gridkitjs/react` 0.17, most common first, and ends with the changes worth knowing that need none.
+
+## Who needs it
+
+Anyone upgrading from a 0.x release. Until 1.0 a minor release may break (see [stability](/docs/react/stability)), and the breaks below came in three releases of `@gridkitjs/react` and `@gridkitjs/core`: 0.18.0, 0.19.0 and 0.21.0. Each section names its release: skip the ones at or below the release you are on.
+
+The themes broke in the same three steps, under their own numbers:
+
+| `@gridkitjs/react` | `@gridkitjs/theme-tailwind` | `@gridkitjs/theme-css` |
+| ------------------ | --------------------------- | ---------------------- |
+| 0.18.0             | 0.13.0                      | 0.2.0                  |
+| 0.19.0             | 0.14.0                      | 0.3.0                  |
+| 0.21.0             | 0.16.0                      | 0.5.0                  |
+
+## Install the latest versions together
+
+Upgrade every GridKit package your `package.json` lists in one step, each to its latest release, the version npm's `latest` tag points to. Each package has its own version number, so they will not match, and they need not: the latest of each are released and tested together.
+
+<PackageInstall pkg="@gridkitjs/react@latest @gridkitjs/theme-tailwind@latest" />
+
+Add `@gridkitjs/export-xlsx@latest` if you export to Excel, and use `@gridkitjs/theme-css@latest` in place of the Tailwind theme if you use plain CSS.
+
+`@gridkitjs/react` depends on exact versions of `@gridkitjs/core` and `@gridkitjs/dom`, and on `@gridkitjs/forms`. If your app imports from one of them directly, list it at the version `@gridkitjs/react` depends on, so your app keeps one copy: `npm ls @gridkitjs/core @gridkitjs/forms` shows which.
+
+Then type-check your app. Most of the changes below that touch code are renamed or reshaped types, and TypeScript names every place they reach.
+
+## Rename `header` to `label` in column definitions
+
+From 0.21.0, a column's name is `label`, the name a form field shares through the same field definition. `header` is removed, with no alias. Every app that names its columns is affected. `headerTemplate` and `headerClassName` keep their names.
+
+```ts
+// Before
+{ field: "price", header: "Price" }
+```
+
+```tsx title="App.tsx"
+import { DataGrid, type ColumnDefinition } from "@gridkitjs/react";
+
+interface Product {
+  id: string;
+  price: number;
+}
+
+const products: Product[] = [{ id: "1", price: 12.5 }];
+
+const columns: ColumnDefinition<Product>[] = [
+  { field: "id", label: "Id" },
+  { field: "price", label: "Price", type: "number" },
+];
+
+export function App() {
+  return <DataGrid columns={columns} dataSource={products} label="Products" />;
+}
+```
+
+The label names the column wherever the header did: the header cell, the column chooser, group chips, the filter menu, exports and announcements.
+
+**Search for** `header:` in your column definitions. A find-and-replace of the regular expression `\bheader:(\s*["'])` with `label:$1` renames each `header` given as a quoted string. Review what it changed before you keep it: the `columns` of a forms `Select` or `Lookup` and the columns of an export table also have a `header`, and keep it. Type-checking then reports any `header` left in a column definition, such as one given as a variable or a template literal, and any rename the replacement should not have made.
+
+## Boolean cells read "Yes" and "No"
+
+From 0.21.0, a boolean cell reads "Yes" or "No" where it read "true" or "false", and so do the filter menu's values, group headers, aggregates and the text an export writes (CSV, TSV, HTML, print and copy). A spreadsheet export and `values: "raw"` still write real booleans. Affected: tests and snapshots that expect "true" or "false", and code that reads the exported text.
+
+To keep the old words, pass them as messages:
+
+```tsx title="App.tsx"
+import { DataGrid, type ColumnDefinition } from "@gridkitjs/react";
+
+interface Task {
+  id: string;
+  done: boolean;
+}
+
+const tasks: Task[] = [{ id: "1", done: true }];
+
+const columns: ColumnDefinition<Task>[] = [
+  { field: "id", label: "Id" },
+  { field: "done", label: "Done", type: "boolean" },
+];
+
+export function App() {
+  return (
+    <DataGrid
+      columns={columns}
+      dataSource={tasks}
+      label="Tasks"
+      messages={{ booleanTrue: "true", booleanFalse: "false" }}
+    />
+  );
+}
+```
+
+**Search for** `"true"` and `"false"` in tests that read cell text or exported text.
+
+## Date strings read as local days
+
+From 0.21.0, a date string without a time, such as `"2026-03-01"`, reads as that day at local midnight wherever the grid reads dates: cells of a `date`, `dateTime` or `time` column when sorting, grouping, filtering and listing filter values, and the operand of a filter set in code. It read as midnight UTC, which falls on the day before west of UTC. Affected: apps whose date columns hold strings, and filters written in code.
+
+```ts
+// Before: matched cells at 00:00 UTC
+// After: matches the cells for 1 March in the user's time zone
+{ kind: "operator", columnId: "due", operator: "eq", value: "2026-03-01" }
+```
+
+To keep an exact moment, pass a `Date` or an ISO string with an offset (`"2026-03-01T00:00:00Z"`). Saved state is unaffected: it stores dates with a time and a `Z`.
+
+In the same release, a date string in a date column is formatted like a `Date` when the column has a `format` or the grid a `locale`: `"2026-03-01"` under `locale="de-DE"` shows `1.3.2026` where it showed `2026-03-01`. To show the string as it is, give the column `valueFormatter: (value) => String(value ?? "")`.
+
+**Search for** `type: "date"`, `type: "dateTime"` and `type: "time"` in column definitions whose rows hold strings, and `operator:` in filters set in code.
+
+## Add the `gridkit-` prefix to class names
+
+From 0.18.0, every class name the grid renders starts with `gridkit-`: `grid-row` is `gridkit-grid-row`, `header-cell` is `gridkit-header-cell`, `borders-all` is `gridkit-borders-all`. The `is-*` state classes keep their names, and so do names that already started with `gridkit-`. Affected: custom CSS and test selectors that name a grid class, and code that reads the print document or HTML table `@gridkitjs/core` writes (`print-title` is `gridkit-print-title`, `export-group` is `gridkit-export-group`).
+
+```css
+/* Before */
+.grid-row.is-overdue {
+  color: red;
+}
+
+/* After */
+.gridkit-grid-row.is-overdue {
+  color: red;
+}
+```
+
+```ts
+// Before
+page.locator(".header-cell.is-selected");
+
+// After
+page.locator(".gridkit-header-cell.is-selected");
+```
+
+This script adds the prefix to every selector that names one of the grid's earlier class names, a dot before the name. Save it as `prefix-classes.mjs` and pass it the files that style or test the grid; it rewrites them in place, so commit first:
+
+```js title="prefix-classes.mjs"
+import { readFileSync, writeFileSync } from "node:fs";
+
+const names = `
+  borders-all borders-horizontal borders-vertical column-chooser-all
+  column-chooser-empty column-chooser-list column-chooser-option
+  column-chooser-search drag-ghost export-group export-group-summary
+  filter-menu-actions filter-menu-apply filter-menu-back
+  filter-menu-back-icon filter-menu-cancel filter-menu-checklist
+  filter-menu-clear filter-menu-combinator filter-menu-combinator-option
+  filter-menu-condition filter-menu-conditions filter-menu-custom
+  filter-menu-form filter-menu-invalid filter-menu-more
+  filter-menu-operator filter-menu-option filter-menu-option-check
+  filter-menu-option-count filter-menu-option-label filter-menu-search
+  filter-menu-search-first filter-menu-select-all filter-menu-sort
+  filter-menu-sort-icon filter-menu-sort-item filter-menu-submenu
+  filter-menu-submenu-icon filter-menu-submenu-indicator
+  filter-menu-value filter-menu-values grid-body grid-cell grid-footer
+  grid-footer-cell grid-group-cell grid-group-cell-content grid-group-row
+  grid-group-summary-cell grid-group-summary-indent
+  grid-group-summary-row grid-header grid-loading-cell grid-loading-row
+  grid-pager-bar grid-pager-button grid-pager-ellipsis grid-pager-first
+  grid-pager-last grid-pager-nav grid-pager-next grid-pager-page
+  grid-pager-page-size grid-pager-page-size-label grid-pager-previous
+  grid-pager-status grid-pager-status-sizer grid-pager-status-slot
+  grid-row grid-sentinel-row group-aggregate group-aggregates
+  group-by-bar-placeholder group-by-chip group-by-chip-label
+  group-by-chip-remove group-count group-label group-toggle header-cell
+  header-filter-toggle header-group-toggle header-resize-handle
+  header-sort-priority header-sort-toggle menu-item menu-item-icon
+  menu-item-label menu-item-shortcut menu-separator
+  menu-submenu-indicator no-hover-cells no-hover-columns no-hover-rows
+  print-subtitle print-timestamp print-title selectable-cells
+  selectable-columns selectable-rows toolbar-button toolbar-button-icon
+  toolbar-button-indicator toolbar-custom toolbar-more toolbar-search
+  toolbar-separator toolbar-spacer
+`
+  .trim()
+  .split(/\s+/);
+
+const selector = new RegExp(String.raw`\.(${names.join("|")})(?![\w-])`, "g");
+
+for (const file of process.argv.slice(2)) {
+  const text = readFileSync(file, "utf8");
+  const updated = text.replace(selector, ".gridkit-$1");
+  if (updated !== text) {
+    writeFileSync(file, updated);
+    console.log(`Updated ${file}`);
+  }
+}
+```
+
+```bash
+node prefix-classes.mjs src/grid.css tests/orders.spec.ts
+```
+
+Only pass it files about the grid: a class of your own page with one of these names, such as `.menu-item`, would gain the prefix too. A class name written without a dot is left alone, so **search for** the names in `toHaveClass(`, `classList`, `class="` and `className` by hand. A few of these classes were later removed when the grid's inputs became forms components; see the [next section](#update-css-and-tests-for-the-grids-own-inputs). The [class names](/docs/theme-tailwind/class-names) page lists every class the grid renders now.
+
+## Update CSS and tests for the grid's own inputs
+
+From 0.21.0, the grid draws its own inputs with [`@gridkitjs/forms`](/docs/forms) components: the toolbar's search box, the column chooser, the pager's page-size select and the filter menu's operator, value boxes, And and Or, search box and checklist. Affected: CSS that restyles those inputs, tests that find them by tag or class, and apps that translate the grid's messages.
+
+- **Tests.** Find each input by its role and name: the search boxes by `searchbox`, the operator and the page size by `combobox`, which you click and then click an `option`, a column in the chooser by `option` (it was a `checkbox`). Type values in a filter box as a user in the grid's `locale` would (`12,5` under `locale="de-DE"`).
+- **CSS.** `.gridkit-toolbar-search`, `.gridkit-filter-menu-value` and `.gridkit-filter-menu-search` are now the `<div>` around the input, not the input. Style the inputs through the `--gridkit-forms-control-*` tokens or the `gridkit-forms-*` classes, such as `.gridkit-toolbar .gridkit-forms-control`. `.gridkit-column-chooser-option`, `.gridkit-filter-menu-combinator-option`, `.gridkit-filter-menu-option` and `.gridkit-filter-menu-option-check` are gone; a checked value is `.gridkit-forms-option[aria-checked="true"]` and an invalid box `.gridkit-forms-control.is-error`.
+- **Translations.** The text an input draws itself, such as a clear button's name, comes from the forms messages. Wrap the grid in a `FormsProvider` with them, as [the grid's inputs](/docs/react/localization#the-grids-inputs) shows.
+
+```ts
+// Before
+await page.getByLabel("Operator").selectOption("gt");
+await page.getByRole("checkbox", { name: "Price" }).click();
+```
+
+```ts title="filter.spec.ts"
+import { expect, test } from "@playwright/test";
+
+test("filters by price", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Operator" }).click();
+  await page.getByRole("option", { name: "Greater than" }).click();
+  await expect(page.getByRole("combobox", { name: "Operator" })).toHaveText(
+    "Greater than",
+  );
+});
+```
+
+**Search for** `selectOption(`, `select.gridkit-`, `input.gridkit-`, `gridkit-column-chooser-option`, `gridkit-filter-menu-option` and `gridkit-filter-menu-combinator-option`. The `@gridkitjs/react` 0.21.0 changelog shows the selectors before and after for each input.
+
+## Rename `onColumnResize` to `onColumnSizingChange`
+
+From 0.18.0, the column-width callback is `onColumnSizingChange`, on `DataGrid` and in `createGridController`'s options, so every state slice reports through `on<Slice>Change`. It is the same callback under a new name: it still receives a `ColumnResizeEvent`, with `phase: "move"` during a drag and `"end"` once at the end.
+
+```tsx
+// Before
+<DataGrid onColumnResize={(event) => setSizing(event.sizing)} />
+```
+
+```tsx title="App.tsx"
+import { useState } from "react";
+import {
+  DataGrid,
+  type ColumnDefinition,
+  type ColumnSizingState,
+} from "@gridkitjs/react";
+
+interface Order {
+  id: string;
+  amount: number;
+}
+
+const orders: Order[] = [{ id: "1", amount: 120 }];
+
+const columns: ColumnDefinition<Order>[] = [
+  { field: "id", label: "Id" },
+  { field: "amount", label: "Amount", type: "number" },
+];
+
+export function App() {
+  const [sizing, setSizing] = useState<ColumnSizingState>({});
+  return (
+    <DataGrid
+      columns={columns}
+      dataSource={orders}
+      label="Orders"
+      columnSizing={sizing}
+      onColumnSizingChange={(event) => {
+        setSizing(event.sizing);
+      }}
+    />
+  );
+}
+```
+
+**Search for** `onColumnResize`.
+
+## Read the scroll position from the scroll area
+
+From 0.19.0, the header, the rows and the footer scroll in one element, `.gridkit-data-grid-tables`, both up and down and sideways. Before, `.gridkit-data-grid-body` scrolled the rows up and down, and `.gridkit-data-grid-viewport`, which `DataGridApi.element` returns, scrolled sideways. Affected: code that reads or sets a scroll position, or listens for `scroll`, on either of those, and CSS that sets `--gridkit-body-height` itself, which now goes on `.gridkit-data-grid-tables`.
+
+```ts
+// Before
+grid.querySelector(".gridkit-data-grid-body").scrollTop = 0;
+api.element.scrollLeft = 0;
+```
+
+```ts title="scrollToStart.ts"
+import type { DataGridApi } from "@gridkitjs/react";
+
+export function scrollToStart<Row>(api: DataGridApi<Row>): void {
+  const tables = api.element?.querySelector(".gridkit-data-grid-tables");
+  if (tables) {
+    tables.scrollTop = 0;
+    tables.scrollLeft = 0;
+  }
+}
+```
+
+In the same release, the body's `rowgroup` role moved from its `<tbody>` to `div.gridkit-data-grid-body` around the body's table, and the `<tbody>` became `role="presentation"`. `getByRole("rowgroup")` finds what it did; a selector such as `tbody[role=rowgroup]` becomes `.gridkit-data-grid-body[role=rowgroup]`.
+
+**Search for** `scrollTop`, `scrollLeft`, `addEventListener("scroll"` near a grid, `--gridkit-body-height` and `tbody[role=rowgroup]`.
+
+## Check a cell selection's `kind`
+
+From 0.18.0, `CellSelectionState` is `{ kind: "none" }` or `{ kind: "cell", rowId, columnId }`, in place of `{ rowId, columnId }` or `null`. Affected: apps that use cell selection through `defaultCellSelection`, `cellSelection`, `onCellSelectionChange`, the ref's `getCellSelection` and `setCellSelection`, or `useSelectionState`.
+
+```ts
+// Before
+api.setCellSelection(null);
+const cell = api.getCellSelection();
+if (cell !== null) {
+  show(cell.rowId, cell.columnId);
+}
+```
+
+```ts title="cellSelection.ts"
+import type { DataGridApi } from "@gridkitjs/react";
+
+export function describeSelectedCell<Row>(api: DataGridApi<Row>): string {
+  const selection = api.getCellSelection();
+  if (selection.kind === "cell") {
+    return `row ${selection.rowId}, column ${selection.columnId}`;
+  }
+  return "no cell selected";
+}
+
+export function selectAmount<Row>(api: DataGridApi<Row>, rowId: string): void {
+  api.setCellSelection({ kind: "cell", rowId, columnId: "amount" });
+}
+
+export function clearCellSelection<Row>(api: DataGridApi<Row>): void {
+  api.setCellSelection({ kind: "none" });
+}
+```
+
+A later release may add a kind, such as a range of cells, so a `switch` over it needs a `default` branch. A cell selection saved by an earlier release still restores.
+
+**Search for** `CellSelection` and `cellSelection`.
+
+## Pass a `GridFocus` to `focusCell`
+
+From 0.18.0, the ref's `focusCell` takes the cell as one `GridFocus`, and `getFocusedCell()` returns one, in place of a row and a column index where row `-1` meant the header. Affected: code that moves or reads keyboard focus through the ref.
+
+```ts
+// Before
+api.focusCell(2, 1);
+api.focusCell(-1, 0); // the header's first cell
+const { rowIndex } = api.getFocusedCell();
+if (rowIndex === -1) {
+  // the header
+}
+```
+
+```ts title="focus.ts"
+import type { DataGridApi } from "@gridkitjs/react";
+
+export function focusThirdRow<Row>(api: DataGridApi<Row>): void {
+  api.focusCell({ area: "body", rowIndex: 2, columnIndex: 1 });
+}
+
+export function focusFirstHeader<Row>(api: DataGridApi<Row>): void {
+  api.focusCell({ area: "header", columnIndex: 0 });
+}
+
+export function isHeaderFocused<Row>(api: DataGridApi<Row>): boolean {
+  return api.getFocusedCell().area === "header";
+}
+```
+
+**Search for** `focusCell(` and `getFocusedCell(`.
+
+## Tell data rows apart by `kind: "data"`
+
+From 0.18.0, a data row (`ResolvedRow`) carries `kind: "data"`, so every member of `DisplayRow` has a `kind`. Affected: code that walks `getDisplayRows()` or the rows a template or event hands it and tested whether a row has a `kind` at all, which is now always true, and a `ResolvedRow` built by hand, such as test data.
+
+```ts
+// Before
+if ("kind" in row) {
+  // a group header or a summary row
+}
+```
+
+```ts title="rows.ts"
+import type { DataGridApi } from "@gridkitjs/react";
+
+export function countDataRows<Row>(api: DataGridApi<Row>): number {
+  return api.getDisplayRows().filter((row) => row.kind === "data").length;
+}
+```
+
+A `switch (row.kind)` covers `"data"`, `"group"` and `"group-summary"`, with a `default`, as the union may grow.
+
+**Search for** `"kind" in` and `ResolvedRow`.
+
+## Allow for `version` in saved state
+
+From 0.18.0, `serializeGridState` writes `version: 1` on the state it returns, so a layout saved by one release restores in every later one. Saved state without a `version` still restores. Affected: code that builds a `SerializedGridState` by hand, or that validates or compares the saved JSON by its exact keys.
+
+```jsonc
+// Before
+{ "columnOrder": ["amount", "id"], "filter": [] }
+
+// After
+{ "version": 1, "columnOrder": ["amount", "id"], "filter": [] }
+```
+
+A live state from `getState()` has no version and needs none.
+
+**Search for** `SerializedGridState` and tests that compare saved JSON.
+
+## Import renderer helpers from `@gridkitjs/core/renderer`
+
+From 0.18.0, `@gridkitjs/core` has a second entry point, `@gridkitjs/core/renderer`, for the building blocks of a renderer: menus, toolbar fitting, keyboard focus, column resizing, drops, the filter editor, the pager's window, virtualization, copy and print. Eighty-four names moved there from the root. An app that renders with `DataGrid` and imports nothing from `@gridkitjs/core` changes nothing.
+
+```ts
+// Before
+import { createGridController, paginationWindow } from "@gridkitjs/core";
+
+// After
+import { createGridController } from "@gridkitjs/core";
+import { paginationWindow } from "@gridkitjs/core/renderer";
+```
+
+This script moves each of those names out of the `@gridkitjs/core` imports of the files you pass it, into an import from `@gridkitjs/core/renderer`. Save it as `renderer-imports.mjs`; it rewrites the files in place, so commit first, and format them afterwards:
+
+```js title="renderer-imports.mjs"
+import { readFileSync, writeFileSync } from "node:fs";
+
+const moved = new Set(
+  `
+  ColumnChooserEntry ColumnChooserInput ColumnChooserModel
+  ColumnChooserToggle ColumnFilterShape ColumnResizeSession
+  ColumnValueCacheQuery ColumnValueOption ColumnValueOptions
+  ColumnValueOptionsCache ColumnValueQuery ConditionRowDraft
+  ConditionsDraft CopyRequest CopySource DropSide FilterChecklist
+  FilterChecklistItem FilterChecklistOptions FilterEditorAction
+  FilterEditorDraft FilterEditorDraftBase KEYBOARD_STEP
+  KeyShortcutCapabilities MenuMove NavigationModifiers
+  PaginationWindowEntry ParsedConditionRows ResolvedColumnFilterMenu
+  RowHeights SelectAllState ToolbarFitInput ToolbarSplit ValuesDraft
+  VisibleRange applyColumnResize beginColumnResize buildKeyShortcuts
+  buildPrintDocument clampColumnWidth clampFocus columnValueOptions
+  conditionRowsFrom conditionsFromRows copyContent
+  createColumnValueOptionsCache describeColumnFilter diffSelection
+  draftToFilter filterChecklist filterDraftChanged filterEditorReducer
+  filterOperandArity filterOperatorFamily fitColumnsToWidth
+  fitToolbarItems formatFilterOperand hasContextMenu
+  initialFilterEditorDraft intentOf isPinnedToolbarItem movesColumn
+  movesGroupBy nextFocusForKey nextMenuIndex paginationWindow
+  parseFilterOperand resolveColumnChooser resolveColumnConstraints
+  resolveColumnFilterMenu resolveDropBefore resolveKeyboardDropTarget
+  revertColumnSize searchTextOf selectAllState setSearchText
+  sizeColumnToContent splitToolbarItems toConditionsDraft toValuesDraft
+  totalColumnWidth typeaheadIndex visibleFilterOptions visibleRange
+`
+    .trim()
+    .split(/\s+/),
+);
+
+const coreImport =
+  /import\s+(type\s+)?\{([^}]*)\}\s*from\s*["']@gridkitjs\/core["'];?/g;
+
+function isMoved(specifier) {
+  const name = specifier.replace(/^type\s+/, "").split(/\s+as\s+/)[0];
+  return moved.has(name);
+}
+
+function split(statement, typeKeyword = "", list) {
+  const specifiers = list
+    .split(",")
+    .map((specifier) => specifier.trim())
+    .filter((specifier) => specifier !== "");
+  const toRenderer = specifiers.filter(isMoved);
+  if (toRenderer.length === 0) return statement;
+  const toRoot = specifiers.filter((specifier) => !isMoved(specifier));
+  const line = (names, from) =>
+    `import ${typeKeyword}{ ${names.join(", ")} } from "${from}";`;
+  return [
+    ...(toRoot.length > 0 ? [line(toRoot, "@gridkitjs/core")] : []),
+    line(toRenderer, "@gridkitjs/core/renderer"),
+  ].join("\n");
+}
+
+for (const file of process.argv.slice(2)) {
+  const text = readFileSync(file, "utf8");
+  const updated = text.replace(coreImport, (statement, typeKeyword, list) =>
+    split(statement, typeKeyword, list),
+  );
+  if (updated !== text) {
+    writeFileSync(file, updated);
+    console.log(`Updated ${file}`);
+  }
+}
+```
+
+```bash
+node renderer-imports.mjs $(grep -rl "@gridkitjs/core" src)
+```
+
+It handles `import { … }` and `import type { … }` statements; type-checking reports any other use of a moved name, such as through `import * as`. The renderer entry may change in a minor release even after 1.0, so pin `@gridkitjs/core`'s exact version if you import from it; see [renderer tier](/docs/react/stability#renderer-tier).
+
+In the same release, `resolveGridView` and `createGridViewResolver` started taking any part of a `GridViewState`, filling a slice left out with its default. A call that passes every slice works as before; code that reads `GridViewInput["state"]` must allow for a slice left out.
+
+**Search for** imports from `"@gridkitjs/core"`.
+
+## Changes that need no action
+
+These changed what the grid does or offers without breaking a correct app. Each may still be worth a look.
+
+- **`header` on a resolved column.** In the latest release, a resolved column calls what its header shows `header`, and `resolveColumnHeader(column)` returns it, so neither shares a name with a column definition's `label`. `ResolvedColumn.label` and `resolveColumnLabel` still give the same values and are deprecated, kept through 1.x: switch to `event.column.header` and `resolveColumnHeader` when you next touch the code. ESLint's `@typescript-eslint/no-deprecated` rule finds the uses.
+- **`ChoiceOption`.** In the latest release, the type of a column's `options` is exported from `@gridkitjs/react` and `@gridkitjs/core`, so typing a list of options needs no import from `@gridkitjs/forms-core`.
+- **Cell editing.** From 0.22.0, a column opts in to editing with `editable`; see [cell editing](/docs/react/cell-editing). A grid with no editable column is unchanged, its cell menu included: the "Edit cell" entry shows only on a cell that can be edited.
+- **One stylesheet import.** From 0.21.0 (theme-tailwind 0.16.0, theme-css 0.5.0), `styles.css` imports `forms.css`, the forms stylesheet that draws the grid's inputs. A grid app keeps its one import; an app that also imported `forms.css` can drop that import.
+- **`@gridkitjs/forms` comes with the grid.** From 0.21.0, `@gridkitjs/react` depends on `@gridkitjs/forms`. An app that draws forms of its own lists the version `@gridkitjs/react` depends on.
+- **Controls in templates keep their keys.** From 0.21.0, a text field, textarea or select a `cellTemplate` draws keeps every key, and a button, link or checkbox keeps <Kbd>Space</Kbd> and <Kbd>Enter</Kbd>, where the grid used to take them.
+- **Empty and loading rows.** From 0.20.0, a grid with no rows to show draws a row saying so, and `loading` an overlay. Neither is a data row, but each is a `role="row"`: a test that counts rows by role counts data rows with `tr[data-gridkit-row-id]` instead.
+- **Pinning in the header menu.** From 0.19.0, the default header menu ends with "Pin to start", "Pin to end" or "Unpin". List the entries yourself, in `contextMenu`, to keep a menu as it was.
+- **Objects built by hand.** Test fixtures that build a `ResolvedGroupRow` need `position` and `setSize` (0.19.0), and a `ResolvedColumn` needs `pinned`, `pinOffset` and `pinEdge` (0.19.0). Objects the grid hands you already have them.
+- **`undefined` for optional options.** Every optional option and column field accepts `undefined`, so a value that may be missing passes through under `exactOptionalPropertyTypes`.
+
+## A renderer of your own
+
+`@gridkitjs/dom` and `@gridkitjs/core/renderer` are the [renderer tier](/docs/react/stability#renderer-tier): they may break in any minor release, and an app that renders with `DataGrid` does not import them. If you build a renderer on them, read their changelogs for each release you cross.
+
+## See also
+
+- [Stability](/docs/react/stability) for what a release may change, and which browsers and versions are checked.
+- [Choosing packages](/docs/react/choosing-packages) for what each package holds.
+- [Class names](/docs/theme-tailwind/class-names) for every class and attribute your CSS and tests can rely on.
