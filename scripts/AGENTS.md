@@ -84,7 +84,12 @@ The docs workflows run these through the composite action
 - `notify-docs-revalidate.mjs --url <url> --manifest-sha <sha> [--dry-run]`
   POSTs the signed `{ ref, sha, manifestSha, ts }` to a revalidation
   webhook, with the secret from `DOCS_REVALIDATE_SECRET`. An empty `--url`
-  skips it with a notice. `--dry-run` prints the body.
+  skips it with a notice. `--dry-run` prints the body. `docs-preview.yml`
+  runs it for the next site from a daily scheduled run, when
+  `docs-meta-next` has a commit since the last successful scheduled or
+  by-hand run on `main`, and from a run by hand on `main`; a push only
+  publishes. The revalidation re-renders every page of the next site that
+  reads the docs, which is why it isn't sent per push.
 
 ```bash
 node scripts/publish-docs-manifest.mjs --branch docs-meta-next --dry-run
