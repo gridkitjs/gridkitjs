@@ -1,5 +1,17 @@
 # @gridkitjs/export-xlsx
 
+## 0.1.11
+
+### Patch Changes
+
+- Updated dependencies [23624f1]
+- Updated dependencies [23624f1]
+- Updated dependencies [23624f1]
+- Updated dependencies [23624f1]
+- Updated dependencies [23624f1]
+- Updated dependencies [23624f1]
+  - @gridkitjs/core@0.22.0
+
 ## 0.1.10
 
 ### Patch Changes

@@ -1,5 +1,51 @@
 # @gridkitjs/react
 
+## 0.23.0
+
+### Minor Changes
+
+- 23624f1: `ChoiceOption`, the type of a column's `options`, is exported from `@gridkitjs/core` and `@gridkitjs/react`, beside `FieldDefinition`, `FieldType`, `FieldFormat` and `FieldPath`, so typing a list of options for a column needs no import from `@gridkitjs/forms-core`. It is the same type under the same name.
+
+  ```tsx
+  import type { ChoiceOption } from "@gridkitjs/react";
+
+  const priorities: readonly ChoiceOption[] = [
+    { value: 1, label: "Low" },
+    { value: 2, label: "High" },
+  ];
+  ```
+
+- 23624f1: A resolved column calls what its header shows `header`, and
+  `resolveColumnHeader(column)` returns it, so neither shares a name with a
+  column definition's `label`, the plain text. `ResolvedColumn.label` and
+  `resolveColumnLabel` still give the same values and are deprecated, kept
+  through 1.x:
+
+  ```ts
+  // Before
+  event.column.label; // the header's content, not the definition's label
+  resolveColumnLabel(definition);
+
+  // After
+  event.column.header;
+  resolveColumnHeader(definition);
+  ```
+
+  `event.column.column.label` is still the column definition's own `label`.
+
+### Patch Changes
+
+- 23624f1: Every member of `DataGridApi`, `PagerTemplateContext` and `DataGrid`'s props has a doc comment, so an editor's hover explains the state getters (`getColumnSizing`, `getColumnOrder`, `getColumnSort`, `getGroupBy`, `getGroupExpansion` and the selection getters), `clearSelection`, `selectAllRows`, the pager template's functions and `columns`. The comments on `DataGridApi` and `subscribe` name the `use*State` hooks rather than a source folder.
+- Updated dependencies [23624f1]
+- Updated dependencies [23624f1]
+- Updated dependencies [23624f1]
+- Updated dependencies [23624f1]
+- Updated dependencies [23624f1]
+- Updated dependencies [23624f1]
+  - @gridkitjs/core@0.22.0
+  - @gridkitjs/forms-core@0.1.1
+  - @gridkitjs/dom@0.10.1
+
 ## 0.22.0
 
 ### Minor Changes

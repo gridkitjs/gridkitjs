@@ -1,6 +1,6 @@
 {
   "name": "@gridkitjs/forms-lookup",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A lookup input for GridKit forms: a typed code resolved to a record, with suggestions and a grid to pick from.",
   "license": "MIT",
   "author": "Blagoja Blazhevski",

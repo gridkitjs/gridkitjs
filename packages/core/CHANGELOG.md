@@ -1,5 +1,50 @@
 # @gridkitjs/core
 
+## 0.22.0
+
+### Minor Changes
+
+- 23624f1: `ChoiceOption`, the type of a column's `options`, is exported from `@gridkitjs/core` and `@gridkitjs/react`, beside `FieldDefinition`, `FieldType`, `FieldFormat` and `FieldPath`, so typing a list of options for a column needs no import from `@gridkitjs/forms-core`. It is the same type under the same name.
+
+  ```tsx
+  import type { ChoiceOption } from "@gridkitjs/react";
+
+  const priorities: readonly ChoiceOption[] = [
+    { value: 1, label: "Low" },
+    { value: 2, label: "High" },
+  ];
+  ```
+
+- 23624f1: A resolved column calls what its header shows `header`, and
+  `resolveColumnHeader(column)` returns it, so neither shares a name with a
+  column definition's `label`, the plain text. `ResolvedColumn.label` and
+  `resolveColumnLabel` still give the same values and are deprecated, kept
+  through 1.x:
+
+  ```ts
+  // Before
+  event.column.label; // the header's content, not the definition's label
+  resolveColumnLabel(definition);
+
+  // After
+  event.column.header;
+  resolveColumnHeader(definition);
+  ```
+
+  `event.column.column.label` is still the column definition's own `label`.
+
+### Patch Changes
+
+- 23624f1: Every member of `GridOptions` and `SelectionCallbacks` has a doc comment, so an editor's hover explains `dataSource`, `borders`, `hoverable` (and each of its members), the deselect callbacks and the column and cell selection callbacks, and `GridController.getOptions`.
+- 23624f1: The doc comments of `FieldType` (and the grid's `ColumnType`, the same type),
+  `ResolvedToolbarItem` and `ResolvedMenuEntry` say a minor release may add a
+  member, so a `switch` over one needs a `default`. The stability page lists
+  them as growable.
+- 23624f1: The doc comments of `GridCommandTarget`, `FilterOperator`, `DisplayRow` and `GridFocus` say that a minor release may add a member, as the stability page already lists them, so an editor's hover shows that a `switch` over one needs a `default`.
+- 23624f1: The last optional inputs that refused an explicit `undefined` under `exactOptionalPropertyTypes` now take one, as every grid option already does: `AggregateSpec`'s `id` and `alignment`, `CellTextOptions.locale` (for `parseCellText` and `formatCellEditText`) and the `locale` of `ExportSource.options` (for `buildExportTable`, `exportFile` and `exportPrintDocument`), and in `@gridkitjs/core/renderer` every field of `ColumnValueQuery` (and so of `ColumnValueCacheQuery`) and the `combinator` of a `setConditions` action. Code that passes `{ locale: maybeLocale }` compiles without spreading it in conditionally; nothing changes at run time.
+- Updated dependencies [23624f1]
+  - @gridkitjs/forms-core@0.1.1
+
 ## 0.21.1
 
 ### Patch Changes

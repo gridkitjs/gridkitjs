@@ -1,5 +1,14 @@
 # @gridkitjs/forms-core
 
+## 0.1.1
+
+### Patch Changes
+
+- 23624f1: The doc comments of `FieldType` (and the grid's `ColumnType`, the same type),
+  `ResolvedToolbarItem` and `ResolvedMenuEntry` say a minor release may add a
+  member, so a `switch` over one needs a `default`. The stability page lists
+  them as growable.
+
 ## 0.1.0
 
 ### Minor Changes
