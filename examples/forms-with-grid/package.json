@@ -10,8 +10,8 @@
   },
   "dependencies": {
     "@gridkitjs/forms": "^0.2.0",
-    "@gridkitjs/forms-lookup": "^0.1.1",
-    "@gridkitjs/react": "^0.22.0",
+    "@gridkitjs/forms-lookup": "^0.1.2",
+    "@gridkitjs/react": "^0.23.0",
     "@gridkitjs/theme-css": "^0.6.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
