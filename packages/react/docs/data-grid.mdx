@@ -316,7 +316,7 @@ While loading:
 
 - The overlay takes pointer input on the body, so a click on a row underneath selects nothing and fires no row event. Keyboard focus stays where it was, and nothing in the header, toolbar or pager is disabled: a user can still sort, filter or change page, and your app decides what a change made mid-request does.
 - The [empty message](#an-empty-grid) waits: a grid loading with no rows shows the overlay in its place, and the message shows only if the rows are still none once `loading` is `false`.
-- The grid carries `aria-busy="true"`, and the `loading` message is announced once, as loading starts. Nothing is announced as it ends; the rows that arrive are described by the grid's usual announcements. See [accessibility](/docs/react/accessibility).
+- The grid carries `aria-busy="true"`, and the `loading` message is announced once, as loading starts, or just after the announcement of the change that started it. Nothing is announced as it ends; the rows that arrive are described by the grid's usual announcements. See [accessibility](/docs/react/accessibility).
 
 `loadingTemplate` replaces the overlay's message with your own, a spinner for example: `loadingTemplate={() => <Spinner />}`. It is unrelated to `infiniteScroll.loadingTemplate`, which draws the row [infinite scroll](/docs/react/infinite-scroll) shows while it loads more; both can show at once. The grid adds no delay before the overlay shows; to avoid a flash on a fast request, set `loading` a moment after the request starts.
 

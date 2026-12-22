@@ -730,7 +730,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   /** The grid element's id, for the toolbar's `aria-controls`. */
   const gridId = useId();
   /** Reports a change no visual cue can carry to a screen reader. */
-  const announce = useLiveAnnouncer(viewportRef);
+  const { announce, announceAfterLast } = useLiveAnnouncer(viewportRef);
   /** Every string the grid shows or announces, `messages` over the English defaults. */
   const messages = useMemo(
     () => resolveMessages(messageOverrides, locale),
@@ -833,12 +833,13 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   const bodyViewportWidth = viewportWidth ?? messageWidth;
 
   // Once per load, as it starts: the rows that arrive announce themselves
-  // through the result announcements already in place.
-  useEffect(() => {
-    if (loading) {
-      announce(messages.loading);
-    }
-  }, [loading, announce, messages.loading]);
+  // through the result announcements already in place. After the last
+  // announcement, which is often of the sort or page the load is for; a load
+  // that ends first goes unannounced.
+  useEffect(
+    () => (loading ? announceAfterLast(messages.loading) : undefined),
+    [loading, announceAfterLast, messages.loading],
+  );
 
   /** A column's definition by id, hidden ones included. */
   function columnOf(columnId: string): ColumnDefinition<Row> | undefined {

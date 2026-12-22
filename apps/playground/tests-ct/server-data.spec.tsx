@@ -59,6 +59,24 @@ function liveRegion(root: MountResult): Locator {
   return root.locator('[role="status"]').first();
 }
 
+/**
+ * Records every text the live region holds from here on, as a screen reader
+ * watching it is given them: of two written in one task, only the last. The
+ * returned function reads the record.
+ */
+async function recordAnnouncements(
+  root: MountResult,
+): Promise<() => Promise<string[]>> {
+  const record = await liveRegion(root).evaluateHandle((region) => {
+    const texts: string[] = [];
+    new MutationObserver(() => {
+      texts.push(region.textContent.trim());
+    }).observe(region, { childList: true, characterData: true });
+    return texts;
+  });
+  return () => record.evaluate((texts) => [...texts]);
+}
+
 function button(root: MountResult, name: string): Locator {
   return root.getByRole("button", { name, exact: true });
 }
@@ -368,6 +386,50 @@ test.describe("a paginated server grid", () => {
     await expect(menu).toHaveCount(0);
     expect((await lastRequest(root)).filter).toHaveLength(1);
     await expectAnswered(root);
+  });
+
+  test("announces a sort and a page change before the loading they start", async ({
+    mount,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <ServerDataGrid sortableColumns holdResponses />,
+    );
+    await button(root, "Answer newest").click();
+    await expect(idCells(root)).toHaveText(orderIds(1, 10));
+    const announcements = await recordAnnouncements(root);
+
+    await sortToggle(root, "Total").click();
+    await expect
+      .poll(announcements)
+      .toEqual(["Total sorted ascending", "Loading…"]);
+    await button(root, "Answer newest").click();
+    await expectAnswered(root);
+
+    await pagerButton(root, "Next").click();
+    await expect
+      .poll(announcements)
+      .toEqual([
+        "Total sorted ascending",
+        "Loading…",
+        "Page 2 of 10",
+        "Loading…",
+      ]);
+  });
+
+  test("a page that loads at once is announced without the loading", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(mount, <ServerDataGrid delay={0} />);
+    await expect(idCells(root)).toHaveText(orderIds(1, 10));
+    const announcements = await recordAnnouncements(root);
+
+    await pagerButton(root, "Next").click();
+    await expect(idCells(root)).toHaveText(orderIds(11, 20));
+    // Longer than the loading announcement waits, had it not been dropped.
+    await page.waitForTimeout(700);
+    expect(await announcements()).toEqual(["Page 2 of 10"]);
   });
 
   test("the toolbar's search asks the server, and announces the server's count", async ({

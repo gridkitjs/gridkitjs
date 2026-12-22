@@ -476,7 +476,7 @@ The grid holds only the rows you pass, so everything that reads rows reads those
 ## Row counts and announcements
 
 - `aria-rowcount` counts `rowCount`, plus the header row, and the grand-total footer while `aggregates` is set. Each row's `aria-rowindex` continues from the pages before it: the first row of page 3 at 10 a page is row 22, after the header. See [accessibility](/docs/react/accessibility).
-- While `loading` turns on, "Loading…" is announced once, and the grid carries `aria-busy="true"`.
+- As `loading` turns on, "Loading…" is announced once, after the sort or page change that asked for the rows, and the grid carries `aria-busy="true"`.
 - A filter menu or the toolbar's search announces how many rows the server found, "24 rows found", read from `rowCount`. It waits for the server's rows: the announcement is made at the first render after the change whose `dataSource` is a new array, while `loading` is off. Pass each answer as a new array, which a fetch gives you anyway.
 
 ## Pages of your own
