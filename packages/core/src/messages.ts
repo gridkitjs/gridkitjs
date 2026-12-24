@@ -276,6 +276,8 @@ export interface GridMessages {
    * download, so no file is saved.
    */
   exportFailed: string;
+  /** Announced when an export is cancelled before it is written, so no file is saved. */
+  exportCancelled: string;
   /** `edit.cell` */
   editCell: string;
   /** `copy.cell` */
@@ -568,6 +570,7 @@ export function createDefaultMessages(locale?: FormatLocale): GridMessages {
     exportSelectionJson: "Export selection to JSON",
     exportSelectionXlsx: "Export selection to Excel",
     exportFailed: "Export failed",
+    exportCancelled: "Export cancelled",
     editCell: "Edit cell",
     copyCell: "Copy cell",
     copyRow: "Copy row",

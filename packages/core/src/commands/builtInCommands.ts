@@ -273,10 +273,16 @@ function exportCommand<Row>({
         return false;
       }
       const { export: defaults = {}, exportWriters } = context.options;
+      const signal =
+        context.host.exportSignal?.(defaults.signal) ?? defaults.signal;
       const file = exportFile(
         context,
         format,
-        selection ? { ...defaults, scope: "selection" } : defaults,
+        {
+          ...defaults,
+          scope: selection ? "selection" : defaults.scope,
+          signal,
+        },
         resolveExportWriters(exportWriters),
       );
       if (file === null) {

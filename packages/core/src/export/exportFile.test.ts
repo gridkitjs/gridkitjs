@@ -5,13 +5,19 @@ import type { GridControllerOptions } from "../controller/gridController";
 import { defaultMessages } from "../messages";
 import { exportFile, type ExportFileSource } from "./exportFile";
 import {
+  type ExportAbortSignal,
+  type ExportProgress,
   type ExportWriteContext,
   type ExportWriter,
   resolveExportWriters,
 } from "./writer";
 
-/** The global core's `lib` leaves out — see `util/report.ts`. */
+/** The globals core's `lib` leaves out — see `util/report.ts`. */
 declare const console: { error: (message: string) => void };
+declare const AbortController: new () => {
+  readonly signal: ExportAbortSignal;
+  readonly abort: (reason?: unknown) => void;
+};
 
 interface Order {
   Id: number;
@@ -155,6 +161,133 @@ describe("exportFile", () => {
     expect(error).toHaveBeenCalledWith(
       expect.stringContaining("no export writer for `xlsx`"),
     );
+  });
+});
+
+describe("exportFile: cancelling", () => {
+  /** A writer that never finishes unless told to, and how to tell it. */
+  function pendingWriter() {
+    const content = Promise.withResolvers<string>();
+    const { writer, calls } = recordingWriter({ write: () => content.promise });
+    return { writer, calls, ...content };
+  }
+
+  test("rejects with the signal's reason as soon as it aborts, whatever the writer does", async () => {
+    const { writer, resolve } = pendingWriter();
+    const controller = new AbortController();
+    const reason = new Error("not wanted any more");
+
+    const file = exportFile(
+      source(),
+      writer,
+      { signal: controller.signal },
+      writers,
+    );
+    controller.abort(reason);
+
+    await expect(file).rejects.toBe(reason);
+    resolve("too late");
+    await expect(file).rejects.toBe(reason);
+  });
+
+  test("leaves no unhandled rejection when the writer fails after it", async () => {
+    const { writer, reject } = pendingWriter();
+    const controller = new AbortController();
+
+    const file = exportFile(
+      source(),
+      writer,
+      { signal: controller.signal },
+      writers,
+    );
+    controller.abort("stopped");
+    await expect(file).rejects.toBe("stopped");
+
+    // Vitest fails the run on a rejection nothing handles.
+    reject(new Error("the writer stopped"));
+  });
+
+  test("runs no writer once the signal has aborted", async () => {
+    const write = vi.fn(() => "written");
+    const { writer } = recordingWriter({ write });
+    const controller = new AbortController();
+    controller.abort("stopped");
+
+    await expect(
+      exportFile(source(), writer, { signal: controller.signal }, writers),
+    ).rejects.toBe("stopped");
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  test("rejects when the signal aborts while the writer starts", async () => {
+    const controller = new AbortController();
+    const { writer } = recordingWriter({
+      write: () => {
+        controller.abort("stopped");
+        return Promise.resolve("written");
+      },
+    });
+
+    await expect(
+      exportFile(source(), writer, { signal: controller.signal }, writers),
+    ).rejects.toBe("stopped");
+  });
+
+  test("gives the file, or the writer's own error, while the signal does not abort", async () => {
+    const { signal } = new AbortController();
+    const error = new Error("the library did not load");
+    const written = recordingWriter({ write: () => Promise.resolve("later") });
+    const failed = recordingWriter({ write: () => Promise.reject(error) });
+
+    await expect(
+      exportFile(source(), written.writer, { signal }, writers),
+    ).resolves.toMatchObject({ content: "later" });
+    await expect(
+      exportFile(source(), failed.writer, { signal }, writers),
+    ).rejects.toBe(error);
+  });
+
+  test("stops listening to the signal once the export has ended", async () => {
+    const listeners = new Set<() => void>();
+    const signal: ExportAbortSignal = {
+      aborted: false,
+      reason: undefined,
+      addEventListener: (_type, listener) => listeners.add(listener),
+      removeEventListener: (_type, listener) => listeners.delete(listener),
+    };
+    const { writer, resolve } = pendingWriter();
+
+    const file = exportFile(source(), writer, { signal }, writers);
+    expect(listeners.size).toBe(1);
+    resolve("written");
+    await file;
+
+    expect(listeners.size).toBe(0);
+  });
+
+  test("gives the file of a writer that is done at once", () => {
+    const { signal } = new AbortController();
+
+    expect(exportFile(source(), "json", { signal }, writers)).toMatchObject({
+      fileName: "export.json",
+    });
+  });
+});
+
+describe("exportFile: progress", () => {
+  test("hands the writer onProgress to report through", () => {
+    const onProgress = vi.fn<(progress: ExportProgress) => void>();
+    const { writer } = recordingWriter({
+      write: (table, { options }) => {
+        const total = table.rows.length;
+        options.onProgress?.({ done: total, total });
+        return "";
+      },
+    });
+
+    void exportFile(source(), writer, { onProgress }, writers);
+
+    expect(onProgress).toHaveBeenCalledExactlyOnceWith({ done: 2, total: 2 });
   });
 });
 
