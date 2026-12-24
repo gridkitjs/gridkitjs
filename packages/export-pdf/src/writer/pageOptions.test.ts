@@ -75,7 +75,7 @@ describe("an option that cannot be used", () => {
       { margin: { left: "-2mm" } },
       'page.margin.left is "-2mm",',
     ],
-    ["no number", { margin: NaN }, "page.margin is null,"],
+    ["no number", { margin: NaN }, "page.margin is NaN,"],
     [
       "an unknown unit",
       { margin: "2em" as unknown as number },
@@ -85,6 +85,16 @@ describe("an option that cannot be used", () => {
       "an unknown size",
       { size: "B5" as "A5" },
       'page.size is "B5", which is not a size it knows. Use "A3", "A4", "A5", "Letter", "Legal"',
+    ],
+    [
+      "an unknown orientation",
+      { orientation: "upright" as "portrait" },
+      'page.orientation is "upright", and has to be "portrait" or "landscape".',
+    ],
+    [
+      "an unknown way to fit",
+      { fitToWidth: "yes" as "auto" },
+      'page.fitToWidth is "yes", and has to be true or false or "auto".',
     ],
     [
       "an endless page",

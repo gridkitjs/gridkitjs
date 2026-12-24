@@ -61,7 +61,7 @@ test("real text stays on one line in a column made for it", () => {
   });
   const rows = finish(
     readTable(TABLE, {
-      cellStyle: (_, { alignment }) => style(alignment),
+      rowStyles: () => TABLE.columns.map(({ alignment }) => style(alignment)),
       labelStyle: () => style("left"),
       prepare: (text, { measurer: own }, place) =>
         own === measurer ? measurer.prepare(text, place) : text,

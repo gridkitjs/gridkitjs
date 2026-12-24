@@ -1,11 +1,16 @@
-import type { ColumnAlignment } from "@gridkitjs/core";
+import type { ExportColumn } from "@gridkitjs/core";
 
 import type { RgbColor } from "../document/content";
 import type { CellPadding } from "../layout/rowLayout";
 import type { RowKind } from "../layout/tableRows";
 import type { CellStyle, TextStyle } from "../layout/text";
 import type { FontStyle } from "./fontLoader";
+import type { StyleChoices, StyleSheet } from "./styles";
 import type { Typeface } from "./typefaces";
+
+/** A style with every choice made. */
+type FullStyle = Required<Omit<StyleChoices, "background">> &
+  Pick<StyleChoices, "background">;
 
 /** How a text is set and drawn. */
 export interface DrawnTextStyle extends TextStyle {
@@ -14,102 +19,152 @@ export interface DrawnTextStyle extends TextStyle {
 }
 
 /** How a cell is set and drawn. */
-export interface DrawnCellStyle extends DrawnTextStyle, CellStyle {
-  readonly background: RgbColor | undefined;
-}
+export type DrawnCellStyle = DrawnTextStyle & CellStyle & FullStyle;
 
 /** What everything in a document looks like. */
 export interface Look {
-  /** The same object for the same arguments, as every cell keeps its own. */
-  readonly cell: (kind: RowKind, alignment: ColumnAlignment) => DrawnCellStyle;
+  /**
+   * The styles of a row's cells, before `cellStyle` has its say. `isStriped`
+   * is for a row of data. The same objects each time, as every cell keeps one.
+   */
+  readonly cells: (
+    kind: RowKind,
+    isStriped: boolean,
+  ) => readonly DrawnCellStyle[];
+  /** A group's label. It belongs to no column, so it has no column's style. */
+  readonly label: DrawnCellStyle;
+  /** A style with some of its fields changed, as a new object. */
+  readonly change: (
+    style: DrawnCellStyle,
+    choices: StyleChoices,
+  ) => DrawnCellStyle;
   readonly title: DrawnTextStyle;
-  readonly pageNumber: DrawnTextStyle;
+  readonly subtitle: DrawnTextStyle;
+  readonly pageHeader: DrawnTextStyle;
+  readonly pageFooter: DrawnTextStyle;
   readonly padding: CellPadding;
-  /** The line under each row. */
-  readonly rule: { readonly width: number; readonly color: RgbColor };
+  readonly borders: {
+    readonly kind: StyleSheet["borders"];
+    readonly width: number;
+    readonly color: RgbColor;
+  };
 }
 
-const LINE_HEIGHT = 1.3;
-const CELL_FONT_SIZE = 9;
-
-const REGULAR: FontStyle = { bold: false, italic: false };
-const BOLD: FontStyle = { bold: true, italic: false };
-
-const BLACK: RgbColor = [0, 0, 0];
-
-interface RowLook {
-  readonly font: FontStyle;
-  readonly background?: RgbColor;
+export interface LookInput {
+  readonly sheet: StyleSheet;
+  readonly columns: readonly ExportColumn[];
+  /**
+   * Whether styles are still to come from the app's `cellStyle`, which may ask
+   * for any face.
+   */
+  readonly mayChange: boolean;
 }
 
-/** A colour by its channels as a hexadecimal number, `0xrrggbb`. */
-function rgb(hex: number): RgbColor {
-  const channel = (shift: number) => ((hex >> shift) & 0xff) / 0xff;
-  return [channel(16), channel(8), channel(0)];
-}
+const BORDER_WIDTH = 0.5;
 
-const ROW_LOOKS: Readonly<Record<RowKind, RowLook>> = {
-  header: { font: BOLD, background: rgb(0xeef1f5) },
-  data: { font: REGULAR },
-  group: { font: BOLD, background: rgb(0xf6f7f9) },
-  groupSummary: { font: BOLD },
-  total: { font: BOLD, background: rgb(0xeef1f5) },
+const PLAIN: FullStyle = {
+  color: [0, 0, 0],
+  bold: false,
+  italic: false,
+  fontSize: 9,
+  align: "left",
+  verticalAlign: "top",
 };
 
-const RULE = { width: 0.5, color: rgb(0xd5d9e0) };
-const PAGE_NUMBER_COLOR = rgb(0x666666);
+const EVERY_FACE: readonly FontStyle[] = [true, false].flatMap((bold) =>
+  [true, false].map((italic) => ({ bold, italic })),
+);
 
-/** The default look: light rules, and a pale fill behind names and totals. */
+const faceKey = ({ bold, italic }: FontStyle) =>
+  Number(bold) * 2 + Number(italic);
+
+/** Settles every style of a document, and loads the fonts those ask for. */
 export async function createLook(
+  { sheet, columns, mayChange }: LookInput,
   typefaceFor: (style: FontStyle) => Promise<Typeface>,
 ): Promise<Look> {
-  const [regular, bold] = await Promise.all([
-    typefaceFor(REGULAR),
-    typefaceFor(BOLD),
-  ]);
+  const { parts, stripe, padding, lineHeight } = sheet;
 
-  const textStyle = (
-    typeface: Typeface,
-    fontSize: number,
-    color: RgbColor,
-  ): DrawnTextStyle => ({
-    typeface,
-    measurer: typeface.measurer,
-    ascent: typeface.ascent,
-    descent: typeface.descent,
-    fontSize,
-    lineHeight: LINE_HEIGHT,
-    color,
-  });
+  const rowOf = (kind: RowKind, stripes: StyleChoices = {}) =>
+    columns.map(({ alignment }): FullStyle => ({
+      ...PLAIN,
+      align: alignment,
+      ...parts.cell,
+      ...stripes,
+      ...parts[kind],
+    }));
+  const rows = {
+    header: rowOf("header"),
+    data: rowOf("data"),
+    group: rowOf("group"),
+    groupSummary: rowOf("groupSummary"),
+    total: rowOf("total"),
+  };
+  const striped = rowOf("data", stripe);
+  const label = { ...PLAIN, ...parts.cell, ...parts.group };
+  const title = { ...PLAIN, ...parts.title };
+  const subtitle = { ...PLAIN, ...parts.subtitle };
+  const pageHeader = { ...PLAIN, ...parts.pageHeader };
+  const pageFooter = { ...PLAIN, ...parts.pageFooter };
 
-  const byAlignment = (kind: RowKind) => {
-    const { font, background } = ROW_LOOKS[kind];
-    const typeface = font.bold ? bold : regular;
-    const style = (alignment: ColumnAlignment): DrawnCellStyle => ({
-      ...textStyle(typeface, CELL_FONT_SIZE, BLACK),
-      alignment,
-      verticalAlignment: "top",
-      background,
-    });
+  const needed = new Map(
+    [
+      ...Object.values(rows).flat(),
+      label,
+      title,
+      subtitle,
+      pageHeader,
+      pageFooter,
+      ...(mayChange ? EVERY_FACE : []),
+    ].map((style) => [faceKey(style), style]),
+  );
+  const typefaces = new Map(
+    await Promise.all(
+      Array.from(
+        needed,
+        async ([key, style]) => [key, await typefaceFor(style)] as const,
+      ),
+    ),
+  );
+
+  const drawn = (style: FullStyle): DrawnCellStyle => {
+    const typeface = typefaces.get(faceKey(style));
+    if (typeface === undefined)
+      throw new Error("A style's font is not loaded.");
+    const { measurer, ascent, descent } = typeface;
     return {
-      left: style("left"),
-      center: style("center"),
-      right: style("right"),
+      ...style,
+      typeface,
+      measurer,
+      ascent,
+      descent,
+      lineHeight,
+      alignment: style.align,
+      verticalAlignment: style.verticalAlign,
     };
   };
   const cells = {
-    header: byAlignment("header"),
-    data: byAlignment("data"),
-    group: byAlignment("group"),
-    groupSummary: byAlignment("groupSummary"),
-    total: byAlignment("total"),
+    header: rows.header.map(drawn),
+    data: rows.data.map(drawn),
+    group: rows.group.map(drawn),
+    groupSummary: rows.groupSummary.map(drawn),
+    total: rows.total.map(drawn),
   };
+  const stripedCells = striped.map(drawn);
 
   return {
-    cell: (kind, alignment) => cells[kind][alignment],
-    title: textStyle(bold, 14, BLACK),
-    pageNumber: textStyle(regular, 8, PAGE_NUMBER_COLOR),
-    padding: { x: 5, y: 3 },
-    rule: RULE,
+    cells: (kind, isStriped) => (isStriped ? stripedCells : cells[kind]),
+    label: drawn(label),
+    change: (style, choices) => drawn({ ...style, ...choices }),
+    title: drawn(title),
+    subtitle: drawn(subtitle),
+    pageHeader: drawn(pageHeader),
+    pageFooter: drawn(pageFooter),
+    padding,
+    borders: {
+      kind: sheet.borders,
+      width: BORDER_WIDTH,
+      color: sheet.borderColor,
+    },
   };
 }

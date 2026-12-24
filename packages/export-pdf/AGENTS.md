@@ -121,12 +121,24 @@ made, and `writeDocument.ts` runs an export:
    each style: a font's measurer, its code for each character and its place in
    the file.
 2. `layOutTable.ts` runs the steps of `src/layout/` as one `Work`, and draws
-   nothing.
+   nothing. `cellStyles.ts` gives it the style of each cell, and asks the app's
+   `cellStyle`.
 3. `drawPages.ts` draws the result a page at a time, and is where positions
    from the top are turned into the page's own, from the bottom.
 
-An option that cannot be used throws from `pdfWriter()`. What only the table can
-tell, such as which way the page is turned, rejects the export.
+An option that cannot be used throws from `pdfWriter()`, with a message that
+names it. `optionValues.ts` has the readers of single values, which take the
+option's name; `styles.ts` and the other files with an option's type read that
+option. What only the table can tell, such as which way the page is turned,
+rejects the export.
+
+The order of styles is in `look.ts` and in the doc comment of `PdfStyles`. Text
+is laid out while nothing can be loaded, so `createLook` loads every font first:
+those the styles ask for, or all the app has if a `cellStyle` may ask for any.
+Cells share their style objects, as every cell of a large table keeps one.
+
+An app's function gets readonly data and returns a value. It is given nothing to
+change, and never the objects a layout works with.
 
 `fontLoader.ts` loads a font when an export first needs it and keeps
 it for the writer's other exports, in the writer's own closure: no cache is

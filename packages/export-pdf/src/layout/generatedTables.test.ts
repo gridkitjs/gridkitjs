@@ -117,12 +117,15 @@ function layOut(seed: number): LaidOut {
 
   const rows = finish(
     readTable(table, {
-      cellStyle: (kind) => ({
-        ...PLAIN,
-        fontSize: kind === "header" ? 12 : chance(5) ? 18 : 8,
-        lineHeight: 1.25,
-        alignment: (["left", "center", "right"] as const)[below(3)] ?? "left",
-      }),
+      rowStyles: (kind) =>
+        table.columns.map(() => ({
+          ...PLAIN,
+          fontSize: kind === "header" ? 12 : chance(5) ? 18 : 8,
+          lineHeight: 1.25,
+          alignment: (["left", "center", "right"] as const)[below(3)] ?? "left",
+          verticalAlignment:
+            (["top", "middle", "bottom"] as const)[below(3)] ?? "top",
+        })),
       labelStyle: () => PLAIN,
       prepare: (text) => text,
     }),

@@ -43,14 +43,17 @@ export interface TableRow<Style extends CellStyle = CellStyle> {
 
 /** What reading a table asks its caller for. */
 export interface TableReader<Style extends CellStyle = CellStyle> {
-  /** Called once per cell, in order. `row` is missing for a column's name. */
-  readonly cellStyle: (
+  /**
+   * The style of each of a row's cells. Called once per row, in order. `row`
+   * is missing for the column names, and `index` is its place in the body.
+   */
+  readonly rowStyles: (
     kind: RowKind,
-    column: ExportColumn,
     row: BodyRow | undefined,
-  ) => Style;
+    index: number,
+  ) => readonly Style[];
   /** Called once per group header, before its cells. */
-  readonly labelStyle: (row: ExportGroupRow) => Style;
+  readonly labelStyle: (row: ExportGroupRow, index: number) => Style;
   /** A text as it can be drawn in a style. */
   readonly prepare: (text: string, style: Style, place: CellPlace) => string;
 }
@@ -71,7 +74,7 @@ function kindOf(row: BodyRow): RowKind {
 }
 
 /** What messages call a row. */
-function nameOf(row: BodyRow): string {
+export function rowName(row: BodyRow): string {
   switch (row.kind) {
     case "data":
       return row.rowId;
@@ -90,26 +93,27 @@ function nameOf(row: BodyRow): string {
  */
 export function* readTable<Style extends CellStyle>(
   { columns, header, rows, footer }: ExportTable,
-  { cellStyle, labelStyle, prepare }: TableReader<Style>,
+  { rowStyles, labelStyle, prepare }: TableReader<Style>,
 ): Work<readonly TableRow<Style>[]> {
   if (columns.length === 0) return [];
   const result: TableRow<Style>[] = [];
 
   const readCells = (
-    kind: RowKind,
-    row: BodyRow | undefined,
-    textOf: (column: ExportColumn, index: number) => string,
-  ) => {
-    const name = row === undefined ? "header" : nameOf(row);
-    return columns.map((column, index) => {
-      const style = cellStyle(kind, column, row);
-      const place = { columnId: column.id, row: name };
+    styles: readonly Style[],
+    name: string,
+    textOf: (column: ExportColumn | undefined, index: number) => string,
+  ) =>
+    styles.map((style, index) => {
+      const column = columns[index];
+      const place = { columnId: column?.id ?? "", row: name };
       return { text: prepare(textOf(column, index), style, place), style };
     });
-  };
 
-  const readLabel = (row: ExportGroupRow): GroupLabel<Style> => {
-    const style = labelStyle(row);
+  const readLabel = (
+    row: ExportGroupRow,
+    rowIndex: number,
+  ): GroupLabel<Style> => {
+    const style = labelStyle(row, rowIndex);
     const texts = columns.map(({ id }, index) => {
       const aggregate = row.cells[index]?.text ?? "";
       const text =
@@ -120,16 +124,22 @@ export function* readTable<Style extends CellStyle>(
   };
 
   if (header) {
-    const cells = readCells("header", undefined, (column) => column.header);
-    result.push({ kind: "header", cells });
+    const kind = "header";
+    const cells = readCells(
+      rowStyles(kind, undefined, 0),
+      kind,
+      (column) => column?.header ?? "",
+    );
+    result.push({ kind, cells });
   }
   const body: readonly BodyRow[] = footer === null ? rows : [...rows, footer];
-  yield* visitAll(body, (row) => {
+  yield* visitAll(body, (row, rowIndex) => {
     const kind = kindOf(row);
-    const label = row.kind === "group" ? { label: readLabel(row) } : {};
+    const label =
+      row.kind === "group" ? { label: readLabel(row, rowIndex) } : {};
     const cells = readCells(
-      kind,
-      row,
+      rowStyles(kind, row, rowIndex),
+      rowName(row),
       (_, index) => row.cells[index]?.text ?? "",
     );
     result.push({ kind, cells, ...label });

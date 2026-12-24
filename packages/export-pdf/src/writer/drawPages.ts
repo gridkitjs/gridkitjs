@@ -4,7 +4,6 @@ import {
   type PageContent,
   type RgbColor,
 } from "../document/content";
-import type { TableSlice } from "../layout/columnWidths";
 import type { HeadingPart } from "../layout/heading";
 import type { TablePage } from "../layout/paginate";
 import type { PageBands } from "../layout/pages";
@@ -61,6 +60,15 @@ interface PlacedRow {
   readonly cells: readonly PlacedCell<DrawnCellStyle>[];
 }
 
+/** Whether two cells have the same background, or both have none. */
+function isSameColor(
+  a: RgbColor | undefined,
+  b: RgbColor | undefined,
+): boolean {
+  if (a === undefined || b === undefined) return a === b;
+  return a.every((channel, index) => channel === b[index]);
+}
+
 /**
  * Fills the backgrounds of a row. Cells beside each other of one colour are
  * filled as one, as readers draw a faint line where two fills meet.
@@ -76,8 +84,11 @@ function fillRow(
     const color = box.style.background;
     const right = box.x + box.width;
     const last = fills.at(-1);
-    if (last !== undefined && last.color === color) last.right = right;
-    else fills.push({ color, left: box.x, right });
+    if (last !== undefined && isSameColor(last.color, color)) {
+      last.right = right;
+    } else {
+      fills.push({ color, left: box.x, right });
+    }
   }
   for (const { color, left, right } of fills) {
     if (color === undefined) continue;
@@ -93,20 +104,61 @@ function fillRow(
   }
 }
 
-function drawRule(
+/** A line at the side of a cell, as far down as it goes on. */
+interface SideLine {
+  readonly x: number;
+  readonly top: number;
+  bottom: number;
+}
+
+/** The lines at the sides of cells, each once for all the rows it is in. */
+function sideLines(rows: readonly PlacedRow[]): readonly SideLine[] {
+  const lines: SideLine[] = [];
+  const lastAt = new Map<number, SideLine>();
+  for (const { top, height, cells } of rows) {
+    const edges = cells.map(({ box }) => box.x + box.width);
+    for (const x of [cells[0]?.box.x ?? 0, ...edges]) {
+      const place = Math.round(x * 100);
+      const last = lastAt.get(place);
+      if (last?.bottom === top) {
+        last.bottom = top + height;
+      } else {
+        const line = { x, top, bottom: top + height };
+        lines.push(line);
+        lastAt.set(place, line);
+      }
+    }
+  }
+  return lines;
+}
+
+function drawBorders(
   content: PageContent,
-  { top, height }: PlacedRow,
-  { width: tableWidth }: TableSlice,
-  { width, color }: Look["rule"],
+  rows: readonly PlacedRow[],
+  tableWidth: number,
+  { kind, width, color }: Look["borders"],
   { x, y }: Frame,
 ): void {
-  const bottom = y(top + height);
-  content.strokeLine({
-    from: [x(0), bottom],
-    to: [x(tableWidth), bottom],
-    width,
-    color,
-  });
+  const [first] = rows;
+  if (kind === "none" || first === undefined) return;
+  const line = (left: number, top: number, right: number, bottom: number) => {
+    content.strokeLine({
+      from: [x(left), y(top)],
+      to: [x(right), y(bottom)],
+      width,
+      color,
+    });
+  };
+  const across = (at: number) => {
+    line(0, at, tableWidth, at);
+  };
+  if (kind === "all") {
+    across(first.top);
+    for (const side of sideLines(rows)) {
+      line(side.x, side.top, side.x, side.bottom);
+    }
+  }
+  for (const { top, height } of rows) across(top + height);
 }
 
 /** The part of the table that is on a page. */
@@ -150,9 +202,7 @@ function drawPage(
   const rows = table === undefined ? [] : placeRows(laidOut, table);
   const columns = table && fit.slices[table.slice];
   for (const row of rows) fillRow(content, row, frame);
-  if (columns !== undefined) {
-    for (const row of rows) drawRule(content, row, columns, look.rule, frame);
-  }
+  drawBorders(content, rows, columns?.width ?? 0, look.borders, frame);
 
   const headingFrame = frameAt(page, pages.bodyTop);
   for (const { line, style } of heading?.lines ?? []) {
@@ -166,7 +216,7 @@ function drawPage(
   if (footer !== undefined) {
     const bodyHeight = page.height - page.margin.top - page.margin.bottom;
     const footerFrame = frameAt(page, bodyHeight - footer.height);
-    drawLines(content, footer.lines, look.pageNumber, footerFrame);
+    drawLines(content, footer.lines, look.pageFooter, footerFrame);
   }
   return content.finish();
 }

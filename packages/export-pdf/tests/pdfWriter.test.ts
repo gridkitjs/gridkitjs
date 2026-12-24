@@ -1,17 +1,23 @@
 import {
   createGridController,
   defaultMessages,
-  type ExportCell,
   exportFile,
   type ExportRow,
-  type ExportTable,
   type ExportWriteContext,
   type GridOptions,
   resolveExportWriters,
 } from "@gridkitjs/core";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { PdfExportError, pdfWriter, type PdfWriterOptions } from "../src/index";
+import { PdfExportError, pdfWriter } from "../src/index";
+import {
+  cellsOf,
+  CONTEXT,
+  read,
+  tableOf,
+  textsOf,
+  write,
+} from "./support/exports";
 import { NOTO_SANS, NOTO_SANS_BOLD } from "./support/fontFiles";
 import {
   checkSyntax,
@@ -20,62 +26,8 @@ import {
   renderPdf,
 } from "./support/readPdf";
 
-const CONTEXT: ExportWriteContext = {
-  locale: "en-GB",
-  messages: defaultMessages,
-  options: {},
-};
-
 /** The size only page numbers have. */
 const PAGE_NUMBER_SIZE = 8;
-
-const cellsOf = (texts: readonly string[]): readonly ExportCell[] =>
-  texts.map((text) => ({ value: text, text }));
-
-/** A table of text columns named `c0`, `c1` and so on. */
-function tableOf(
-  rows: readonly (readonly string[])[],
-  { columnCount = rows[0]?.length ?? 0, ...own }: TableChoices = {},
-): ExportTable {
-  return {
-    columns: Array.from({ length: columnCount }, (_, index) => ({
-      id: `c${String(index)}`,
-      header: `c${String(index)}`,
-      type: "string",
-      alignment: "left",
-      width: 100,
-    })),
-    header: true,
-    rows: rows.map((texts, index) => ({
-      kind: "data",
-      rowId: `r${String(index)}`,
-      cells: cellsOf(texts),
-    })),
-    footer: null,
-    ...own,
-  };
-}
-
-type TableChoices = Partial<ExportTable> & { readonly columnCount?: number };
-
-async function write(
-  table: ExportTable,
-  options?: PdfWriterOptions,
-  context = CONTEXT,
-): Promise<Uint8Array> {
-  const content = await pdfWriter(options).write(table, context);
-  if (typeof content === "string") throw new Error("Expected bytes.");
-  return content;
-}
-
-const read = async (...input: Parameters<typeof write>) =>
-  readPdf(await write(...input));
-
-/** What the pages show, without the spaces a reader puts between two cells. */
-const textsOf = (pages: readonly PageRead[]) =>
-  pages
-    .flatMap(({ texts }) => texts.map(({ text }) => text))
-    .filter((text) => text.trim() !== "");
 
 /** What the pages read without their numbers, and without any white space. */
 const contentOf = (pages: readonly PageRead[]) =>

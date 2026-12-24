@@ -1,12 +1,18 @@
 import type { ExportWriteContext, ExportWriter } from "@gridkitjs/core";
 
 import { invalidOptionError } from "../errors";
+import type { CellStyleFunction, PdfCellContext } from "./cellStyles";
 import { createFontLoader, type FontLoader, type PdfFonts } from "./fontLoader";
+import { readChoice } from "./optionValues";
 import { type PdfPageOptions, readPageOptions } from "./pageOptions";
+import { type PdfCellStyle, type PdfStyles, readStyles } from "./styles";
 import { writeDocument } from "./writeDocument";
 
-/** How `pdfWriter` writes a PDF. Every field is optional. */
-export interface PdfWriterOptions {
+/**
+ * How `pdfWriter` writes a PDF. Every field is optional. `Row` is the type of
+ * the grid's rows, for the functions that are given one.
+ */
+export interface PdfWriterOptions<Row = unknown> {
   /** The paper, its margins, and how a wide table fits it. */
   readonly page?: PdfPageOptions | undefined;
   /**
@@ -24,6 +30,17 @@ export interface PdfWriterOptions {
    */
   readonly title?:
     string | ((context: ExportWriteContext) => string) | undefined;
+  /** How the parts of the document look. */
+  readonly styles?: PdfStyles | undefined;
+  /**
+   * Gives a cell a style of its own, such as a colour for a negative amount.
+   * What it returns goes over the cell's other styles field by field, and
+   * `undefined` leaves them as they are. Called once for each cell in order,
+   * the column names excepted. It gets the app's own row too, with the fields
+   * the grid does not show, and must not change it.
+   */
+  readonly cellStyle?:
+    ((context: PdfCellContext<Row>) => PdfCellStyle | undefined) | undefined;
   /**
    * What to do about a character the font does not have, such as an emoji.
    * `"warn"`, the default, draws a box or a question mark in its place and
@@ -81,12 +98,18 @@ function languageOf({ locale }: ExportWriteContext): string {
  * loaded by the first export and kept for the writer's others, so make a
  * writer once, not on every render.
  */
-export function pdfWriter(options: PdfWriterOptions = {}): ExportWriter {
+export function pdfWriter<Row = unknown>(
+  options: PdfWriterOptions<Row> = {},
+): ExportWriter {
   const {
     title = "",
     missingGlyphs = "warn",
     unsupportedText = "error",
   } = options;
+  readChoice("warn", "error")(missingGlyphs, "missingGlyphs");
+  readChoice("error", "replace")(unsupportedText, "unsupportedText");
+  const cellStyle: CellStyleFunction | undefined = options.cellStyle;
+  const styles = readStyles(options.styles);
   const page = readPageOptions(options.page);
   const loader = createLoader(options.fonts);
 
@@ -100,6 +123,8 @@ export function pdfWriter(options: PdfWriterOptions = {}): ExportWriter {
         page,
         loader,
         title: heading,
+        styles,
+        cellStyle,
         information: {
           title: documentTitle(heading, context),
           language: languageOf(context),

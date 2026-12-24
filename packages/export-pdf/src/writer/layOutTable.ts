@@ -1,5 +1,6 @@
 import type { ExportColumn, ExportTable } from "@gridkitjs/core";
 
+import { invalidOptionError } from "../errors";
 import { placeBand } from "../layout/bands";
 import { measureColumns } from "../layout/columnNeeds";
 import {
@@ -18,6 +19,7 @@ import {
 import { readTable, type TableRow } from "../layout/tableRows";
 import { visitAll, type Work } from "../layout/work";
 import type { TextIssues } from "../text/textIssues";
+import { type CellStyleFunction, createCellStyles } from "./cellStyles";
 import type { DrawnCellStyle, DrawnTextStyle, Look } from "./look";
 import type { PageBox } from "./pageOptions";
 
@@ -27,6 +29,7 @@ export interface LayoutInput {
   /** Above the table on the first page, `""` for none. */
   readonly title: string;
   readonly look: Look;
+  readonly cellStyle: CellStyleFunction | undefined;
   readonly issues: TextIssues;
 }
 
@@ -71,16 +74,18 @@ function headingTexts(
 /** Finds a place for everything on the pages, without drawing any of it. */
 export function* layOutTable(
   table: ExportTable,
-  { page, fitToWidth, title, look, issues }: LayoutInput,
+  { page, fitToWidth, title, look, cellStyle, issues }: LayoutInput,
 ): Work<LaidOutTable> {
   const { margin } = page;
   const width = page.width - margin.left - margin.right;
-  const { padding, pageNumber } = look;
+  const { padding, pageFooter } = look;
+  if (2 * padding.x >= width) {
+    throw invalidOptionError("styles.cellPadding leaves no room for any text.");
+  }
 
   const heading = headingTexts(title, look);
   const tableRows = yield* readTable(table, {
-    cellStyle: (kind, { alignment }) => look.cell(kind, alignment),
-    labelStyle: () => look.cell("group", "left"),
+    ...createCellStyles(look, table.columns, cellStyle),
     prepare: (text, { typeface }, place) =>
       typeface.measurer.prepare(text, place),
   });
@@ -117,11 +122,11 @@ export function* layOutTable(
     height: page.height - margin.top - margin.bottom,
     headingFor: (pageHeight) => layOutHeading(heading, width, pageHeight),
     bandsOf: (number, count) => {
-      const text = pageNumber.typeface.measurer.prepare(
+      const text = pageFooter.typeface.measurer.prepare(
         `${String(number)} / ${String(count)}`,
         { part: "page number" },
       );
-      return { footer: placeBand({ right: text }, pageNumber, width) };
+      return { footer: placeBand({ right: text }, pageFooter, width) };
     },
   });
   issues.check();

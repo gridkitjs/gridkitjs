@@ -1,11 +1,10 @@
 export type { PdfExportErrorCode } from "./errors";
 export { PdfExportError } from "./errors";
+export type { PdfCellContext } from "./writer/cellStyles";
 export type { PdfFileSource } from "./writer/fileSource";
 export type { PdfFonts } from "./writer/fontLoader";
-export type {
-  PdfLength,
-  PdfMargins,
-  PdfPageOptions,
-} from "./writer/pageOptions";
+export type { PdfColor, PdfLength } from "./writer/optionValues";
+export type { PdfMargins, PdfPageOptions } from "./writer/pageOptions";
 export type { PdfWriterOptions } from "./writer/pdfWriter";
 export { pdfWriter } from "./writer/pdfWriter";
+export type { PdfCellStyle, PdfStyles, PdfTextStyle } from "./writer/styles";

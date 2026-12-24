@@ -42,7 +42,8 @@ export type TextPlace =
       readonly part: string;
     };
 
-function describePlace(place: TextPlace): string {
+/** `column "amount", row "17"`, for the middle of a sentence. */
+export function describePlace(place: TextPlace): string {
   return "part" in place
     ? `the ${place.part}`
     : `column "${place.columnId}", row "${place.row}"`;
@@ -134,11 +135,11 @@ export function noRoomForTableError(): PdfExportError {
   );
 }
 
-/** A line is higher than what a page has for the table. */
+/** A line is higher than what a page has for the table, or for its title. */
 export function lineTooHighError(): PdfExportError {
   return invalidOptionError(
     "a line of text is higher than the room a page has for it. " +
-      "Use a larger page or smaller margins.",
+      "Make fontSize or styles.cellPadding smaller, or make more room with page.size and page.margin.",
   );
 }
 

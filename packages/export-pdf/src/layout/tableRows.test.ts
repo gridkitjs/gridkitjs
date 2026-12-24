@@ -35,7 +35,7 @@ function read(
 ): readonly TableRow[] {
   return finish(
     readTable(table, {
-      cellStyle: () => PLAIN,
+      rowStyles: () => table.columns.map(() => PLAIN),
       labelStyle: () => PLAIN,
       prepare,
     }),
@@ -98,8 +98,8 @@ describe("readTable", () => {
     expect(read(tableOf([], [row]))).toEqual([]);
   });
 
-  test("says which cell each text and style is for", () => {
-    const styled: [RowKind, string][] = [];
+  test("says which row each style, and which cell each text is for", () => {
+    const styled: [RowKind, number][] = [];
     const places: string[] = [];
     const table = tableOf(
       ["Name", "Amount"],
@@ -108,9 +108,9 @@ describe("readTable", () => {
     );
     finish(
       readTable(table, {
-        cellStyle: (kind, column) => {
-          styled.push([kind, column.id]);
-          return PLAIN;
+        rowStyles: (kind, _, index) => {
+          styled.push([kind, index]);
+          return table.columns.map(() => PLAIN);
         },
         labelStyle: () => PLAIN,
         prepare: (text, _, { columnId, row }) => {
@@ -119,12 +119,12 @@ describe("readTable", () => {
         },
       }),
     );
-    expect(styled).toEqual(
-      (["header", "group", "data", "total"] as const).flatMap((kind) => [
-        [kind, "name"],
-        [kind, "amount"],
-      ]),
-    );
+    expect(styled).toEqual([
+      ["header", 0],
+      ["group", 0],
+      ["data", 1],
+      ["total", 2],
+    ]);
     expect(new Set(places)).toEqual(
       new Set(
         ["header", "Region: West", "17", "total"].flatMap((row) => [
