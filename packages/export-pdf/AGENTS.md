@@ -232,6 +232,7 @@ changing their tables.
 through `exportFile`, and tables of unusual shapes. What each group of options
 does to a file has a test file of its own beside it: `cellStyle`, `columns`,
 `titles`, `pageBands`, `cellContent`, `images`, `cancelling` and `progress`.
+`examples.test.ts` runs the options an app is most likely to start from.
 `tests/support/imageFiles.ts` makes the PNGs, of every kind and damaged ones.
 `tests/support/exports.ts` makes their tables and writes and reads them.
 
