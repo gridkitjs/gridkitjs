@@ -135,8 +135,10 @@ export type { FilterStateApi } from "./DataGrid/hooks/useFilterState";
 // Re-exported so typing an export — its options, a writer of the app's own,
 // the file a writer gives — needs no import from core.
 export type {
+  ExportAbortSignal,
   ExportFile,
   ExportOptions,
+  ExportProgress,
   ExportWriter,
   GridExportOptions,
 } from "@gridkitjs/core";

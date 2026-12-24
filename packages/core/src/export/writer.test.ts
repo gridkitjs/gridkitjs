@@ -1,11 +1,18 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 
-import { defaultMessages } from "../messages";
-import type { ExportTable } from "./types";
+import { defaultMessages, type GridMessages } from "../messages";
+import type { FormatLocale } from "../util/format";
+import type {
+  ExportCell,
+  ExportColumn,
+  ExportOptions,
+  ExportTable,
+} from "./types";
 import {
   csvWriter,
   type ExportWriteContext,
   type ExportWriter,
+  type GridExportOptions,
   jsonWriter,
   resolveExportWriters,
 } from "./writer";
@@ -48,6 +55,50 @@ function context(
     ...overrides,
   };
 }
+
+/**
+ * The least an app's own writer, table or context may name: the fields that
+ * are required. Written out rather than derived, so that a new required
+ * field, or a changed one, fails to compile here.
+ */
+interface LeastTable {
+  readonly columns: readonly ExportColumn[];
+  readonly header: boolean;
+  readonly rows: readonly {
+    readonly kind: "data";
+    readonly rowId: string;
+    readonly cells: readonly ExportCell[];
+  }[];
+  readonly footer: null;
+}
+
+interface LeastContext {
+  readonly locale: FormatLocale;
+  readonly messages: GridMessages;
+  readonly options: ExportOptions & {
+    readonly fileName?: string | ((format: string) => string) | undefined;
+  };
+}
+
+describe("ExportWriter", () => {
+  test("is what a writer reading only the required fields is", () => {
+    expectTypeOf<{
+      readonly format: string;
+      readonly fileExtension: string;
+      readonly mimeType: string;
+      readonly write: (
+        table: Pick<ExportTable, "columns" | "header" | "rows" | "footer">,
+        context: LeastContext,
+      ) => Promise<Uint8Array>;
+    }>().toExtend<ExportWriter>();
+  });
+
+  test("takes a table, a context and options with only the required fields", () => {
+    expectTypeOf<LeastTable>().toExtend<ExportTable>();
+    expectTypeOf<LeastContext>().toExtend<ExportWriteContext>();
+    expectTypeOf<LeastContext["options"]>().toExtend<GridExportOptions>();
+  });
+});
 
 describe("csvWriter", () => {
   test("is CSV, typed for a spreadsheet to read as UTF-8", () => {

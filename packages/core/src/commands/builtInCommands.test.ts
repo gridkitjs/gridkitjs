@@ -5,13 +5,19 @@ import type {
   GridController,
   GridControllerOptions,
 } from "../controller/gridController";
-import type { ExportWriter } from "../export/writer";
+import type { ExportAbortSignal, ExportWriter } from "../export/writer";
 import { defaultMessages } from "../messages";
 import type { ColumnDefinition } from "../types";
 import { builtInCommands, type BuiltInCommandId } from "./builtInCommands";
 import { createCommandContext } from "./context";
 import { isCommandEnabled, isCommandVisible, runCommand } from "./registry";
 import type { GridCommandHost, GridCommandTarget } from "./types";
+
+/** The global core's `lib` leaves out. */
+declare const AbortController: new () => {
+  readonly signal: ExportAbortSignal;
+  readonly abort: (reason?: unknown) => void;
+};
 
 interface Order {
   Id: number;
@@ -140,6 +146,7 @@ describe("builtInCommands", () => {
       "exportSelection.csv",
       "exportSelection.json",
       "exportSelection.xlsx",
+      "exportSelection.pdf",
       "edit.cell",
       "copy.cell",
       "copy.row",
@@ -1008,6 +1015,12 @@ function idsWriter(format: string, wait = false): ExportWriter {
   };
 }
 
+/** A CSV writer that never finishes. */
+const unfinishedWriter: ExportWriter = {
+  ...idsWriter("csv"),
+  write: () => Promise.withResolvers<string>().promise,
+};
+
 /** The file a command's run handed its host. */
 function savedFile(host: GridCommandHost): unknown {
   const save = vi.mocked(host.saveFile);
@@ -1069,6 +1082,42 @@ describe("export.csv", () => {
 
     expect(command.run()).toBe(true);
     expect(savedFile(host)).toMatchObject({ fileName: "export.csv" });
+  });
+
+  test("exports under the signal the host makes of the grid's", async () => {
+    const given = new AbortController();
+    const own = new AbortController();
+    const exportSignal = vi.fn(() => own.signal);
+    const command = builtIn(
+      "export.csv",
+      create({
+        export: { signal: given.signal },
+        exportWriters: [unfinishedWriter],
+      }),
+      GRID,
+      { ...inertHost(), exportSignal },
+    );
+    command.run();
+    own.abort("cancelled");
+
+    expect(exportSignal).toHaveBeenCalledExactlyOnceWith(given.signal);
+    await expect(savedFile(command.host)).rejects.toBe("cancelled");
+  });
+
+  test("exports under the grid's own signal when the host makes none", async () => {
+    const given = new AbortController();
+    const command = builtIn(
+      "export.csv",
+      create({
+        export: { signal: given.signal },
+        exportWriters: [unfinishedWriter],
+      }),
+      GRID,
+    );
+    command.run();
+    given.abort("cancelled");
+
+    await expect(savedFile(command.host)).rejects.toBe("cancelled");
   });
 
   test("hands the host the view as a CSV file", () => {
@@ -1208,7 +1257,7 @@ describe("exportSelection", () => {
     expect(savedFile(command.host)).toMatchObject({ content: "1 3" });
   });
 
-  test("labels JSON and Excel, Excel showing only with an xlsx writer", () => {
+  test("labels JSON, Excel and PDF, the last two showing only with their writers", () => {
     const controller = create({ defaultRowSelection: ["1"] });
 
     expect(builtIn("exportSelection.json", controller, GRID).label()).toBe(
@@ -1217,20 +1266,23 @@ describe("exportSelection", () => {
     expect(builtIn("exportSelection.json", controller, GRID).visible()).toBe(
       true,
     );
-    expect(builtIn("exportSelection.xlsx", controller, GRID).visible()).toBe(
-      false,
-    );
+    for (const [id, format, label] of [
+      ["exportSelection.xlsx", "xlsx", "Export selection to Excel"],
+      ["exportSelection.pdf", "pdf", "Export selection to PDF"],
+    ] as const) {
+      expect(builtIn(id, controller, GRID).visible()).toBe(false);
 
-    const withXlsx = builtIn(
-      "exportSelection.xlsx",
-      create({
-        defaultRowSelection: ["1"],
-        exportWriters: [idsWriter("xlsx")],
-      }),
-      GRID,
-    );
-    expect(withXlsx.label()).toBe("Export selection to Excel");
-    expect(withXlsx.visible()).toBe(true);
+      const command = builtIn(
+        id,
+        create({
+          defaultRowSelection: ["1"],
+          exportWriters: [idsWriter(format)],
+        }),
+        GRID,
+      );
+      expect(command.label()).toBe(label);
+      expect(command.visible()).toBe(true);
+    }
   });
 });
 

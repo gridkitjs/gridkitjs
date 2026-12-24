@@ -293,7 +293,9 @@ export { toJson } from "./export/json";
 export type { HtmlTableOptions } from "./export/htmlTable";
 export { toHtmlTable } from "./export/htmlTable";
 export type {
+  ExportAbortSignal,
   ExportFile,
+  ExportProgress,
   ExportWriteContext,
   ExportWriter,
   GridExportOptions,

@@ -261,6 +261,7 @@ function toExportRow<Row>(
         cells: context.columns.map((column) =>
           dataCell(entry.row, column.column, context),
         ),
+        row: entry.row,
       };
     case "group":
       return {

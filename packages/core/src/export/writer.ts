@@ -5,9 +5,31 @@ import { type JsonOptions, toJson } from "./json";
 import type { ExportOptions, ExportTable } from "./types";
 
 /**
+ * The part of an `AbortSignal` an export reads, so that a platform's own is
+ * one as it stands.
+ */
+export interface ExportAbortSignal {
+  readonly aborted: boolean;
+  /** Why it aborted, which a cancelled export rejects with. */
+  readonly reason: unknown;
+  readonly addEventListener: (type: "abort", listener: () => void) => void;
+  readonly removeEventListener: (type: "abort", listener: () => void) => void;
+}
+
+/**
+ * How far a writer has come. The units are the writer's own, rows or pages
+ * or steps, so read the two as a ratio.
+ */
+export interface ExportProgress {
+  readonly done: number;
+  readonly total: number;
+}
+
+/**
  * How a grid exports unless a call says otherwise: which rows and columns
- * (every `ExportOptions` field), what the file is called, and each built-in
- * format's settings. The grid's `export` option.
+ * (every `ExportOptions` field), what the file is called, each built-in
+ * format's settings, and how to follow or cancel an export. The grid's
+ * `export` option.
  */
 export interface GridExportOptions extends ExportOptions {
   /**
@@ -23,6 +45,19 @@ export interface GridExportOptions extends ExportOptions {
   readonly csv?: CsvOptions | undefined;
   /** How the JSON writer writes. */
   readonly json?: JsonOptions | undefined;
+  /**
+   * Cancels the export when it aborts: the export rejects with the signal's
+   * `reason` at once, whether or not its writer reads the signal. A writer
+   * that returns its contents without a promise is done before anything can
+   * cancel it. A signal that has aborted cancels every export it is given to.
+   */
+  readonly signal?: ExportAbortSignal | undefined;
+  /**
+   * Told how far the export has come by a writer that reports it, as often
+   * as the writer chooses. The built-in writers finish in one step and
+   * report nothing.
+   */
+  readonly onProgress?: ((progress: ExportProgress) => void) | undefined;
 }
 
 /** What a writer is given beside the table: the grid's language and the export's settings. */
@@ -32,9 +67,22 @@ export interface ExportWriteContext {
   /** The grid's messages, over the defaults. */
   readonly messages: GridMessages;
   /**
+   * The grid's `label`, as a title for a document that has none of its own.
+   * `undefined` when the grid has none.
+   */
+  readonly label?: string | undefined;
+  /**
+   * The id of every data column of the grid, those the table leaves out
+   * included, so that a writer with settings by column can tell a column
+   * that is hidden from one that does not exist. `exportFile` always sets
+   * it; a context built by hand may leave it out.
+   */
+  readonly columnIds?: readonly string[] | undefined;
+  /**
    * The export's options, where a writer finds its own settings: the CSV
    * writer reads `csv`, the JSON writer `json`. A writer of the app's own
-   * takes its settings when it is made instead, as a closure.
+   * takes its settings when it is made instead, as a closure. A writer that
+   * takes a while calls `onProgress`, and stops once `signal` aborts.
    */
   readonly options: GridExportOptions;
 }

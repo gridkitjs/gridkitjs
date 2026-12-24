@@ -58,6 +58,7 @@ export type BuiltInCommandId =
   | "exportSelection.csv"
   | "exportSelection.json"
   | "exportSelection.xlsx"
+  | "exportSelection.pdf"
   | "edit.cell"
   | "copy.cell"
   | "copy.row"
@@ -273,10 +274,16 @@ function exportCommand<Row>({
         return false;
       }
       const { export: defaults = {}, exportWriters } = context.options;
+      const signal =
+        context.host.exportSignal?.(defaults.signal) ?? defaults.signal;
       const file = exportFile(
         context,
         format,
-        selection ? { ...defaults, scope: "selection" } : defaults,
+        {
+          ...defaults,
+          scope: selection ? "selection" : defaults.scope,
+          signal,
+        },
         resolveExportWriters(exportWriters),
       );
       if (file === null) {
@@ -614,6 +621,12 @@ export function builtInCommands<Row>(): readonly GridCommand<Row>[] {
       id: "exportSelection.xlsx",
       format: "xlsx",
       label: ({ exportSelectionXlsx }) => exportSelectionXlsx,
+      selection: true,
+    }),
+    exportCommand({
+      id: "exportSelection.pdf",
+      format: "pdf",
+      label: ({ exportSelectionPdf }) => exportSelectionPdf,
       selection: true,
     }),
     // Shown only on a cell an edit could start on, so a grid with no

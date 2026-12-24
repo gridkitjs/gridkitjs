@@ -16,13 +16,20 @@ export interface GridExportApi {
    * `options` over it, field by field. Nothing is downloaded:
    * `runCommand("export.csv")` downloads.
    *
-   * Rejects for a format no writer is registered for, and when the writer
-   * fails.
+   * Rejects for a format no writer is registered for, when the writer
+   * fails, and with the signal's `reason` when `options.signal` aborts.
    */
   exportData(
     format: string | ExportWriter,
     options?: GridExportOptions,
   ): Promise<Blob>;
+  /**
+   * Cancels the export a command is writing, from the toolbar, a menu or
+   * `runCommand`: no file is downloaded, "Export cancelled" is announced and
+   * the next export can start. Returns whether there was one to cancel. An
+   * `exportData` is cancelled by the `signal` in its own options instead.
+   */
+  cancelExport(): boolean;
 }
 
 /**
@@ -36,11 +43,13 @@ export function exportBlob({ content, mimeType }: ExportFile): Blob {
   return new Blob([part], { type: mimeType });
 }
 
-/** `DataGridApi.exportData`, over the grid as it is when called. */
+/** `DataGridApi`'s exporting methods, over the grid as it is when called. */
 export function exportApi<Row>({
   contextFor,
+  cancelExport,
 }: GridCommandsApi<Row>): GridExportApi {
   return {
+    cancelExport,
     exportData: async (format, options) => {
       const context = contextFor({ area: "grid" });
       const { export: defaults, exportWriters } = context.options;

@@ -1,7 +1,7 @@
 import type { GridController } from "../controller/gridController";
 import type { CopyContent } from "../export/copy";
 import type { PrintDocument, PrintOptions } from "../export/print";
-import type { ExportFile } from "../export/writer";
+import type { ExportAbortSignal, ExportFile } from "../export/writer";
 import type { GridMessages } from "../messages";
 import type { GridOptions } from "../options";
 import type { DataColumn, GridState, GridView, ResolvedRow } from "../types";
@@ -87,6 +87,16 @@ export interface GridCommandHost {
    * file can be saved.
    */
   readonly canSave?: (() => boolean) | undefined;
+  /**
+   * The signal the host cancels an export by, which an export command puts
+   * in the options it exports under. `signal` is the one the grid's
+   * `export` option already has; what the host returns also aborts when
+   * that does. Asked for after `canSave`, just before the file is built: the
+   * file goes to `saveFile` before the command returns. Left out, only the
+   * `export` option's own signal cancels an export.
+   */
+  readonly exportSignal?:
+    ((signal: ExportAbortSignal | undefined) => ExportAbortSignal) | undefined;
   /**
    * Puts a copy on the clipboard, as text and as HTML, and announces it —
    * `count` and `unit` say what to announce — or that the browser refused.

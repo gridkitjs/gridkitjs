@@ -118,6 +118,7 @@ Every getter reads the grid's state at the moment it is called, so a read straig
 | `commitCellEdit()`                   | Commits the open edit, as <Kbd>Enter</Kbd> does. Returns whether an edit closed.                                                                                                                    |
 | `cancelCellEdit()`                   | Closes the open edit without committing it, as <Kbd>Escape</Kbd> does.                                                                                                                              |
 | `exportData(format, options?)`       | Exports the grid's view as a file of `format` without downloading it, and resolves to a `Blob` of it. See [export](/docs/react/export#from-the-ref).                                                |
+| `cancelExport()`                     | Cancels the export a command is writing, downloading nothing. Returns whether there was one. See [cancelling and progress](/docs/react/export#cancelling-and-progress).                             |
 | `print(options?)`                    | Prints the grid's view through the browser's print dialog, and resolves once it closes. See [printing](/docs/react/printing#from-the-ref).                                                          |
 
 `options` on `scrollToRow`/`scrollToColumn` is a standard
