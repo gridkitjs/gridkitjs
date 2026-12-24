@@ -163,6 +163,13 @@ describe("a subset", () => {
     ]);
   });
 
+  test("is the same from a Buffer, which it leaves as it was", () => {
+    const buffer = Buffer.from(NOTO_SANS);
+
+    expect(use(buffer)).toEqual(use(NOTO_SANS));
+    expect(buffer.equals(NOTO_SANS)).toBe(true);
+  });
+
   test("sums to the number the specification gives", () => {
     const subset = use(NOTO_SANS);
     const view = new DataView(subset.buffer);
