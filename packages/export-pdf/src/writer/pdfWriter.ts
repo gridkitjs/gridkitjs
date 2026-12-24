@@ -47,9 +47,10 @@ export interface PdfWriterOptions<Row = unknown> {
   readonly timestamp?: boolean | Date | undefined;
   /**
    * What is at the top of every page, above the title and the table: a text, a
-   * text or an image for its `left`, `center` and `right`, or a function that returns one
-   * of those for each page, or `undefined` for none. The function can be
-   * called more than once for a page, so it has to return the same each time.
+   * text or an image for its `left`, `center` and `right`, or a function that
+   * returns one of those for each page, or `undefined` for none. The function
+   * can be called more than once for a page, so it has to return the same each
+   * time.
    */
   readonly pageHeader?: PageBandOption | undefined;
   /**

@@ -1,5 +1,5 @@
-import { deflate, inflate, joinBytes, type Slicer } from "../platform";
 import type { ImageColors, ImageData } from "../document/images";
+import { deflate, inflate, joinBytes, type Slicer } from "../platform";
 import { hasText, type ImageReader } from "./imageReader";
 import { checkFilters, paletteOpacity, splitOpacity } from "./pngRows";
 

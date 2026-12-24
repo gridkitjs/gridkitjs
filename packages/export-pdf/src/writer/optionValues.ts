@@ -1,5 +1,5 @@
-import { invalidOptionError } from "../errors";
 import type { RgbColor } from "../document/content";
+import { invalidOptionError } from "../errors";
 
 /** A length: a number of points, 72 to the inch, or a number with its unit. */
 export type PdfLength =

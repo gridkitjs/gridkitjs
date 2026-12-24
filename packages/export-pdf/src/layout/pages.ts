@@ -48,7 +48,7 @@ export interface LaidOutPages<Style extends TextStyle = TextStyle> {
   readonly tablePages: readonly TablePage[];
   /** The bands of every page of the document. */
   readonly bands: readonly PageBands[];
-  /** Where a page's room for the heading and the table starts, from the margin. */
+  /** Where the room for the heading and the table starts, from the margin. */
   readonly bodyTop: number;
   /** Where the table starts on its first page, from the margin. */
   readonly firstTableTop: number;

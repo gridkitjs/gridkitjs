@@ -45,7 +45,7 @@ export interface TextLine {
   readonly endsWord: boolean;
 }
 
-/** A stretch of a paragraph that a line does not break in, if it has the room. */
+/** A stretch of a paragraph that a line with room for it does not break in. */
 interface Word {
   /** Its place in the paragraph. */
   readonly start: number;

@@ -6,6 +6,7 @@ import {
   type TextStyle,
   wrapText,
 } from "./text";
+import { TOLERANCE } from "./tolerance";
 
 export type HeadingKind = "title" | "subtitle" | "timestamp";
 
@@ -29,9 +30,6 @@ export interface HeadingPart<Style extends TextStyle = TextStyle> {
   readonly lines: readonly HeadingLine<Style>[];
   readonly height: number;
 }
-
-/** Sums of heights can miss a page's by their last digits. */
-const TOLERANCE = 1e-6;
 
 /**
  * Puts texts under each other, on as many pages of a height as they take:

@@ -14,8 +14,9 @@ import type { FontLoader, FontStyle } from "./fontLoader";
 /** A font as one document measures its text and draws it. */
 interface DocumentFont {
   readonly measurer: TextMeasurer;
-  /** How far it reaches above and, negative, below the baseline, for a size of 1. */
+  /** How far it reaches above the baseline, for a size of 1. */
   readonly ascent: number;
+  /** The same below it, negative. */
   readonly descent: number;
   /** A line the measurer gave, as the document's pages write it. */
   readonly encode: (line: string) => PdfValue;

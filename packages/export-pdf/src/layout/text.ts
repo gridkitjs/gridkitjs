@@ -19,8 +19,9 @@ export interface TextMeasurer {
 /** How a text is set, as far as its measures go. */
 export interface TextStyle {
   readonly measurer: TextMeasurer;
-  /** How far the face reaches above and, negative, below the baseline, for a size of 1. */
+  /** How far the face reaches above the baseline, for a size of 1. */
   readonly ascent: number;
+  /** The same below it, negative. */
   readonly descent: number;
   /** In points. */
   readonly fontSize: number;

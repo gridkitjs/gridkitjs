@@ -1,6 +1,6 @@
 /** Where a line may break, drawn as nothing. */
 export const ZERO_WIDTH_SPACE = "\u200b";
-/** Where a word may break, drawn as a hyphen at the end of a line and as nothing elsewhere. */
+/** Where a word may break: a hyphen at the end of a line, nothing elsewhere. */
 export const SOFT_HYPHEN = "\u00ad";
 /** Stands for text that cannot be drawn as what it is. */
 export const REPLACEMENT_CHARACTER = "\ufffd";
@@ -38,8 +38,8 @@ export function cleanText(text: string): string {
 const COMBINING = /[\p{M}\u1161-\u1175\u11a8-\u11c2]/u;
 
 /**
- * Whether a character of one code unit is left as it is by `cleanText` wherever it stands, so
- * that a text of nothing but such characters needs no cleaning.
+ * Whether `cleanText` leaves a character of one code unit as it is wherever it
+ * stands, so that a text of nothing but such characters needs no cleaning.
  */
 export function isAlwaysClean(character: string): boolean {
   return !COMBINING.test(character) && cleanText(character) === character;
