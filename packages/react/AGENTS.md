@@ -58,7 +58,7 @@ test fails until a new or renamed one is listed there.
 | `useCopyToClipboard`       | `src/DataGrid/clipboard/useCopyToClipboard.ts`  | the latest copy, the only one announced                                           | `clipboard.spec.tsx`                                               |
 | `useFocusTabStopWhenDrawn` | `src/DataGrid/cellEditor/useCellEdit.ts`        | the focus of an edit the grid ended, waiting for the render that draws the change | `cell-editing.spec.tsx`                                            |
 | `Subscription`             | `src/DataGrid/hooks/useGridSnapshot.ts`         | `waiting`, `subscribed`                                                           | `reactive-hooks.spec.tsx`                                          |
-| `SaveState`                | `src/DataGrid/export/useSaveFile.ts`            | `idle`, `writing`                                                                 | `export.spec.tsx`                                                  |
+| `SaveState`                | `src/DataGrid/export/useSaveFile.ts`            | `idle`, `starting`, `writing`                                                     | `export.spec.tsx`                                                  |
 | `RowWindow`                | `src/DataGrid/useRowVirtualizer.ts`             | `allRows`, `range`                                                                | `row-virtualization.spec.tsx`                                      |
 
 The specs are in `apps/playground/tests-ct/`. The convention is in the root

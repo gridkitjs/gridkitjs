@@ -62,7 +62,7 @@ An export from a row's menu still exports the whole grid, not the row; `exportSe
 
 Each shows in the toolbar, a row's menu and the body's menu, never a header's or a group's, and is disabled while there is nothing to export. They report to `onCommand` like any command. See [built-in commands](/docs/core/commands#built-in-commands).
 
-One export downloads at a time: an export chosen while a slow writer is still writing the last one is dropped before its own writer runs, logged with a `console.error` and not reported to `onCommand`, and `runCommand` returns `false` for it. A writer that fails, or a download the browser refuses, is logged, and a screen reader hears "Export failed" — `messages.exportFailed`.
+One export downloads at a time: an export chosen while a slow writer is still writing the last one is dropped before its own writer runs, logged with a `console.error` and not reported to `onCommand`, and `runCommand` returns `false` for it. A writer that fails, or a download the browser refuses, is logged, and a screen reader hears "Export failed" — `messages.exportFailed`. An export under way can be [cancelled](#cancelling-and-progress).
 
 ## From the ref
 
@@ -77,12 +77,13 @@ async function upload() {
 }
 ```
 
-`format` is `"csv"`, `"json"`, a format registered through `exportWriters`, or a writer passed as it is, for one export only. `options` go over the grid's `export` option field by field, so a call need only say what differs. It rejects for a format with no writer — register one through `exportWriters` — and when the writer fails.
+`format` is `"csv"`, `"json"`, a format registered through `exportWriters`, or a writer passed as it is, for one export only. `options` go over the grid's `export` option field by field, so a call need only say what differs. It rejects for a format with no writer — register one through `exportWriters` — when the writer fails, and when the `signal` in its options aborts.
 
-| Method                         | Returns         | Description                                                                       |
-| ------------------------------ | --------------- | --------------------------------------------------------------------------------- |
-| `exportData(format, options?)` | `Promise<Blob>` | The grid's view as a file of `format`, under `export` with `options` over it.     |
-| `runCommand("export.csv")`     | `boolean`       | Downloads the export, as the toolbar does. Says whether it ran: not with no rows. |
+| Method                         | Returns         | Description                                                                                                                   |
+| ------------------------------ | --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `exportData(format, options?)` | `Promise<Blob>` | The grid's view as a file of `format`, under `export` with `options` over it.                                                 |
+| `cancelExport()`               | `boolean`       | Cancels the export a command is writing. Says whether there was one. See [cancelling and progress](#cancelling-and-progress). |
+| `runCommand("export.csv")`     | `boolean`       | Downloads the export, as the toolbar does. Says whether it ran: not with no rows.                                             |
 
 ## Options
 
@@ -101,16 +102,139 @@ async function upload() {
 />
 ```
 
-| Option              | Type                                      | Default     | Description                                                                                                         |
-| ------------------- | ----------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
-| `fileName`          | `string \| (format: string) => string`    | `"export"`  | The file's name; the format's extension is added unless it is already there.                                        |
-| `scope`             | `"all" \| "page" \| "selection"`          | `"all"`     | Every row the filter leaves, the current page's, or the selected rows. Under `dataMode="server"`, of the rows held. |
-| `columns`           | `"visible" \| "all" \| readonly string[]` | `"visible"` | The shown columns, every column, or these ids in this order. A column with `exportable: false` never exports.       |
-| `includeGroups`     | `boolean`                                 | `true`      | Group header rows, when the grid is grouped.                                                                        |
-| `includeAggregates` | `boolean`                                 | `true`      | Aggregate values: group summaries and the grand total.                                                              |
-| `includeHeader`     | `boolean`                                 | `true`      | The column names as the first row.                                                                                  |
-| `csv`               | `CsvOptions`                              |             | How CSV is written — `delimiter`, `bom`, `eol`, `neutralizeFormulas`, `values`. See [CSV](/docs/core/export#csv).   |
-| `json`              | `JsonOptions`                             |             | How JSON is written — `keys`, `space`. See [JSON](/docs/core/export#json).                                          |
+| Option              | Type                                      | Default     | Description                                                                                                          |
+| ------------------- | ----------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| `fileName`          | `string \| (format: string) => string`    | `"export"`  | The file's name; the format's extension is added unless it is already there.                                         |
+| `scope`             | `"all" \| "page" \| "selection"`          | `"all"`     | Every row the filter leaves, the current page's, or the selected rows. Under `dataMode="server"`, of the rows held.  |
+| `columns`           | `"visible" \| "all" \| readonly string[]` | `"visible"` | The shown columns, every column, or these ids in this order. A column with `exportable: false` never exports.        |
+| `includeGroups`     | `boolean`                                 | `true`      | Group header rows, when the grid is grouped.                                                                         |
+| `includeAggregates` | `boolean`                                 | `true`      | Aggregate values: group summaries and the grand total.                                                               |
+| `includeHeader`     | `boolean`                                 | `true`      | The column names as the first row.                                                                                   |
+| `csv`               | `CsvOptions`                              |             | How CSV is written — `delimiter`, `bom`, `eol`, `neutralizeFormulas`, `values`. See [CSV](/docs/core/export#csv).    |
+| `json`              | `JsonOptions`                             |             | How JSON is written — `keys`, `space`. See [JSON](/docs/core/export#json).                                           |
+| `signal`            | `ExportAbortSignal`                       |             | Cancels the export when it aborts; an `AbortSignal` is one. See [cancelling and progress](#cancelling-and-progress). |
+| `onProgress`        | `(progress: ExportProgress) => void`      |             | Told how far the export has come, as `{ done, total }`, by a writer that reports it.                                 |
+
+### Cancelling and progress
+
+A big file from a slow writer takes a while. `ref.current.cancelExport()` cancels the export the toolbar, a menu or `runCommand` started: nothing is downloaded, a screen reader hears "Export cancelled" (`messages.exportCancelled`) and the next export can start at once. It returns `false` when there was none to cancel.
+
+`onProgress` in the `export` option follows an export whose writer reports its progress. The grid draws no progress bar or cancel button of its own, so place yours where they suit the page:
+
+```tsx title="App.tsx"
+import { useRef, useState } from "react";
+import { toCsv } from "@gridkitjs/core";
+import {
+  DataGrid,
+  type ColumnDefinition,
+  type DataGridApi,
+  type ExportProgress,
+  type ExportWriter,
+} from "@gridkitjs/react";
+
+interface Order {
+  id: number;
+  customer: string;
+  amount: number;
+}
+
+const orders: Order[] = Array.from({ length: 100_000 }, (_, index) => ({
+  id: index + 1,
+  customer: `Customer ${String((index % 500) + 1)}`,
+  amount: (index * 37) % 1000,
+}));
+
+const columns: ColumnDefinition<Order>[] = [
+  { field: "id", label: "No.", type: "number" },
+  { field: "customer", label: "Customer" },
+  { field: "amount", label: "Amount", type: "number" },
+];
+
+const STEP = 2000;
+
+// Writes the CSV in steps, so the page stays responsive between them.
+const csvInSteps: ExportWriter = {
+  format: "csv",
+  fileExtension: "csv",
+  mimeType: "text/csv;charset=utf-8",
+  write: async (table, { options: { signal, onProgress } }) => {
+    const total = table.rows.length;
+    const parts: string[] = [];
+    for (let start = 0; start < total; start += STEP) {
+      const first = start === 0;
+      const rows = table.rows.slice(start, start + STEP);
+      parts.push(
+        toCsv(
+          { ...table, header: table.header && first, rows, footer: null },
+          { bom: first },
+        ),
+      );
+      onProgress?.({ done: start + rows.length, total });
+      await new Promise((resolve) => setTimeout(resolve));
+      // The export is over, so nothing reads what this returns.
+      if (signal?.aborted) return "";
+    }
+    return parts.join("\r\n");
+  },
+};
+
+const writers = [csvInSteps];
+
+export default function App() {
+  const gridRef = useRef<DataGridApi<Order>>(null);
+  const [progress, setProgress] = useState<ExportProgress | null>(null);
+
+  return (
+    <>
+      {progress && (
+        <p>
+          <progress
+            aria-label="Export"
+            value={progress.done}
+            max={progress.total}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              gridRef.current?.cancelExport();
+              setProgress(null);
+            }}
+          >
+            Cancel
+          </button>
+        </p>
+      )}
+      <DataGrid
+        ref={gridRef}
+        label="Orders"
+        columns={columns}
+        dataSource={orders}
+        getRowId={(order) => String(order.id)}
+        paginated
+        toolbar={{ items: ["export"] }}
+        exportWriters={writers}
+        export={{
+          onProgress: (next) => {
+            setProgress(next.done === next.total ? null : next);
+          },
+        }}
+      />
+    </>
+  );
+}
+```
+
+`cancelExport` does not touch an `exportData`: cancel that one with a `signal` in its own options, and the promise rejects with the signal's `reason`.
+
+```ts
+const blob = await gridRef.current?.exportData("xlsx", {
+  signal: AbortSignal.timeout(30_000),
+});
+```
+
+A `signal` in the grid's `export` option cancels every export, the commands' and `exportData`'s. One that has aborted stays aborted and cancels each export after it too, so pass a new signal before the next.
+
+The built-in CSV and JSON are written in one step, so there is nothing to cancel and no progress to report. Any other writer can be cancelled, even one that never reads the signal; see [cancelling and progress](/docs/core/export#cancelling-and-progress) in core for a writer's side of it.
 
 A column decides its own part with `exportable` and `exportValue` — see [column definitions](/docs/react/column-definition).
 
@@ -191,7 +315,7 @@ A format with no built-in command of its own, like `html` here, is reached throu
 | `export`        | `GridExportOptions`       |         | How the grid exports unless a call says otherwise — see [options](#options). |
 | `exportWriters` | `readonly ExportWriter[]` |         | Formats beyond CSV and JSON, by `format`; one replaces a built-in's.         |
 
-The dropdown's name, every export item's label and the "Export failed" announcement are messages — `exportMenu`, `exportCsv`, `exportJson`, `exportXlsx`, `exportPdf`, `exportSelectionCsv`, `exportSelectionJson`, `exportSelectionXlsx`, `exportSelectionPdf` and `exportFailed` — see [localization](/docs/react/localization).
+The dropdown's name, every export item's label and the "Export failed" and "Export cancelled" announcements are messages — `exportMenu`, `exportCsv`, `exportJson`, `exportXlsx`, `exportPdf`, `exportSelectionCsv`, `exportSelectionJson`, `exportSelectionXlsx`, `exportSelectionPdf`, `exportFailed` and `exportCancelled` — see [localization](/docs/react/localization).
 
 ## See also
 
