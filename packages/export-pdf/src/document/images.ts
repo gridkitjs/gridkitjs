@@ -27,11 +27,25 @@ export interface ImageOpacity {
   readonly data: Uint8Array;
 }
 
+/**
+ * Which way an image is drawn: how far to the right and upward its right side
+ * is from its left one, and its top from its bottom, each 1, 0 or -1. They
+ * tell how it is turned and mirrored.
+ */
+export type ImageAxes = readonly [
+  rightAcross: number,
+  rightUp: number,
+  topAcross: number,
+  topUp: number,
+];
+
 /** An image, its samples compressed as an image file has them. */
 export interface ImageData {
-  /** In pixels. */
+  /** In pixels, as it is stored. */
   readonly width: number;
   readonly height: number;
+  /** Missing for one that is drawn as it is stored. */
+  readonly axes?: ImageAxes | undefined;
   readonly colors: ImageColors;
   readonly bitsPerSample: number;
   /**

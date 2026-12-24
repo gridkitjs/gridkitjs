@@ -124,8 +124,8 @@ function drawImage(
   images: ImageLoader,
   markingFor: (place: Rectangle) => Marking,
 ): void {
-  const { image, ...pixels } = images.get(placed.image);
-  const { x: left, top, width, height } = fitImage(placed, pixels);
+  const image = images.get(placed.image);
+  const { x: left, top, width, height } = fitImage(placed, image);
   const place = {
     x: x(left),
     y: y(top + height),

@@ -68,10 +68,11 @@ character's glyph, `glyphs.ts` its outline, `subset.ts` cuts the font down and
 In `src/image/`, a supplied file is **untrusted input** as well, read only
 through `imageReader.ts`, where a read past its end is an `image-invalid` error.
 `imageFile.ts` tells the formats apart. A JPEG goes into the file as it is, once
-`jpeg.ts` has followed it to its end. `png.ts` inflates a PNG to see that all of
-its rows are there, never past the size its header gives, and passes its data on
-as it was; only the opacity of its pixels, which a PDF keeps in a second image,
-is taken out of the rows by `pngRows.ts`.
+`jpeg.ts` has followed it to its end; which way up it is, which a PDF has no
+place for, is read by `exif.ts` and drawn by `content.ts`. `png.ts` inflates a
+PNG to see that all of its rows are there, never past the size its header gives,
+and passes its data on as it was; only the opacity of its pixels, which a PDF
+keeps in a second image, is taken out of the rows by `pngRows.ts`.
 
 Text in an embedded font is written in a code per **character**, not per glyph:
 fonts draw some characters, such as U+002D and U+2010, with one glyph, and the

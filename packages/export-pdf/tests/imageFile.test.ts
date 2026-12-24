@@ -7,6 +7,7 @@ import { readImageFile } from "../src/image/imageFile";
 import { createSlicer, createStopper } from "../src/platform";
 import {
   chunk,
+  exifOf,
   GRAY,
   JPEG,
   makePng,
@@ -14,6 +15,7 @@ import {
   PNG_SIGNATURE,
   type PngChoices,
   RGBA,
+  withNotes,
 } from "./support/imageFiles";
 
 const slicer = createSlicer(createStopper().signal);
@@ -135,6 +137,29 @@ describe("a JPEG's headers", () => {
       kind: "cmyk",
       isInverted: true,
     });
+  });
+
+  const TURNED = [0, -1, 1, 0];
+  const axesWith = async (notes: Uint8Array) =>
+    (await readFile(withNotes(JPEG, notes))).axes;
+
+  test("say which way up it is, in either order of bytes", async () => {
+    expect(await axesWith(exifOf(6, "MM"))).toEqual(TURNED);
+    expect(await axesWith(exifOf(6, "II"))).toEqual(TURNED);
+    expect((await readFile(JPEG)).axes).toBeUndefined();
+  });
+
+  test("leave it as it is where they are damaged", async () => {
+    expect(await axesWith(exifOf(0))).toBeUndefined();
+    expect(await axesWith(exifOf(9))).toBeUndefined();
+    const notes = exifOf(6);
+    for (let length = 0; length < notes.length - 14; length += 1) {
+      expect(await axesWith(notes.subarray(0, length))).toBeUndefined();
+    }
+    for (let place = 0; place < notes.length; place += 1) {
+      const axes = await axesWith(notes.with(place, 0xff));
+      expect([undefined, TURNED]).toContainEqual(axes);
+    }
   });
 
   test("of no known colors or no size are refused", async () => {
