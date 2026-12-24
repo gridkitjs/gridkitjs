@@ -63,3 +63,42 @@ export function fontRequiredError(
       "See https://gridkitjs.com/docs/export-pdf/fonts.",
   );
 }
+
+/** Where a font file came from, for messages about it. */
+export interface FontOrigin {
+  /** The option that holds the file: `"fonts.regular"`. */
+  readonly option: string;
+  /** The address it was fetched from, if it was. */
+  readonly url?: string | undefined;
+}
+
+/** Enough of an address to know it by: a `data:` one holds the whole file. */
+const SHOWN_ADDRESS_LENGTH = 100;
+
+function shortened(address: string): string {
+  return address.length > SHOWN_ADDRESS_LENGTH
+    ? `${address.slice(0, SHOWN_ADDRESS_LENGTH)}…`
+    : address;
+}
+
+/**
+ * A font file that cannot be used. `problem` completes a sentence that starts
+ * with the font. `name` is what to call it, its address unless given.
+ */
+export function fontError(
+  code: Extract<PdfExportErrorCode, `font-${string}`>,
+  { option, url }: FontOrigin,
+  problem: string,
+  {
+    name = url,
+    cause,
+  }: { readonly name?: string; readonly cause?: unknown } = {},
+): PdfExportError {
+  const font =
+    name === undefined ? `in ${option}` : `"${shortened(name)}" (${option})`;
+  return new PdfExportError(
+    code,
+    `The font ${font} ${problem}`,
+    cause === undefined ? undefined : { cause },
+  );
+}

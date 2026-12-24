@@ -55,9 +55,11 @@
     "@gridkitjs/core": "workspace:*"
   },
   "devDependencies": {
+    "@expo-google-fonts/noto-sans": "^0.4.2",
     "@hyzyla/pdfium": "^3.0.1",
     "@neslinesli93/qpdf-wasm": "^0.3.1",
     "@types/node": "^24.13.3",
+    "dejavu-fonts-ttf": "^2.37.3",
     "pdfjs-dist": "^6.5.438",
     "tsup": "^8.5.1",
     "typescript": "^6.0.3",
