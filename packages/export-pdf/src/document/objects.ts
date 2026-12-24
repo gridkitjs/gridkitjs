@@ -42,8 +42,13 @@ export function pdfBoolean(value: boolean): PdfValue {
   return asValue(String(value));
 }
 
+/** Every byte in hexadecimal: a large table's text is millions of them. */
+const HEX_BYTES: readonly string[] = Array.from({ length: 0x100 }, (_, byte) =>
+  byte.toString(16).padStart(2, "0").toUpperCase(),
+);
+
 function hexByte(byte: number): string {
-  return byte.toString(16).padStart(2, "0").toUpperCase();
+  return HEX_BYTES[byte] ?? "";
 }
 
 /**
@@ -82,7 +87,9 @@ export function byteString(bytes: string): PdfValue {
 
 /** Bytes as a hexadecimal string, `<…>`. */
 export function hexString(bytes: Iterable<number>): PdfValue {
-  return asValue(`<${Array.from(bytes, hexByte).join("")}>`);
+  let hex = "";
+  for (const byte of bytes) hex += hexByte(byte);
+  return asValue(`<${hex}>`);
 }
 
 /** Text as UTF-16BE, in hexadecimal. */

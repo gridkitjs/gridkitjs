@@ -1,0 +1,220 @@
+import { describe, expect, test } from "vitest";
+
+import type { TableFit } from "./columnWidths";
+import { type CellBox, createRowLayout, type PlacedCell } from "./rowLayout";
+import type { TableCell, TableRow } from "./tableRows";
+import { PLAIN } from "./testing";
+import { type CellStyle, placeLines } from "./text";
+
+const PADDING = { x: 5, y: 3 };
+
+/** Pages across, each a list of `[index, width]`, repeats after the first. */
+function fitOf(...slices: readonly (readonly [number, number][])[]): TableFit {
+  const seen = new Set<number>();
+  return {
+    scale: 1,
+    slices: slices.map((columns) => {
+      let x = 0;
+      const placed = columns.map(([index, width]) => {
+        const column = { index, x, width, isRepeated: seen.has(index) };
+        seen.add(index);
+        x += width;
+        return column;
+      });
+      return { columns: placed, width: x };
+    }),
+  };
+}
+
+function cell(text: string, style: Partial<CellStyle> = {}): TableCell {
+  return { text, style: { ...PLAIN, ...style } };
+}
+
+function data(...cells: readonly TableCell[]): TableRow {
+  return { kind: "data", cells };
+}
+
+function group(level: number, label: string, ...cells: readonly string[]) {
+  return {
+    kind: "group",
+    cells: cells.map((text) => cell(text)),
+    label: {
+      level,
+      style: PLAIN,
+      texts: cells.map((text) => (text === "" ? label : `${label}  ${text}`)),
+    },
+  } as const satisfies TableRow;
+}
+
+const textsOf = (cells: readonly PlacedCell[]) =>
+  cells.map(({ lines }) => lines.map(({ text }) => text));
+
+describe("a row's height", () => {
+  // Room for 5 and 10 characters.
+  const layout = createRowLayout(
+    fitOf([
+      [0, 60],
+      [1, 110],
+    ]),
+    PADDING,
+  );
+
+  test("is that of its highest cell", () => {
+    const short = layout.measure(data(cell("one"), cell("two")));
+    expect(short).toEqual({ height: 16, wrapped: undefined });
+
+    const mixed = layout.measure(data(cell("one"), cell("one two three")));
+    expect(mixed.height).toBe(26);
+    expect(mixed.wrapped).toEqual(new Map([[1, ["one two", "three"]]]));
+
+    const high = layout.measure(data(cell("abcdefghijklm"), cell("one\ntwo")));
+    expect(high.height).toBe(36);
+  });
+
+  test("goes by each cell's own line height", () => {
+    const row = data(cell("a b c"), cell("d", { fontSize: 20, lineHeight: 2 }));
+    expect(layout.measure(row).height).toBe(46);
+  });
+
+  test("is that of an empty line without any text", () => {
+    expect(layout.measure(data(cell(""), cell(""))).height).toBe(16);
+  });
+
+  test("is the same on every page across", () => {
+    const split = createRowLayout(fitOf([[0, 60]], [[0, 110]]), PADDING);
+    const row = data(cell("one two"));
+    const measured = split.measure(row);
+    expect(measured.height).toBe(26);
+    const placed = (slice: number) =>
+      textsOf(split.place(row, measured, { slice, top: 0 }));
+    expect(placed(0)).toEqual([["one", "two"]]);
+    expect(placed(1)).toEqual([["one two"]]);
+  });
+});
+
+describe("a cell's lines", () => {
+  const layout = createRowLayout(
+    fitOf([
+      [0, 60],
+      [1, 60],
+      [2, 60],
+    ]),
+    PADDING,
+  );
+
+  test("are aligned and stand under each other", () => {
+    const row = data(
+      cell("ab\nabc"),
+      cell("ab\nabc", { alignment: "center" }),
+      cell("ab\nabc", { alignment: "right" }),
+    );
+    const placed = layout.place(row, layout.measure(row), {
+      slice: 0,
+      top: 100,
+    });
+    expect(placed.map(({ lines }) => lines.map(({ x }) => x))).toEqual([
+      [5, 5],
+      [80, 75],
+      [155, 145],
+    ]);
+    for (const { lines } of placed) {
+      expect(lines.map(({ baseline }) => baseline)).toEqual([110.5, 120.5]);
+    }
+  });
+
+  test("have the face's height in the middle of theirs", () => {
+    const style = { ...PLAIN, ascent: 1, descent: -0.5, lineHeight: 2.5 };
+    const [line] = placeLines(["a"], style, "left", {
+      x: 0,
+      top: 0,
+      width: 50,
+    });
+    // 5 above a face that reaches 10 above the baseline, and 5 below it.
+    expect(line?.baseline).toBe(15);
+  });
+
+  test("are only those in range on a page", () => {
+    const row = data(cell("a\nb\nc\nd"), cell("one"), cell("x\ny"));
+    const placed = layout.place(row, layout.measure(row), {
+      slice: 0,
+      top: 0,
+      ranges: [
+        { from: 1, to: 3 },
+        { from: 1, to: 1 },
+        { from: 1, to: 2 },
+      ],
+    });
+    expect(textsOf(placed)).toEqual([["b", "c"], [], ["y"]]);
+    expect(placed[0]?.lines[0]?.baseline).toBe(10.5);
+    expect(layout.stacksOf(row, layout.measure(row))).toEqual([
+      { count: 4, lineHeight: 10 },
+      { count: 1, lineHeight: 10 },
+      { count: 2, lineHeight: 10 },
+    ]);
+  });
+});
+
+describe("a group's label", () => {
+  const shape = ({ slice, column, span, text, isRepeated }: CellBox) => [
+    slice,
+    column,
+    span,
+    text,
+    isRepeated,
+  ];
+
+  test("reaches up to the first aggregate", () => {
+    const { cellsOf } = createRowLayout(
+      fitOf([
+        [0, 60],
+        [1, 60],
+        [2, 60],
+        [3, 60],
+      ]),
+      PADDING,
+    );
+    const cells = cellsOf(group(0, "West", "", "", "30", ""));
+    expect(cells.map(shape)).toEqual([
+      [0, 0, 2, "West", false],
+      [0, 2, 1, "30", false],
+      [0, 3, 1, "", false],
+    ]);
+    expect(cells[0]).toMatchObject({ x: 0, width: 120, alignment: "left" });
+    expect(cellsOf(group(0, "West", "5", "", "", "")).map(shape)).toEqual([
+      [0, 0, 4, "West  5", false],
+    ]);
+  });
+
+  test("moves in for each level, but keeps half its room", () => {
+    const { cellsOf } = createRowLayout(fitOf([[0, 110]]), PADDING);
+    const indents = [0, 1, 4, 5].map(
+      (level) => cellsOf(group(level, "West", ""))[0]?.indent,
+    );
+    expect(indents).toEqual([0, 12, 48, 50]);
+  });
+
+  test("is again on the pages that start with a repeated column", () => {
+    const { cellsOf } = createRowLayout(
+      fitOf(
+        [
+          [1, 60],
+          [0, 60],
+        ],
+        [
+          [1, 60],
+          [2, 60],
+          [3, 60],
+        ],
+        [[4, 60]],
+      ),
+      PADDING,
+    );
+    const cells = cellsOf(group(0, "West", "", "7", "", "30", "40"));
+    expect(cells.map(shape)).toEqual([
+      [0, 1, 2, "West  7", false],
+      [1, 1, 2, "West  7", true],
+      [1, 3, 1, "30", false],
+      [2, 4, 1, "40", false],
+    ]);
+  });
+});

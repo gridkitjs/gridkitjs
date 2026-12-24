@@ -112,6 +112,28 @@ export function unsupportedTextError(
   );
 }
 
+/** The table has more columns than a page has room for, at any text size. */
+export function tableTooWideError(columnCount: number): PdfExportError {
+  return new PdfExportError(
+    "table-too-wide",
+    `The table's ${String(columnCount)} columns do not fit the width of a page, even with a character in each. ` +
+      'Set page.fitToWidth: "auto" to split it across pages, use a larger page, or export fewer columns.',
+  );
+}
+
+/** An option that cannot be used. `problem` is a sentence that names it. */
+export function invalidOptionError(problem: string): PdfExportError {
+  return new PdfExportError("invalid-option", `pdfWriter: ${problem}`);
+}
+
+/** What stands above and below the table takes the whole page. */
+export function noRoomForTableError(): PdfExportError {
+  return invalidOptionError(
+    "the header and footer of the pages leave no room for the table. " +
+      "Use a larger page or smaller margins.",
+  );
+}
+
 /** Where a font file came from, for messages about it. */
 export interface FontOrigin {
   /** The option that holds the file: `"fonts.regular"`. */

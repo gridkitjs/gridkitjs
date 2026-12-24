@@ -1,0 +1,90 @@
+import type { ColumnAlignment } from "@gridkitjs/core";
+
+/**
+ * Measures and wraps text that is ready to be drawn, in one face. Widths are
+ * for a size of 1.
+ */
+export interface TextMeasurer {
+  readonly measure: (line: string) => number;
+  /** Lines no wider than `width`, with no text left out. */
+  readonly wrap: (text: string, width: number) => readonly string[];
+  /** The width `text` needs for its lines to break only at line ends. */
+  readonly widestLine: (text: string) => number;
+  /** The width `text` needs for none of its words to be cut. */
+  readonly widestWord: (text: string) => number;
+}
+
+/** How a text is set, as far as its measures go. */
+export interface TextStyle {
+  readonly measurer: TextMeasurer;
+  /** How far the face reaches above and, negative, below the baseline, for a size of 1. */
+  readonly ascent: number;
+  readonly descent: number;
+  /** In points. */
+  readonly fontSize: number;
+  /** From one baseline to the next, by the font size. */
+  readonly lineHeight: number;
+}
+
+/** How a cell's text is set. */
+export interface CellStyle extends TextStyle {
+  readonly alignment: ColumnAlignment;
+}
+
+/** A line in its place: its left end, and the baseline it stands on. */
+export interface PlacedLine {
+  readonly text: string;
+  readonly x: number;
+  readonly baseline: number;
+}
+
+/** Where lines are put, from its top left corner. */
+export interface TextBox {
+  readonly x: number;
+  readonly top: number;
+  readonly width: number;
+}
+
+export function lineHeightOf(style: TextStyle): number {
+  return style.fontSize * style.lineHeight;
+}
+
+export function wrapText(
+  text: string,
+  style: TextStyle,
+  width: number,
+): readonly string[] {
+  return style.measurer.wrap(text, width / style.fontSize);
+}
+
+/** How much of the room beside a line is to its left. */
+const LEFT_SHARES: Readonly<Record<ColumnAlignment, number>> = {
+  left: 0,
+  center: 0.5,
+  right: 1,
+};
+
+/**
+ * Puts lines under each other in a box. The face's height is centred in that
+ * of its line.
+ */
+export function placeLines(
+  lines: readonly string[],
+  style: TextStyle,
+  alignment: ColumnAlignment,
+  box: TextBox,
+): readonly PlacedLine[] {
+  const height = lineHeightOf(style);
+  const firstBaseline =
+    box.top + (height + (style.ascent + style.descent) * style.fontSize) / 2;
+  const share = LEFT_SHARES[alignment];
+  return lines.map((text, index) => ({
+    text,
+    x:
+      share === 0
+        ? box.x
+        : box.x +
+          (box.width - style.measurer.measure(text) * style.fontSize) * share,
+    baseline: firstBaseline + index * height,
+  }));
+}
