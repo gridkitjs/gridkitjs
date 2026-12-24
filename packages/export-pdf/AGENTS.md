@@ -209,7 +209,9 @@ Coordinates are in points from the bottom left corner of the page, upward, in
 `src/document/` only.
 
 Long work awaits `slicer.pause()` between pieces, never once per object: an
-`await` for each of a large table's cells takes several times as long.
+`await` for each of a large table's cells takes several times as long. Node has
+a way to wait of its own there, since it would answer the message a browser's
+slicer sends itself before any other request a server has.
 
 The same input gives the same bytes in the same runtime. The one thing read from
 the clock for a file is its creation date, in `pdfWriter.ts`; nothing reads a
