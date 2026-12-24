@@ -34,33 +34,81 @@ export interface CellPlace {
   readonly row: string;
 }
 
-/** How many characters a message lists before it only counts the rest. */
-const LISTED_CHARACTERS = 3;
+/** Where in an export a text is: in a cell, or in a part of the page. */
+export type TextPlace =
+  | CellPlace
+  | {
+      /** What a reader of the message calls it: `"title"`. */
+      readonly part: string;
+    };
 
-function listCharacters(characters: readonly string[]): string {
-  const listed = characters
-    .slice(0, LISTED_CHARACTERS)
-    .map((character) => `"${character}"`)
-    .join(", ");
-  const rest = characters.length - LISTED_CHARACTERS;
+function describePlace(place: TextPlace): string {
+  return "part" in place
+    ? `the ${place.part}`
+    : `column "${place.columnId}", row "${place.row}"`;
+}
+
+/** Things of one kind met in an export, each once, in the order met. */
+export interface Findings {
+  readonly items: ReadonlySet<string>;
+  readonly first: TextPlace;
+}
+
+/** How many things an error or a warning lists before it counts the rest. */
+const LISTED_IN_ERROR = 3;
+const LISTED_IN_WARNING = 20;
+
+function list(items: Iterable<string>, most: number): string {
+  const all = [...items];
+  const listed = all.slice(0, most).join(", ");
+  const rest = all.length - most;
   return rest > 0 ? `${listed} and ${String(rest)} more` : listed;
+}
+
+function listCharacters({ items }: Findings, most: number): string {
+  return list(
+    Array.from(items, (character) => `"${character}"`),
+    most,
+  );
 }
 
 /**
  * The export has letters, digits or currency signs outside the built-in
  * fonts' encoding, and the app supplied no font.
  */
-export function fontRequiredError(
-  characters: readonly string[],
-  first: CellPlace,
-): PdfExportError {
+export function fontRequiredError(characters: Findings): PdfExportError {
   return new PdfExportError(
     "font-required",
-    `This export has characters PDF's built-in fonts cannot draw: ${listCharacters(characters)}, ` +
-      `first in column "${first.columnId}", row "${first.row}". ` +
+    `This export has characters PDF's built-in fonts cannot draw: ${listCharacters(characters, LISTED_IN_ERROR)}, ` +
+      `first in ${describePlace(characters.first)}. ` +
       "GridKit ships no font: the app must supply a TrueType (.ttf) file that covers them, " +
       'as in pdfWriter({ fonts: { regular: "/fonts/NotoSans-Regular.ttf" } }). ' +
       "See https://gridkitjs.com/docs/export-pdf/fonts.",
+  );
+}
+
+/** The export has characters its font lacks, and the app wants none of those. */
+export function missingGlyphError(characters: Findings): PdfExportError {
+  return new PdfExportError(
+    "missing-glyph",
+    `This export has characters its font does not have: ${listCharacters(characters, LISTED_IN_ERROR)}, ` +
+      `first in ${describePlace(characters.first)}. ` +
+      'Supply a font that has them, or set missingGlyphs: "warn" to draw a box in the place of each.',
+  );
+}
+
+/** The export has text in a script that cannot be laid out. */
+export function unsupportedTextError(
+  script: string,
+  place: TextPlace,
+): PdfExportError {
+  const where = describePlace(place);
+  return new PdfExportError(
+    "unsupported-text",
+    `${where.charAt(0).toUpperCase()}${where.slice(1)} has ${script} text, ` +
+      "which this writer cannot lay out. " +
+      'Print the grid and choose "Save as PDF" instead, ' +
+      'or set unsupportedText: "replace" to draw boxes in its place.',
   );
 }
 
@@ -101,4 +149,60 @@ export function fontError(
     `The font ${font} ${problem}`,
     cause === undefined ? undefined : { cause },
   );
+}
+
+/** What an export has met, by a kind of its caller's. */
+export interface FindingsLog<Kind extends string> {
+  readonly add: (kind: Kind, item: string, place: TextPlace) => void;
+  readonly get: (kind: Kind) => Findings | undefined;
+}
+
+export function createFindingsLog<Kind extends string>(): FindingsLog<Kind> {
+  const log = new Map<Kind, Findings & { readonly items: Set<string> }>();
+  return {
+    add: (kind, item, place) => {
+      const known = log.get(kind);
+      if (known === undefined) {
+        log.set(kind, { items: new Set([item]), first: place });
+      } else {
+        known.items.add(item);
+      }
+    },
+    get: (kind) => log.get(kind),
+  };
+}
+
+/** What a finished export warns about: how each kind is put into words. */
+const WARNING_TEXTS = {
+  "missing-glyph": (characters: Findings) =>
+    "The PDF has a box or a question mark in the place of characters its font does not have: " +
+    `${listCharacters(characters, LISTED_IN_WARNING)}, first in ${describePlace(characters.first)}. ` +
+    "Supply a font that has them.",
+  "unsupported-text": (scripts: Findings) =>
+    "The PDF has boxes or question marks in the place of text the writer cannot lay out: " +
+    `${list(scripts.items, LISTED_IN_WARNING)}, first in ${describePlace(scripts.first)}. ` +
+    'Print the grid and choose "Save as PDF" to have that text.',
+} as const;
+
+export type WarningKind = keyof typeof WARNING_TEXTS;
+
+/** Collects one export's warnings, so that it gives each kind once. */
+export interface Warnings {
+  readonly add: FindingsLog<WarningKind>["add"];
+  /** A message for each kind met, for the console. */
+  readonly messages: () => readonly string[];
+}
+
+export function createWarnings(): Warnings {
+  const log = createFindingsLog<WarningKind>();
+  return {
+    add: log.add,
+    messages: () =>
+      (Object.keys(WARNING_TEXTS) as WarningKind[]).flatMap((kind) => {
+        const findings = log.get(kind);
+        return findings === undefined
+          ? []
+          : [`GridKit: ${WARNING_TEXTS[kind](findings)}`];
+      }),
+  };
 }
