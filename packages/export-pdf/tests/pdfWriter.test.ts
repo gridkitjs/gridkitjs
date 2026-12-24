@@ -243,6 +243,24 @@ describe("the title", () => {
     expect(contentOf(pages)).toContain(title.replace(/\s/g, ""));
   });
 
+  test("goes on over the pages when it is higher than one", async () => {
+    const title = "A title of several words. ".repeat(300);
+    const bytes = await write(tableOf(ROWS), { title });
+    const { pages } = await readPdf(bytes);
+
+    expect(contentOf(pages)).toContain(
+      `${title}c0${ROWS.slice(0, 5).join("")}`.replace(/\s/g, ""),
+    );
+    for (const { texts, height } of pages) {
+      expect(texts.at(-1)?.text).toMatch(/^\d+ \/ \d+$/);
+      for (const { y } of texts) {
+        expect(y).toBeGreaterThan(36);
+        expect(y).toBeLessThan(height - 36);
+      }
+    }
+    expect(await checkSyntax(bytes)).toMatchObject({ exitCode: 0 });
+  });
+
   test("is the document's, or else the file's name is", async () => {
     const titleWith = async (options: ExportWriteContext["options"]) => {
       const context = { ...CONTEXT, options };

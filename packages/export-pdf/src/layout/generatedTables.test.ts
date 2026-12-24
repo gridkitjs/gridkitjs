@@ -104,7 +104,7 @@ interface LaidOut extends LaidOutPages {
   readonly rows: readonly TableRow[];
   readonly drawn: readonly Drawn[];
   readonly room: { readonly width: number; readonly height: number };
-  readonly titleHeight: number;
+  readonly headingSpace: number;
 }
 
 function layOut(seed: number): LaidOut {
@@ -113,7 +113,7 @@ function layOut(seed: number): LaidOut {
   const table = makeTable(choices);
   const width = 200 + below(500);
   const height = 200 + below(400);
-  const titleHeight = below(120);
+  const headingHeight = below(120);
 
   const rows = finish(
     readTable(table, {
@@ -163,7 +163,7 @@ function layOut(seed: number): LaidOut {
       scale: fit.scale,
       sliceCount: fit.slices.length,
       height,
-      titleHeight,
+      headingFor: () => [{ lines: [], height: headingHeight }],
       bandsOf: () => ({}),
     }),
   );
@@ -188,7 +188,7 @@ function layOut(seed: number): LaidOut {
     rows,
     drawn,
     room: { width: width / fit.scale, height: height / fit.scale },
-    titleHeight: titleHeight / fit.scale,
+    headingSpace: pages.firstTableTop / fit.scale,
   };
 }
 
@@ -257,7 +257,7 @@ describe("tables of every shape", () => {
   });
 
   test("stay inside the page and their cells", () => {
-    for (const { seed, drawn, tablePages, room, titleHeight } of TABLES) {
+    for (const { seed, drawn, tablePages, room, headingSpace } of TABLES) {
       const outside: unknown[] = [];
       for (const [index, { pieces }] of tablePages.entries()) {
         let bottom = 0;
@@ -265,7 +265,7 @@ describe("tables of every shape", () => {
           if (Math.abs(top - bottom) > TOLERANCE) outside.push({ index, top });
           bottom = top + height;
         }
-        const own = room.height - (index === 0 ? titleHeight : 0);
+        const own = room.height - (index === 0 ? headingSpace : 0);
         if (bottom > own + TOLERANCE) outside.push({ index, bottom });
       }
       for (const { cell } of drawn) {

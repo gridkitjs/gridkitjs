@@ -5,6 +5,7 @@ import {
   type RgbColor,
 } from "../document/content";
 import type { TableSlice } from "../layout/columnWidths";
+import type { HeadingPart } from "../layout/heading";
 import type { TablePage } from "../layout/paginate";
 import type { PageBands } from "../layout/pages";
 import type { PlacedCell } from "../layout/rowLayout";
@@ -108,18 +109,24 @@ function drawRule(
   });
 }
 
-/** What is on one page of the document. */
-interface PageParts {
+/** The part of the table that is on a page. */
+interface TablePart {
   readonly tablePage: TablePage;
   readonly slice: number;
+  /** From the top margin. */
+  readonly top: number;
+}
+
+/** What is on one page of the document. */
+interface PageParts {
+  readonly heading: HeadingPart<DrawnTextStyle> | undefined;
+  readonly table: TablePart | undefined;
   readonly bands: PageBands;
-  /** Whether it is one of those the title takes room on. */
-  readonly isUnderTitle: boolean;
 }
 
 function placeRows(
   { rows, layout }: LaidOutTable,
-  { tablePage, slice }: PageParts,
+  { tablePage, slice }: TablePart,
 ): readonly PlacedRow[] {
   return tablePage.pieces.flatMap(({ row: index, top, height, ranges }) => {
     const own = rows[index];
@@ -131,34 +138,31 @@ function placeRows(
 
 /** Shapes come before all text, which makes a page smallest. */
 function drawPage(
-  table: LaidOutTable,
-  parts: PageParts,
+  laidOut: LaidOutTable,
+  { heading, table, bands: { footer } }: PageParts,
   page: PageBox,
   look: Look,
 ): FinishedContent {
-  const { title, fit, pages } = table;
-  const { slice, isUnderTitle } = parts;
+  const { fit, pages } = laidOut;
   const content = createPageContent();
 
-  const top = pages.bodyTop + (isUnderTitle ? title.height : 0);
-  const frame = frameAt(page, top, fit.scale);
-  const columns = fit.slices[slice];
-  const rows = placeRows(table, parts);
+  const frame = frameAt(page, table?.top ?? 0, fit.scale);
+  const rows = table === undefined ? [] : placeRows(laidOut, table);
+  const columns = table && fit.slices[table.slice];
   for (const row of rows) fillRow(content, row, frame);
   if (columns !== undefined) {
     for (const row of rows) drawRule(content, row, columns, look.rule, frame);
   }
 
-  if (isUnderTitle && slice === 0) {
-    const titleFrame = frameAt(page, pages.bodyTop);
-    drawLines(content, title.lines, look.title, titleFrame);
+  const headingFrame = frameAt(page, pages.bodyTop);
+  for (const { line, style } of heading?.lines ?? []) {
+    drawLines(content, [line], style, headingFrame);
   }
   for (const { cells } of rows) {
     for (const { box, lines } of cells) {
       drawLines(content, lines, box.style, frame);
     }
   }
-  const { footer } = parts.bands;
   if (footer !== undefined) {
     const bodyHeight = page.height - page.margin.top - page.margin.bottom;
     const footerFrame = frameAt(page, bodyHeight - footer.height);
@@ -167,25 +171,35 @@ function drawPage(
   return content.finish();
 }
 
+/** What is on each page, in the order the document has them. */
+function* partsOf({
+  fit,
+  pages,
+}: LaidOutTable): Generator<Omit<PageParts, "bands">, void> {
+  const { headingPages, heading, tablePages, bodyTop, firstTableTop } = pages;
+  for (const alone of headingPages) yield { heading: alone, table: undefined };
+  for (const [index, tablePage] of tablePages.entries()) {
+    const top = index === 0 ? firstTableTop : bodyTop;
+    for (const slice of fit.slices.keys()) {
+      const isFirst = index === 0 && slice === 0;
+      yield {
+        heading: isFirst ? heading : undefined,
+        table: { tablePage, slice, top },
+      };
+    }
+  }
+}
+
 /** Draws the pages one at a time, in the order the document has them. */
 export function* drawPages(
-  table: LaidOutTable,
+  laidOut: LaidOutTable,
   page: PageBox,
   look: Look,
 ): Generator<FinishedContent, void> {
-  const { fit, pages } = table;
-  let number = 0;
-  for (const [index, tablePage] of pages.tablePages.entries()) {
-    for (const slice of fit.slices.keys()) {
-      const bands = pages.bands[number] ?? {};
-      const isUnderTitle = index === 0;
-      yield drawPage(
-        table,
-        { tablePage, slice, bands, isUnderTitle },
-        page,
-        look,
-      );
-      number += 1;
-    }
+  let index = 0;
+  for (const parts of partsOf(laidOut)) {
+    const bands = laidOut.pages.bands[index] ?? {};
+    yield drawPage(laidOut, { ...parts, bands }, page, look);
+    index += 1;
   }
 }

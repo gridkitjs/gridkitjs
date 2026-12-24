@@ -8,6 +8,7 @@ import {
   type FitToWidth,
   type TableFit,
 } from "../layout/columnWidths";
+import { type HeadingText, layOutHeading } from "../layout/heading";
 import { type LaidOutPages, layoutPages } from "../layout/pages";
 import {
   createRowLayout,
@@ -15,15 +16,9 @@ import {
   type RowLayout,
 } from "../layout/rowLayout";
 import { readTable, type TableRow } from "../layout/tableRows";
-import {
-  lineHeightOf,
-  type PlacedLine,
-  placeLines,
-  wrapText,
-} from "../layout/text";
 import { visitAll, type Work } from "../layout/work";
 import type { TextIssues } from "../text/textIssues";
-import type { DrawnCellStyle, Look } from "./look";
+import type { DrawnCellStyle, DrawnTextStyle, Look } from "./look";
 import type { PageBox } from "./pageOptions";
 
 export interface LayoutInput {
@@ -39,27 +34,16 @@ export interface LaidOutRow extends MeasuredRow {
   readonly row: TableRow<DrawnCellStyle>;
 }
 
-interface Title {
-  /** From the title's top left corner. */
-  readonly lines: readonly PlacedLine[];
-  /** With the space under it. */
-  readonly height: number;
-}
-
 /** A table with a place for everything in it, ready to be drawn. */
 export interface LaidOutTable {
-  readonly title: Title;
   readonly fit: TableFit;
   readonly layout: RowLayout;
   readonly rows: readonly LaidOutRow[];
-  readonly pages: LaidOutPages;
+  readonly pages: LaidOutPages<DrawnTextStyle>;
 }
 
 /** A grid's pixels are 96 to the inch. */
 const POINTS_PER_PIXEL = 0.75;
-
-/** Between the title and the table. */
-const TITLE_GAP = 10;
 
 /**
  * Text wraps, and so its column can be as narrow as its words. A number, a
@@ -74,26 +58,26 @@ function specOf({ type, width }: ExportColumn): ColumnSpec {
   };
 }
 
-function layOutTitle(text: string, { title }: Look, width: number): Title {
-  if (text === "") return { lines: [], height: 0 };
-  const prepared = title.typeface.measurer.prepare(text, { part: "title" });
-  const lines = wrapText(prepared, title, width);
-  return {
-    lines: placeLines(lines, title, "left", { x: 0, top: 0, width }),
-    height: lines.length * lineHeightOf(title) + TITLE_GAP,
-  };
+function headingTexts(
+  title: string,
+  look: Look,
+): readonly HeadingText<DrawnTextStyle>[] {
+  if (title === "") return [];
+  const { measurer } = look.title.typeface;
+  const text = measurer.prepare(title, { part: "title" });
+  return [{ text, style: look.title }];
 }
 
 /** Finds a place for everything on the pages, without drawing any of it. */
 export function* layOutTable(
   table: ExportTable,
-  { page, fitToWidth, title: titleText, look, issues }: LayoutInput,
+  { page, fitToWidth, title, look, issues }: LayoutInput,
 ): Work<LaidOutTable> {
   const { margin } = page;
   const width = page.width - margin.left - margin.right;
   const { padding, pageNumber } = look;
 
-  const title = layOutTitle(titleText, look, width);
+  const heading = headingTexts(title, look);
   const tableRows = yield* readTable(table, {
     cellStyle: (kind, { alignment }) => look.cell(kind, alignment),
     labelStyle: () => look.cell("group", "left"),
@@ -131,7 +115,7 @@ export function* layOutTable(
     scale: fit.scale,
     sliceCount: fit.slices.length,
     height: page.height - margin.top - margin.bottom,
-    titleHeight: title.height,
+    headingFor: (pageHeight) => layOutHeading(heading, width, pageHeight),
     bandsOf: (number, count) => {
       const text = pageNumber.typeface.measurer.prepare(
         `${String(number)} / ${String(count)}`,
@@ -141,5 +125,5 @@ export function* layOutTable(
     },
   });
   issues.check();
-  return { title, fit, layout, rows, pages };
+  return { fit, layout, rows, pages };
 }

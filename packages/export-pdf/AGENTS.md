@@ -98,7 +98,11 @@ In `src/layout/`, one step hands its result to the next:
    lines alone, and holds every rule about which rows stay together.
 5. `pages.ts` makes room for the bands of `bands.ts` above and below the table,
    and paginates again when a band that names the number of pages turns out
-   higher than its room.
+   higher than its room. The title and what is under it (`heading.ts`) take
+   pages of their own when the first one has no room for the table too.
+
+A line of text that is higher than a page's room is an error: nothing is drawn
+over a page's edge.
 
 `generatedTables.test.ts` runs all of them on tables of every shape: no text is
 lost, repeated or outside its cell.
