@@ -17,11 +17,8 @@ import {
   layoutPages,
   type PageBands,
 } from "../layout/pages";
-import {
-  createRowLayout,
-  type MeasuredRow,
-  type RowLayout,
-} from "../layout/rowLayout";
+import type { FlowRow } from "../layout/paginate";
+import { createRowLayout, type RowLayout } from "../layout/rowLayout";
 import { readTable, type TableRow } from "../layout/tableRows";
 import { visitAll, type Work } from "../layout/work";
 import type { TextIssues } from "../text/textIssues";
@@ -51,15 +48,11 @@ export interface LayoutInput {
   readonly progress: Progress;
 }
 
-export interface LaidOutRow extends MeasuredRow {
-  readonly row: TableRow<DrawnCellStyle>;
-}
-
 /** A table with a place for everything in it, ready to be drawn. */
 export interface LaidOutTable {
   readonly fit: TableFit;
   readonly layout: RowLayout;
-  readonly rows: readonly LaidOutRow[];
+  readonly rows: readonly TableRow<DrawnCellStyle>[];
   readonly pages: LaidOutPages<DrawnTextStyle>;
   /** The numbers of the images on the pages, each once. */
   readonly images: readonly number[];
@@ -109,7 +102,7 @@ export function* layOutTable(
     functions: input.functions,
     readContent: createContentReader(look, input.images, input.warnings),
   });
-  const tableRows = yield* readTable(table, {
+  const rows = yield* readTable(table, {
     ...cells,
     rowCells: (kind, row, index) => {
       progress.advance(1);
@@ -124,7 +117,7 @@ export function* layOutTable(
     columnSpec(column, settings.get(column.id)),
   );
   const needs = yield* measureColumns(
-    tableRows,
+    rows,
     specs.map(({ keepsLines }) => keepsLines),
   );
   const fit = fitColumns(specs, needs, {
@@ -137,19 +130,19 @@ export function* layOutTable(
     padding,
     maxLines: table.columns.map(({ id }) => settings.get(id)?.maxLines),
   });
-  const rows: LaidOutRow[] = [];
-  yield* visitAll(tableRows, (row) => {
-    rows.push({ row, ...layout.measure(row) });
+  const flowRows: FlowRow[] = [];
+  yield* visitAll(rows, (row) => {
+    flowRows.push({ kind: row.kind, height: layout.heightOf(row) });
     progress.advance(1);
   });
 
   const tableImages = [...input.images.images.keys()];
   const pages = yield* layoutPages({
     flow: {
-      rows: rows.map(({ row: { kind }, height }) => ({ kind, height })),
+      rows: flowRows,
       stacksOf: (index) => {
-        const own = rows[index];
-        return own === undefined ? [] : layout.stacksOf(own.row, own);
+        const row = rows[index];
+        return row === undefined ? [] : layout.stacksOf(row);
       },
       padding,
     },

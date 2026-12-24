@@ -260,7 +260,7 @@ export function createPageContent(isMarked = true): PageContent {
       );
     } else {
       operators.push(
-        `${operands([to.x - from.x, to.y - from.y], COORDINATE_DECIMALS)} Td`,
+        `${pdfNumber(to.x - from.x)} ${pdfNumber(to.y - from.y)} Td`,
       );
     }
     mode = { kind: "text", ...to, slanted };

@@ -92,15 +92,21 @@ export function hexString(bytes: Iterable<number>): PdfValue {
   return asValue(`<${hex}>`);
 }
 
+/** Codes of two bytes each, as text in an embedded font is written in. */
+export function codeString(codes: readonly number[]): PdfValue {
+  let hex = "";
+  for (const code of codes) hex += hexByte(code >> 8) + hexByte(code & 0xff);
+  return asValue(`<${hex}>`);
+}
+
 /** Text as UTF-16BE, in hexadecimal. */
 export function utf16String(text: string): PdfValue {
   const wellFormed = text.toWellFormed();
-  let hex = "";
-  for (let index = 0; index < wellFormed.length; index += 1) {
-    const unit = wellFormed.charCodeAt(index);
-    hex += hexByte(unit >> 8) + hexByte(unit & 0xff);
-  }
-  return asValue(`<${hex}>`);
+  return codeString(
+    Array.from({ length: wellFormed.length }, (_, index) =>
+      wellFormed.charCodeAt(index),
+    ),
+  );
 }
 
 /** What makes a string UTF-16BE to a reader that expects one of text. */

@@ -1,6 +1,6 @@
 import type { PageFont } from "../document/content";
 import type { PdfDocument } from "../document/document";
-import { byteString, hexString, type PdfValue } from "../document/objects";
+import { byteString, codeString, type PdfValue } from "../document/objects";
 import { type BuiltInFont, HELVETICA } from "../font/builtInFonts";
 import type { TrueTypeFont } from "../font/trueTypeFont";
 import type { StopSignal } from "../platform";
@@ -92,7 +92,7 @@ export function createTypefaces({
     return share(
       font,
       draw,
-      (line) => hexString(encode(line)),
+      (line) => codeString(encode(line)),
       () => document.addEmbeddedFont(used),
     );
   };

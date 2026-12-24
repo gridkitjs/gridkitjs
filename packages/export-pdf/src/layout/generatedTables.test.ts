@@ -158,18 +158,16 @@ function layOut(seed: number): LaidOut {
     fitToWidth: chance(50) ? "auto" : false,
   });
   const layout = createRowLayout(fit, { padding: PADDING, maxLines: [] });
-  const measured = rows.map((row) => layout.measure(row));
   const pages = finish(
     layoutPages({
       flow: {
-        rows: rows.map(({ kind }, index) => ({
-          kind,
-          height: measured[index]?.height ?? 0,
+        rows: rows.map((row) => ({
+          kind: row.kind,
+          height: layout.heightOf(row),
         })),
         stacksOf: (index) => {
           const row = rows[index];
-          const own = measured[index];
-          return row && own ? layout.stacksOf(row, own) : [];
+          return row ? layout.stacksOf(row) : [];
         },
         padding: PADDING,
       },
@@ -186,10 +184,9 @@ function layOut(seed: number): LaidOut {
       pieces.flatMap((piece) => {
         const { row: index, top, height, ranges, isRepeated } = piece;
         const row = rows[index];
-        const own = measured[index];
-        if (row === undefined || own === undefined) return [];
+        if (row === undefined) return [];
         const at = { slice, top, height, ranges };
-        return layout.place(row, own, at).map((cell) => ({
+        return layout.place(row, at).map((cell) => ({
           page: down * fit.slices.length + slice,
           row: index,
           piece,

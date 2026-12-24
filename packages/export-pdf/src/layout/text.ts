@@ -7,7 +7,7 @@ import type { ColumnAlignment } from "@gridkitjs/core";
 export interface TextMeasurer {
   readonly measure: (line: string) => number;
   /** Lines no wider than `width`, with no text left out. */
-  readonly wrap: (text: string, width: number) => readonly string[];
+  readonly wrap: (text: string, width: number) => readonly TextLine[];
   /** The width `text` needs for its lines to break only at line ends. */
   readonly widestLine: (text: string) => number;
   /** The width `text` needs for none of its words to be cut. */
@@ -65,30 +65,8 @@ export function wrapText(
   text: string,
   style: TextStyle,
   width: number,
-): readonly string[] {
-  return style.measurer.wrap(text, width / style.fontSize);
-}
-
-/** What says where a line may break: a line has none but a hyphen it shows. */
-const BREAK_MARKS = /[\u00ad\u200b]/g;
-
-/** The lines `text` was wrapped into, with which of them end a word. */
-export function textLines(
-  text: string,
-  lines: readonly string[],
 ): readonly TextLine[] {
-  const last = lines.length - 1;
-  if (last === 0) return lines.map((line) => ({ text: line, endsWord: false }));
-  const whole = text.replace(BREAK_MARKS, "");
-  let end = 0;
-  return lines.map((line, index) => {
-    const own = line.replace(BREAK_MARKS, "");
-    end = whole.indexOf(own, end) + own.length;
-    return {
-      text: line,
-      endsWord: index < last && /\s/.test(whole.charAt(end)),
-    };
-  });
+  return style.measurer.wrap(text, width / style.fontSize);
 }
 
 /** How much of the room beside a line is to its left. */

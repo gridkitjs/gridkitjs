@@ -59,9 +59,11 @@ describe("measuring", () => {
     const text = measurer.prepare("m\u00adm\u200bm", PLACE);
 
     expect(measurer.widestLine(text)).toBeCloseTo(3 * 0.833);
-    expect(measurer.wrap(text, Infinity)).toEqual(["mmm"]);
-    const [first = ""] = measurer.wrap(text, 1.5);
-    expect(measurer.measure(first)).toBeCloseTo(0.833 + 0.333);
+    expect(measurer.wrap(text, Infinity)).toEqual([
+      { text: "mmm", endsWord: false },
+    ]);
+    const [first] = measurer.wrap(text, 1.5);
+    expect(measurer.measure(first?.text ?? "")).toBeCloseTo(0.833 + 0.333);
   });
 
   test("a line of the box's own width stays whole", () => {
@@ -70,7 +72,9 @@ describe("measuring", () => {
 
     // As a layout does: to points with padding, and back.
     const box = measurer.widestLine(text) * 9 + 10;
-    expect(measurer.wrap(text, (box - 10) / 9)).toEqual([text]);
+    expect(measurer.wrap(text, (box - 10) / 9)).toEqual([
+      { text, endsWord: false },
+    ]);
   });
 });
 

@@ -1,12 +1,7 @@
-import { hexString, type PdfValue, utf16String } from "./objects";
+import { codeString, utf16String } from "./objects";
 
 /** The most entries ISO 32000-1 section 9.10.3 allows in one block. */
 const ENTRIES_PER_BLOCK = 100;
-
-/** A two-byte character code, as text in an embedded font is written in. */
-function codeString(code: number): PdfValue {
-  return hexString([code >> 8, code & 0xff]);
-}
 
 /**
  * The map a reader searches and copies text with (ISO 32000-1 section
@@ -15,7 +10,8 @@ function codeString(code: number): PdfValue {
  */
 export function toUnicodeMap(characters: readonly string[]): string {
   const entries = characters.map(
-    (character, index) => `${codeString(index + 1)} ${utf16String(character)}`,
+    (character, index) =>
+      `${codeString([index + 1])} ${utf16String(character)}`,
   );
   const blocks: string[] = [];
   for (let start = 0; start < entries.length; start += ENTRIES_PER_BLOCK) {

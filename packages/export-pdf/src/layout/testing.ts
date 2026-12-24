@@ -1,7 +1,7 @@
 import type { ExportColumn } from "@gridkitjs/core";
 
 import type { RowKind, TableReader } from "./tableRows";
-import type { CellStyle, TextMeasurer } from "./text";
+import type { CellStyle, TextLine, TextMeasurer } from "./text";
 import type { Work } from "./work";
 
 /** Runs work to its end without a pause. */
@@ -17,8 +17,8 @@ export const SQUARE: TextMeasurer = {
   measure: (line) => line.length,
   wrap: (text, width) => {
     const most = Math.max(1, Math.floor(width + 1e-6));
-    return text.split("\n").flatMap((paragraph) => {
-      const lines: string[] = [];
+    const lines = text.split("\n").flatMap((paragraph) => {
+      const own: TextLine[] = [];
       let line = "";
       for (const word of paragraph.split(" ")) {
         const longer = line === "" ? word : `${line} ${word}`;
@@ -26,15 +26,16 @@ export const SQUARE: TextMeasurer = {
           line = longer;
           continue;
         }
-        if (line !== "") lines.push(line);
+        if (line !== "") own.push({ text: line, endsWord: true });
         line = word;
         while (line.length > most) {
-          lines.push(line.slice(0, most));
+          own.push({ text: line.slice(0, most), endsWord: false });
           line = line.slice(most);
         }
       }
-      return [...lines, line];
+      return [...own, { text: line, endsWord: true }];
     });
+    return lines.with(-1, { text: lines.at(-1)?.text ?? "", endsWord: false });
   },
   widestLine: (text) =>
     Math.max(...text.split("\n").map((line) => line.length)),

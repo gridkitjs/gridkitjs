@@ -3,7 +3,6 @@ import {
   lineHeightOf,
   type PlacedLine,
   placeLines,
-  textLines,
   type TextStyle,
   wrapText,
 } from "./text";
@@ -55,7 +54,7 @@ export function layOutHeading<Style extends TextStyle>(
   for (const { kind, text, style } of texts) {
     const height = lineHeightOf(style);
     if (height > pageHeight + TOLERANCE) throw lineTooHighError();
-    for (const line of textLines(text, wrapText(text, style, width))) {
+    for (const line of wrapText(text, style, width)) {
       if (top + height > pageHeight + TOLERANCE) endPart();
       const placed = placeLines([line], style, "left", { x: 0, top, width });
       lines.push(...placed.map((own) => ({ kind, line: own, style })));

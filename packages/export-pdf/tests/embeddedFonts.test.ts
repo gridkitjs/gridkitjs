@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { createPageContent } from "../src/document/content";
 import type { PdfDocument } from "../src/document/document";
-import { hexString } from "../src/document/objects";
+import { codeString } from "../src/document/objects";
 import type { TrueTypeFont } from "../src/font/trueTypeFont";
 import { createFontFace } from "../src/text/fontFace";
 import {
@@ -32,7 +32,7 @@ async function addLines(
       color: [0, 0, 0],
       x: 20,
       y: PAGE.height - (line + 1) * LINE_HEIGHT,
-      text: hexString(codes),
+      text: codeString(codes),
     });
   });
   await document.addPage({ ...PAGE, content: content.finish() });
@@ -134,7 +134,7 @@ describe("imitated faces", () => {
           font,
           size: 20,
           color: [0, 0, 0],
-          text: hexString(face.encode("Вкупно")),
+          text: codeString(face.encode("Вкупно")),
         });
       }
       await document.addPage({ ...PAGE, content: content.finish() });
@@ -181,9 +181,7 @@ describe("a subset", () => {
           ),
           file,
         }),
-        glyphs.map((line) =>
-          line.flatMap((glyph) => [glyph >> 8, glyph & 0xff]),
-        ),
+        glyphs,
       ),
     );
 

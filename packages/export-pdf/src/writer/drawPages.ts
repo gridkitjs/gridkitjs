@@ -268,8 +268,8 @@ function placeRows(
     ({ row, top, height, isRepeated, ranges }) => {
       const own = rows[row];
       if (own === undefined) return [];
-      const cells = layout.place(own.row, own, { slice, top, height, ranges });
-      return [{ row, kind: own.row.kind, isRepeated, top, height, cells }];
+      const cells = layout.place(own, { slice, top, height, ranges });
+      return [{ row, kind: own.kind, isRepeated, top, height, cells }];
     },
   );
 }
@@ -392,7 +392,7 @@ export async function* drawPages(
   drawing: Drawing,
 ): AsyncGenerator<FinishedContent, void> {
   const tagger = createTagger(drawing.document.structure, {
-    hasNames: laidOut.rows[0]?.row.kind === "header",
+    hasNames: laidOut.rows[0]?.kind === "header",
   });
   let index = 0;
   for (const parts of partsOf(laidOut)) {

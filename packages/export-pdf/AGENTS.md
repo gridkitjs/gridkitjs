@@ -109,7 +109,9 @@ In `src/layout/`, one step hands its result to the next:
    fit a page: narrower columns, a smaller table, or a table split into slices,
    each a page across.
 3. `rowLayout.ts` finds a row's cells on every slice, wraps their texts, and
-   says where each line of them is drawn.
+   says where each line of them is drawn. It wraps a text once for the row's
+   height and again to draw it: the lines of a large table are never all in
+   memory.
 4. `paginate.ts` breaks the rows into pages. It works on heights and counts of
    lines alone, and holds every rule about which rows stay together.
 5. `pages.ts` makes room for the bands of `bands.ts` above and below the table,
