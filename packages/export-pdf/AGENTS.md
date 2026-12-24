@@ -33,10 +33,10 @@ new folder under `src/` needs an entry there and a row here.
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | `src/index.ts`    | The entry point: `PdfExportError` and `PdfExportErrorCode`.                                                                                                                  | the layers, `core`         |
 | `src/platform.ts` | The runtime's globals, `deflate`, `fetchBytes`, and the slicer that lets a page draw while an export runs.                                                                   | nothing                    |
-| `src/errors.ts`   | `PdfExportError` and its messages.                                                                                                                                           | nothing                    |
+| `src/errors.ts`   | `PdfExportError` and its messages, and the warnings an export collects.                                                                                                      | nothing                    |
 | `src/document/`   | The file format: objects and their syntax, object and cross-reference streams, pages, what is drawn on them, metadata. Knows no table and no font's metrics or format.       | `platform.ts`, `errors.ts` |
 | `src/font/`       | The built-in Helvetica fonts' encoding and metrics, and the reader and subsetter of the TrueType files an app supplies. Bytes in, numbers or bytes out: knows no PDF syntax. | `errors.ts`                |
-| `src/text/`       | A supplied font as one document's text uses it: the code each character is written in.                                                                                       | `font/`, `errors.ts`       |
+| `src/text/`       | Text as one document draws it: preparing, measuring and wrapping it, the code each character is written in, and what happens to text that cannot be drawn.                   | `font/`, `errors.ts`       |
 | `src/writer/`     | What puts the layers together. So far it loads the files an app supplies.                                                                                                    | all of the above, `core`   |
 
 In `src/document/`:
@@ -61,6 +61,27 @@ Text in an embedded font is written in a code per **character**, not per glyph:
 fonts draw some characters, such as U+002D and U+2010, with one glyph, and the
 text has to copy out as it was. `src/text/fontFace.ts` gives the codes out as
 text is written, and the document asks for the subset when it is finished.
+
+In `src/text/`:
+
+- `textMeasurer.ts` is what a layout uses, one for each font of an export.
+  Its `prepare` takes an app's text; everything after that takes what it
+  returned. Text of ordinary characters is prepared and measured in one pass
+  over a table of widths, since a large table has hundreds of thousands of
+  cells: what needs more, such as a mark or a line end, keeps its characters
+  out of that table.
+- `cleanText.ts` composes text and drops what draws nothing, `scripts.ts`
+  finds text that needs shaping or runs from right to left, and
+  `lineBreaking.ts` breaks lines and knows no font.
+- `fontFace.ts` and `builtInFace.ts` encode text for the two kinds of font,
+  with the look-alikes of `fallbacks.ts` for characters a font lacks.
+- `textIssues.ts` holds what an export does about text it cannot draw. Such
+  text ends in an error or in one warning of its kind per export, never in
+  silence. Call its `check` once all the text so far is prepared, so that the
+  error for a missing font lists every character the app's font needs.
+
+The scripts in `scripts.ts` are a list of what is **drawn**, so that any other
+is refused rather than drawn in the wrong order.
 
 `src/writer/fontLoader.ts` loads a font when an export first needs it and keeps
 it for the writer's other exports, in the writer's own closure: no cache is
