@@ -1,5 +1,5 @@
 import { deflate, encodeUtf8, joinBytes, type Slicer } from "../platform";
-import { createFingerprint } from "./fingerprint";
+import { fingerprintOf } from "./fingerprint";
 import {
   type ObjectId,
   pdfArray,
@@ -81,7 +81,6 @@ interface PendingObject {
 export function createPdfFile(slicer: Slicer): PdfFile {
   const parts: Uint8Array[] = [];
   let length = 0;
-  const fingerprint = createFingerprint();
 
   // An object's cross-reference entry, by its id. Object 0 heads the list of
   // free objects, of which there are no others.
@@ -96,7 +95,6 @@ export function createPdfFile(slicer: Slicer): PdfFile {
   const append = (bytes: Uint8Array) => {
     parts.push(bytes);
     length += bytes.length;
-    fingerprint.add(bytes);
   };
   append(HEADER);
 
@@ -196,7 +194,7 @@ export function createPdfFile(slicer: Slicer): PdfFile {
     flush: () => writePending(OBJECTS_PER_STREAM),
     finish: async ({ catalog, information }) => {
       await writePending(1);
-      const identifier = fingerprint.value();
+      const identifier = await fingerprintOf(parts, slicer);
       // The table is a stream object with an entry in itself, so its place
       // is settled before it is written.
       const id = allocate();
