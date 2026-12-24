@@ -121,6 +121,15 @@ export function tableTooWideError(columnCount: number): PdfExportError {
   );
 }
 
+/** The page's header and footer take the whole page. */
+export function noRoomForTableError(): PdfExportError {
+  return new PdfExportError(
+    "invalid-option",
+    "pdfWriter: pageHeader and pageFooter leave no room for the table on the page. " +
+      "Shorten them, or use a larger page or smaller margins.",
+  );
+}
+
 /** Where a font file came from, for messages about it. */
 export interface FontOrigin {
   /** The option that holds the file: `"fonts.regular"`. */

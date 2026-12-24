@@ -96,6 +96,12 @@ In `src/layout/`, one step hands its result to the next:
    says where each line of them is drawn.
 4. `paginate.ts` breaks the rows into pages. It works on heights and counts of
    lines alone, and holds every rule about which rows stay together.
+5. `pages.ts` makes room for the bands of `bands.ts` above and below the table,
+   and paginates again when a band that names the number of pages turns out
+   higher than its room.
+
+`generatedTables.test.ts` runs all of them on tables of every shape: no text is
+lost, repeated or outside its cell.
 
 Long steps are `Work` (`work.ts`), a generator that yields where the writer may
 pause, so that layout stays free of promises and is tested without them.
