@@ -16,6 +16,7 @@
   "dependencies": {
     "@gridkitjs/core": "workspace:*",
     "@gridkitjs/dom": "workspace:*",
+    "@gridkitjs/export-pdf": "workspace:*",
     "@gridkitjs/export-xlsx": "workspace:*",
     "@gridkitjs/forms": "workspace:*",
     "@gridkitjs/forms-core": "workspace:*",
