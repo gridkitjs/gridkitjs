@@ -67,6 +67,18 @@ export interface ExportWriteContext {
   /** The grid's messages, over the defaults. */
   readonly messages: GridMessages;
   /**
+   * The grid's `label`, as a title for a document that has none of its own.
+   * `undefined` when the grid has none.
+   */
+  readonly label?: string | undefined;
+  /**
+   * The id of every data column of the grid, those the table leaves out
+   * included, so that a writer with settings by column can tell a column
+   * that is hidden from one that does not exist. `exportFile` always sets
+   * it; a context built by hand may leave it out.
+   */
+  readonly columnIds?: readonly string[] | undefined;
+  /**
    * The export's options, where a writer finds its own settings: the CSV
    * writer reads `csv`, the JSON writer `json`. A writer of the app's own
    * takes its settings when it is made instead, as a closure. A writer that

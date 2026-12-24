@@ -60,7 +60,7 @@ The second argument, an `ExportOptions`, narrows the export. Every field is opti
 | `ExportColumn`          | `{ id, header, type, format?, alignment, width }`          | `header` is the column's name as text (`resolveColumnHeaderText`), never header markup. `type` is `"string"` when the column has none. `width` is as rendered, or as a hidden column would start. |
 | `ExportCell`            | `{ value, text }`                                          | `text` is what the grid shows. `value` is an `ExportScalar` — `string \| number \| boolean \| Date \| null` — for a format that stores types, such as a spreadsheet.                              |
 | `ExportRow`             | `ExportDataRow \| ExportGroupRow \| ExportGroupSummaryRow` | A body row. Discriminate on `kind`.                                                                                                                                                               |
-| `ExportDataRow`         | `{ kind: "data", rowId, cells }`                           | One row of data.                                                                                                                                                                                  |
+| `ExportDataRow`         | `{ kind: "data", rowId, cells, row? }`                     | One row of data. `row` is the app's own row object, not a copy: read it, never write to it.                                                                                                       |
 | `ExportGroupRow`        | `{ kind: "group", level, groupId, label, count, cells }`   | A group header. `label` reads `"Region: West"`, a missing value as `messages.blankGroupValue`. `count` is the data rows under it, at every depth. `cells` hold its aggregates when shown inline.  |
 | `ExportGroupSummaryRow` | `{ kind: "groupSummary", level, cells }`                   | A group's aggregates as a row of their own, under `groupAggregateDisplay: "row"`.                                                                                                                 |
 | `ExportTotalRow`        | `{ kind: "total", cells }`                                 | The grand total, in `footer` — `null` when there are no aggregates.                                                                                                                               |
@@ -213,7 +213,33 @@ const htmlWriter: ExportWriter = {
 | `mimeType`      | `string`                                                 | The file's media type — the `Blob`'s `type`.                                                      |
 | `write`         | `(table, context) => string \| Uint8Array \| Promise<…>` | The file's contents: text, bytes, or a promise of either for a writer that loads a library first. |
 
-`write`'s second argument, an `ExportWriteContext`, carries the grid's `locale`, its `messages` over the defaults, and the export's `options` — a `GridExportOptions`, below — where the built-in writers find their settings: `csvWriter` reads `options.csv`, `jsonWriter` `options.json`. A writer of your own takes its settings when you make it, in a closure.
+`write`'s second argument, an `ExportWriteContext`, carries the grid's `locale`, its `messages` over the defaults, its `label` when it has one, the `columnIds` of every data column it has (hidden ones and those marked `exportable: false` too), and the export's `options` — a `GridExportOptions`, below — where the built-in writers find their settings: `csvWriter` reads `options.csv`, `jsonWriter` `options.json`. A writer of your own takes its settings when you make it, in a closure.
+
+A data row's `row` is typed `unknown`, since a writer is made without knowing the grid it will serve. A writer of your own that needs a field the export leaves out reads it from there, after narrowing it to your row type:
+
+```ts title="linksWriter.ts"
+import type { ExportWriter } from "@gridkitjs/core";
+
+interface Order {
+  id: number;
+  url: string;
+}
+
+export const linksWriter: ExportWriter = {
+  format: "links",
+  fileExtension: "txt",
+  mimeType: "text/plain;charset=utf-8",
+  write: (table, { label }) =>
+    [
+      label ?? "Orders",
+      ...table.rows.flatMap((entry) =>
+        entry.kind === "data" ? [(entry.row as Order).url] : [],
+      ),
+    ].join("\n"),
+};
+```
+
+`row`, `label` and `columnIds` are optional in their types, so a table or a context you build by hand may leave them out; `buildExportTable` always sets `row`, and `exportFile` always sets `columnIds`.
 
 | Writer       | Format   | Extension | MIME type                | Writes                                                                                    |
 | ------------ | -------- | --------- | ------------------------ | ----------------------------------------------------------------------------------------- |

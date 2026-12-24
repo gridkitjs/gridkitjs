@@ -122,6 +122,20 @@ describe("buildExportTable", () => {
     ]);
   });
 
+  test("gives each data row the app's own row object", () => {
+    const table = buildExportTable(
+      sourceFor({ defaultGroupBy: [{ columnId: "Region" }] }),
+    );
+    const given = table.rows.flatMap((row) =>
+      row.kind === "data" ? [row.row] : [],
+    );
+
+    expect(given).toHaveLength(3);
+    expect(given[0]).toBe(orders[1]);
+    expect(given[1]).toBe(orders[0]);
+    expect(given[2]).toBe(orders[2]);
+  });
+
   test("describes each column by its text header, type, alignment and width", () => {
     const table = buildExportTable(
       sourceFor({ defaultColumnSizing: { Amount: 200 } }),

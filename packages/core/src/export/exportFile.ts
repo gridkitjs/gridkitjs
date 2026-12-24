@@ -10,11 +10,14 @@ import type {
 
 /**
  * What `exportFile` exports from: an `ExportSource` whose messages are the
- * grid's whole set, since a writer may print any of them. A
- * `GridCommandContext` is one as it stands.
+ * grid's whole set, since a writer may print any of them, and that may carry
+ * the grid's `label`. A `GridCommandContext` is one as it stands.
  */
 export interface ExportFileSource<Row> extends ExportSource<Row> {
   readonly messages: GridMessages;
+  readonly options: ExportSource<Row>["options"] & {
+    readonly label?: string | undefined;
+  };
 }
 
 /**
@@ -127,6 +130,8 @@ export function exportFile<Row>(
   const content = writer.write(buildExportTable(source, options), {
     locale: source.options.locale,
     messages: source.messages,
+    label: source.options.label,
+    columnIds: source.view.dataColumns.map(({ id }) => id),
     options,
   });
   const fileName = fileNameFor(options, writer);

@@ -108,7 +108,35 @@ describe("exportFile", () => {
       exportFile(source({ locale: "mk" }), writer, options, writers),
     ).toMatchObject({ fileName: "orders.txt" });
     expect(calls).toEqual([
-      { locale: "mk", messages: defaultMessages, options },
+      {
+        locale: "mk",
+        messages: defaultMessages,
+        columnIds: ["Id", "Name"],
+        options,
+      },
+    ]);
+  });
+
+  test("gives the writer the grid's label, and every column's id, exported or not", () => {
+    const { writer, calls } = recordingWriter();
+
+    expect(
+      exportFile(
+        source({
+          label: "Orders",
+          columns: [
+            { field: "Id", exportable: false },
+            { field: "Name" },
+            { field: "Notes", hidden: true },
+          ],
+        }),
+        writer,
+        {},
+        writers,
+      ),
+    ).toMatchObject({ content: "Name" });
+    expect(calls).toMatchObject([
+      { label: "Orders", columnIds: ["Id", "Name", "Notes"] },
     ]);
   });
 

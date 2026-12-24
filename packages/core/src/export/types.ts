@@ -44,6 +44,13 @@ export interface ExportDataRow {
   readonly kind: "data";
   readonly rowId: string;
   readonly cells: readonly ExportCell[];
+  /**
+   * The app's own row object, the one in its data and not a copy, for a
+   * writer that styles or links a row by a field the export leaves out. Read
+   * it, never write to it. `buildExportTable` always sets it; a table built
+   * by hand may leave it out.
+   */
+  readonly row?: unknown;
 }
 
 /**
