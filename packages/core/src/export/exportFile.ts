@@ -57,27 +57,23 @@ function fileNameFor(options: GridExportOptions, writer: ExportWriter): string {
 }
 
 /**
- * A promise that rejects with `signal`'s reason once it aborts, at once when
- * it already has, and `release`, which stops listening for that.
+ * Calls `listener` with `signal`'s reason once it aborts, at once when it
+ * already has. Returns what stops listening for that.
  */
-function abortOf(signal: ExportAbortSignal): {
-  readonly promise: Promise<never>;
-  readonly release: () => void;
-} {
-  const { promise, reject } = Promise.withResolvers<never>();
+function onAbort(
+  signal: ExportAbortSignal,
+  listener: (reason: unknown) => void,
+): () => void {
   const abort = (): void => {
-    reject(signal.reason);
+    listener(signal.reason);
   };
   if (signal.aborted) {
     abort();
   } else {
     signal.addEventListener("abort", abort);
   }
-  return {
-    promise,
-    release: () => {
-      signal.removeEventListener("abort", abort);
-    },
+  return () => {
+    signal.removeEventListener("abort", abort);
   };
 }
 
@@ -92,11 +88,14 @@ async function unlessAborted<Content>(
   if (signal === undefined) {
     return content;
   }
-  const abort = abortOf(signal);
+  let release = (): void => {};
+  const aborted = new Promise<never>((_resolve, reject) => {
+    release = onAbort(signal, reject);
+  });
   try {
-    return await Promise.race([abort.promise, content]);
+    return await Promise.race([aborted, content]);
   } finally {
-    abort.release();
+    release();
   }
 }
 
@@ -125,7 +124,9 @@ export function exportFile<Row>(
   }
   const { signal } = options;
   if (signal?.aborted === true) {
-    return abortOf(signal).promise;
+    return new Promise((_resolve, reject) => {
+      onAbort(signal, reject);
+    });
   }
   const content = writer.write(buildExportTable(source, options), {
     locale: source.options.locale,
