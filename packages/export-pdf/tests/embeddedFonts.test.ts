@@ -116,6 +116,38 @@ describe("text in an embedded font", () => {
   });
 });
 
+describe("imitated faces", () => {
+  test("read back where they were drawn", async () => {
+    const face = createFontFace(readFont(NOTO_SANS));
+    const places = [
+      { x: 20, y: 160, imitate: { bold: true, italic: false } },
+      { x: 30, y: 130, imitate: { bold: false, italic: true } },
+      { x: 40.5, y: 100, imitate: { bold: true, italic: true } },
+      { x: 20, y: 70, imitate: undefined },
+    ];
+    const bytes = await writePdf(async (document) => {
+      const font = document.addEmbeddedFont(face.used);
+      const content = createPageContent();
+      for (const place of places) {
+        content.showText({
+          ...place,
+          font,
+          size: 20,
+          color: [0, 0, 0],
+          text: hexString(face.encode("Вкупно")),
+        });
+      }
+      await document.addPage({ ...PAGE, content: content.finish() });
+    });
+
+    expect(await checkSyntax(bytes)).toMatchObject({ exitCode: 0 });
+    const { pages } = await readPdf(bytes);
+    expect(pages[0]?.texts).toMatchObject(
+      places.map(({ x, y }) => ({ text: "Вкупно", x, y, fontSize: 20 })),
+    );
+  });
+});
+
 describe("a subset", () => {
   // Accented letters are made of parts, some of which have parts themselves.
   const LINES = [

@@ -72,9 +72,9 @@ the clock for its output or a random number.
 
 ## State
 
-| Machine                | File                      | States                                                                | Tests                          |
-| ---------------------- | ------------------------- | --------------------------------------------------------------------- | ------------------------------ |
-| `Mode` of a page drawn | `src/document/content.ts` | `graphics`, `text` (inside a text object, with where its line starts) | `src/document/content.test.ts` |
+| Machine                | File                      | States                                                                                     | Tests                          |
+| ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------ |
+| `Mode` of a page drawn | `src/document/content.ts` | `graphics`, `text` (inside a text object, with where its line starts and whether it leans) | `src/document/content.test.ts` |
 
 The convention is in the root [State](../../AGENTS.md#state) section.
 

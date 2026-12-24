@@ -28,6 +28,63 @@ const run = (text: string, x: number, y: number) => ({
   text: byteString(text),
 });
 
+describe("imitated faces", () => {
+  const regular = { bold: false, italic: false };
+
+  test("bold is an outline of the text's own colour", () => {
+    expect(
+      operatorsOf((content) => {
+        const bold = { ...regular, bold: true };
+        content.showText({ ...run("a", 1, 2), color: RED, imitate: bold });
+        content.showText({ ...run("b", 1, 2), color: RED, imitate: bold });
+        content.showText({ ...run("c", 1, 2), color: RED, imitate: regular });
+      }),
+    ).toEqual([
+      "BT",
+      "1 2 Td",
+      "1 0 0 rg",
+      "2 Tr",
+      "1 0 0 RG",
+      "0.27 w",
+      "/F1 9 Tf",
+      "(a) Tj",
+      "0 0 Td",
+      "(b) Tj",
+      "0 0 Td",
+      "0 Tr",
+      "(c) Tj",
+      "ET",
+    ]);
+  });
+
+  test("italic leans, and the line after it does not", () => {
+    expect(
+      operatorsOf((content) => {
+        const italic = { ...regular, italic: true };
+        content.showText(run("a", 1, 2));
+        content.showText({ ...run("b", 1, 20), imitate: italic });
+        content.showText({ ...run("c", 1, 40), imitate: italic });
+        content.showText(run("d", 1, 60));
+        content.showText(run("e", 1, 80));
+      }),
+    ).toEqual([
+      "BT",
+      "1 2 Td",
+      "/F1 9 Tf",
+      "(a) Tj",
+      "1 0 0.2126 1 1 20 Tm",
+      "(b) Tj",
+      "1 0 0.2126 1 1 40 Tm",
+      "(c) Tj",
+      "1 0 0 1 1 60 Tm",
+      "(d) Tj",
+      "0 20 Td",
+      "(e) Tj",
+      "ET",
+    ]);
+  });
+});
+
 describe("shapes", () => {
   test("sets a colour or line width only when it changes", () => {
     const box = { x: 1, y: 2, width: 3, height: 4 };
