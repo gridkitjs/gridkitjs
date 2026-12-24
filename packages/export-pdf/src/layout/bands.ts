@@ -25,20 +25,23 @@ const SLOTS = ["left", "center", "right"] as const satisfies ColumnAlignment[];
 
 /**
  * Lays out a band. Its texts share the width equally and wrap in their part
- * of it, so they never run into each other.
+ * of it, so they never run into each other. A text in the center has the
+ * middle third of the page beside any other, so that it is in the center of
+ * the page.
  */
 export function placeBand(
   band: Band,
   style: TextStyle,
   width: number,
 ): PlacedBand {
-  const used = SLOTS.flatMap((slot) => {
-    const text = band[slot];
-    return text === undefined || text === "" ? [] : [{ slot, text }];
-  });
-  const slotWidth = width / used.length;
-  const slots = used.map(({ slot, text }, index) => {
-    const lines = wrapText(text, style, slotWidth);
+  const { left = "", center = "", right = "" } = band;
+  const texts = { left, center, right };
+  const used = SLOTS.filter((slot) => texts[slot] !== "");
+  const shared = center !== "" && used.length > 1 ? SLOTS : used;
+  const slotWidth = width / shared.length;
+  const slots = shared.map((slot, index) => {
+    const text = texts[slot];
+    const lines = text === "" ? [] : wrapText(text, style, slotWidth);
     const box = { x: index * slotWidth, top: 0, width: slotWidth };
     return {
       height: lines.length * lineHeightOf(style),

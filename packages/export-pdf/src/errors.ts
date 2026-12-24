@@ -130,8 +130,9 @@ export function invalidOptionError(problem: string): PdfExportError {
 /** What stands above and below the table takes the whole page. */
 export function noRoomForTableError(): PdfExportError {
   return invalidOptionError(
-    "the header and footer of the pages leave no room for the table. " +
-      "Use a larger page or smaller margins.",
+    "pageHeader and pageFooter leave no room for the table. " +
+      "Make them shorter, or make more room with page.size and page.margin. " +
+      "pageFooter: false leaves out the page number.",
   );
 }
 

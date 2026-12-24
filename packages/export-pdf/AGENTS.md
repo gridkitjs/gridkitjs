@@ -122,7 +122,9 @@ made, and `writeDocument.ts` runs an export:
    the file.
 2. `layOutTable.ts` runs the steps of `src/layout/` as one `Work`, and draws
    nothing. `cellStyles.ts` gives it the style of each cell, and asks the app's
-   `cellStyle`.
+   `cellStyle`; `pageBands.ts` gives it the page header and footer, and asks
+   the app for those. Both are asked while the table is laid out, never while it
+   is drawn.
 3. `drawPages.ts` draws the result a page at a time, and is where positions
    from the top are turned into the page's own, from the bottom.
 

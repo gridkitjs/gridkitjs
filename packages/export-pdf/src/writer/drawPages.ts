@@ -191,7 +191,7 @@ function placeRows(
 /** Shapes come before all text, which makes a page smallest. */
 function drawPage(
   laidOut: LaidOutTable,
-  { heading, table, bands: { footer } }: PageParts,
+  { heading, table, bands: { header, footer } }: PageParts,
   page: PageBox,
   look: Look,
 ): FinishedContent {
@@ -212,6 +212,9 @@ function drawPage(
     for (const { box, lines } of cells) {
       drawLines(content, lines, box.style, frame);
     }
+  }
+  if (header !== undefined) {
+    drawLines(content, header.lines, look.pageHeader, frameAt(page, 0));
   }
   if (footer !== undefined) {
     const bodyHeight = page.height - page.margin.top - page.margin.bottom;

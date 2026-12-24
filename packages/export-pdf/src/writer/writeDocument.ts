@@ -12,6 +12,7 @@ import { drawPages } from "./drawPages";
 import type { FontLoader } from "./fontLoader";
 import { layOutTable } from "./layOutTable";
 import { createLook } from "./look";
+import type { PageBandInput } from "./pageBands";
 import type { PageSetup } from "./pageOptions";
 import type { StyleSheet } from "./styles";
 import type { Titles } from "./titles";
@@ -23,6 +24,7 @@ export interface DocumentInput {
   /** Loads the app's fonts, or `undefined` to draw with the built-in ones. */
   readonly loader: FontLoader | undefined;
   readonly titles: Titles;
+  readonly bands: PageBandInput;
   readonly columns: ColumnSettings;
   readonly styles: StyleSheet;
   readonly cellStyle: CellStyleFunction | undefined;
@@ -70,6 +72,7 @@ export async function writeDocument(
         page,
         fitToWidth,
         titles: input.titles,
+        bands: input.bands,
         look,
         cellStyle,
         settings,

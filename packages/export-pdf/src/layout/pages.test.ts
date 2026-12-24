@@ -222,6 +222,10 @@ describe("a band", () => {
       ["ab", 0],
       ["cd", 280],
     ]);
+    expect(slots({ left: "ab", center: "cd" })).toEqual([
+      ["ab", 0],
+      ["cd", 140],
+    ]);
     expect(slots({ left: "ab", center: "cd", right: "ef" })).toEqual([
       ["ab", 0],
       ["cd", 140],

@@ -10,6 +10,7 @@ import {
 import { createFontLoader, type FontLoader, type PdfFonts } from "./fontLoader";
 import { checkMetadata, informationOf, type PdfMetadata } from "./metadata";
 import { readChoice, readDate } from "./optionValues";
+import { PAGE_NUMBER, type PageBandOption } from "./pageBands";
 import { type PdfPageOptions, readPageOptions } from "./pageOptions";
 import { type PdfCellStyle, type PdfStyles, readStyles } from "./styles";
 import { type TextOption, titlesOf } from "./titles";
@@ -43,6 +44,18 @@ export interface PdfWriterOptions<Row = unknown> {
    * `metadata.creationDate`, or a `Date` to print instead. Off by default.
    */
   readonly timestamp?: boolean | Date | undefined;
+  /**
+   * A line at the top of every page, above the title and the table: a text, a
+   * text for its `left`, `center` and `right`, or a function that returns one
+   * of those for each page, or `undefined` for none. The function can be
+   * called more than once for a page, so it has to return the same each time.
+   */
+  readonly pageHeader?: PageBandOption | undefined;
+  /**
+   * The same at the foot of every page. The page's number at the right by
+   * default, as in `"3 / 12"`; `false` for none.
+   */
+  readonly pageFooter?: PageBandOption | false | undefined;
   /**
    * How single columns are laid out and look, by column id, as in
    * `{ notes: { width: "fill", maxLines: 4 } }`. An id the grid has no column
@@ -106,12 +119,15 @@ export function pdfWriter<Row = unknown>(
 ): ExportWriter {
   const {
     timestamp,
+    pageHeader: header,
+    pageFooter = PAGE_NUMBER,
     metadata = {},
     missingGlyphs = "warn",
     unsupportedText = "error",
   } = options;
   if (typeof timestamp === "object") readDate(timestamp, "timestamp");
   checkMetadata(metadata);
+  const footer = pageFooter === false ? undefined : pageFooter;
   readChoice("warn", "error")(missingGlyphs, "missingGlyphs");
   readChoice("error", "replace")(unsupportedText, "unsupportedText");
   const cellStyle: CellStyleFunction | undefined = options.cellStyle;
@@ -128,14 +144,17 @@ export function pdfWriter<Row = unknown>(
       checkColumnIds(columns, context.columnIds);
       const date = metadata.creationDate ?? new Date();
       const titles = titlesOf(options, context, date);
+      const { title } = titles;
+      const { locale } = context;
       return writeDocument(table, {
         page,
         loader,
         titles,
+        bands: { header, footer, context: { title, date, locale } },
         columns,
         styles,
         cellStyle,
-        information: informationOf(metadata, titles.title, context, date),
+        information: informationOf(metadata, title, context, date),
         policy: { missingGlyphs, unsupportedText },
       });
     },

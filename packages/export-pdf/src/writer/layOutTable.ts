@@ -1,7 +1,6 @@
 import type { ExportTable } from "@gridkitjs/core";
 
 import { invalidOptionError } from "../errors";
-import { placeBand } from "../layout/bands";
 import { measureColumns } from "../layout/columnNeeds";
 import {
   fitColumns,
@@ -21,6 +20,7 @@ import type { TextIssues } from "../text/textIssues";
 import { type CellStyleFunction, createCellStyles } from "./cellStyles";
 import { type ColumnSettings, columnSpec } from "./columnOptions";
 import type { DrawnCellStyle, DrawnTextStyle, Look } from "./look";
+import { createBands, type PageBandInput } from "./pageBands";
 import type { PageBox } from "./pageOptions";
 import type { Titles } from "./titles";
 
@@ -28,6 +28,7 @@ export interface LayoutInput {
   readonly page: PageBox;
   readonly fitToWidth: FitToWidth;
   readonly titles: Titles;
+  readonly bands: PageBandInput;
   readonly look: Look;
   readonly cellStyle: CellStyleFunction | undefined;
   readonly settings: ColumnSettings;
@@ -69,7 +70,7 @@ export function* layOutTable(
   const { page, fitToWidth, look, cellStyle, settings, issues } = input;
   const { margin } = page;
   const width = page.width - margin.left - margin.right;
-  const { padding, pageFooter } = look;
+  const { padding } = look;
   if (2 * padding.x >= width) {
     throw invalidOptionError("styles.cellPadding leaves no room for any text.");
   }
@@ -117,13 +118,7 @@ export function* layOutTable(
     sliceCount: fit.slices.length,
     height: page.height - margin.top - margin.bottom,
     headingFor: (pageHeight) => layOutHeading(heading, width, pageHeight),
-    bandsOf: (number, count) => {
-      const text = pageFooter.typeface.measurer.prepare(
-        `${String(number)} / ${String(count)}`,
-        { part: "page number" },
-      );
-      return { footer: placeBand({ right: text }, pageFooter, width) };
-    },
+    bandsOf: createBands(input.bands, look, width),
   });
   issues.check();
   return { fit, layout, rows, pages };
