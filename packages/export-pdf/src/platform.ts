@@ -27,6 +27,7 @@ declare const performance: { readonly now: () => number };
 declare const TextEncoder: new () => {
   readonly encode: (text: string) => Uint8Array;
 };
+declare const console: { readonly warn: (message: string) => void };
 
 interface ByteReader {
   readonly read: () => Promise<
@@ -57,6 +58,11 @@ const encoder = new TextEncoder();
 /** `text` as UTF-8. */
 export function encodeUtf8(text: string): Uint8Array {
   return encoder.encode(text);
+}
+
+/** Tells the developer about something in a file that was still written. */
+export function warn(message: string): void {
+  console.warn(message);
 }
 
 /** The bytes at an address. Rejects if it cannot be reached, or refuses. */

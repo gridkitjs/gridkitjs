@@ -2,8 +2,8 @@
 
 A PDF export writer, with no third-party runtime code: it writes the file
 format itself. Private until its first release: `"private": true` keeps it out
-of the release, pack and docs tooling. So far it holds the layers that lay out a
-table and write a PDF file; there is no `ExportWriter` yet.
+of the release, pack and docs tooling. `pdfWriter(options)` makes the
+`ExportWriter`.
 
 ## What must not go in it
 
@@ -31,14 +31,14 @@ new folder under `src/` needs an entry there and a row here.
 
 | Path              | What it holds                                                                                                                                                                | May import                 |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `src/index.ts`    | The entry point: `PdfExportError` and `PdfExportErrorCode`.                                                                                                                  | the layers, `core`         |
+| `src/index.ts`    | The entry point: `pdfWriter`, the types of its options, `PdfExportError` and `PdfExportErrorCode`.                                                                           | the layers, `core`         |
 | `src/platform.ts` | The runtime's globals, `deflate`, `fetchBytes`, and the slicer that lets a page draw while an export runs.                                                                   | nothing                    |
 | `src/errors.ts`   | `PdfExportError` and its messages, and the warnings an export collects.                                                                                                      | nothing                    |
 | `src/document/`   | The file format: objects and their syntax, object and cross-reference streams, pages, what is drawn on them, metadata. Knows no table and no font's metrics or format.       | `platform.ts`, `errors.ts` |
 | `src/font/`       | The built-in Helvetica fonts' encoding and metrics, and the reader and subsetter of the TrueType files an app supplies. Bytes in, numbers or bytes out: knows no PDF syntax. | `errors.ts`                |
 | `src/text/`       | Text as one document draws it: preparing, measuring and wrapping it, the code each character is written in, and what happens to text that cannot be drawn.                   | `font/`, `errors.ts`       |
 | `src/layout/`     | Where a table goes on its pages: column widths, wrapped cells, page breaks. Pure functions over `core`'s `ExportTable` and a text measurer it declares itself. Knows no PDF. | `errors.ts`, `core`        |
-| `src/writer/`     | What puts the layers together. So far it loads the files an app supplies.                                                                                                    | all of the above, `core`   |
+| `src/writer/`     | What puts the layers together: the options, the files an app supplies, the default look, and drawing what was laid out.                                                      | all of the above, `core`   |
 
 In `src/document/`:
 
@@ -110,19 +110,34 @@ A layout measures from the top left corner, downward. All of a table is laid out
 at its full size and drawn at `TableFit.scale`; what is around it is not scaled.
 `testing.ts` has the measurer its tests use, with characters all of one width.
 
-`src/writer/fontLoader.ts` loads a font when an export first needs it and keeps
+In `src/writer/`, `pdfWriter.ts` reads the options once, when the writer is
+made, and `writeDocument.ts` runs an export:
+
+1. `look.ts` settles how everything looks, with a typeface of `typefaces.ts` for
+   each style: a font's measurer, its code for each character and its place in
+   the file.
+2. `layOutTable.ts` runs the steps of `src/layout/` as one `Work`, and draws
+   nothing.
+3. `drawPages.ts` draws the result a page at a time, and is where positions
+   from the top are turned into the page's own, from the bottom.
+
+An option that cannot be used throws from `pdfWriter()`. What only the table can
+tell, such as which way the page is turned, rejects the export.
+
+`fontLoader.ts` loads a font when an export first needs it and keeps
 it for the writer's other exports, in the writer's own closure: no cache is
 shared between writers. For a face the app did not supply it says what to
 imitate, and `content.ts` draws that.
 
 Coordinates are in points from the bottom left corner of the page, upward, in
-this layer only.
+`src/document/` only.
 
 Long work awaits `slicer.pause()` between pieces, never once per object: an
 `await` for each of a large table's cells takes several times as long.
 
-The same input gives the same bytes in the same runtime, so nothing here reads
-the clock for its output or a random number.
+The same input gives the same bytes in the same runtime. The one thing read from
+the clock for a file is its creation date, in `pdfWriter.ts`; nothing reads a
+random number.
 
 ## State
 
@@ -161,6 +176,9 @@ The test fonts, Noto Sans and DejaVu Sans, are openly licensed
 `devDependencies`, so no font enters the repo or the tarball.
 `tests/support/fontFiles.ts` loads them, and makes the damaged fonts by
 changing their tables.
+
+`tests/pdfWriter.test.ts` holds the tests of whole exports: a grouped grid
+through `exportFile`, and tables of unusual shapes.
 
 Never compare a file's bytes with a stored copy: another runtime compresses
 differently.
