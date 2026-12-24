@@ -61,6 +61,7 @@ describe("progress", () => {
   });
 
   test("is told once for a table without rows", async () => {
+    stubClock(0);
     const nothing = tableOf([], { header: false, columnCount: 1 });
     expect(await reportsOf(nothing)).toEqual([{ done: 1, total: 1 }]);
     expect(await reportsOf(tableOf([]))).toEqual([{ done: 1, total: 1 }]);
