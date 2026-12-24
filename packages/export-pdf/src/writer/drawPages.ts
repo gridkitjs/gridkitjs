@@ -11,7 +11,7 @@ import type { PageBands } from "../layout/pages";
 import type { PlacedCell } from "../layout/rowLayout";
 import type { PlacedLine } from "../layout/text";
 import type { ImageLoader } from "./images";
-import type { LaidOutTable } from "./layOutTable";
+import { imagesOf, type LaidOutTable } from "./layOutTable";
 import type { DrawnCellStyle, DrawnTextStyle, Look } from "./look";
 import type { PageBox } from "./pageOptions";
 
@@ -243,10 +243,26 @@ function placeRows(
   });
 }
 
+/** The header and the footer of a page, each with its frame and its style. */
+function frameBands({ header, footer }: PageBands, page: PageBox, look: Look) {
+  const bodyHeight = page.height - page.margin.top - page.margin.bottom;
+  const placed = [
+    { band: header, top: 0, style: look.pageHeader },
+    {
+      band: footer,
+      top: bodyHeight - (footer?.height ?? 0),
+      style: look.pageFooter,
+    },
+  ];
+  return placed.flatMap(({ band, top, style }) =>
+    band === undefined ? [] : [{ band, style, frame: frameAt(page, top) }],
+  );
+}
+
 /** Shapes come before all text, which makes a page smallest. */
 function drawPage(
   laidOut: LaidOutTable,
-  { heading, table, rows, bands: { header, footer } }: PageParts,
+  { heading, table, rows, bands }: PageParts,
   page: PageBox,
   look: Look,
   images: ImageLoader,
@@ -266,6 +282,10 @@ function drawPage(
       }
     }
   }
+  const framedBands = frameBands(bands, page, look);
+  for (const { band, frame: own } of framedBands) {
+    for (const image of band.images) drawImage(content, image, own, images);
+  }
 
   const headingFrame = frameAt(page, pages.bodyTop);
   for (const { line, style } of heading?.lines ?? []) {
@@ -276,13 +296,8 @@ function drawPage(
       drawLines(content, lines, box.style, frame);
     }
   }
-  if (header !== undefined) {
-    drawLines(content, header.lines, look.pageHeader, frameAt(page, 0));
-  }
-  if (footer !== undefined) {
-    const bodyHeight = page.height - page.margin.top - page.margin.bottom;
-    const footerFrame = frameAt(page, bodyHeight - footer.height);
-    drawLines(content, footer.lines, look.pageFooter, footerFrame);
+  for (const { band, style, frame: own } of framedBands) {
+    drawLines(content, band.lines, style, own);
   }
   return content.finish();
 }
@@ -328,7 +343,7 @@ export async function* drawPages(
     const { table } = parts;
     const rows = table === undefined ? [] : placeRows(laidOut, table);
     const bands = laidOut.pages.bands[index] ?? {};
-    await images.load(imagesIn(rows));
+    await images.load([...imagesOf(bands), ...imagesIn(rows)]);
     yield drawPage(laidOut, { ...parts, rows, bands }, page, look, images);
     index += 1;
   }

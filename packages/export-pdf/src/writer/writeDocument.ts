@@ -17,8 +17,8 @@ import type { CellFunctions } from "./cells";
 import type { ColumnSettings } from "./columnOptions";
 import { drawPages } from "./drawPages";
 import type { FontLoader } from "./fontLoader";
-import { layOutTable } from "./layOutTable";
 import { createImageLoader, createImageRegistry } from "./images";
+import { layOutTable } from "./layOutTable";
 import { createLook } from "./look";
 import type { PageBandInput } from "./pageBands";
 import type { PageSetup } from "./pageOptions";
@@ -118,6 +118,7 @@ export async function writeDocument(
     const rowsPerPage = rowCount / laidOut.pages.bands.length;
     const imageLoader = createImageLoader({
       images: images.images,
+      order: laidOut.images,
       document,
       slicer,
       signal,

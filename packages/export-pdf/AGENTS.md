@@ -166,7 +166,7 @@ imitate, and `content.ts` draws that.
 
 `images.ts` keeps the images of one export, each once by its source, and gives a
 layout their numbers. They load while pages are drawn, a few ahead, and go into
-the file in the order of their numbers, so that the same export gives the same
+the file in the order `layOutTable.ts` gives, so that the same export gives the same
 bytes however long each takes. No image is kept for a writer's next export.
 
 An export is cancelled by the `signal` of its options. `writeDocument.ts`

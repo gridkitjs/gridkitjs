@@ -3,7 +3,13 @@ import { describe, expect, test } from "vitest";
 import type { PdfPageContext } from "../src/index";
 import { read, tableOf, textsOf, write } from "./support/exports";
 import { NOTO_SANS } from "./support/fontFiles";
-import { checkSyntax, type PageRead, readPdf } from "./support/readPdf";
+import { JPEG } from "./support/imageFiles";
+import {
+  checkSyntax,
+  type PageRead,
+  readPdf,
+  renderPdf,
+} from "./support/readPdf";
 
 const ROWS = Array.from({ length: 130 }, (_, index) => [`r${String(index)}`]);
 const DATE = new Date("2026-03-04T05:06:00Z");
@@ -127,6 +133,83 @@ describe("a page's header and footer", () => {
       title: "Orders",
       date: DATE,
       locale: "en-GB",
+    });
+  });
+
+  test("can have images beside their texts", async () => {
+    const logo = { kind: "image", source: JPEG, alt: "ACME" } as const;
+    const bytes = await write(tableOf(ROWS), {
+      pageHeader: {
+        left: { ...logo, height: 40 },
+        right: "Orders",
+      },
+      pageFooter: ({ page }) =>
+        page === 2 ? { right: { ...logo, height: 100, width: 20 } } : undefined,
+    });
+    const { pages } = await readPdf(bytes);
+    const drawn = await renderPdf(bytes);
+
+    expect(pages.length).toBeGreaterThan(2);
+    for (const [index, page] of drawn.entries()) {
+      const { width = 0, height = 0, texts = [] } = pages[index] ?? {};
+      const isRed = (x: number, y: number) => {
+        const [red = 0, , blue = 0] = page.colorAt(x, y);
+        return red - blue > 150;
+      };
+      // 40 points high is 80 wide, red in its left half.
+      expect(isRed(36 + 20, height - 36 - 20)).toBe(true);
+      expect(isRed(36 + 20, height - 36 - 42)).toBe(false);
+      const header = texts.find(({ text }) => text === "Orders");
+      const table = texts.filter(({ fontSize }) => fontSize !== 8);
+      expect(header?.y).toBeGreaterThan(height - 36 - 10);
+      expect(Math.max(...table.map(({ y }) => y))).toBeLessThan(
+        height - 36 - 40,
+      );
+      // 20 points wide is 10 high, at the top of the 100 its band has.
+      expect(isRed(width - 36 - 15, 36 + 95)).toBe(index === 1);
+    }
+    const file = Buffer.from(bytes).toString("latin1");
+    expect(file.split("/Subtype /Image")).toHaveLength(2);
+    expect(await checkSyntax(bytes)).toMatchObject({ exitCode: 0 });
+  });
+
+  test("load only the images that are on a page", async () => {
+    const loaded: number[] = [];
+    const sources = new Map<number, () => Uint8Array>();
+    const sourceFor = (pageCount: number) => {
+      const known = sources.get(pageCount);
+      if (known !== undefined) return known;
+      const source = () => {
+        loaded.push(pageCount);
+        return JPEG;
+      };
+      sources.set(pageCount, source);
+      return source;
+    };
+    const { pages } = await read(tableOf(ROWS), {
+      pageHeader: ({ pageCount }) => ({
+        left: {
+          ...{ kind: "image", height: 20, alt: "" },
+          source: sourceFor(pageCount),
+        },
+      }),
+    });
+
+    expect(sources.size).toBeGreaterThan(1);
+    expect(loaded).toEqual([pages.length]);
+  });
+
+  test("name themselves when their image cannot be drawn", async () => {
+    const source = new Uint8Array(20);
+    await expect(
+      write(tableOf([["a"]]), {
+        pageFooter: { left: { kind: "image", source, height: 20, alt: "" } },
+      }),
+    ).rejects.toMatchObject({
+      code: "image-invalid",
+      message: expect.stringContaining(
+        "The image in the page footer is of no kind it knows",
+      ) as string,
     });
   });
 

@@ -27,18 +27,18 @@ import {
   readPositive,
 } from "./optionValues";
 
-/** An image in the place of a cell's text. */
+/** An image in the place of a cell's text, or in a page's header or footer. */
 export interface PdfImage {
   readonly kind: "image";
   /**
    * A JPEG or PNG file: its address, its bytes, or a function that gives
-   * them. The file holds an image once for all the cells that have the same
+   * them. The file holds an image once for all the places that have the same
    * address, the same object of bytes or the same function.
    */
   readonly source: PdfFileSource;
   /** How high it is at most. It keeps its shape, and none of it is cut. */
   readonly height: PdfLength;
-  /** How wide it is at most: as wide as its cell unless given. */
+  /** How wide it is at most: as wide as its cell or its part unless given. */
   readonly width?: PdfLength | undefined;
   /** What it shows, for readers who cannot see it. */
   readonly alt: string;
@@ -112,6 +112,8 @@ export interface ImageLoader {
 
 export interface ImageLoaderInput {
   readonly images: readonly NeededImage[];
+  /** The numbers of those to load, each once, as the pages come to them. */
+  readonly order: readonly number[];
   readonly document: PdfDocument;
   readonly slicer: Slicer;
   readonly signal: StopSignal;
@@ -142,22 +144,25 @@ async function loadBytes(
 }
 
 /**
- * Loads images in the order they were added, a few ahead of the page that is
- * drawn, and puts them in the document in that order too, so that the file is
- * the same however long each takes.
+ * Loads images in their order, a few ahead of the page that is drawn, and puts
+ * them in the document in that order too, so that the file is the same however
+ * long each takes.
  */
 export function createImageLoader({
   images,
+  order,
   document,
   slicer,
   signal,
 }: ImageLoaderInput): ImageLoader {
   const loads: Promise<Uint8Array>[] = [];
-  const drawable: DrawableImage[] = [];
+  const drawable = new Map<number, DrawableImage>();
 
   const loadAhead = () => {
-    const end = Math.min(images.length, drawable.length + MOST_LOADS);
-    for (const needed of images.slice(drawable.length + loads.length, end)) {
+    const first = drawable.size + loads.length;
+    for (const number of order.slice(first, drawable.size + MOST_LOADS)) {
+      const needed = images[number];
+      if (needed === undefined) continue;
       const load = loadBytes(needed, signal);
       // It rejects the export when its turn comes, and not before.
       load.catch(() => undefined);
@@ -167,7 +172,8 @@ export function createImageLoader({
 
   const loadNext = async () => {
     loadAhead();
-    const needed = images[drawable.length];
+    const number = order[drawable.size] ?? NaN;
+    const needed = images[number];
     const load = loads.shift();
     if (needed === undefined || load === undefined) {
       throw new Error("A page has an image that was never added.");
@@ -175,16 +181,18 @@ export function createImageLoader({
     const bytes = await unlessAborted(load, signal);
     const data = await readImageFile(bytes, needed.origin, slicer);
     const { width, height } = data;
-    drawable.push({ width, height, image: await document.addImage(data) });
+    const image = await document.addImage(data);
+    drawable.set(number, { width, height, image });
   };
 
   return {
     load: async (numbers) => {
-      const last = Math.max(-1, ...numbers);
-      while (drawable.length <= last) await loadNext();
+      for (const number of numbers) {
+        while (!drawable.has(number)) await loadNext();
+      }
     },
     get: (number) => {
-      const image = drawable[number];
+      const image = drawable.get(number);
       if (image === undefined) throw new Error("An image is not loaded yet.");
       return image;
     },

@@ -8,7 +8,11 @@ import {
   type TableFit,
 } from "../layout/columnWidths";
 import { type HeadingText, layOutHeading } from "../layout/heading";
-import { type LaidOutPages, layoutPages } from "../layout/pages";
+import {
+  type LaidOutPages,
+  layoutPages,
+  type PageBands,
+} from "../layout/pages";
 import {
   createRowLayout,
   type MeasuredRow,
@@ -53,6 +57,8 @@ export interface LaidOutTable {
   readonly layout: RowLayout;
   readonly rows: readonly LaidOutRow[];
   readonly pages: LaidOutPages<DrawnTextStyle>;
+  /** The numbers of the images on the pages, each once. */
+  readonly images: readonly number[];
 }
 
 function headingTexts(
@@ -68,6 +74,13 @@ function headingTexts(
     ...prepare("subtitle", subtitle, look.subtitle),
     ...prepare("timestamp", timestamp, look.subtitle),
   ];
+}
+
+/** The images in the header and the footer of a page, by their numbers. */
+export function imagesOf({ header, footer }: PageBands): readonly number[] {
+  return [header, footer].flatMap((band) =>
+    (band?.images ?? []).map(({ image }) => image),
+  );
 }
 
 /** Finds a place for everything on the pages, without drawing any of it. */
@@ -124,6 +137,7 @@ export function* layOutTable(
     progress.advance(1);
   });
 
+  const tableImages = [...input.images.images.keys()];
   const pages = yield* layoutPages({
     flow: {
       rows: rows.map(({ row: { kind }, height }) => ({ kind, height })),
@@ -137,8 +151,14 @@ export function* layOutTable(
     sliceCount: fit.slices.length,
     height: page.height - margin.top - margin.bottom,
     headingFor: (pageHeight) => layOutHeading(heading, width, pageHeight),
-    bandsOf: createBands(input.bands, look, width),
+    bandsOf: createBands(input.bands, {
+      look,
+      width,
+      images: input.images,
+    }),
   });
   issues.check();
-  return { fit, layout, rows, pages };
+  // A band asked for with another number of pages can have had other images.
+  const images = new Set([...pages.bands.flatMap(imagesOf), ...tableImages]);
+  return { fit, layout, rows, pages, images: [...images] };
 }

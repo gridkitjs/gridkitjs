@@ -2,18 +2,20 @@ import type { FormatLocale } from "@gridkitjs/core";
 
 import { placeBand } from "../layout/bands";
 import type { PageBands } from "../layout/pages";
+import type { ImageRegistry, PdfImage } from "./images";
 import type { DrawnTextStyle, Look } from "./look";
 
 /**
- * A line at the top or the foot of a page: a text at its left, or a text in
- * each of its parts. Texts share the width and wrap in their part of it.
+ * What is at the top or the foot of a page: a text at its left, or a text or
+ * an image in each of its parts. They share the width, and texts wrap in their
+ * part of it.
  */
 export type PdfBand =
   | string
   | {
-      readonly left?: string | undefined;
-      readonly center?: string | undefined;
-      readonly right?: string | undefined;
+      readonly left?: string | PdfImage | undefined;
+      readonly center?: string | PdfImage | undefined;
+      readonly right?: string | PdfImage | undefined;
     };
 
 /** The page a `pageHeader` or `pageFooter` is asked for. */
@@ -40,6 +42,14 @@ export interface PageBandInput {
   readonly context: Omit<PdfPageContext, "page" | "pageCount">;
 }
 
+/** What the bands of a document are laid out with. */
+export interface BandSetting {
+  readonly look: Look;
+  /** Of the page within its margins. */
+  readonly width: number;
+  readonly images: ImageRegistry;
+}
+
 export const PAGE_NUMBER: PageBandOption = ({ page, pageCount }) => ({
   right: `${String(page)} / ${String(pageCount)}`,
 });
@@ -48,14 +58,17 @@ function placeOption(
   option: PageBandOption | undefined,
   context: PdfPageContext,
   style: DrawnTextStyle,
-  { part, width }: { readonly part: string; readonly width: number },
+  part: string,
+  { width, images }: BandSetting,
 ) {
   const band = typeof option === "function" ? option(context) : option;
   if (band === undefined) return undefined;
   const { left, center, right } =
     typeof band === "string" ? { left: band } : band;
-  const prepare = (text = "") =>
-    style.typeface.measurer.prepare(text, { part });
+  const prepare = (slot: string | PdfImage = "") =>
+    typeof slot === "string"
+      ? style.typeface.measurer.prepare(slot, { part })
+      : images.add(slot, { part });
   return placeBand(
     { left: prepare(left), center: prepare(center), right: prepare(right) },
     style,
@@ -66,20 +79,14 @@ function placeOption(
 /** The bands of a page by its number, for `layoutPages`. */
 export function createBands(
   { header, footer, context }: PageBandInput,
-  { pageHeader, pageFooter }: Look,
-  width: number,
+  setting: BandSetting,
 ): (page: number, pageCount: number) => PageBands {
+  const { pageHeader, pageFooter } = setting.look;
   return (page, pageCount) => {
     const own = { ...context, page, pageCount };
     return {
-      header: placeOption(header, own, pageHeader, {
-        part: "page header",
-        width,
-      }),
-      footer: placeOption(footer, own, pageFooter, {
-        part: "page footer",
-        width,
-      }),
+      header: placeOption(header, own, pageHeader, "page header", setting),
+      footer: placeOption(footer, own, pageFooter, "page footer", setting),
     };
   };
 }

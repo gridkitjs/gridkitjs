@@ -233,6 +233,25 @@ describe("a band", () => {
     ]);
   });
 
+  test("gives an image a part of its own, and is as high as it", () => {
+    const logo = { image: 2, width: undefined, height: 30 };
+    const { height, lines, images } = placeBand(
+      { left: "ab", right: logo },
+      PLAIN,
+      300,
+    );
+    expect(height).toBe(30);
+    expect(lines).toHaveLength(1);
+    expect(images).toEqual([
+      {
+        image: 2,
+        area: { x: 150, top: 0, width: 150, height: 30 },
+        alignment: "right",
+        verticalAlignment: "top",
+      },
+    ]);
+  });
+
   test("wraps a text in its own part", () => {
     const { height, lines } = placeBand(
       { left: "one two three four", right: "1 / 9" },
