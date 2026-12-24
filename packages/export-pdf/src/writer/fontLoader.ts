@@ -1,6 +1,12 @@
 import { fontError, type FontOrigin } from "../errors";
 import { readTrueTypeFont, type TrueTypeFont } from "../font/trueTypeFont";
-import { needsPage } from "../platform";
+import {
+  createStopper,
+  needsPage,
+  type Stopper,
+  type StopSignal,
+  unlessAborted,
+} from "../platform";
 import {
   addressOf,
   type PdfFileSource,
@@ -35,7 +41,8 @@ export interface LoadedFace {
 
 /** Loads a writer's fonts, each when an export first needs it. */
 export interface FontLoader {
-  readonly load: (style: FontStyle) => Promise<LoadedFace>;
+  /** Rejects with the signal's reason if that aborts first. */
+  readonly load: (style: FontStyle, signal: StopSignal) => Promise<LoadedFace>;
 }
 
 const SLOT_STYLES: Readonly<Record<FontSlot, FontStyle>> = {
@@ -74,44 +81,83 @@ function loadError(origin: FontOrigin, slot: FontSlot, cause: unknown) {
 async function loadFont(
   source: PdfFileSource,
   slot: FontSlot,
+  signal: StopSignal,
 ): Promise<TrueTypeFont> {
   const origin = { option: `fonts.${slot}`, url: addressOf(source) };
   let bytes: Uint8Array;
   try {
-    bytes = await readFileSource(source);
+    bytes = await readFileSource(source, signal);
   } catch (error) {
     throw loadError(origin, slot, error);
   }
   return readTrueTypeFont(bytes, origin);
 }
 
+/** A font of a writer. One that failed to load, or was given up, has none. */
+type FontLoad =
+  | {
+      readonly kind: "loading";
+      readonly font: Promise<TrueTypeFont>;
+      readonly stopper: Stopper;
+      /** How many wait for it. It is given up when the last of them leaves. */
+      waiting: number;
+    }
+  | { readonly kind: "loaded"; readonly font: TrueTypeFont };
+
 /**
  * Keeps every font it has loaded, for all the exports of one writer. Slots
- * with the same source share one font, and exports at the same time one load.
+ * with the same source share one font, and exports at the same time one load,
+ * which a cancelled export leaves to the others.
  */
 export function createFontLoader(fonts: PdfFonts): FontLoader {
-  const loads = new Map<unknown, Promise<TrueTypeFont>>();
+  const loads = new Map<unknown, FontLoad>();
 
-  const loadSource = (source: PdfFileSource, slot: FontSlot) => {
-    const key = sourceKey(source);
-    const known = loads.get(key);
-    if (known !== undefined) return known;
-    const load = loadFont(source, slot);
+  const startLoad = (key: unknown, source: PdfFileSource, slot: FontSlot) => {
+    const stopper = createStopper();
+    const font = loadFont(source, slot, stopper.signal);
+    const load: FontLoad = { kind: "loading", font, stopper, waiting: 0 };
     loads.set(key, load);
-    // A failure is forgotten, so that the next export tries again.
-    load.catch(() => {
-      loads.delete(key);
-    });
+    font.then(
+      (loaded) => {
+        if (loads.get(key) === load) {
+          loads.set(key, { kind: "loaded", font: loaded });
+        }
+      },
+      // Forgotten, so that the next export tries again.
+      () => {
+        if (loads.get(key) === load) loads.delete(key);
+      },
+    );
     return load;
   };
 
+  const loadSource = async (
+    source: PdfFileSource,
+    slot: FontSlot,
+    signal: StopSignal,
+  ): Promise<TrueTypeFont> => {
+    const key = sourceKey(source);
+    const load = loads.get(key) ?? startLoad(key, source, slot);
+    if (load.kind === "loaded") return load.font;
+    load.waiting += 1;
+    try {
+      return await unlessAborted(load.font, signal);
+    } finally {
+      load.waiting -= 1;
+      if (load.waiting === 0 && loads.get(key) === load) {
+        loads.delete(key);
+        load.stopper.stop();
+      }
+    }
+  };
+
   return {
-    load: async (style) => {
+    load: async (style, signal) => {
       const slot =
         slotsFor(style).find((name) => fonts[name] !== undefined) ?? "regular";
       const { bold, italic } = SLOT_STYLES[slot];
       return {
-        font: await loadSource(fonts[slot] ?? fonts.regular, slot),
+        font: await loadSource(fonts[slot] ?? fonts.regular, slot, signal),
         imitate: { bold: style.bold && !bold, italic: style.italic && !italic },
       };
     },

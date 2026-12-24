@@ -4,7 +4,13 @@ import { createPdfDocument } from "../document/document";
 import type { DocumentInformation } from "../document/information";
 import { createWarnings } from "../errors";
 import type { Work } from "../layout/work";
-import { createSlicer, type Slicer, warn } from "../platform";
+import {
+  createSlicer,
+  createStopper,
+  type Slicer,
+  type StopSignal,
+  warn,
+} from "../platform";
 import { createTextIssues, type TextPolicy } from "../text/textIssues";
 import type { CellStyleFunction } from "./cellStyles";
 import type { ColumnSettings } from "./columnOptions";
@@ -30,6 +36,8 @@ export interface DocumentInput {
   readonly cellStyle: CellStyleFunction | undefined;
   readonly information: DocumentInformation;
   readonly policy: Omit<TextPolicy, "hasSuppliedFont">;
+  /** What the app cancels the export with. */
+  readonly signal: StopSignal | undefined;
 }
 
 /** Runs work to its end, letting the page draw in between. */
@@ -44,14 +52,18 @@ async function run<Result>(
   }
 }
 
-/** Writes a table as a PDF file, and gives its bytes. */
+/**
+ * Writes a table as a PDF file, and gives its bytes. Nothing of it goes on
+ * once it has ended, whether it is done, failed or was cancelled.
+ */
 export async function writeDocument(
   table: ExportTable,
   input: DocumentInput,
 ): Promise<Uint8Array> {
   const { page: setup, loader, cellStyle, information } = input;
   const { columns: settings, styles: sheet } = input;
-  const slicer = createSlicer();
+  const { signal, stop } = createStopper(input.signal);
+  const slicer = createSlicer(signal);
   try {
     const page = setup.pageFor(table.columns.length);
     const document = createPdfDocument({ information, slicer });
@@ -63,7 +75,7 @@ export async function writeDocument(
     const { columns } = table;
     const look = await createLook(
       { sheet, columns, settings, mayChange: cellStyle !== undefined },
-      createTypefaces({ loader, document, issues }),
+      createTypefaces({ loader, document, issues, signal }),
     );
 
     const { fitToWidth } = setup;
@@ -89,6 +101,7 @@ export async function writeDocument(
     warnings.messages().forEach(warn);
     return bytes;
   } finally {
+    stop();
     slicer.close();
   }
 }

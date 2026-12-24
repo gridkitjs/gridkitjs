@@ -12,7 +12,7 @@ import {
   pdfReference,
 } from "../src/document/objects";
 import { type BuiltInFont, HELVETICA } from "../src/font/builtInFonts";
-import { createSlicer } from "../src/platform";
+import { createSlicer, createStopper } from "../src/platform";
 import { readPdf } from "./support/readPdf";
 
 /** Every character the encoding has a code for. */
@@ -39,7 +39,7 @@ const FONT_SIZE = 1000;
  * takes them from its own copy of the metrics.
  */
 async function writeWithoutWidths(font: BuiltInFont): Promise<Uint8Array> {
-  const slicer = createSlicer();
+  const slicer = createSlicer(createStopper().signal);
   const file = createPdfFile(slicer);
   const [catalog, pages, page, fontId, contents] = [
     file.allocate(),

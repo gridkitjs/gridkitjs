@@ -3,6 +3,7 @@ import type { PdfDocument } from "../document/document";
 import { byteString, hexString, type PdfValue } from "../document/objects";
 import { type BuiltInFont, HELVETICA } from "../font/builtInFonts";
 import type { TrueTypeFont } from "../font/trueTypeFont";
+import type { StopSignal } from "../platform";
 import { createBuiltInFace } from "../text/builtInFace";
 import type { DrawnCharacter } from "../text/drawnCharacter";
 import { createFontFace } from "../text/fontFace";
@@ -32,6 +33,8 @@ export interface TypefaceSources {
   readonly loader: FontLoader | undefined;
   readonly document: PdfDocument;
   readonly issues: TextIssues;
+  /** Stops the export, and so its wait for a font. */
+  readonly signal: StopSignal;
 }
 
 /** The font's lengths are in thousandths of its size. */
@@ -52,6 +55,7 @@ export function createTypefaces({
   loader,
   document,
   issues,
+  signal,
 }: TypefaceSources): (style: FontStyle) => Promise<Typeface> {
   const fonts = new Map<BuiltInFont | TrueTypeFont, DocumentFont>();
 
@@ -98,7 +102,7 @@ export function createTypefaces({
       const font = builtInFontFor(style);
       return { ...(fonts.get(font) ?? shareBuiltIn(font)), imitate: NOTHING };
     }
-    const { font, imitate } = await loader.load(style);
+    const { font, imitate } = await loader.load(style, signal);
     return { ...(fonts.get(font) ?? shareSupplied(font)), imitate };
   };
 }

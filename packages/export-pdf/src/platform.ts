@@ -14,7 +14,14 @@ declare const CompressionStream: new (format: "deflate") => {
 };
 declare const MessageChannel:
   (new () => { readonly port1: Port; readonly port2: Port }) | undefined;
-declare const fetch: (address: string) => Promise<{
+declare const AbortController: new () => {
+  readonly signal: StopSignal;
+  readonly abort: (reason?: unknown) => void;
+};
+declare const fetch: (
+  address: string,
+  options: { readonly signal: StopSignal },
+) => Promise<{
   readonly ok: boolean;
   readonly status: number;
   readonly statusText: string;
@@ -39,6 +46,7 @@ interface ByteReader {
 interface ByteWriter {
   readonly write: (chunk: Uint8Array) => Promise<void>;
   readonly close: () => Promise<void>;
+  readonly abort: (reason: unknown) => Promise<void>;
 }
 
 interface Port {
@@ -65,9 +73,85 @@ export function warn(message: string): void {
   console.warn(message);
 }
 
+/**
+ * Says that work is to stop, and why: the part of an `AbortSignal` the writer
+ * reads.
+ */
+export interface StopSignal {
+  readonly aborted: boolean;
+  readonly reason: unknown;
+  readonly addEventListener: (type: "abort", listener: () => void) => void;
+  readonly removeEventListener: (type: "abort", listener: () => void) => void;
+}
+
+/** Stops the work that was given its signal. */
+export interface Stopper {
+  /** A signal of the platform's own, as `fetch` takes no other. */
+  readonly signal: StopSignal;
+  /** Stops what still runs, and lets go of the signal it followed. */
+  readonly stop: () => void;
+}
+
+/**
+ * Calls `listener` with `signal`'s reason once it aborts, at once when it
+ * already has. Returns what stops listening for that.
+ */
+function onAbort(
+  signal: StopSignal,
+  listener: (reason: unknown) => void,
+): () => void {
+  const abort = () => {
+    listener(signal.reason);
+  };
+  if (signal.aborted) abort();
+  else signal.addEventListener("abort", abort);
+  return () => {
+    signal.removeEventListener("abort", abort);
+  };
+}
+
+/** A stopper that also stops, with the same reason, when `followed` aborts. */
+export function createStopper(followed?: StopSignal): Stopper {
+  const controller = new AbortController();
+  const leave =
+    followed &&
+    onAbort(followed, (reason) => {
+      controller.abort(reason);
+    });
+  return {
+    signal: controller.signal,
+    stop: () => {
+      leave?.();
+      controller.abort();
+    },
+  };
+}
+
+/**
+ * What `work` gives, or a rejection with the signal's reason if that aborts
+ * first, whatever becomes of `work` afterwards.
+ */
+export async function unlessAborted<Result>(
+  work: Promise<Result>,
+  signal: StopSignal,
+): Promise<Result> {
+  let leave: (() => void) | undefined;
+  const aborted = new Promise<never>((_resolve, reject) => {
+    leave = onAbort(signal, reject);
+  });
+  try {
+    return await Promise.race([aborted, work]);
+  } finally {
+    leave?.();
+  }
+}
+
 /** The bytes at an address. Rejects if it cannot be reached, or refuses. */
-export async function fetchBytes(address: string): Promise<Uint8Array> {
-  const response = await fetch(address);
+export async function fetchBytes(
+  address: string,
+  signal: StopSignal,
+): Promise<Uint8Array> {
+  const response = await fetch(address, { signal });
   if (!response.ok) {
     throw new Error(`${String(response.status)} ${response.statusText}`.trim());
   }
@@ -87,7 +171,8 @@ export interface Slicer {
   /**
    * Lets the host run once the current slice is used up, and does nothing
    * before that. Call it every few rows or pieces, not for every object:
-   * each `await` costs a turn of the microtask queue either way.
+   * each `await` costs a turn of the microtask queue either way. Rejects
+   * with the signal's reason once the work is to stop.
    */
   readonly pause: () => Promise<void>;
   /** Ends the slicer. One left open keeps a Node process alive. */
@@ -128,15 +213,20 @@ function createWaiter(): {
   };
 }
 
-/** A slicer for one export. Close it when the export ends, however it ends. */
-export function createSlicer(): Slicer {
+/**
+ * A slicer for one export, which `signal` stops. Close it when the export
+ * ends, however it ends.
+ */
+export function createSlicer(signal: StopSignal): Slicer {
   const waiter = createWaiter();
   let sliceStart = performance.now();
   return {
     pause: async () => {
-      if (performance.now() - sliceStart < SLICE_MS) return;
-      await waiter.wait();
-      sliceStart = performance.now();
+      if (performance.now() - sliceStart >= SLICE_MS) {
+        await waiter.wait();
+        sliceStart = performance.now();
+      }
+      if (signal.aborted) await unlessAborted(Promise.resolve(), signal);
     },
     close: waiter.close,
   };
@@ -163,11 +253,17 @@ async function feed(
   bytes: Uint8Array,
   slicer: Slicer,
 ): Promise<void> {
-  for (let start = 0; start < bytes.length; start += DEFLATE_PIECE) {
-    await writer.write(bytes.subarray(start, start + DEFLATE_PIECE));
-    await slicer.pause();
+  try {
+    for (let start = 0; start < bytes.length; start += DEFLATE_PIECE) {
+      await writer.write(bytes.subarray(start, start + DEFLATE_PIECE));
+      await slicer.pause();
+    }
+    await writer.close();
+  } catch (error) {
+    // Lets go of the stream, whose reader would wait for its end without one.
+    await writer.abort(error);
+    throw error;
   }
-  await writer.close();
 }
 
 async function collect(

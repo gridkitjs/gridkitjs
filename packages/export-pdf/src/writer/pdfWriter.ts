@@ -145,7 +145,10 @@ export function pdfWriter<Row = unknown>(
       const date = metadata.creationDate ?? new Date();
       const titles = titlesOf(options, context, date);
       const { title } = titles;
-      const { locale } = context;
+      const {
+        locale,
+        options: { signal },
+      } = context;
       return writeDocument(table, {
         page,
         loader,
@@ -156,6 +159,7 @@ export function pdfWriter<Row = unknown>(
         cellStyle,
         information: informationOf(metadata, title, context, date),
         policy: { missingGlyphs, unsupportedText },
+        signal,
       });
     },
   };

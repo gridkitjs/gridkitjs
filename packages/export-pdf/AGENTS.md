@@ -32,7 +32,7 @@ new folder under `src/` needs an entry there and a row here.
 | Path              | What it holds                                                                                                                                                                | May import                 |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | `src/index.ts`    | The entry point: `pdfWriter`, the types of its options, `PdfExportError` and `PdfExportErrorCode`.                                                                           | the layers, `core`         |
-| `src/platform.ts` | The runtime's globals, `deflate`, `fetchBytes`, and the slicer that lets a page draw while an export runs.                                                                   | nothing                    |
+| `src/platform.ts` | The runtime's globals, `deflate`, `fetchBytes`, the slicer that lets a page draw while an export runs, and what stops one.                                                   | nothing                    |
 | `src/errors.ts`   | `PdfExportError` and its messages, and the warnings an export collects.                                                                                                      | nothing                    |
 | `src/document/`   | The file format: objects and their syntax, object and cross-reference streams, pages, what is drawn on them, metadata. Knows no table and no font's metrics or format.       | `platform.ts`, `errors.ts` |
 | `src/font/`       | The built-in Helvetica fonts' encoding and metrics, and the reader and subsetter of the TrueType files an app supplies. Bytes in, numbers or bytes out: knows no PDF syntax. | `errors.ts`                |
@@ -147,6 +147,12 @@ it for the writer's other exports, in the writer's own closure: no cache is
 shared between writers. For a face the app did not supply it says what to
 imitate, and `content.ts` draws that.
 
+An export is cancelled by the `signal` of its options. `writeDocument.ts`
+follows that signal with a `Stopper` of its own, whose signal it hands to all
+that waits: every `slicer.pause()` and every load rejects once it aborts. The
+stopper also stops when the export ends in any other way, so that nothing
+goes on loading for an export that has failed.
+
 Coordinates are in points from the bottom left corner of the page, upward, in
 `src/document/` only.
 
@@ -159,9 +165,10 @@ random number.
 
 ## State
 
-| Machine                | File                      | States                                                                                     | Tests                          |
-| ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------ |
-| `Mode` of a page drawn | `src/document/content.ts` | `graphics`, `text` (inside a text object, with where its line starts and whether it leans) | `src/document/content.test.ts` |
+| Machine                | File                       | States                                                                                                | Tests                          |
+| ---------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `Mode` of a page drawn | `src/document/content.ts`  | `graphics`, `text` (inside a text object, with where its line starts and whether it leans)            | `src/document/content.test.ts` |
+| `FontLoad` of a writer | `src/writer/fontLoader.ts` | `loading` (with how many exports wait for it: a failure or the last one leaving forgets it), `loaded` | `tests/fontLoader.test.ts`     |
 
 The convention is in the root [State](../../AGENTS.md#state) section.
 
@@ -198,8 +205,8 @@ changing their tables.
 `tests/pdfWriter.test.ts` holds the tests of whole exports: a grouped grid
 through `exportFile`, and tables of unusual shapes. What each group of options
 does to a file has a test file of its own beside it: `cellStyle`, `columns`,
-`titles` and `pageBands`. `tests/support/exports.ts` makes their tables and
-writes and reads them.
+`titles`, `pageBands` and `cancelling`. `tests/support/exports.ts` makes their
+tables and writes and reads them.
 
 Never compare a file's bytes with a stored copy: another runtime compresses
 differently.
