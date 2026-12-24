@@ -132,7 +132,8 @@ pause, so that layout stays free of promises and is tested without them.
 
 A layout measures from the top left corner, downward. All of a table is laid out
 at its full size and drawn at `TableFit.scale`; what is around it is not scaled.
-`testing.ts` has the measurer its tests use, with characters all of one width.
+`testing.ts` has the measurer its tests use, with characters all of one width,
+and the choices generated tables are made with, which a seed repeats.
 
 In `src/writer/`, `pdfWriter.ts` reads the options once, when the writer is
 made, and `writeDocument.ts` runs an export:
@@ -265,6 +266,19 @@ does to a file has a test file of its own beside it: `cellStyle`, `columns`,
 `titles`, `pageBands`, `cellContent`, `images`, `tagging`, `cancelling` and
 `progress`.
 `examples.test.ts` runs the options an app is most likely to start from.
+
+Three files hold every export to the same:
+
+- `generatedExports.test.ts` writes random tables with random text, fonts and
+  options, and finds every cell's text in the file's structure. The name of a
+  test has the seed that makes its export again. To look for rare cases, raise
+  the number of seeds for a while: a thousand take two minutes.
+- `hostileText.test.ts` puts text that looks like PDF or XML syntax in every
+  place that takes one.
+- `budgets.test.ts` limits the time, the size and the objects of a large
+  export, how long it works before others have their turn, and what is left in
+  memory. It counts wherever that shows the same as a clock would.
+
 `tests/support/imageFiles.ts` makes the PNGs, of every kind and damaged ones.
 `tests/support/exports.ts` makes their tables and writes and reads them.
 

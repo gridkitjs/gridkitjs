@@ -4,6 +4,30 @@ import type { RowKind, TableReader } from "./tableRows";
 import type { CellStyle, TextLine, TextMeasurer } from "./text";
 import type { Work } from "./work";
 
+/** What a generated table is made with. */
+export interface Choices {
+  /** A whole number from 0 up to, and not including, `limit`. */
+  readonly below: (limit: number) => number;
+  readonly chance: (percent: number) => boolean;
+  readonly oneOf: <const Items extends readonly [unknown, ...unknown[]]>(
+    items: Items,
+  ) => Items[number];
+}
+
+/** Makes the same choices for the same seed, so that a failure comes back. */
+export function createChoices(seed: number): Choices {
+  let state = seed * 7919 + 1;
+  const below = (limit: number) => {
+    state = (state * 48271) % 2147483647;
+    return state % limit;
+  };
+  return {
+    below,
+    chance: (percent) => below(100) < percent,
+    oneOf: (items) => items[below(items.length)] ?? items[0],
+  };
+}
+
 /** Runs work to its end without a pause. */
 export function finish<Result>(work: Work<Result>): Result {
   for (;;) {

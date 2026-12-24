@@ -7,22 +7,16 @@ import { type LaidOutPages, layoutPages } from "./pages";
 import type { RowPiece } from "./paginate";
 import { createRowLayout, type PlacedCell } from "./rowLayout";
 import { readTable, type TableReader, type TableRow } from "./tableRows";
-import { finish, PLAIN, readerOf } from "./testing";
+import {
+  type Choices,
+  createChoices,
+  finish,
+  PLAIN,
+  readerOf,
+} from "./testing";
 
 const PADDING = { x: 4, y: 2 };
 const TOLERANCE = 1e-6;
-
-/** Makes the same choices for the same seed, so that a failure comes back. */
-function createChoices(seed: number) {
-  let state = seed * 7919 + 1;
-  const below = (limit: number) => {
-    state = (state * 48271) % 2147483647;
-    return state % limit;
-  };
-  return { below, chance: (percent: number) => below(100) < percent };
-}
-
-type Choices = ReturnType<typeof createChoices>;
 
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz";
 
@@ -81,16 +75,15 @@ function makeTable(choices: Choices): ExportTable {
   };
 }
 
-function makeWidth({ below }: Choices, points: number): ColumnWidth {
-  const kinds: readonly ColumnWidth[] = [
+function makeWidth({ below, oneOf }: Choices, points: number): ColumnWidth {
+  return oneOf([
     { kind: "grid", points },
     { kind: "grid", points },
     { kind: "fixed", points },
     { kind: "share", share: (1 + below(9)) / 10 },
     { kind: "auto" },
     { kind: "fill" },
-  ];
-  return kinds[below(kinds.length)] ?? { kind: "auto" };
+  ]);
 }
 
 /** A cell as it was laid out, on a page of the document. */
@@ -112,7 +105,7 @@ interface LaidOut extends LaidOutPages {
 
 function layOut(seed: number): LaidOut {
   const choices = createChoices(seed);
-  const { below, chance } = choices;
+  const { below, chance, oneOf } = choices;
   const table = makeTable(choices);
   const width = 200 + below(500);
   const height = 200 + below(400);
@@ -122,9 +115,8 @@ function layOut(seed: number): LaidOut {
     ...PLAIN,
     fontSize: kind === "header" ? 12 : chance(5) ? 18 : 8,
     lineHeight: 1.25,
-    alignment: (["left", "center", "right"] as const)[below(3)] ?? "left",
-    verticalAlignment:
-      (["top", "middle", "bottom"] as const)[below(3)] ?? "top",
+    alignment: oneOf(["left", "center", "right"]),
+    verticalAlignment: oneOf(["top", "middle", "bottom"]),
   }));
   let imageCount = 0;
   /** An image in a cell of data, now and then one higher than any page. */
