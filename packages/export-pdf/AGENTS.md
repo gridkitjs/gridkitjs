@@ -196,7 +196,10 @@ The test fonts, Noto Sans and DejaVu Sans, are openly licensed
 changing their tables.
 
 `tests/pdfWriter.test.ts` holds the tests of whole exports: a grouped grid
-through `exportFile`, and tables of unusual shapes.
+through `exportFile`, and tables of unusual shapes. What each group of options
+does to a file has a test file of its own beside it: `cellStyle`, `columns`,
+`titles` and `pageBands`. `tests/support/exports.ts` makes their tables and
+writes and reads them.
 
 Never compare a file's bytes with a stored copy: another runtime compresses
 differently.
