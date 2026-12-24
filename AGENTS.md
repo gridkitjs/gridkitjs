@@ -14,6 +14,7 @@ its tests.
 | [`packages/react`](packages/react/AGENTS.md) (`@gridkitjs/react`)                                                 | React components. Renders semantic class names; carries no styles of its own. Consumes `core`, `dom`.                                                                                    |
 | [`packages/theme-tailwind`](packages/theme-tailwind/AGENTS.md) (`@gridkitjs/theme-tailwind`)                      | The grid's stylesheet — palette tokens, dark mode, grid styles. Published.                                                                                                               |
 | [`packages/export-xlsx`](packages/export-xlsx/AGENTS.md) (`@gridkitjs/export-xlsx`)                               | Excel export writer, registered through `exportWriters`. Plain TypeScript, no DOM. Published.                                                                                            |
+| [`packages/export-pdf`](packages/export-pdf/AGENTS.md) (`@gridkitjs/export-pdf`)                                  | PDF export writer with no third-party runtime code. Plain TypeScript, no DOM. Private until its first release.                                                                           |
 | [`packages/theme-css`](packages/theme-css/AGENTS.md) (`@gridkitjs/theme-css`)                                     | The same stylesheet as plain CSS, for consumers not using Tailwind. Generated from `theme-tailwind`. Published.                                                                          |
 | [`packages/forms-core`](packages/forms-core/AGENTS.md) (`@gridkitjs/forms-core`)                                  | Framework-free form-input logic: values, events, parsing, validation, messages. No DOM, no React, no grid. Published.                                                                    |
 | [`packages/forms-dom`](packages/forms-dom/AGENTS.md) (`@gridkitjs/forms-dom`)                                     | Browser behaviours for form inputs: text input, toggles, focus. Plain TypeScript with the DOM. No React, no grid. Published.                                                             |
@@ -159,8 +160,10 @@ Types: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `build`, `ci`,
 `chore`, `revert`.
 
 Scope is the package without its namespace — `core`, `dom`, `react`,
-`theme-tailwind`, `theme-css`, `export-xlsx`, `forms-core`, `forms-dom`,
-`forms`, `forms-lookup`, `forms-react-hook-form`, `forms-tanstack-form`, `playground` — or `examples`, and is omitted for repo-wide changes.
+`theme-tailwind`, `theme-css`, `export-xlsx`, `export-pdf`, `forms-core`,
+`forms-dom`, `forms`, `forms-lookup`, `forms-react-hook-form`,
+`forms-tanstack-form`, `playground` — or `examples`, and is omitted for
+repo-wide changes.
 
 Breaking changes take a `!` before the colon (`feat(core)!: ...`) plus a
 `BREAKING CHANGE:` footer.

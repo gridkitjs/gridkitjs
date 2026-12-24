@@ -26,8 +26,8 @@ forms-core runs anywhere a field can be driven from, a Node test included,
 so it has no DOM: its `tsconfig.json` `lib` is `["ES2025"]`. The
 `packages/forms-core/**` block of `eslint.config.mjs` rejects `react`,
 `react-dom`, every grid package (`@gridkitjs/core`, `@gridkitjs/dom`,
-`@gridkitjs/react`, `@gridkitjs/export-xlsx`) and the other forms packages.
-It has no dependencies. It keeps no timers either: whoever drives a field
+`@gridkitjs/react`, `@gridkitjs/export-xlsx`, `@gridkitjs/export-pdf`) and
+the other forms packages. It has no dependencies. It keeps no timers either: whoever drives a field
 hands it a `Schedule`. Anything that needs the DOM belongs in `forms-dom`.
 
 ## Public API

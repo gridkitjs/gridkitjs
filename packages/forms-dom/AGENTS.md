@@ -15,7 +15,7 @@ TypeScript with the DOM. Published. Read the root
 The `packages/forms-dom/**` block of `eslint.config.mjs` rejects `react`,
 `react-dom`, `@gridkitjs/forms`, the packages built on it and every grid
 package (`@gridkitjs/core`, `@gridkitjs/dom`, `@gridkitjs/react`,
-`@gridkitjs/export-xlsx`). Its one
+`@gridkitjs/export-xlsx`, `@gridkitjs/export-pdf`). Its one
 dependency is `@gridkitjs/forms-core`. Each behaviour owns its listeners and
 reports through callbacks or a forms-core controller, so it names no
 framework's types. Logic that does not need the DOM belongs in `forms-core`.
