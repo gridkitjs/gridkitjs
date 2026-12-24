@@ -37,7 +37,7 @@ new folder under `src/` needs an entry there and a row here.
 | `src/document/`   | The file format: objects and their syntax, object and cross-reference streams, pages, what is drawn on them, metadata. Knows no table and no font's metrics or format.       | `platform.ts`, `errors.ts` |
 | `src/font/`       | The built-in Helvetica fonts' encoding and metrics, and the reader and subsetter of the TrueType files an app supplies. Bytes in, numbers or bytes out: knows no PDF syntax. | `errors.ts`                |
 | `src/text/`       | Text as one document draws it: preparing, measuring and wrapping it, the code each character is written in, and what happens to text that cannot be drawn.                   | `font/`, `errors.ts`       |
-| `src/layout/`     | Where a table goes on its pages: column widths, wrapped cells. Pure functions over `core`'s `ExportTable` and a text measurer it declares itself. Knows no PDF.              | `errors.ts`, `core`        |
+| `src/layout/`     | Where a table goes on its pages: column widths, wrapped cells, page breaks. Pure functions over `core`'s `ExportTable` and a text measurer it declares itself. Knows no PDF. | `errors.ts`, `core`        |
 | `src/writer/`     | What puts the layers together. So far it loads the files an app supplies.                                                                                                    | all of the above, `core`   |
 
 In `src/document/`:
@@ -94,6 +94,8 @@ In `src/layout/`, one step hands its result to the next:
    each a page across.
 3. `rowLayout.ts` finds a row's cells on every slice, wraps their texts, and
    says where each line of them is drawn.
+4. `paginate.ts` breaks the rows into pages. It works on heights and counts of
+   lines alone, and holds every rule about which rows stay together.
 
 Long steps are `Work` (`work.ts`), a generator that yields where the writer may
 pause, so that layout stays free of promises and is tested without them.
