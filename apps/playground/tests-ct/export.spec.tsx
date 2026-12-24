@@ -370,6 +370,71 @@ test.describe("export writers on the grid", () => {
     expect(sheet).toContain('outlineLevel="1"');
   });
 
+  test("the PDF writer shows PDF in the dropdown and downloads a document", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <ExportGrid withPdfWriter toolbar={{ items: ["export"] }} />,
+    );
+
+    expect(await exportItems(root, page)).toEqual([
+      "Export to CSV",
+      "Export to JSON",
+      "Export to PDF",
+    ]);
+    const pdf = await downloadBytes(page, () =>
+      exportMenu(page).getByRole("menuitem", { name: "Export to PDF" }).click(),
+    );
+
+    expect(pdf.name).toBe("export.pdf");
+    expect(pdf.bytes.subarray(0, 5).toString("latin1")).toBe("%PDF-");
+    expect(pdf.bytes.subarray(-6).toString("latin1")).toBe("%%EOF\n");
+  });
+
+  test("the PDF writer leaves the grid on the page as it was", async ({
+    mount,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <ExportGrid
+        withPdfWriter
+        dataFormat="pdf"
+        defaultGroupBy={[{ columnId: "region" }]}
+        defaultColumnSort={[{ columnId: "score", direction: "desc" }]}
+        aggregates={[{ columnId: "score", fn: "sum" }]}
+        paginated
+        defaultPagination={{ pageIndex: 0, pageSize: 3 }}
+      />,
+    );
+    const grid = root.getByRole("treegrid");
+    await expect(grid).toContainText("Region: West");
+    const before = await grid.evaluate((element) => {
+      const changes: string[] = [];
+      const observer = new MutationObserver((records) => {
+        changes.push(...records.map(({ type }) => type));
+      });
+      observer.observe(element, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        characterData: true,
+      });
+      Object.assign(element, { changes });
+      return element.outerHTML;
+    });
+
+    expect(await exportResult(root, "Export data")).toContain("%PDF-");
+
+    expect(await grid.evaluate((element) => element.outerHTML)).toBe(before);
+    expect(
+      await grid.evaluate(
+        (element) => Reflect.get(element, "changes") as unknown,
+      ),
+    ).toEqual([]);
+  });
+
   test("a writer that fails is logged and announced, and saves nothing", async ({
     mount,
     page,

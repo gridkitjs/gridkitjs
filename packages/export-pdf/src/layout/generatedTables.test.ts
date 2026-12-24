@@ -4,9 +4,10 @@ import { describe, expect, test } from "vitest";
 import { measureColumns } from "./columnNeeds";
 import { type ColumnSpec, type ColumnWidth, fitColumns } from "./columnWidths";
 import { type LaidOutPages, layoutPages } from "./pages";
+import type { RowPiece } from "./paginate";
 import { createRowLayout, type PlacedCell } from "./rowLayout";
-import { readTable, type TableRow } from "./tableRows";
-import { finish, PLAIN } from "./testing";
+import { readTable, type TableReader, type TableRow } from "./tableRows";
+import { finish, PLAIN, readerOf } from "./testing";
 
 const PADDING = { x: 4, y: 2 };
 const TOLERANCE = 1e-6;
@@ -96,6 +97,8 @@ function makeWidth({ below }: Choices, points: number): ColumnWidth {
 interface Drawn {
   readonly page: number;
   readonly row: number;
+  /** What of its row is on the page. */
+  readonly piece: RowPiece;
   readonly isRepeated: boolean;
   readonly cell: PlacedCell;
 }
@@ -104,7 +107,7 @@ interface LaidOut extends LaidOutPages {
   readonly rows: readonly TableRow[];
   readonly drawn: readonly Drawn[];
   readonly room: { readonly width: number; readonly height: number };
-  readonly titleHeight: number;
+  readonly headingSpace: number;
 }
 
 function layOut(seed: number): LaidOut {
@@ -113,20 +116,29 @@ function layOut(seed: number): LaidOut {
   const table = makeTable(choices);
   const width = 200 + below(500);
   const height = 200 + below(400);
-  const titleHeight = below(120);
+  const headingHeight = below(120);
 
-  const rows = finish(
-    readTable(table, {
-      cellStyle: (kind) => ({
-        ...PLAIN,
-        fontSize: kind === "header" ? 12 : chance(5) ? 18 : 8,
-        lineHeight: 1.25,
-        alignment: (["left", "center", "right"] as const)[below(3)] ?? "left",
-      }),
-      labelStyle: () => PLAIN,
-      prepare: (text) => text,
-    }),
-  );
+  const reader = readerOf(table.columns, (kind) => ({
+    ...PLAIN,
+    fontSize: kind === "header" ? 12 : chance(5) ? 18 : 8,
+    lineHeight: 1.25,
+    alignment: (["left", "center", "right"] as const)[below(3)] ?? "left",
+    verticalAlignment:
+      (["top", "middle", "bottom"] as const)[below(3)] ?? "top",
+  }));
+  let imageCount = 0;
+  /** An image in a cell of data, now and then one higher than any page. */
+  const withImages: TableReader["rowCells"] = (kind, row, index) =>
+    reader.rowCells(kind, row, index).map((cell) => {
+      if (kind !== "data" || !chance(4)) return cell;
+      const image = {
+        image: imageCount++,
+        width: chance(50) ? 5 + below(150) : undefined,
+        height: chance(20) ? 2000 : 5 + below(90),
+      };
+      return { ...cell, text: "", image };
+    });
+  const rows = finish(readTable(table, { ...reader, rowCells: withImages }));
   const specs = table.columns.map((column): ColumnSpec => ({
     width: makeWidth(choices, column.width),
     minWidth: chance(20) ? below(100) : 0,
@@ -144,7 +156,7 @@ function layOut(seed: number): LaidOut {
     padding: PADDING.x,
     fitToWidth: chance(50) ? "auto" : false,
   });
-  const layout = createRowLayout(fit, PADDING);
+  const layout = createRowLayout(fit, { padding: PADDING, maxLines: [] });
   const measured = rows.map((row) => layout.measure(row));
   const pages = finish(
     layoutPages({
@@ -163,20 +175,23 @@ function layOut(seed: number): LaidOut {
       scale: fit.scale,
       sliceCount: fit.slices.length,
       height,
-      titleHeight,
+      headingFor: () => [{ lines: [], height: headingHeight }],
       bandsOf: () => ({}),
     }),
   );
 
   const drawn = pages.tablePages.flatMap(({ pieces }, down) =>
     fit.slices.flatMap((_, slice) =>
-      pieces.flatMap(({ row: index, top, ranges, isRepeated }) => {
+      pieces.flatMap((piece) => {
+        const { row: index, top, height, ranges, isRepeated } = piece;
         const row = rows[index];
         const own = measured[index];
         if (row === undefined || own === undefined) return [];
-        return layout.place(row, own, { slice, top, ranges }).map((cell) => ({
+        const at = { slice, top, height, ranges };
+        return layout.place(row, own, at).map((cell) => ({
           page: down * fit.slices.length + slice,
           row: index,
+          piece,
           isRepeated: isRepeated || cell.box.isRepeated,
           cell,
         }));
@@ -188,7 +203,7 @@ function layOut(seed: number): LaidOut {
     rows,
     drawn,
     room: { width: width / fit.scale, height: height / fit.scale },
-    titleHeight: titleHeight / fit.scale,
+    headingSpace: pages.firstTableTop / fit.scale,
   };
 }
 
@@ -209,7 +224,9 @@ function expectedTexts(
     rows.flatMap(({ cells, label }, row) =>
       cells.flatMap(({ text }, column): [string, string][] => {
         const isLabel = label !== undefined && column === labelColumns.get(row);
-        const own = withoutSpaces(isLabel ? (label.texts[column] ?? "") : text);
+        const own = withoutSpaces(
+          isLabel ? (label.cells[column]?.text ?? "") : text,
+        );
         return own === "" ? [] : [[`${String(row)}/${String(column)}`, own]];
       }),
     ),
@@ -256,8 +273,36 @@ describe("tables of every shape", () => {
     expect(cut).toBeGreaterThan(20);
   });
 
+  test("have each image once, whole and as high as it can be", () => {
+    let smaller = 0;
+    for (const { seed, rows, drawn, room } of TABLES) {
+      const own = rows.flatMap(({ cells }) =>
+        cells.flatMap(({ image }) => (image === undefined ? [] : [image])),
+      );
+      const found = drawn.flatMap(({ isRepeated, cell: { image } }) =>
+        image === undefined || isRepeated ? [] : [image],
+      );
+      const numbers = found.map(({ image }) => image);
+      expect(
+        numbers.toSorted((a, b) => a - b),
+        `seed ${String(seed)}`,
+      ).toEqual(own.map(({ image }) => image));
+      for (const { image, area } of found) {
+        const asked = own[image]?.height ?? 0;
+        if (Math.abs(area.height - asked) < TOLERANCE) continue;
+        // Only for want of room under the names, which take a third at most.
+        expect(area.height).toBeGreaterThan(
+          Math.min(asked, (room.height * 2) / 3 - 2 * PADDING.y) - TOLERANCE,
+        );
+        smaller += 1;
+      }
+    }
+    expect(smaller).toBeGreaterThan(20);
+  });
+
   test("stay inside the page and their cells", () => {
-    for (const { seed, drawn, tablePages, room, titleHeight } of TABLES) {
+    for (const table of TABLES) {
+      const { seed, drawn, tablePages, room, headingSpace } = table;
       const outside: unknown[] = [];
       for (const [index, { pieces }] of tablePages.entries()) {
         let bottom = 0;
@@ -265,13 +310,24 @@ describe("tables of every shape", () => {
           if (Math.abs(top - bottom) > TOLERANCE) outside.push({ index, top });
           bottom = top + height;
         }
-        const own = room.height - (index === 0 ? titleHeight : 0);
+        const own = room.height - (index === 0 ? headingSpace : 0);
         if (bottom > own + TOLERANCE) outside.push({ index, bottom });
       }
-      for (const { cell } of drawn) {
+      for (const { piece, cell } of drawn) {
         const { x, width, style } = cell.box;
         const right = x + width + TOLERANCE;
         if (right > room.width + 2 * TOLERANCE) outside.push(cell.box);
+        if (cell.image !== undefined) {
+          const { area } = cell.image;
+          const { top, height } = piece;
+          const isInside =
+            area.width > 0 &&
+            area.x >= x - TOLERANCE &&
+            area.x + area.width <= right &&
+            area.top >= top - TOLERANCE &&
+            area.top + area.height <= top + height + TOLERANCE;
+          if (!isInside) outside.push(cell);
+        }
         for (const line of cell.lines) {
           const end = line.x + line.text.length * style.fontSize;
           // One character may be wider than its cell.
@@ -311,7 +367,10 @@ describe("tables of every shape", () => {
         let needed = 0;
         let row = start;
         for (; isGroup(row); row += 1) needed += heightOf(tablePages, row);
-        needed += Math.min(mostToStart, heightOf(tablePages, row));
+        const height = heightOf(tablePages, row);
+        const hasImage = rows[row]?.cells.some(({ image }) => image);
+        // An image is not cut, so a row starts with all of it.
+        needed += hasImage === true ? height : Math.min(mostToStart, height);
         expect(
           needed,
           `seed ${String(seed)}, row ${String(last)}`,

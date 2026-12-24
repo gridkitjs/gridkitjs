@@ -1,5 +1,5 @@
 import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
+import type { AddressInfo, Socket } from "node:net";
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -15,9 +15,12 @@ const BOLD: FontStyle = { bold: true, italic: false };
 const ITALIC: FontStyle = { bold: false, italic: true };
 const BOLD_ITALIC: FontStyle = { bold: true, italic: true };
 
-/** The requests a server got, and what it answers with next. */
+/** Never aborts. */
+const SIGNAL = new AbortController().signal;
+
+/** The requests a server got, and what it answers with next, if it does. */
 let requests: string[];
-let answer: { status: number; body: Uint8Array | string };
+let answer: { status: number; body: Uint8Array | string } | undefined;
 let server: Server;
 let address: string;
 
@@ -26,6 +29,7 @@ beforeEach(async () => {
   answer = { status: 200, body: NOTO_SANS };
   server = createServer((request, response) => {
     requests.push(request.url ?? "");
+    if (answer === undefined) return;
     response.writeHead(answer.status, { connection: "close" });
     response.end(answer.body);
   });
@@ -37,11 +41,12 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
 });
 
 async function nameOf(fonts: PdfFonts, style: FontStyle) {
-  const { font, imitate } = await createFontLoader(fonts).load(style);
+  const { font, imitate } = await createFontLoader(fonts).load(style, SIGNAL);
   return { name: font.metrics.name, imitate };
 }
 
@@ -56,11 +61,11 @@ describe("sources", () => {
     });
 
     const [first, second] = await Promise.all([
-      loader.load(REGULAR),
-      loader.load(REGULAR),
+      loader.load(REGULAR, SIGNAL),
+      loader.load(REGULAR, SIGNAL),
     ]);
-    const later = await loader.load(REGULAR);
-    const bold = await loader.load(BOLD);
+    const later = await loader.load(REGULAR, SIGNAL);
+    const bold = await loader.load(BOLD, SIGNAL);
 
     expect(requests).toEqual(["/fonts/Test.ttf"]);
     expect(second.font).toBe(first.font);
@@ -73,8 +78,8 @@ describe("sources", () => {
     const loader = createFontLoader({ regular });
     expect(regular).not.toHaveBeenCalled();
 
-    await loader.load(REGULAR);
-    await loader.load(REGULAR);
+    await loader.load(REGULAR, SIGNAL);
+    await loader.load(REGULAR, SIGNAL);
 
     expect(regular).toHaveBeenCalledTimes(1);
   });
@@ -96,14 +101,14 @@ describe("a failed load", () => {
     const loader = createFontLoader({ regular: address });
     answer = { status: 404, body: "" };
 
-    await expect(loader.load(REGULAR)).rejects.toMatchObject({
+    await expect(loader.load(REGULAR, SIGNAL)).rejects.toMatchObject({
       name: "PdfExportError",
       code: "font-load",
       message: `The font "${address}" (fonts.regular) could not be loaded: 404 Not Found.`,
     });
 
     answer = { status: 200, body: NOTO_SANS };
-    await expect(loader.load(REGULAR)).resolves.toBeDefined();
+    await expect(loader.load(REGULAR, SIGNAL)).resolves.toBeDefined();
     expect(requests).toHaveLength(2);
   });
 
@@ -111,7 +116,7 @@ describe("a failed load", () => {
     answer = { status: 200, body: "<!doctype html><title>Orders</title>" };
 
     await expect(
-      createFontLoader({ regular: address }).load(REGULAR),
+      createFontLoader({ regular: address }).load(REGULAR, SIGNAL),
     ).rejects.toMatchObject({
       code: "font-unsupported",
       message: expect.stringContaining(
@@ -122,7 +127,10 @@ describe("a failed load", () => {
 
   test("a relative address on a server says what to pass instead", async () => {
     await expect(
-      createFontLoader({ regular: NOTO_SANS, bold: "/fonts/X.ttf" }).load(BOLD),
+      createFontLoader({ regular: NOTO_SANS, bold: "/fonts/X.ttf" }).load(
+        BOLD,
+        SIGNAL,
+      ),
     ).rejects.toMatchObject({
       code: "font-load",
       message: expect.stringMatching(
@@ -135,12 +143,57 @@ describe("a failed load", () => {
     const cause = new Error("no such file.");
 
     await expect(
-      createFontLoader({ regular: () => Promise.reject(cause) }).load(REGULAR),
+      createFontLoader({ regular: () => Promise.reject(cause) }).load(
+        REGULAR,
+        SIGNAL,
+      ),
     ).rejects.toMatchObject({
       code: "font-load",
       message: "The font in fonts.regular could not be loaded: no such file.",
       cause,
     });
+  });
+});
+
+describe("a cancelled load", () => {
+  const reason = new Error("The user left.");
+  const until = (event: string) =>
+    new Promise((resolve) => server.once(event, resolve));
+
+  test("ends the request, and the next export starts another", async () => {
+    answer = undefined;
+    const loader = createFontLoader({ regular: address });
+    const controller = new AbortController();
+    const requested = until("request");
+    const ended = until("connection").then(
+      (socket) =>
+        new Promise((resolve) => (socket as Socket).once("close", resolve)),
+    );
+    const load = loader.load(REGULAR, controller.signal);
+    await requested;
+    controller.abort(reason);
+
+    await expect(load).rejects.toBe(reason);
+    answer = { status: 200, body: NOTO_SANS };
+    await expect(loader.load(REGULAR, SIGNAL)).resolves.toBeDefined();
+    await ended;
+    expect(requests).toHaveLength(2);
+  });
+
+  test("goes on for another export that waits for the font", async () => {
+    const { promise, resolve } = Promise.withResolvers<Uint8Array>();
+    const regular = vi.fn(() => promise);
+    const loader = createFontLoader({ regular });
+    const controller = new AbortController();
+    const cancelled = loader.load(REGULAR, controller.signal);
+    const other = loader.load(REGULAR, SIGNAL);
+    controller.abort(reason);
+
+    await expect(cancelled).rejects.toBe(reason);
+    resolve(NOTO_SANS);
+    const { font } = await other;
+    expect((await loader.load(REGULAR, SIGNAL)).font).toBe(font);
+    expect(regular).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -185,9 +238,9 @@ describe("faces", () => {
   test("a font loads only when a style needs it", async () => {
     const loader = createFontLoader({ regular, bold: address });
 
-    await loader.load(REGULAR);
+    await loader.load(REGULAR, SIGNAL);
     expect(requests).toEqual([]);
-    await loader.load(BOLD);
+    await loader.load(BOLD, SIGNAL);
     expect(requests).toHaveLength(1);
   });
 });

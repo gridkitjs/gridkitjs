@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { createSlicer, deflate, encodeUtf8 } from "./platform";
+import {
+  createSlicer,
+  createStopper,
+  deflate,
+  encodeUtf8,
+  unlessAborted,
+} from "./platform";
 
 declare const DecompressionStream: new (format: "deflate") => unknown;
 declare const Response: new (body: unknown) => {
@@ -56,7 +62,7 @@ describe("createSlicer", () => {
   test("lets the host run only once a slice is used up", async () => {
     const channel = stubMessageChannel();
     const clock = stubClock();
-    const slicer = createSlicer();
+    const slicer = createSlicer(createStopper().signal);
 
     await slicer.pause();
     clock.now = 7;
@@ -75,7 +81,7 @@ describe("createSlicer", () => {
   test("opens one channel and closes both its ports", async () => {
     const channel = stubMessageChannel();
     const clock = stubClock();
-    const slicer = createSlicer();
+    const slicer = createSlicer(createStopper().signal);
     for (clock.now = 10; clock.now <= 50; clock.now += 10) {
       await slicer.pause();
     }
@@ -87,7 +93,7 @@ describe("createSlicer", () => {
   test("waits on a timeout where there is no MessageChannel", async () => {
     vi.stubGlobal("MessageChannel", undefined);
     const clock = stubClock();
-    const slicer = createSlicer();
+    const slicer = createSlicer(createStopper().signal);
     clock.now = 100;
 
     await expect(slicer.pause()).resolves.toBeUndefined();
@@ -95,9 +101,76 @@ describe("createSlicer", () => {
   });
 });
 
+/** A signal that counts who listens to it. */
+function countedSignal() {
+  const listeners = new Set<() => void>();
+  let reason: unknown;
+  return {
+    listeners,
+    signal: {
+      get aborted() {
+        return reason !== undefined;
+      },
+      get reason() {
+        return reason;
+      },
+      addEventListener: (_: "abort", listener: () => void) => {
+        listeners.add(listener);
+      },
+      removeEventListener: (_: "abort", listener: () => void) => {
+        listeners.delete(listener);
+      },
+    },
+    abort: (why: unknown) => {
+      reason = why;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+describe("stopping", () => {
+  const reason = new Error("The user left.");
+  const never = () => new Promise<never>(() => undefined);
+
+  test("follows another signal, and lets go of it at the end", async () => {
+    const app = countedSignal();
+    const stopper = createStopper(app.signal);
+    expect(app.listeners.size).toBe(1);
+
+    app.abort(reason);
+    await expect(unlessAborted(never(), stopper.signal)).rejects.toBe(reason);
+    stopper.stop();
+    expect(app.listeners.size).toBe(0);
+  });
+
+  test("ends a wait, which leaves nothing behind either way", async () => {
+    const app = countedSignal();
+    await expect(unlessAborted(Promise.resolve(1), app.signal)).resolves.toBe(
+      1,
+    );
+    expect(app.listeners.size).toBe(0);
+
+    const wait = unlessAborted(never(), app.signal);
+    app.abort(reason);
+    await expect(wait).rejects.toBe(reason);
+    expect(app.listeners.size).toBe(0);
+  });
+
+  test("ends sliced work at its next pause", async () => {
+    const app = countedSignal();
+    const slicer = createSlicer(app.signal);
+    await slicer.pause();
+    app.abort(reason);
+
+    await expect(slicer.pause()).rejects.toBe(reason);
+    await expect(deflate(new Uint8Array(200_000), slicer)).rejects.toBe(reason);
+    slicer.close();
+  });
+});
+
 describe("deflate", () => {
   test("round-trips through DecompressionStream", async () => {
-    const slicer = createSlicer();
+    const slicer = createSlicer(createStopper().signal);
     const bytes = encodeUtf8("Скопје, Čakovec, Zürich. ".repeat(20));
     const compressed = await deflate(bytes, slicer);
     slicer.close();
@@ -122,7 +195,7 @@ describe("deflate", () => {
   });
 
   test("round-trips no data at all", async () => {
-    const slicer = createSlicer();
+    const slicer = createSlicer(createStopper().signal);
     const compressed = await deflate(new Uint8Array(0), slicer);
     slicer.close();
 

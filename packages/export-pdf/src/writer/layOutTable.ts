@@ -1,108 +1,122 @@
-import type { ExportColumn, ExportTable } from "@gridkitjs/core";
+import type { ExportTable } from "@gridkitjs/core";
 
-import { placeBand } from "../layout/bands";
+import { invalidOptionError, type Warnings } from "../errors";
 import { measureColumns } from "../layout/columnNeeds";
 import {
-  type ColumnSpec,
   fitColumns,
   type FitToWidth,
   type TableFit,
 } from "../layout/columnWidths";
-import { type LaidOutPages, layoutPages } from "../layout/pages";
+import { type HeadingText, layOutHeading } from "../layout/heading";
+import {
+  type LaidOutPages,
+  layoutPages,
+  type PageBands,
+} from "../layout/pages";
 import {
   createRowLayout,
   type MeasuredRow,
   type RowLayout,
 } from "../layout/rowLayout";
 import { readTable, type TableRow } from "../layout/tableRows";
-import {
-  lineHeightOf,
-  type PlacedLine,
-  placeLines,
-  wrapText,
-} from "../layout/text";
 import { visitAll, type Work } from "../layout/work";
 import type { TextIssues } from "../text/textIssues";
-import type { DrawnCellStyle, Look } from "./look";
+import { createContentReader } from "./cellContent";
+import { type CellFunctions, createCells } from "./cells";
+import { type ColumnSettings, columnSpec } from "./columnOptions";
+import type { ImageRegistry } from "./images";
+import type { DrawnCellStyle, DrawnTextStyle, Look } from "./look";
+import { createBands, type PageBandInput } from "./pageBands";
 import type { PageBox } from "./pageOptions";
+import type { Progress } from "./progress";
+import type { Titles } from "./titles";
 
 export interface LayoutInput {
   readonly page: PageBox;
   readonly fitToWidth: FitToWidth;
-  /** Above the table on the first page, `""` for none. */
-  readonly title: string;
+  readonly titles: Titles;
+  readonly bands: PageBandInput;
   readonly look: Look;
+  readonly functions: CellFunctions;
+  readonly settings: ColumnSettings;
   readonly issues: TextIssues;
+  readonly warnings: Warnings;
+  /** Gets the images that the pages are to have. */
+  readonly images: ImageRegistry;
+  /** Told of each row twice: when it is read, and when it has its height. */
+  readonly progress: Progress;
 }
 
 export interface LaidOutRow extends MeasuredRow {
   readonly row: TableRow<DrawnCellStyle>;
 }
 
-interface Title {
-  /** From the title's top left corner. */
-  readonly lines: readonly PlacedLine[];
-  /** With the space under it. */
-  readonly height: number;
-}
-
 /** A table with a place for everything in it, ready to be drawn. */
 export interface LaidOutTable {
-  readonly title: Title;
   readonly fit: TableFit;
   readonly layout: RowLayout;
   readonly rows: readonly LaidOutRow[];
-  readonly pages: LaidOutPages;
+  readonly pages: LaidOutPages<DrawnTextStyle>;
+  /** The numbers of the images on the pages, each once. */
+  readonly images: readonly number[];
 }
 
-/** A grid's pixels are 96 to the inch. */
-const POINTS_PER_PIXEL = 0.75;
-
-/** Between the title and the table. */
-const TITLE_GAP = 10;
-
-/**
- * Text wraps, and so its column can be as narrow as its words. A number, a
- * date or a yes or no is only read right on one line.
- */
-function specOf({ type, width }: ExportColumn): ColumnSpec {
-  return {
-    width: { kind: "grid", points: width * POINTS_PER_PIXEL },
-    minWidth: 0,
-    keepsLines: type !== "string",
-    repeats: undefined,
-  };
+function headingTexts(
+  { title, subtitle, timestamp }: Titles,
+  look: Look,
+): readonly HeadingText<DrawnTextStyle>[] {
+  const prepare = (part: string, text: string, style: DrawnTextStyle) =>
+    text === ""
+      ? []
+      : [{ text: style.typeface.measurer.prepare(text, { part }), style }];
+  return [
+    ...prepare("title", title, look.title),
+    ...prepare("subtitle", subtitle, look.subtitle),
+    ...prepare("timestamp", timestamp, look.subtitle),
+  ];
 }
 
-function layOutTitle(text: string, { title }: Look, width: number): Title {
-  if (text === "") return { lines: [], height: 0 };
-  const prepared = title.typeface.measurer.prepare(text, { part: "title" });
-  const lines = wrapText(prepared, title, width);
-  return {
-    lines: placeLines(lines, title, "left", { x: 0, top: 0, width }),
-    height: lines.length * lineHeightOf(title) + TITLE_GAP,
-  };
+/** The images in the header and the footer of a page, by their numbers. */
+export function imagesOf({ header, footer }: PageBands): readonly number[] {
+  return [header, footer].flatMap((band) =>
+    (band?.images ?? []).map(({ image }) => image),
+  );
 }
 
 /** Finds a place for everything on the pages, without drawing any of it. */
 export function* layOutTable(
   table: ExportTable,
-  { page, fitToWidth, title: titleText, look, issues }: LayoutInput,
+  input: LayoutInput,
 ): Work<LaidOutTable> {
+  const { page, fitToWidth, look, settings, issues, progress } = input;
   const { margin } = page;
   const width = page.width - margin.left - margin.right;
-  const { padding, pageNumber } = look;
+  const { padding } = look;
+  if (2 * padding.x >= width) {
+    throw invalidOptionError("styles.cellPadding leaves no room for any text.");
+  }
 
-  const title = layOutTitle(titleText, look, width);
+  const heading = headingTexts(input.titles, look);
+  const cells = createCells({
+    look,
+    columns: table.columns,
+    functions: input.functions,
+    readContent: createContentReader(look, input.images, input.warnings),
+  });
   const tableRows = yield* readTable(table, {
-    cellStyle: (kind, { alignment }) => look.cell(kind, alignment),
-    labelStyle: () => look.cell("group", "left"),
+    ...cells,
+    rowCells: (kind, row, index) => {
+      progress.advance(1);
+      return cells.rowCells(kind, row, index);
+    },
     prepare: (text, { typeface }, place) =>
       typeface.measurer.prepare(text, place),
   });
   issues.check();
 
-  const specs = table.columns.map(specOf);
+  const specs = table.columns.map((column) =>
+    columnSpec(column, settings.get(column.id)),
+  );
   const needs = yield* measureColumns(
     tableRows,
     specs.map(({ keepsLines }) => keepsLines),
@@ -113,12 +127,17 @@ export function* layOutTable(
     fitToWidth,
   });
 
-  const layout = createRowLayout(fit, padding);
+  const layout = createRowLayout(fit, {
+    padding,
+    maxLines: table.columns.map(({ id }) => settings.get(id)?.maxLines),
+  });
   const rows: LaidOutRow[] = [];
   yield* visitAll(tableRows, (row) => {
     rows.push({ row, ...layout.measure(row) });
+    progress.advance(1);
   });
 
+  const tableImages = [...input.images.images.keys()];
   const pages = yield* layoutPages({
     flow: {
       rows: rows.map(({ row: { kind }, height }) => ({ kind, height })),
@@ -131,15 +150,15 @@ export function* layOutTable(
     scale: fit.scale,
     sliceCount: fit.slices.length,
     height: page.height - margin.top - margin.bottom,
-    titleHeight: title.height,
-    bandsOf: (number, count) => {
-      const text = pageNumber.typeface.measurer.prepare(
-        `${String(number)} / ${String(count)}`,
-        { part: "page number" },
-      );
-      return { footer: placeBand({ right: text }, pageNumber, width) };
-    },
+    headingFor: (pageHeight) => layOutHeading(heading, width, pageHeight),
+    bandsOf: createBands(input.bands, {
+      look,
+      width,
+      images: input.images,
+    }),
   });
   issues.check();
-  return { title, fit, layout, rows, pages };
+  // A band asked for with another number of pages can have had other images.
+  const images = new Set([...pages.bands.flatMap(imagesOf), ...tableImages]);
+  return { fit, layout, rows, pages, images: [...images] };
 }

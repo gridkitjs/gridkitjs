@@ -1,3 +1,4 @@
+import { lineTooHighError } from "../errors";
 import type { CellPadding, LineRange, LineStack } from "./rowLayout";
 import type { RowKind } from "./tableRows";
 import { visitAll, type Work } from "./work";
@@ -29,6 +30,7 @@ export interface RowPiece {
   readonly row: number;
   /** From the top of the room for the table. */
   readonly top: number;
+  /** Less than the row's own if an image in it had to be made smaller. */
   readonly height: number;
   /** Whether it is the column names, on a page after their first. */
   readonly isRepeated: boolean;
@@ -88,7 +90,10 @@ function blockAt(rows: readonly FlowRow[], start: number): Block {
 /** The lines of a row that are on no page yet. */
 function createRemainder(stacks: readonly LineStack[], padding: CellPadding) {
   let taken: readonly number[] = stacks.map(() => 0);
-  const lineHeight = Math.max(0, ...stacks.map((stack) => stack.lineHeight));
+  const lineHeight = Math.max(
+    0,
+    ...stacks.filter(({ count }) => count > 1).map((stack) => stack.lineHeight),
+  );
 
   const heightOf = (ranges: readonly LineRange[]) =>
     2 * padding.y +
@@ -99,32 +104,33 @@ function createRemainder(stacks: readonly LineStack[], padding: CellPadding) {
       ),
     );
 
-  const rangesWithin = (height: number, least = 0) =>
+  const startHeight = heightOf(
+    stacks.map(({ count }) => ({ from: 0, to: Math.min(count, FIRST_LINES) })),
+  );
+
+  const rangesWithin = (height: number) =>
     stacks.map((stack, cell): LineRange => {
       const from = taken[cell] ?? 0;
       const room = height - 2 * padding.y + TOLERANCE;
-      const fitting = Math.max(least, Math.floor(room / stack.lineHeight));
+      const fitting = Math.max(0, Math.floor(room / stack.lineHeight));
       return { from, to: Math.min(stack.count, from + fitting) };
     });
 
-  const take = (height: number, least = 0) => {
-    const ranges = rangesWithin(height, least);
+  const take = (height: number) => {
+    const ranges = rangesWithin(height);
     taken = ranges.map(({ to }) => to);
     return { ranges, height: heightOf(ranges) };
   };
 
   return {
-    /** The highest of its lines. */
+    /** The highest of the lines that have another one next to them. */
     lineHeight,
     /** What its first lines take. */
-    startHeight: 2 * padding.y + FIRST_LINES * lineHeight,
+    startHeight,
     height: () => heightOf(rangesWithin(Infinity)),
     isLeft: () => stacks.some(({ count }, cell) => count > (taken[cell] ?? 0)),
-    /**
-     * The next lines that fit in a height, and at least so many of each cell
-     * whether they fit or not.
-     */
-    take,
+    /** All the lines that are left. */
+    takeRest: () => take(Infinity),
     /** The next lines that fit in a height, or `undefined` if none does. */
     takeSome: (height: number) =>
       rangesWithin(height).some(({ from, to }) => to > from)
@@ -190,7 +196,20 @@ export function* paginate(
     top += height;
   };
 
-  const heightOf = (row: number) => rows[row]?.height ?? 0;
+  /** A row's cells, with images no higher than a page has room for. */
+  const remainderOf = (row: number) => {
+    const most = pageHeight - 2 * padding.y;
+    const stacks = stacksOf(row).map((stack) =>
+      stack.isImage === true && most > 0
+        ? { ...stack, lineHeight: Math.min(stack.lineHeight, most) }
+        : stack,
+    );
+    return createRemainder(stacks, padding);
+  };
+  const heightOf = (row: number) => {
+    const height = rows[row]?.height ?? 0;
+    return height > pageHeight ? remainderOf(row).height() : height;
+  };
   const heightBetween = (start: number, end: number) => {
     let height = 0;
     for (let row = start; row < end; row += 1) height += heightOf(row);
@@ -204,7 +223,10 @@ export function* paginate(
     // Only what comes after is in the way of the row ending here, so a line
     // is left to go to the next page with it, if there are two.
     if (fits(height)) return rest.takeSome(height - rest.lineHeight);
-    return isWhole() ? rest.take(roomLeft(), 1) : rest.takeSome(roomLeft());
+    const piece = rest.takeSome(roomLeft());
+    // A row starts where some of it fits, so no other page has the room.
+    if (piece === undefined) throw lineTooHighError();
+    return piece;
   };
 
   /**
@@ -212,13 +234,11 @@ export function* paginate(
    * has to be on its last page with it.
    */
   const cut = (row: number, after: number) => {
-    const rest = createRemainder(stacksOf(row), padding);
-    if (!fits(Math.min(rest.startHeight, rest.height())) && !isWhole()) {
-      startPage();
-    }
+    const rest = remainderOf(row);
+    if (!fits(rest.startHeight) && !isWhole()) startPage();
     for (let isCut = false; rest.isLeft(); isCut = true) {
       if (isCut) startPage();
-      const piece = nextPiece(rest, after) ?? rest.take(Infinity);
+      const piece = nextPiece(rest, after) ?? rest.takeRest();
       put(row, piece.height, isCut || rest.isLeft() ? piece.ranges : undefined);
     }
   };
@@ -243,8 +263,7 @@ export function* paginate(
     }
 
     const before = heightBetween(start, core);
-    const { startHeight } = createRemainder(stacksOf(core), padding);
-    const begins = before + Math.min(startHeight, heightOf(core));
+    const begins = before + remainderOf(core).startHeight;
     if (!fits(begins) && !isWhole()) startPage();
     for (let row = start; row < core; row += 1) putWhole(row);
     cut(core, heightBetween(core + 1, end));

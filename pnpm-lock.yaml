@@ -50,6 +50,9 @@ importers:
       '@gridkitjs/dom':
         specifier: workspace:*
         version: link:../../packages/dom
+      '@gridkitjs/export-pdf':
+        specifier: workspace:*
+        version: link:../../packages/export-pdf
       '@gridkitjs/export-xlsx':
         specifier: workspace:*
         version: link:../../packages/export-xlsx

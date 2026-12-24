@@ -4,17 +4,18 @@
  * would bring the whole DOM (or Node) along with it: browsers, workers and
  * Node 22 all have every one of them.
  */
-declare const CompressionStream: new (format: "deflate") => {
-  readonly readable: {
-    readonly getReader: () => ByteReader;
-  };
-  readonly writable: {
-    readonly getWriter: () => ByteWriter;
-  };
-};
+declare const CompressionStream: new (format: "deflate") => ByteTransform;
+declare const DecompressionStream: new (format: "deflate") => ByteTransform;
 declare const MessageChannel:
   (new () => { readonly port1: Port; readonly port2: Port }) | undefined;
-declare const fetch: (address: string) => Promise<{
+declare const AbortController: new () => {
+  readonly signal: StopSignal;
+  readonly abort: (reason?: unknown) => void;
+};
+declare const fetch: (
+  address: string,
+  options: { readonly signal: StopSignal },
+) => Promise<{
   readonly ok: boolean;
   readonly status: number;
   readonly statusText: string;
@@ -27,18 +28,26 @@ declare const performance: { readonly now: () => number };
 declare const TextEncoder: new () => {
   readonly encode: (text: string) => Uint8Array;
 };
+declare const URL: new (address: string) => Address;
 declare const console: { readonly warn: (message: string) => void };
+
+interface ByteTransform {
+  readonly readable: { readonly getReader: () => ByteReader };
+  readonly writable: { readonly getWriter: () => ByteWriter };
+}
 
 interface ByteReader {
   readonly read: () => Promise<
     | { readonly done: false; readonly value: Uint8Array }
     | { readonly done: true; readonly value?: undefined }
   >;
+  readonly cancel: (reason: unknown) => Promise<void>;
 }
 
 interface ByteWriter {
   readonly write: (chunk: Uint8Array) => Promise<void>;
   readonly close: () => Promise<void>;
+  readonly abort: (reason: unknown) => Promise<void>;
 }
 
 interface Port {
@@ -53,6 +62,9 @@ const SLICE_MS = 8;
 /** How much a compression is fed between two chances to pause. */
 const DEFLATE_PIECE = 64 * 1024;
 
+/** The same for what is inflated, of which each byte makes many more. */
+const INFLATE_PIECE = 16 * 1024;
+
 const encoder = new TextEncoder();
 
 /** `text` as UTF-8. */
@@ -60,18 +72,119 @@ export function encodeUtf8(text: string): Uint8Array {
   return encoder.encode(text);
 }
 
+/** Milliseconds on a clock that only goes forward. */
+export function now(): number {
+  return performance.now();
+}
+
 /** Tells the developer about something in a file that was still written. */
 export function warn(message: string): void {
   console.warn(message);
 }
 
+/**
+ * Says that work is to stop, and why: the part of an `AbortSignal` the writer
+ * reads.
+ */
+export interface StopSignal {
+  readonly aborted: boolean;
+  readonly reason: unknown;
+  readonly addEventListener: (type: "abort", listener: () => void) => void;
+  readonly removeEventListener: (type: "abort", listener: () => void) => void;
+}
+
+/** Stops the work that was given its signal. */
+export interface Stopper {
+  /** A signal of the platform's own, as `fetch` takes no other. */
+  readonly signal: StopSignal;
+  /** Stops what still runs, and lets go of the signal it followed. */
+  readonly stop: () => void;
+}
+
+/**
+ * Calls `listener` with `signal`'s reason once it aborts, at once when it
+ * already has. Returns what stops listening for that.
+ */
+function onAbort(
+  signal: StopSignal,
+  listener: (reason: unknown) => void,
+): () => void {
+  const abort = () => {
+    listener(signal.reason);
+  };
+  if (signal.aborted) abort();
+  else signal.addEventListener("abort", abort);
+  return () => {
+    signal.removeEventListener("abort", abort);
+  };
+}
+
+/** A stopper that also stops, with the same reason, when `followed` aborts. */
+export function createStopper(followed?: StopSignal): Stopper {
+  const controller = new AbortController();
+  const leave =
+    followed &&
+    onAbort(followed, (reason) => {
+      controller.abort(reason);
+    });
+  return {
+    signal: controller.signal,
+    stop: () => {
+      leave?.();
+      controller.abort();
+    },
+  };
+}
+
+/**
+ * What `work` gives, or a rejection with the signal's reason if that aborts
+ * first, whatever becomes of `work` afterwards.
+ */
+export async function unlessAborted<Result>(
+  work: Promise<Result>,
+  signal: StopSignal,
+): Promise<Result> {
+  let leave: (() => void) | undefined;
+  const aborted = new Promise<never>((_resolve, reject) => {
+    leave = onAbort(signal, reject);
+  });
+  try {
+    return await Promise.race([aborted, work]);
+  } finally {
+    leave?.();
+  }
+}
+
 /** The bytes at an address. Rejects if it cannot be reached, or refuses. */
-export async function fetchBytes(address: string): Promise<Uint8Array> {
-  const response = await fetch(address);
+export async function fetchBytes(
+  address: string,
+  signal: StopSignal,
+): Promise<Uint8Array> {
+  const response = await fetch(address, { signal });
   if (!response.ok) {
     throw new Error(`${String(response.status)} ${response.statusText}`.trim());
   }
   return new Uint8Array(await response.arrayBuffer());
+}
+
+/** A whole address, as the platform reads it. */
+export interface Address {
+  /** In lower case and with its colon: `"https:"`. */
+  readonly protocol: string;
+  /** All of it, in ASCII. */
+  readonly href: string;
+}
+
+/**
+ * Reads an address the way a browser does, which drops the white space that
+ * could hide what it starts with. `undefined` for a relative one.
+ */
+export function parseAddress(address: string): Address | undefined {
+  try {
+    return new URL(address);
+  } catch {
+    return undefined;
+  }
 }
 
 /** Whether an address can only be fetched from a page, and this is not one. */
@@ -87,7 +200,8 @@ export interface Slicer {
   /**
    * Lets the host run once the current slice is used up, and does nothing
    * before that. Call it every few rows or pieces, not for every object:
-   * each `await` costs a turn of the microtask queue either way.
+   * each `await` costs a turn of the microtask queue either way. Rejects
+   * with the signal's reason once the work is to stop.
    */
   readonly pause: () => Promise<void>;
   /** Ends the slicer. One left open keeps a Node process alive. */
@@ -128,15 +242,20 @@ function createWaiter(): {
   };
 }
 
-/** A slicer for one export. Close it when the export ends, however it ends. */
-export function createSlicer(): Slicer {
+/**
+ * A slicer for one export, which `signal` stops. Close it when the export
+ * ends, however it ends.
+ */
+export function createSlicer(signal: StopSignal): Slicer {
   const waiter = createWaiter();
-  let sliceStart = performance.now();
+  let sliceStart = now();
   return {
     pause: async () => {
-      if (performance.now() - sliceStart < SLICE_MS) return;
-      await waiter.wait();
-      sliceStart = performance.now();
+      if (now() - sliceStart >= SLICE_MS) {
+        await waiter.wait();
+        sliceStart = now();
+      }
+      if (signal.aborted) await unlessAborted(Promise.resolve(), signal);
     },
     close: waiter.close,
   };
@@ -161,13 +280,20 @@ export async function joinBytes(
 async function feed(
   writer: ByteWriter,
   bytes: Uint8Array,
+  pieceLength: number,
   slicer: Slicer,
 ): Promise<void> {
-  for (let start = 0; start < bytes.length; start += DEFLATE_PIECE) {
-    await writer.write(bytes.subarray(start, start + DEFLATE_PIECE));
-    await slicer.pause();
+  try {
+    for (let start = 0; start < bytes.length; start += pieceLength) {
+      await writer.write(bytes.subarray(start, start + pieceLength));
+      await slicer.pause();
+    }
+    await writer.close();
+  } catch (error) {
+    // Lets go of the stream, whose reader would wait for its end without one.
+    await writer.abort(error);
+    throw error;
   }
-  await writer.close();
 }
 
 async function collect(
@@ -193,7 +319,42 @@ export async function deflate(
   const { readable, writable } = new CompressionStream("deflate");
   const [compressed] = await Promise.all([
     collect(readable.getReader(), slicer),
-    feed(writable.getWriter(), bytes, slicer),
+    feed(writable.getWriter(), bytes, DEFLATE_PIECE, slicer),
   ]);
   return compressed;
+}
+
+/**
+ * Hands the data in `bytes`, which are in the zlib format, to `visit` piece by
+ * piece. Rejects if there are not exactly `length` bytes of it, or if `visit`
+ * throws, and reads no further then: a few bytes can hold any amount of data.
+ */
+export async function inflate(
+  bytes: Uint8Array,
+  length: number,
+  slicer: Slicer,
+  visit: (piece: Uint8Array) => void,
+): Promise<void> {
+  const { readable, writable } = new DecompressionStream("deflate");
+  const reader = readable.getReader();
+  const readAll = async () => {
+    let left = length;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        left -= value.length;
+        if (left < 0) throw new Error("There is too much of it.");
+        visit(value);
+      }
+      if (left > 0) throw new Error("There is not enough of it.");
+    } catch (error) {
+      await reader.cancel(error);
+      throw error;
+    }
+  };
+  await Promise.all([
+    readAll(),
+    feed(writable.getWriter(), bytes, INFLATE_PIECE, slicer),
+  ]);
 }

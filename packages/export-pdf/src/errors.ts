@@ -42,7 +42,8 @@ export type TextPlace =
       readonly part: string;
     };
 
-function describePlace(place: TextPlace): string {
+/** `column "amount", row "17"`, for the middle of a sentence. */
+export function describePlace(place: TextPlace): string {
   return "part" in place
     ? `the ${place.part}`
     : `column "${place.columnId}", row "${place.row}"`;
@@ -129,8 +130,29 @@ export function invalidOptionError(problem: string): PdfExportError {
 /** What stands above and below the table takes the whole page. */
 export function noRoomForTableError(): PdfExportError {
   return invalidOptionError(
-    "the header and footer of the pages leave no room for the table. " +
-      "Use a larger page or smaller margins.",
+    "pageHeader and pageFooter leave no room for the table. " +
+      "Make them shorter, or make more room with page.size and page.margin. " +
+      "pageFooter: false leaves out the page number.",
+  );
+}
+
+/** A line is higher than what a page has for the table, or for its title. */
+export function lineTooHighError(): PdfExportError {
+  return invalidOptionError(
+    "a line of text is higher than the room a page has for it. " +
+      "Make fontSize or styles.cellPadding smaller, or make more room with page.size and page.margin.",
+  );
+}
+
+/** The options have a column that the grid has not. */
+export function unknownColumnError(
+  id: string,
+  known: readonly string[],
+): PdfExportError {
+  const ids = known.map((name) => `"${name}"`);
+  return invalidOptionError(
+    `columns has "${id}", which the grid has no column for. ` +
+      `Its columns are ${list(ids, LISTED_IN_WARNING)}.`,
   );
 }
 
@@ -173,6 +195,34 @@ export function fontError(
   );
 }
 
+/** Where an image is, and its file came from, for messages about it. */
+export interface ImageOrigin {
+  /** The first place in the export that has it. */
+  readonly place: TextPlace;
+  /** The address it was fetched from, if it was. */
+  readonly url?: string | undefined;
+}
+
+/**
+ * An image file that cannot be used. `problem` completes a sentence that
+ * starts with the image.
+ */
+export function imageError(
+  code: Extract<PdfExportErrorCode, `image-${string}`>,
+  { place, url }: ImageOrigin,
+  problem: string,
+  cause?: unknown,
+): PdfExportError {
+  const where = describePlace(place);
+  const image =
+    url === undefined ? `in ${where}` : `"${shortened(url)}" (${where})`;
+  return new PdfExportError(
+    code,
+    `The image ${image} ${problem}`,
+    cause === undefined ? undefined : { cause },
+  );
+}
+
 /** What an export has met, by a kind of its caller's. */
 export interface FindingsLog<Kind extends string> {
   readonly add: (kind: Kind, item: string, place: TextPlace) => void;
@@ -204,6 +254,16 @@ const WARNING_TEXTS = {
     "The PDF has boxes or question marks in the place of text the writer cannot lay out: " +
     `${list(scripts.items, LISTED_IN_WARNING)}, first in ${describePlace(scripts.first)}. ` +
     'Print the grid and choose "Save as PDF" to have that text.',
+  "unsafe-link": ({ items, first }: Findings) => {
+    const addresses = Array.from(items, (address) =>
+      JSON.stringify(shortened(address)),
+    );
+    return (
+      "The PDF has plain text in the place of links it cannot have: " +
+      `${list(addresses, LISTED_IN_WARNING)}, first in ${describePlace(first)}. ` +
+      'A link needs a whole address that starts with "http:", "https:", "mailto:" or "tel:".'
+    );
+  },
 } as const;
 
 export type WarningKind = keyof typeof WARNING_TEXTS;

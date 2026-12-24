@@ -1,5 +1,5 @@
 import { encodeUtf8, type Slicer } from "../platform";
-import type { FinishedContent, PageFont } from "./content";
+import type { FinishedContent, PageFont, PageImage } from "./content";
 import { createPdfFile } from "./file";
 import {
   type BuiltInFontData,
@@ -7,11 +7,13 @@ import {
   writeBuiltInFont,
   writeEmbeddedFont,
 } from "./fonts";
+import { type ImageData, writeImage } from "./images";
 import {
   type DocumentInformation,
   informationDictionary,
   xmpPacket,
 } from "./information";
+import { writeLink } from "./links";
 import {
   type ObjectId,
   pdfArray,
@@ -21,6 +23,7 @@ import {
   pdfNumber,
   pdfNumbers,
   pdfReference,
+  type PdfValue,
   textString,
 } from "./objects";
 
@@ -39,9 +42,23 @@ export interface PdfDocument {
    * known which characters the pages used.
    */
   readonly addEmbeddedFont: (describe: () => EmbeddedFontData) => PageFont;
+  /** Writes an image, once for all the pages that draw it. */
+  readonly addImage: (image: ImageData) => Promise<PageImage>;
   readonly addPage: (page: Page) => Promise<void>;
   /** The file's bytes. The document needs a page by then. */
   readonly finish: () => Promise<Uint8Array>;
+}
+
+/** A page's resources of one type, by the names its content has for them. */
+function resourcesOf(used: ReadonlySet<PageFont | PageImage>): PdfValue {
+  return pdfDictionary(
+    Object.fromEntries(
+      Array.from(used, ({ id, resourceName }) => [
+        resourceName,
+        pdfReference(id),
+      ]),
+    ),
+  );
 }
 
 export function createPdfDocument({
@@ -55,6 +72,7 @@ export function createPdfDocument({
   const pageTree = file.allocate();
   const pages: ObjectId[] = [];
   let fontCount = 0;
+  let imageCount = 0;
   const embeddedFonts: {
     readonly id: ObjectId;
     readonly describe: () => EmbeddedFontData;
@@ -74,24 +92,31 @@ export function createPdfDocument({
       return pageFont(id);
     },
 
+    addImage: async (image) => {
+      imageCount += 1;
+      const resourceName = `I${String(imageCount)}`;
+      return { id: await writeImage(file, image), resourceName };
+    },
+
     addPage: async ({ width, height, content }) => {
       const id = file.allocate();
       const contents = file.allocate();
       pages.push(id);
-      const fonts = Object.fromEntries(
-        Array.from(content.fonts, (font) => [
-          font.resourceName,
-          pdfReference(font.id),
-        ]),
-      );
+      const links = content.links.map((link) => writeLink(file, link));
       file.add(
         id,
         pdfDictionary({
           Type: pdfName("Page"),
           Parent: pdfReference(pageTree),
           MediaBox: pdfNumbers([0, 0, width, height]),
-          Resources: pdfDictionary({ Font: pdfDictionary(fonts) }),
+          Resources: pdfDictionary({
+            Font: resourcesOf(content.fonts),
+            XObject:
+              content.images.size > 0 ? resourcesOf(content.images) : undefined,
+          }),
           Contents: pdfReference(contents),
+          Annots:
+            links.length > 0 ? pdfArray(links.map(pdfReference)) : undefined,
         }),
       );
       await file.addStream(contents, content.data);

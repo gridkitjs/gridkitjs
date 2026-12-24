@@ -1,9 +1,6 @@
 import { invalidOptionError } from "../errors";
 import type { FitToWidth } from "../layout/columnWidths";
-
-/** A length: a number of points, 72 to the inch, or a number with its unit. */
-export type PdfLength =
-  number | `${number}mm` | `${number}cm` | `${number}in` | `${number}pt`;
+import { type PdfLength, readChoice, readLength } from "./optionValues";
 
 /** The space around a page. A side left out is 36 points. */
 export interface PdfMargins {
@@ -66,13 +63,6 @@ interface Paper {
   readonly height: number;
 }
 
-const POINTS_PER_UNIT: ReadonlyMap<string, number> = new Map([
-  ["pt", 1],
-  ["in", 72],
-  ["cm", 72 / 2.54],
-  ["mm", 72 / 25.4],
-]);
-
 /** Upright, in points. */
 const PAPERS: ReadonlyMap<string, Paper> = new Map([
   ["A3", { width: 841.89, height: 1190.55 }],
@@ -90,28 +80,13 @@ const LONGEST_SIDE = 14400;
 /** Past this many columns, a page is turned on its side by default. */
 const PORTRAIT_COLUMNS = 6;
 
-function toPoints(length: PdfLength, option: string): number {
-  const [, number, unit = ""] =
-    /^([\d.]+)(\D+)$/.exec(
-      typeof length === "number" ? `${String(length)}pt` : length,
-    ) ?? [];
-  const points = Number(number) * (POINTS_PER_UNIT.get(unit) ?? NaN);
-  if (Number.isNaN(points)) {
-    throw invalidOptionError(
-      `${option} is ${JSON.stringify(length)}, which is not a length. ` +
-        'Use a number of points from 0, or one with its unit, as in "12mm", "1.2cm", "0.5in" or "36pt".',
-    );
-  }
-  return points;
-}
-
 function readMargins(margin: PdfPageOptions["margin"]): PageBox["margin"] {
   if (typeof margin !== "object") {
-    const all = toPoints(margin ?? DEFAULT_MARGIN, "page.margin");
+    const all = readLength(margin ?? DEFAULT_MARGIN, "page.margin");
     return { top: all, right: all, bottom: all, left: all };
   }
   const side = (name: keyof PdfMargins) =>
-    toPoints(margin[name] ?? DEFAULT_MARGIN, `page.margin.${name}`);
+    readLength(margin[name] ?? DEFAULT_MARGIN, `page.margin.${name}`);
   return {
     top: side("top"),
     right: side("right"),
@@ -130,7 +105,7 @@ function readSize(size: NonNullable<PdfPageOptions["size"]>): Paper {
     );
   }
   const side = (name: keyof Paper) => {
-    const points = toPoints(size[name], `page.size.${name}`);
+    const points = readLength(size[name], `page.size.${name}`);
     if (points > LONGEST_SIDE) {
       throw invalidOptionError(
         `page.size.${name} is ${inPoints(points)}, and a PDF page is at most ${inPoints(LONGEST_SIDE)} long.`,
@@ -173,6 +148,10 @@ export function readPageOptions({
 }: PdfPageOptions = {}): PageSetup {
   const paper = readSize(size);
   const margin = readMargins(margins);
+  readChoice(true, false, "auto")(fitToWidth, "page.fitToWidth");
+  if (orientation !== undefined) {
+    readChoice("portrait", "landscape")(orientation, "page.orientation");
+  }
 
   const boxOf = ({ width, height }: Paper): PageBox => {
     checkRoom(margin.left, margin.right, width);

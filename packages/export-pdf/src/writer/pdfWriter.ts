@@ -1,12 +1,27 @@
-import type { ExportWriteContext, ExportWriter } from "@gridkitjs/core";
+import type { ExportWriter } from "@gridkitjs/core";
 
 import { invalidOptionError } from "../errors";
+import type { PdfCellContent } from "./cellContent";
+import type { CellFunctions, PdfCellContext } from "./cells";
+import {
+  checkColumnIds,
+  type PdfColumnOptions,
+  readColumns,
+} from "./columnOptions";
 import { createFontLoader, type FontLoader, type PdfFonts } from "./fontLoader";
+import { checkMetadata, informationOf, type PdfMetadata } from "./metadata";
+import { readChoice, readDate } from "./optionValues";
+import { PAGE_NUMBER, type PageBandOption } from "./pageBands";
 import { type PdfPageOptions, readPageOptions } from "./pageOptions";
+import { type PdfCellStyle, type PdfStyles, readStyles } from "./styles";
+import { type TextOption, titlesOf } from "./titles";
 import { writeDocument } from "./writeDocument";
 
-/** How `pdfWriter` writes a PDF. Every field is optional. */
-export interface PdfWriterOptions {
+/**
+ * How `pdfWriter` writes a PDF. Every field is optional. `Row` is the type of
+ * the grid's rows, for the functions that are given one.
+ */
+export interface PdfWriterOptions<Row = unknown> {
   /** The paper, its margins, and how a wide table fits it. */
   readonly page?: PdfPageOptions | undefined;
   /**
@@ -19,11 +34,57 @@ export interface PdfWriterOptions {
   readonly fonts?: PdfFonts | undefined;
   /**
    * A heading above the table on the first page, and the document's title. A
-   * function is asked per export. None by default; the document's title is
-   * then the export's `fileName`.
+   * function is asked per export. Defaults to the grid's `label`; `""` leaves
+   * it out.
    */
-  readonly title?:
-    string | ((context: ExportWriteContext) => string) | undefined;
+  readonly title?: TextOption | undefined;
+  /** A line under the title. A function is asked per export. */
+  readonly subtitle?: TextOption | undefined;
+  /**
+   * When the document was made, in a line under those: `true` for its
+   * `metadata.creationDate`, or a `Date` to print instead. Off by default.
+   */
+  readonly timestamp?: boolean | Date | undefined;
+  /**
+   * What is at the top of every page, above the title and the table: a text, a
+   * text or an image for its `left`, `center` and `right`, or a function that returns one
+   * of those for each page, or `undefined` for none. The function can be
+   * called more than once for a page, so it has to return the same each time.
+   */
+  readonly pageHeader?: PageBandOption | undefined;
+  /**
+   * The same at the foot of every page. The page's number at the right by
+   * default, as in `"3 / 12"`; `false` for none.
+   */
+  readonly pageFooter?: PageBandOption | false | undefined;
+  /**
+   * How single columns are laid out and look, by column id, as in
+   * `{ notes: { width: "fill", maxLines: 4 } }`. An id the grid has no column
+   * for rejects the export; one of a hidden column does nothing.
+   */
+  readonly columns?: Readonly<Record<string, PdfColumnOptions>> | undefined;
+  /** How the parts of the document look. */
+  readonly styles?: PdfStyles | undefined;
+  /**
+   * Gives a cell a style of its own, such as a colour for a negative amount.
+   * What it returns goes over the cell's other styles field by field, and
+   * `undefined` leaves them as they are. Called once for each cell in order,
+   * the column names excepted. It gets the app's own row too, with the fields
+   * the grid does not show, and must not change it.
+   */
+  readonly cellStyle?:
+    ((context: PdfCellContext<Row>) => PdfCellStyle | undefined) | undefined;
+  /**
+   * Puts a link or an image in the place of a cell's text, as in
+   * `{ kind: "link", href: order.url }` and
+   * `{ kind: "image", source: product.photo, height: 40, alt: product.name }`;
+   * `undefined` leaves the text. Called as `cellStyle` is, right after it for
+   * each cell. The header of a group can have no image.
+   */
+  readonly cellContent?:
+    ((context: PdfCellContext<Row>) => PdfCellContent | undefined) | undefined;
+  /** The document's properties: its author, its language and so on. */
+  readonly metadata?: PdfMetadata | undefined;
   /**
    * What to do about a character the font does not have, such as an emoji.
    * `"warn"`, the default, draws a box or a question mark in its place and
@@ -39,9 +100,6 @@ export interface PdfWriterOptions {
   readonly unsupportedText?: "error" | "replace" | undefined;
 }
 
-/** What a document without any other name is called. */
-const DEFAULT_TITLE = "Export";
-
 function createLoader(fonts: PdfFonts | undefined): FontLoader | undefined {
   if (fonts === undefined) return undefined;
   // Required by its type, which an app in plain JavaScript does not see.
@@ -52,21 +110,6 @@ function createLoader(fonts: PdfFonts | undefined): FontLoader | undefined {
     );
   }
   return createFontLoader(fonts);
-}
-
-/** The title in a document's properties, which a reader shows as its name. */
-function documentTitle(title: string, { options }: ExportWriteContext): string {
-  if (title !== "") return title;
-  const { fileName } = options;
-  return typeof fileName === "string" && fileName !== ""
-    ? fileName
-    : DEFAULT_TITLE;
-}
-
-/** The grid's first language, else the runtime's. */
-function languageOf({ locale }: ExportWriteContext): string {
-  const first = typeof locale === "string" ? locale : locale?.[0];
-  return first ?? new Intl.DateTimeFormat().resolvedOptions().locale;
 }
 
 /**
@@ -81,12 +124,28 @@ function languageOf({ locale }: ExportWriteContext): string {
  * loaded by the first export and kept for the writer's others, so make a
  * writer once, not on every render.
  */
-export function pdfWriter(options: PdfWriterOptions = {}): ExportWriter {
+export function pdfWriter<Row = unknown>(
+  options: PdfWriterOptions<Row> = {},
+): ExportWriter {
   const {
-    title = "",
+    timestamp,
+    pageHeader: header,
+    pageFooter = PAGE_NUMBER,
+    metadata = {},
     missingGlyphs = "warn",
     unsupportedText = "error",
   } = options;
+  if (typeof timestamp === "object") readDate(timestamp, "timestamp");
+  checkMetadata(metadata);
+  const footer = pageFooter === false ? undefined : pageFooter;
+  readChoice("warn", "error")(missingGlyphs, "missingGlyphs");
+  readChoice("error", "replace")(unsupportedText, "unsupportedText");
+  const functions: CellFunctions = {
+    cellStyle: options.cellStyle,
+    cellContent: options.cellContent,
+  };
+  const columns = readColumns(options.columns);
+  const styles = readStyles(options.styles);
   const page = readPageOptions(options.page);
   const loader = createLoader(options.fonts);
 
@@ -95,17 +154,26 @@ export function pdfWriter(options: PdfWriterOptions = {}): ExportWriter {
     fileExtension: "pdf",
     mimeType: "application/pdf",
     write: async (table, context) => {
-      const heading = typeof title === "function" ? title(context) : title;
+      checkColumnIds(columns, context.columnIds);
+      const date = metadata.creationDate ?? new Date();
+      const titles = titlesOf(options, context, date);
+      const { title } = titles;
+      const {
+        locale,
+        options: { signal, onProgress },
+      } = context;
       return writeDocument(table, {
         page,
         loader,
-        title: heading,
-        information: {
-          title: documentTitle(heading, context),
-          language: languageOf(context),
-          creationDate: new Date(),
-        },
+        titles,
+        bands: { header, footer, context: { title, date, locale } },
+        columns,
+        styles,
+        functions,
+        information: informationOf(metadata, title, context, date),
         policy: { missingGlyphs, unsupportedText },
+        signal,
+        onProgress,
       });
     },
   };

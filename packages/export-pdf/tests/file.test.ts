@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 
 import { createPdfFile } from "../src/document/file";
 import { pdfDictionary, pdfNumber } from "../src/document/objects";
-import { createSlicer } from "../src/platform";
+import { createSlicer, createStopper } from "../src/platform";
 
 /** The data of the stream object at `offset`, inflated if it is compressed. */
 function streamAt(file: Buffer, offset: number): Buffer {
@@ -16,7 +16,7 @@ function streamAt(file: Buffer, offset: number): Buffer {
 }
 
 test("every cross-reference entry leads to its object", async () => {
-  const slicer = createSlicer();
+  const slicer = createSlicer(createStopper().signal);
   const file = createPdfFile(slicer);
   const objects = Array.from({ length: 450 }, () => file.allocate());
   for (const [index, id] of objects.entries()) {

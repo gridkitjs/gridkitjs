@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { ColumnDefinition } from "@gridkitjs/core";
+import { pdfWriter } from "@gridkitjs/export-pdf";
 import { xlsxWriter } from "@gridkitjs/export-xlsx";
 import {
   DataGrid,
@@ -79,6 +80,9 @@ const realWriters: readonly ExportWriter[] = [
   xlsxWriter({ sheetName: "Players" }),
 ];
 
+/** The real PDF writer, as an app without any options makes it. */
+const realPdfWriters: readonly ExportWriter[] = [pdfWriter()];
+
 /** `controller`'s signal, telling `onCount` how many listen to it. */
 function countedSignal(
   { signal }: AbortController,
@@ -128,6 +132,8 @@ export interface ExportGridProps extends Omit<
   readonly withSignal?: boolean;
   /** Registers the real xlsx writer, `@gridkitjs/export-xlsx`'s. */
   readonly withXlsxWriter?: boolean;
+  /** Registers the real PDF writer, `@gridkitjs/export-pdf`'s, alone. */
+  readonly withPdfWriter?: boolean;
   /** What "Export data" passes to `exportData`; `"csv"` when left out. */
   readonly dataFormat?: string;
   readonly dataOptions?: GridExportOptions;
@@ -145,6 +151,7 @@ export interface ExportGridProps extends Omit<
 export default function ExportGrid({
   withWriters = false,
   withXlsxWriter = false,
+  withPdfWriter = false,
   xlsxStart,
   withSignal = false,
   dataFormat = "csv",
@@ -186,6 +193,8 @@ export default function ExportGrid({
     },
     failingWriter,
   ]);
+  const registered = withWriters ? writers : undefined;
+  const real = withXlsxWriter ? realWriters : undefined;
 
   async function show(blob: Promise<Blob> | undefined): Promise<void> {
     try {
@@ -214,9 +223,7 @@ export default function ExportGrid({
         columns={columns}
         dataSource={rows}
         getRowId={(row) => row.id}
-        exportWriters={
-          withXlsxWriter ? realWriters : withWriters ? writers : undefined
-        }
+        exportWriters={withPdfWriter ? realPdfWriters : (real ?? registered)}
       />
       <button
         type="button"

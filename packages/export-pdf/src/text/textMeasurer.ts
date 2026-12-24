@@ -7,6 +7,7 @@ import {
   ZERO_WIDTH_SPACE,
 } from "./cleanText";
 import type { DrawnCharacter } from "./drawnCharacter";
+import { graphemesOf } from "./graphemes";
 import { breakLines, widestWord } from "./lineBreaking";
 import { replaceUnsupported, unsupportedScript } from "./scripts";
 import type { TextIssues } from "./textIssues";
@@ -30,7 +31,11 @@ export interface TextMeasurer {
   readonly widestLine: (text: string) => number;
   /** The width `text` needs for none of its words to be cut. */
   readonly widestWord: (text: string) => number;
+  /** As much of a line as fits in `width` with "…" after it. */
+  readonly shorten: (line: string, width: number) => string;
 }
+
+const ELLIPSIS = "…";
 
 /** The characters JavaScript holds in one code unit. */
 const CODE_UNITS = 0x10000;
@@ -118,5 +123,12 @@ export function createTextMeasurer(
         0,
       ),
     widestWord: (text) => widestWord(text, measure),
+    shorten: (line, width) => {
+      learn(ELLIPSIS, { part: "mark after shortened text" });
+      const kept = graphemesOf(line.replace(SOFT_HYPHEN, ""));
+      const room = width - measure(ELLIPSIS);
+      while (kept.length > 0 && measure(kept.join("")) > room) kept.pop();
+      return kept.join("").trimEnd() + ELLIPSIS;
+    },
   };
 }

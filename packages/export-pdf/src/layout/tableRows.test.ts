@@ -2,8 +2,13 @@ import type { ExportCell, ExportRow, ExportTable } from "@gridkitjs/core";
 import { describe, expect, test } from "vitest";
 
 import { measureColumns } from "./columnNeeds";
-import { readTable, type RowKind, type TableRow } from "./tableRows";
-import { finish, PLAIN } from "./testing";
+import {
+  readTable,
+  type RowKind,
+  type TableReader,
+  type TableRow,
+} from "./tableRows";
+import { finish, PLAIN, readerOf } from "./testing";
 
 function cells(...texts: readonly string[]): readonly ExportCell[] {
   return texts.map((text) => ({ value: text, text }));
@@ -32,13 +37,10 @@ function tableOf(
 function read(
   table: ExportTable,
   prepare = (text: string) => text,
+  reader: Partial<TableReader> = {},
 ): readonly TableRow[] {
   return finish(
-    readTable(table, {
-      cellStyle: () => PLAIN,
-      labelStyle: () => PLAIN,
-      prepare,
-    }),
+    readTable(table, { ...readerOf(table.columns), prepare, ...reader }),
   );
 }
 
@@ -77,7 +79,28 @@ describe("readTable", () => {
 
   test("puts a group's label before the aggregate in its cell", () => {
     const [, group] = read(tableOf(["Name", "Amount"], [WEST]));
-    expect(group?.label?.texts).toEqual(["Region: West", "Region: West  30"]);
+    expect(group?.label?.cells.map(({ text }) => text)).toEqual([
+      "Region: West",
+      "Region: West  30",
+    ]);
+  });
+
+  test("makes a link of a label whose aggregate is one", () => {
+    const table = tableOf(["Name", "Amount"], [WEST]);
+    const linksWith = (link?: string) => {
+      const [, group] = read(table, undefined, {
+        rowCells: () => [
+          { text: "", style: PLAIN },
+          { text: "30", style: PLAIN, link: "https://a.test/" },
+        ],
+        label: ({ label }) => ({ text: label, style: PLAIN, link }),
+      });
+      return group?.label?.cells.map((cell) => cell.link);
+    };
+
+    expect(linksWith()).toEqual([undefined, "https://a.test/"]);
+    const own = "https://b.test/";
+    expect(linksWith(own)).toEqual([own, own]);
   });
 
   test("reads a kind of row it does not know as a row of data", () => {
@@ -98,33 +121,34 @@ describe("readTable", () => {
     expect(read(tableOf([], [row]))).toEqual([]);
   });
 
-  test("says which cell each text and style is for", () => {
-    const styled: [RowKind, string][] = [];
+  test("says which row the cells, and which cell each text is for", () => {
+    const asked: [RowKind, number][] = [];
     const places: string[] = [];
     const table = tableOf(
       ["Name", "Amount"],
       [WEST, { kind: "data", rowId: "17", cells: cells("Ann", "10") }],
       { footer: { kind: "total", cells: cells("", "99") } },
     );
+    const reader = readerOf(table.columns);
     finish(
       readTable(table, {
-        cellStyle: (kind, column) => {
-          styled.push([kind, column.id]);
-          return PLAIN;
+        ...reader,
+        rowCells: (kind, row, index) => {
+          asked.push([kind, index]);
+          return reader.rowCells(kind, row, index);
         },
-        labelStyle: () => PLAIN,
         prepare: (text, _, { columnId, row }) => {
           places.push(`${columnId}/${row}`);
           return text;
         },
       }),
     );
-    expect(styled).toEqual(
-      (["header", "group", "data", "total"] as const).flatMap((kind) => [
-        [kind, "name"],
-        [kind, "amount"],
-      ]),
-    );
+    expect(asked).toEqual([
+      ["header", 0],
+      ["group", 0],
+      ["data", 1],
+      ["total", 2],
+    ]);
     expect(new Set(places)).toEqual(
       new Set(
         ["header", "Region: West", "17", "total"].flatMap((row) => [
@@ -170,6 +194,22 @@ describe("measureColumns", () => {
     const alone: ExportRow = { ...WEST, cells: cells("", "") };
     const [across] = needs(tableOf(["A", "B"], [alone])).columns;
     expect(across).toMatchObject({ line: 10, word: 10 });
+  });
+
+  test("takes an image for a word as wide as it is asked to be", () => {
+    const row: ExportRow = { kind: "data", rowId: "1", cells: cells("", "") };
+    const image = { image: 0, width: undefined, height: 40 };
+    const rows = read(tableOf(["A", "B"], [row]), undefined, {
+      rowCells: () => [
+        { text: "", style: PLAIN, image },
+        { text: "", style: PLAIN, image: { ...image, width: 70 } },
+      ],
+    });
+    const { columns } = finish(measureColumns(rows, [false, true]));
+    expect(columns).toEqual([
+      { line: 40, word: 40, character: 10 },
+      { line: 70, word: 70, character: 10 },
+    ]);
   });
 
   test("has no font size in a table without text", () => {

@@ -98,8 +98,10 @@ function rangeOf(
     floor: Math.min(floor, page.width),
     preferred: Math.min(Math.max(floor, preferred), page.width),
   });
+  // Never too narrow for a character, which would be drawn over the next cell.
   const given = (points: number) => {
-    const asked = Math.max(points, minWidth);
+    const character = needs.character + 2 * page.padding;
+    const asked = Math.max(points, minWidth, character);
     return range(asked, asked);
   };
 

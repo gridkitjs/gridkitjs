@@ -190,8 +190,10 @@ describe("a subset", () => {
     const [expected] = await renderPdf(whole);
     const [drawn] = await renderPdf(await writeLines([font], LINES));
 
-    expect(expected?.pixels.some((channel) => channel === 0)).toBe(true);
-    expect(drawn?.pixels).toEqual(expected?.pixels);
+    const pixelsOf = (page = expected) => Buffer.from(page?.pixels ?? []);
+    expect(pixelsOf().includes(0)).toBe(true);
+    // `toEqual` takes seconds to compare as many numbers.
+    expect(pixelsOf(drawn).equals(pixelsOf())).toBe(true);
   });
 
   test("a Cyrillic page in two weights takes at most 40 KB", async () => {

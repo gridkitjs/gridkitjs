@@ -7,7 +7,7 @@ import { measureColumns } from "../src/layout/columnNeeds";
 import { fitColumns } from "../src/layout/columnWidths";
 import { createRowLayout } from "../src/layout/rowLayout";
 import { readTable } from "../src/layout/tableRows";
-import { finish } from "../src/layout/testing";
+import { finish, readerOf } from "../src/layout/testing";
 import type { CellStyle } from "../src/layout/text";
 import { createBuiltInFace } from "../src/text/builtInFace";
 import { createTextIssues } from "../src/text/textIssues";
@@ -57,11 +57,13 @@ test("real text stays on one line in a column made for it", () => {
     fontSize: 9,
     lineHeight: 1.3,
     alignment,
+    verticalAlignment: "top",
   });
   const rows = finish(
     readTable(TABLE, {
-      cellStyle: (_, { alignment }) => style(alignment),
-      labelStyle: () => style("left"),
+      ...readerOf(TABLE.columns, (_, column) =>
+        style(column?.alignment ?? "left"),
+      ),
       prepare: (text, { measurer: own }, place) =>
         own === measurer ? measurer.prepare(text, place) : text,
     }),
@@ -87,10 +89,17 @@ test("real text stays on one line in a column made for it", () => {
       fitToWidth: "auto",
     });
     expect(fit.slices).toHaveLength(1);
-    const layout = createRowLayout(fit, { x: 5, y: 3 });
+    const layout = createRowLayout(fit, {
+      padding: { x: 5, y: 3 },
+      maxLines: [],
+    });
     for (const row of rows) {
       const measured = layout.measure(row);
-      const cells = layout.place(row, measured, { slice: 0, top: 0 });
+      const cells = layout.place(row, measured, {
+        slice: 0,
+        top: 0,
+        height: measured.height,
+      });
       const texts = cells.map(({ lines }) => lines.map(({ text }) => text));
       expect(texts).toEqual(row.cells.map(({ text }) => text.split("\n")));
 

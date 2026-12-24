@@ -12,6 +12,8 @@ export interface TextMeasurer {
   readonly widestLine: (text: string) => number;
   /** The width `text` needs for none of its words to be cut. */
   readonly widestWord: (text: string) => number;
+  /** As much of a line as fits in `width` with "…" after it. */
+  readonly shorten: (line: string, width: number) => string;
 }
 
 /** How a text is set, as far as its measures go. */
@@ -26,9 +28,13 @@ export interface TextStyle {
   readonly lineHeight: number;
 }
 
+/** Where a cell's text is in a row that is higher than it. */
+export type VerticalAlignment = "top" | "middle" | "bottom";
+
 /** How a cell's text is set. */
 export interface CellStyle extends TextStyle {
   readonly alignment: ColumnAlignment;
+  readonly verticalAlignment: VerticalAlignment;
 }
 
 /** A line in its place: its left end, and the baseline it stands on. */
@@ -58,10 +64,17 @@ export function wrapText(
 }
 
 /** How much of the room beside a line is to its left. */
-const LEFT_SHARES: Readonly<Record<ColumnAlignment, number>> = {
+export const LEFT_SHARES: Readonly<Record<ColumnAlignment, number>> = {
   left: 0,
   center: 0.5,
   right: 1,
+};
+
+/** How much of the room a row has beside a cell's lines is above them. */
+export const TOP_SHARES: Readonly<Record<VerticalAlignment, number>> = {
+  top: 0,
+  middle: 0.5,
+  bottom: 1,
 };
 
 /**

@@ -1,5 +1,5 @@
 import { deflate, encodeUtf8, joinBytes, type Slicer } from "../platform";
-import { createFingerprint } from "./fingerprint";
+import { fingerprintOf } from "./fingerprint";
 import {
   type ObjectId,
   pdfArray,
@@ -40,9 +40,15 @@ const IN_FILE = 1;
 const IN_OBJECT_STREAM = 2;
 
 export interface StreamOptions {
-  /** The stream dictionary's entries, apart from `Length` and `Filter`. */
+  /**
+   * The stream dictionary's entries, apart from `Length`, and from `Filter`
+   * unless `compress` is false.
+   */
   readonly entries?: PdfEntries | undefined;
-  /** `false` keeps the stream readable to tools that search a file's bytes. */
+  /**
+   * `false` for data that is compressed already, or has to stay readable to
+   * tools that search a file's bytes.
+   */
   readonly compress?: boolean | undefined;
 }
 
@@ -81,7 +87,6 @@ interface PendingObject {
 export function createPdfFile(slicer: Slicer): PdfFile {
   const parts: Uint8Array[] = [];
   let length = 0;
-  const fingerprint = createFingerprint();
 
   // An object's cross-reference entry, by its id. Object 0 heads the list of
   // free objects, of which there are no others.
@@ -96,7 +101,6 @@ export function createPdfFile(slicer: Slicer): PdfFile {
   const append = (bytes: Uint8Array) => {
     parts.push(bytes);
     length += bytes.length;
-    fingerprint.add(bytes);
   };
   append(HEADER);
 
@@ -126,7 +130,7 @@ export function createPdfFile(slicer: Slicer): PdfFile {
     const body = compressed ? await deflate(data, slicer) : data;
     const dictionary = pdfDictionary({
       ...entries,
-      Filter: compressed ? pdfName("FlateDecode") : undefined,
+      ...(compressed ? { Filter: pdfName("FlateDecode") } : {}),
       Length: pdfNumber(body.length),
     });
     return [
@@ -196,7 +200,7 @@ export function createPdfFile(slicer: Slicer): PdfFile {
     flush: () => writePending(OBJECTS_PER_STREAM),
     finish: async ({ catalog, information }) => {
       await writePending(1);
-      const identifier = fingerprint.value();
+      const identifier = await fingerprintOf(parts, slicer);
       // The table is a stream object with an entry in itself, so its place
       // is settled before it is written.
       const id = allocate();

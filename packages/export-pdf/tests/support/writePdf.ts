@@ -3,7 +3,7 @@ import {
   type PdfDocument,
 } from "../../src/document/document";
 import type { DocumentInformation } from "../../src/document/information";
-import { createSlicer } from "../../src/platform";
+import { createSlicer, createStopper } from "../../src/platform";
 
 export const INFORMATION: DocumentInformation = {
   title: "Нарачки (март) – 2026",
@@ -19,7 +19,7 @@ export async function writePdf(
   draw: (document: PdfDocument) => Promise<void>,
   information = INFORMATION,
 ): Promise<Uint8Array> {
-  const slicer = createSlicer();
+  const slicer = createSlicer(createStopper().signal);
   try {
     const document = createPdfDocument({ information, slicer });
     await draw(document);

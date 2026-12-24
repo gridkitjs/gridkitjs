@@ -1,11 +1,15 @@
 export type { PdfExportErrorCode } from "./errors";
 export { PdfExportError } from "./errors";
+export type { PdfCellContent, PdfLink } from "./writer/cellContent";
+export type { PdfCellContext } from "./writer/cells";
+export type { PdfColumnOptions } from "./writer/columnOptions";
 export type { PdfFileSource } from "./writer/fileSource";
 export type { PdfFonts } from "./writer/fontLoader";
-export type {
-  PdfLength,
-  PdfMargins,
-  PdfPageOptions,
-} from "./writer/pageOptions";
+export type { PdfImage } from "./writer/images";
+export type { PdfMetadata } from "./writer/metadata";
+export type { PdfColor, PdfLength } from "./writer/optionValues";
+export type { PdfBand, PdfPageContext } from "./writer/pageBands";
+export type { PdfMargins, PdfPageOptions } from "./writer/pageOptions";
 export type { PdfWriterOptions } from "./writer/pdfWriter";
 export { pdfWriter } from "./writer/pdfWriter";
+export type { PdfCellStyle, PdfStyles, PdfTextStyle } from "./writer/styles";

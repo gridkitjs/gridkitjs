@@ -1,4 +1,4 @@
-import { fetchBytes } from "../platform";
+import { fetchBytes, type StopSignal } from "../platform";
 
 type FileData = Uint8Array | ArrayBuffer;
 
@@ -25,13 +25,17 @@ export function sourceKey(source: PdfFileSource): unknown {
   return addressOf(source) ?? source;
 }
 
-/** The bytes of a source. Rejects with whatever kept them from loading. */
+/**
+ * The bytes of a source. Rejects with whatever kept them from loading.
+ * `signal` ends a fetch, and an app's function cannot be told to stop.
+ */
 export async function readFileSource(
   source: PdfFileSource,
+  signal: StopSignal,
 ): Promise<Uint8Array> {
-  if (typeof source === "string") return fetchBytes(source);
+  if (typeof source === "string") return fetchBytes(source, signal);
   if (typeof source === "function") return toBytes(await source());
-  return "href" in source ? fetchBytes(source.href) : toBytes(source);
+  return "href" in source ? fetchBytes(source.href, signal) : toBytes(source);
 }
 
 function toBytes(data: FileData): Uint8Array {

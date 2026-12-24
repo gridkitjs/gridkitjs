@@ -31,6 +31,12 @@ export interface PageFont {
   readonly resourceName: string;
 }
 
+/** An image as pages refer to it: the document's object, and its name there. */
+export interface PageImage {
+  readonly id: ObjectId;
+  readonly resourceName: string;
+}
+
 export interface TextRun {
   readonly font: PageFont;
   /** In points. */
@@ -46,10 +52,20 @@ export interface TextRun {
     { readonly bold: boolean; readonly italic: boolean } | undefined;
 }
 
+/** A part of a page that leads to an address. */
+export interface PageLink {
+  /** In ASCII. */
+  readonly address: string;
+  /** What of the page it is: a rectangle for each of its lines. */
+  readonly areas: readonly Rectangle[];
+}
+
 /** What a finished page's content is and draws with. */
 export interface FinishedContent {
   readonly data: Uint8Array;
   readonly fonts: ReadonlySet<PageFont>;
+  readonly images: ReadonlySet<PageImage>;
+  readonly links: readonly PageLink[];
 }
 
 /**
@@ -63,9 +79,13 @@ export interface FinishedContent {
 export interface PageContent {
   readonly fillRectangle: (rectangle: Rectangle, color: RgbColor) => void;
   readonly strokeLine: (line: Line) => void;
+  /** Fills a rectangle with all of an image. */
+  readonly drawImage: (image: PageImage, rectangle: Rectangle) => void;
   readonly showText: (run: TextRun) => void;
   /** Runs `draw`, showing only what of it falls inside `rectangle`. */
   readonly clip: (rectangle: Rectangle, draw: () => void) => void;
+  /** Makes a link of a part of the page, which draws nothing. */
+  readonly addLink: (link: PageLink) => void;
   readonly finish: () => FinishedContent;
 }
 
@@ -127,6 +147,8 @@ function rectanglePath({ x, y, width, height }: Rectangle): string {
 export function createPageContent(): PageContent {
   const operators: string[] = [];
   const fonts = new Set<PageFont>();
+  const images = new Set<PageImage>();
+  const links: PageLink[] = [];
   let mode: Mode = { kind: "graphics" };
   let state = INITIAL_STATE;
 
@@ -181,6 +203,12 @@ export function createPageContent(): PageContent {
         `${operands(from, COORDINATE_DECIMALS)} m ${operands(to, COORDINATE_DECIMALS)} l S`,
       );
     },
+    drawImage: (image, { x, y, width, height }) => {
+      images.add(image);
+      enterGraphics();
+      const matrix = operands([width, 0, 0, height, x, y], COORDINATE_DECIMALS);
+      operators.push(`q ${matrix} cm ${pdfName(image.resourceName)} Do Q`);
+    },
     showText: ({ font, size, color, x, y, text, imitate }) => {
       fonts.add(font);
       moveText(x, y, imitate?.italic === true);
@@ -204,9 +232,13 @@ export function createPageContent(): PageContent {
       operators.push("Q");
       state = outside;
     },
+    addLink: (link) => {
+      links.push(link);
+    },
     finish: () => {
       enterGraphics();
-      return { data: encodeUtf8(operators.join("\n")), fonts };
+      const data = encodeUtf8(operators.join("\n"));
+      return { data, fonts, images, links };
     },
   };
 }

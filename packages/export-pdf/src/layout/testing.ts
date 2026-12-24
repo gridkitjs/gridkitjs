@@ -1,3 +1,6 @@
+import type { ExportColumn } from "@gridkitjs/core";
+
+import type { RowKind, TableReader } from "./tableRows";
 import type { CellStyle, TextMeasurer } from "./text";
 import type { Work } from "./work";
 
@@ -36,6 +39,7 @@ export const SQUARE: TextMeasurer = {
   widestLine: (text) =>
     Math.max(...text.split("\n").map((line) => line.length)),
   widestWord: (text) => Math.max(...text.split(/\s/).map((w) => w.length)),
+  shorten: (line, width) => `${line.slice(0, Math.floor(width + 1e-6) - 1)}…`,
 };
 
 /** Lines are 10 points high, and characters 10 points wide. */
@@ -46,4 +50,22 @@ export const PLAIN: CellStyle = {
   fontSize: 10,
   lineHeight: 1,
   alignment: "left",
+  verticalAlignment: "top",
 };
+
+/** Reads the texts a table has, each in the style `styleOf` gives its cell. */
+export function readerOf(
+  columns: readonly ExportColumn[],
+  styleOf: (kind: RowKind, column?: ExportColumn) => CellStyle = () => PLAIN,
+): TableReader {
+  return {
+    rowCells: (kind, row) =>
+      columns.map((column, index) => ({
+        text:
+          row === undefined ? column.header : (row.cells[index]?.text ?? ""),
+        style: styleOf(kind, column),
+      })),
+    label: ({ label }) => ({ text: label, style: styleOf("group") }),
+    prepare: (text) => text,
+  };
+}

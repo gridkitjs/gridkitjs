@@ -29,16 +29,17 @@ Each layer knows nothing of the others' insides, and may import only what the
 table lists; the `pdfLayerBlock` entries of `eslint.config.mjs` enforce it. A
 new folder under `src/` needs an entry there and a row here.
 
-| Path              | What it holds                                                                                                                                                                | May import                 |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `src/index.ts`    | The entry point: `pdfWriter`, the types of its options, `PdfExportError` and `PdfExportErrorCode`.                                                                           | the layers, `core`         |
-| `src/platform.ts` | The runtime's globals, `deflate`, `fetchBytes`, and the slicer that lets a page draw while an export runs.                                                                   | nothing                    |
-| `src/errors.ts`   | `PdfExportError` and its messages, and the warnings an export collects.                                                                                                      | nothing                    |
-| `src/document/`   | The file format: objects and their syntax, object and cross-reference streams, pages, what is drawn on them, metadata. Knows no table and no font's metrics or format.       | `platform.ts`, `errors.ts` |
-| `src/font/`       | The built-in Helvetica fonts' encoding and metrics, and the reader and subsetter of the TrueType files an app supplies. Bytes in, numbers or bytes out: knows no PDF syntax. | `errors.ts`                |
-| `src/text/`       | Text as one document draws it: preparing, measuring and wrapping it, the code each character is written in, and what happens to text that cannot be drawn.                   | `font/`, `errors.ts`       |
-| `src/layout/`     | Where a table goes on its pages: column widths, wrapped cells, page breaks. Pure functions over `core`'s `ExportTable` and a text measurer it declares itself. Knows no PDF. | `errors.ts`, `core`        |
-| `src/writer/`     | What puts the layers together: the options, the files an app supplies, the default look, and drawing what was laid out.                                                      | all of the above, `core`   |
+| Path              | What it holds                                                                                                                                                                | May import                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `src/index.ts`    | The entry point: `pdfWriter`, the types of its options, `PdfExportError` and `PdfExportErrorCode`.                                                                           | the layers, `core`                               |
+| `src/platform.ts` | The runtime's globals, `deflate`, `fetchBytes`, the slicer that lets a page draw while an export runs, and what stops one.                                                   | nothing                                          |
+| `src/errors.ts`   | `PdfExportError` and its messages, and the warnings an export collects.                                                                                                      | nothing                                          |
+| `src/document/`   | The file format: objects and their syntax, object and cross-reference streams, pages, what is drawn on them, metadata. Knows no table and no font's metrics or format.       | `platform.ts`, `errors.ts`                       |
+| `src/font/`       | The built-in Helvetica fonts' encoding and metrics, and the reader and subsetter of the TrueType files an app supplies. Bytes in, numbers or bytes out: knows no PDF syntax. | `errors.ts`                                      |
+| `src/image/`      | The reader of the JPEG and PNG files an app supplies: what a PDF can hold of one, checked and still compressed.                                                              | `platform.ts`, `errors.ts`, `document/images.ts` |
+| `src/text/`       | Text as one document draws it: preparing, measuring and wrapping it, the code each character is written in, and what happens to text that cannot be drawn.                   | `font/`, `errors.ts`                             |
+| `src/layout/`     | Where a table goes on its pages: column widths, wrapped cells, page breaks. Pure functions over `core`'s `ExportTable` and a text measurer it declares itself. Knows no PDF. | `errors.ts`, `core`                              |
+| `src/writer/`     | What puts the layers together: the options, the files an app supplies, the default look, and drawing what was laid out.                                                      | all of the above, `core`                         |
 
 In `src/document/`:
 
@@ -49,7 +50,8 @@ In `src/document/`:
   rather than a broken file.
 - `content.ts` draws on one page and `fonts.ts` writes a font's objects, with
   the map `toUnicode.ts` makes for searching and copying its text;
-  `document.ts` puts them and `information.ts`'s metadata together.
+  `links.ts` writes a page's links, `images.ts` an image with its opacity, and
+  `document.ts` puts them all and `information.ts`'s metadata together.
 
 In `src/font/`, a supplied file is **untrusted input**. It is read only through
 `fontTable.ts`, where a read outside a table is a `font-invalid` error, and any
@@ -57,6 +59,14 @@ other count or offset is checked before it sizes an allocation or bounds a
 loop. `trueTypeFont.ts` puts the readers together: `characterMap.ts` finds a
 character's glyph, `glyphs.ts` its outline, `subset.ts` cuts the font down and
 `fontFile.ts` finds and writes the tables.
+
+In `src/image/`, a supplied file is **untrusted input** as well, read only
+through `imageReader.ts`, where a read past its end is an `image-invalid` error.
+`imageFile.ts` tells the formats apart. A JPEG goes into the file as it is, once
+`jpeg.ts` has followed it to its end. `png.ts` inflates a PNG to see that all of
+its rows are there, never past the size its header gives, and passes its data on
+as it was; only the opacity of its pixels, which a PDF keeps in a second image,
+is taken out of the rows by `pngRows.ts`.
 
 Text in an embedded font is written in a code per **character**, not per glyph:
 fonts draw some characters, such as U+002D and U+2010, with one glyph, and the
@@ -87,7 +97,7 @@ is refused rather than drawn in the wrong order.
 In `src/layout/`, one step hands its result to the next:
 
 1. `tableRows.ts` reads an `ExportTable` into rows of cells, each with its
-   prepared text and its style.
+   prepared text, its style and its link, or with an image.
 2. `columnNeeds.ts` measures what each column's texts take, and
    `columnWidths.ts` settles the widths, in one of three ways when they do not
    fit a page: narrower columns, a smaller table, or a table split into slices,
@@ -98,10 +108,16 @@ In `src/layout/`, one step hands its result to the next:
    lines alone, and holds every rule about which rows stay together.
 5. `pages.ts` makes room for the bands of `bands.ts` above and below the table,
    and paginates again when a band that names the number of pages turns out
-   higher than its room.
+   higher than its room. The title and what is under it (`heading.ts`) take
+   pages of their own when the first one has no room for the table too.
 
-`generatedTables.test.ts` runs all of them on tables of every shape: no text is
-lost, repeated or outside its cell.
+A line of text that is higher than a page's room is an error: nothing is drawn
+over a page's edge. An image is one line that is never cut, and is made smaller
+to fit. A layout knows the room an image has and not its pixels, as no file is
+loaded yet; `fitImage` of `image.ts` finds its place in that room later.
+
+`generatedTables.test.ts` runs all of them on tables of every shape: no text or
+image is lost, repeated or outside its cell.
 
 Long steps are `Work` (`work.ts`), a generator that yields where the writer may
 pause, so that layout stays free of promises and is tested without them.
@@ -117,17 +133,51 @@ made, and `writeDocument.ts` runs an export:
    each style: a font's measurer, its code for each character and its place in
    the file.
 2. `layOutTable.ts` runs the steps of `src/layout/` as one `Work`, and draws
-   nothing.
+   nothing. `cells.ts` gives it each cell, and asks the app's `cellStyle` and
+   `cellContent`, whose content `cellContent.ts` reads; `pageBands.ts` gives it
+   the page header and footer, and asks the app for those. All are asked while
+   the table is laid out, never while it is drawn.
 3. `drawPages.ts` draws the result a page at a time, and is where positions
    from the top are turned into the page's own, from the bottom.
 
-An option that cannot be used throws from `pdfWriter()`. What only the table can
-tell, such as which way the page is turned, rejects the export.
+An option that cannot be used throws from `pdfWriter()`, with a message that
+names it. `optionValues.ts` has the readers of single values, which take the
+option's name; `styles.ts` and the other files with an option's type read that
+option. What only the table can tell, such as which way the page is turned,
+rejects the export.
+
+The order of styles is in `look.ts` and in the doc comment of `PdfStyles`. Text
+is laid out while nothing can be loaded, so `createLook` loads every font first:
+those the styles ask for, or all the app has if a `cellStyle` may ask for any.
+Cells share their style objects, as every cell of a large table keeps one.
+
+An app's function gets readonly data and returns a value. It is given nothing to
+change, and never the objects a layout works with.
+
+A link's address is **untrusted input** too, as it comes from a table's data. It
+gets into a file only as `cellContent.ts` reads it: a whole address of a scheme
+on its list, as the platform's own `URL` writes it. Any other prints as plain
+text and is in one warning per export, since data must not fail an export.
 
 `fontLoader.ts` loads a font when an export first needs it and keeps
 it for the writer's other exports, in the writer's own closure: no cache is
 shared between writers. For a face the app did not supply it says what to
 imitate, and `content.ts` draws that.
+
+`images.ts` keeps the images of one export, each once by its source, and gives a
+layout their numbers. They load while pages are drawn, a few ahead, and go into
+the file in the order `layOutTable.ts` gives, so that the same export gives the same
+bytes however long each takes. No image is kept for a writer's next export.
+
+An export is cancelled by the `signal` of its options. `writeDocument.ts`
+follows that signal with a `Stopper` of its own, whose signal it hands to all
+that waits: every `slicer.pause()` and every load rejects once it aborts. The
+stopper also stops when the export ends in any other way, so that nothing
+goes on loading for an export that has failed.
+
+`progress.ts` counts what `onProgress` is told, in steps of a row: each row is
+read, given its height and drawn. The last report alone has `done` at the
+`total`, after the file is ready.
 
 Coordinates are in points from the bottom left corner of the page, upward, in
 `src/document/` only.
@@ -141,9 +191,10 @@ random number.
 
 ## State
 
-| Machine                | File                      | States                                                                                     | Tests                          |
-| ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------ |
-| `Mode` of a page drawn | `src/document/content.ts` | `graphics`, `text` (inside a text object, with where its line starts and whether it leans) | `src/document/content.test.ts` |
+| Machine                | File                       | States                                                                                                | Tests                          |
+| ---------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `Mode` of a page drawn | `src/document/content.ts`  | `graphics`, `text` (inside a text object, with where its line starts and whether it leans)            | `src/document/content.test.ts` |
+| `FontLoad` of a writer | `src/writer/fontLoader.ts` | `loading` (with how many exports wait for it: a failure or the last one leaving forgets it), `loaded` | `tests/fontLoader.test.ts`     |
 
 The convention is in the root [State](../../AGENTS.md#state) section.
 
@@ -178,7 +229,12 @@ The test fonts, Noto Sans and DejaVu Sans, are openly licensed
 changing their tables.
 
 `tests/pdfWriter.test.ts` holds the tests of whole exports: a grouped grid
-through `exportFile`, and tables of unusual shapes.
+through `exportFile`, and tables of unusual shapes. What each group of options
+does to a file has a test file of its own beside it: `cellStyle`, `columns`,
+`titles`, `pageBands`, `cellContent`, `images`, `cancelling` and `progress`.
+`examples.test.ts` runs the options an app is most likely to start from.
+`tests/support/imageFiles.ts` makes the PNGs, of every kind and damaged ones.
+`tests/support/exports.ts` makes their tables and writes and reads them.
 
 Never compare a file's bytes with a stored copy: another runtime compresses
 differently.
