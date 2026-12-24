@@ -1,6 +1,12 @@
 import { fontError } from "../errors";
+import { MISSING_GLYPH } from "../font/characterMap";
 import { MAX_GLYPHS } from "../font/subset";
 import type { TrueTypeFont, TrueTypeMetrics } from "../font/trueTypeFont";
+import type { DrawnCharacter } from "./drawnCharacter";
+import { drawnAs } from "./fallbacks";
+
+/** The font's lengths are in thousandths of its size. */
+const UNITS_PER_EM = 1000;
 
 /** What a document embeds of a font: the characters its text used. */
 export interface UsedFont extends TrueTypeMetrics {
@@ -20,6 +26,7 @@ export interface FontFace {
    * glyph, and still copies out as itself.
    */
   readonly encode: (text: string) => readonly number[];
+  readonly draw: (character: string) => DrawnCharacter;
   /** The font as used by all the text encoded so far. */
   readonly used: () => UsedFont;
 }
@@ -34,10 +41,21 @@ export function createFontFace(font: TrueTypeFont): FontFace {
   const codes = new Map<string, number>();
   const glyphs: number[] = [];
 
+  const ownGlyph = (character: string) =>
+    font.glyphOf(character.codePointAt(0) ?? 0);
+
+  const glyphFor = (character: string) => {
+    const drawn = drawnAs(
+      character,
+      (candidate) => ownGlyph(candidate) !== MISSING_GLYPH,
+    );
+    return drawn === undefined ? MISSING_GLYPH : ownGlyph(drawn);
+  };
+
   const codeOf = (character: string) => {
     const known = codes.get(character);
     if (known !== undefined) return known;
-    glyphs.push(font.glyphOf(character.codePointAt(0) ?? 0));
+    glyphs.push(glyphFor(character));
     const code = glyphs.length;
     if (code >= MAX_GLYPHS) {
       throw fontError(
@@ -58,6 +76,13 @@ export function createFontFace(font: TrueTypeFont): FontFace {
         bytes.push(code >> 8, code & 0xff);
       }
       return bytes;
+    },
+    draw: (character) => {
+      const glyph = glyphFor(character);
+      return {
+        width: font.advanceOf(glyph) / UNITS_PER_EM,
+        isMissing: glyph === MISSING_GLYPH,
+      };
     },
     used: () => ({
       ...font.metrics,
