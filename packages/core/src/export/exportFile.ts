@@ -1,15 +1,23 @@
 import type { GridMessages } from "../messages";
 import { reportError } from "../util/report";
 import { buildExportTable, type ExportSource } from "./buildExportTable";
-import type { ExportFile, ExportWriter, GridExportOptions } from "./writer";
+import type {
+  ExportAbortSignal,
+  ExportFile,
+  ExportWriter,
+  GridExportOptions,
+} from "./writer";
 
 /**
  * What `exportFile` exports from: an `ExportSource` whose messages are the
- * grid's whole set, since a writer may print any of them. A
- * `GridCommandContext` is one as it stands.
+ * grid's whole set, since a writer may print any of them, and that may carry
+ * the grid's `label`. A `GridCommandContext` is one as it stands.
  */
 export interface ExportFileSource<Row> extends ExportSource<Row> {
   readonly messages: GridMessages;
+  readonly options: ExportSource<Row>["options"] & {
+    readonly label?: string | undefined;
+  };
 }
 
 /**
@@ -49,10 +57,57 @@ function fileNameFor(options: GridExportOptions, writer: ExportWriter): string {
 }
 
 /**
+ * Calls `listener` with `signal`'s reason once it aborts, at once when it
+ * already has. Returns what stops listening for that.
+ */
+function onAbort(
+  signal: ExportAbortSignal,
+  listener: (reason: unknown) => void,
+): () => void {
+  const abort = (): void => {
+    listener(signal.reason);
+  };
+  if (signal.aborted) {
+    abort();
+  } else {
+    signal.addEventListener("abort", abort);
+  }
+  return () => {
+    signal.removeEventListener("abort", abort);
+  };
+}
+
+/**
+ * What `content` resolves to, unless `signal` aborts first: then a
+ * rejection with its reason, whatever becomes of `content` afterwards.
+ */
+async function unlessAborted<Content>(
+  content: Promise<Content>,
+  signal: ExportAbortSignal | undefined,
+): Promise<Content> {
+  if (signal === undefined) {
+    return content;
+  }
+  let release = (): void => {};
+  const aborted = new Promise<never>((_resolve, reject) => {
+    release = onAbort(signal, reject);
+  });
+  try {
+    return await Promise.race([aborted, content]);
+  } finally {
+    release();
+  }
+}
+
+/**
  * The grid's view exported as a file of `format`: the table `options`
  * narrow, written by that format's writer among `writers` (see
  * `resolveExportWriters`) — or by `format` itself, when it is a writer —
  * and named. A writer that returns a promise gives a promise of the file.
+ *
+ * `options.signal` cancels it, for any writer: one that has already aborted
+ * runs none, and one that aborts while a writer's promise is pending rejects
+ * at once. Either way the promise rejects with the signal's reason.
  *
  * A format no writer is registered for is reported and gives `null`, so a
  * renderer saves nothing rather than failing.
@@ -67,14 +122,26 @@ export function exportFile<Row>(
   if (writer === null) {
     return null;
   }
+  const { signal } = options;
+  if (signal?.aborted === true) {
+    return new Promise((_resolve, reject) => {
+      onAbort(signal, reject);
+    });
+  }
   const content = writer.write(buildExportTable(source, options), {
     locale: source.options.locale,
     messages: source.messages,
+    label: source.options.label,
+    columnIds: source.view.dataColumns.map(({ id }) => id),
     options,
   });
   const fileName = fileNameFor(options, writer);
   const { mimeType } = writer;
   return content instanceof Promise
-    ? content.then((resolved) => ({ fileName, mimeType, content: resolved }))
+    ? unlessAborted(content, signal).then((resolved) => ({
+        fileName,
+        mimeType,
+        content: resolved,
+      }))
     : { fileName, mimeType, content };
 }

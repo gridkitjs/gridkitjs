@@ -35,6 +35,8 @@ export interface GridCommandsApi<Row> {
   commands: ReadonlyMap<string, GridCommand<Row>>;
   /** What a command needs that only the grid has: its DOM, its live region. */
   host: GridCommandHost;
+  /** Cancels the export a command is writing, and says whether there was one. */
+  cancelExport: () => boolean;
   /** A command context for `target`, over the grid as it is now. */
   contextFor: (target: GridCommandTarget) => GridCommandContext<Row>;
   /** Tells `onCommand` that a command, or an inline menu item, ran. */
@@ -72,7 +74,10 @@ export default function useGridCommands<Row>({
   openPanel,
 }: UseGridCommandsOptions<Row>): GridCommandsApi<Row> {
   const commands = useMemo(() => resolveCommands(appCommands), [appCommands]);
-  const { saveFile, canSave } = useSaveFile({ messages, announce });
+  const { saveFile, canSave, exportSignal, cancelExport } = useSaveFile({
+    messages,
+    announce,
+  });
   const writeClipboard = useCopyToClipboard({ messages, announce });
 
   const host: GridCommandHost = {
@@ -95,6 +100,7 @@ export default function useGridCommands<Row>({
     announce,
     saveFile,
     canSave,
+    exportSignal,
     writeClipboard,
     print: (document, options) => {
       printGrid(document, options).catch((error: unknown) => {
@@ -120,6 +126,7 @@ export default function useGridCommands<Row>({
   return {
     commands,
     host,
+    cancelExport,
     contextFor,
     report,
     run: (commandId, target, source) => {

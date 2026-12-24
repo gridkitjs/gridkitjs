@@ -63,6 +63,31 @@ async function exportItems(root: MountResult, page: Page): Promise<string[]> {
   return menu.getByRole("menuitem").allTextContents();
 }
 
+/** Asks for an xlsx export from the toolbar's dropdown. */
+async function exportToExcel(root: MountResult, page: Page): Promise<void> {
+  await exportButton(root).click();
+  await exportMenu(page)
+    .getByRole("menuitem", { name: "Export to Excel" })
+    .click();
+  await expect(exportMenu(page)).toHaveCount(0);
+}
+
+/** The names of the files downloaded, and what was logged as an error, from now on. */
+function watch(page: Page): {
+  readonly downloads: string[];
+  readonly errors: string[];
+} {
+  const downloads: string[] = [];
+  const errors: string[] = [];
+  page.on("download", (file) => {
+    downloads.push(file.suggestedFilename());
+  });
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  return { downloads, errors };
+}
+
 /** What "Export data" or "Export lines" wrote: the `Blob`, or the rejection. */
 async function exportResult(
   root: MountResult,
@@ -445,6 +470,203 @@ test.describe("export writers on the grid", () => {
     );
 
     expect(commands).toEqual(["export.xlsx"]);
+  });
+});
+
+test.describe("cancelling an export", () => {
+  test("cancelExport saves nothing, announces no failure and frees the grid", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <ExportGrid withWriters toolbar={{ items: ["export"] }} />,
+    );
+    const { downloads, errors } = watch(page);
+    const cancel = root.getByRole("button", { name: "Cancel export" });
+    const cancelled = root.getByTestId("cancelled");
+
+    await exportToExcel(root, page);
+    await cancel.click();
+    await expect(cancelled).toHaveText("true");
+    await expect(root.locator('[role="status"]')).toHaveText(
+      "Export cancelled",
+    );
+    await cancel.click();
+    await expect(cancelled).toHaveText("false");
+
+    // The next export starts though the cancelled one's writer never ended.
+    await exportToExcel(root, page);
+    await expect(root.getByTestId("xlsx-writes")).toHaveText("2");
+    const xlsx = await download(page, () =>
+      root.getByRole("button", { name: "Finish writing" }).click(),
+    );
+    expect(xlsx.text).toBe("rows: 4");
+    expect(downloads).toEqual(["export.xlsx"]);
+    expect(errors).toEqual([]);
+  });
+
+  test("a cancelled writer that finishes anyway saves nothing", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <ExportGrid withWriters toolbar={{ items: ["export"] }} />,
+    );
+    const { downloads } = watch(page);
+
+    await exportToExcel(root, page);
+    await root.getByRole("button", { name: "Cancel export" }).click();
+    await root.getByRole("button", { name: "Finish writing" }).click();
+    await exportButton(root).click();
+    await download(page, () =>
+      exportMenu(page).getByRole("menuitem", { name: "Export to CSV" }).click(),
+    );
+
+    expect(downloads).toEqual(["export.csv"]);
+  });
+
+  test("cancelExport says there is nothing to cancel when no export is under way", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <ExportGrid toolbar={{ items: ["export"] }} />,
+    );
+    const cancel = root.getByRole("button", { name: "Cancel export" });
+    const cancelled = root.getByTestId("cancelled");
+
+    await cancel.click();
+    await expect(cancelled).toHaveText("false");
+
+    await exportButton(root).click();
+    await download(page, () =>
+      exportMenu(page).getByRole("menuitem", { name: "Export to CSV" }).click(),
+    );
+    await cancel.click();
+    await expect(cancelled).toHaveText("false");
+    await expect(root.locator('[role="status"]')).not.toHaveText(
+      "Export cancelled",
+    );
+  });
+
+  test("the export option's signal cancels a command's export", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <ExportGrid withWriters withSignal toolbar={{ items: ["export"] }} />,
+    );
+    const { downloads, errors } = watch(page);
+    const listeners = root.getByTestId("signal-listeners");
+
+    await exportToExcel(root, page);
+    await expect(listeners).toHaveText("1");
+    await root.getByRole("button", { name: "Abort signal" }).click();
+    await expect(root.locator('[role="status"]')).toHaveText(
+      "Export cancelled",
+    );
+    await expect(listeners).toHaveText("0");
+
+    // Aborted for good, so it cancels the next one before its writer runs.
+    await exportToExcel(root, page);
+    await root.getByRole("button", { name: "Cancel export" }).click();
+    await expect(root.getByTestId("cancelled")).toHaveText("false");
+    await expect(root.getByTestId("xlsx-writes")).toHaveText("1");
+    expect(downloads).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test("lets go of the export option's signal once the file is saved", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <ExportGrid withWriters withSignal toolbar={{ items: ["export"] }} />,
+    );
+    const listeners = root.getByTestId("signal-listeners");
+
+    await exportToExcel(root, page);
+    await expect(listeners).toHaveText("1");
+    await download(page, () =>
+      root.getByRole("button", { name: "Finish writing" }).click(),
+    );
+
+    await expect(listeners).toHaveText("0");
+  });
+
+  test("a writer can be cancelled from its first step", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <ExportGrid
+        withWriters
+        xlsxStart="cancels"
+        toolbar={{ items: ["export"] }}
+      />,
+    );
+    const { downloads } = watch(page);
+
+    await exportToExcel(root, page);
+    await expect(root.locator('[role="status"]')).toHaveText(
+      "Export cancelled",
+    );
+    await exportButton(root).click();
+    await download(page, () =>
+      exportMenu(page).getByRole("menuitem", { name: "Export to CSV" }).click(),
+    );
+    expect(downloads).toEqual(["export.csv"]);
+  });
+
+  test("a writer that throws as it starts leaves nothing to cancel", async ({
+    mount,
+    page,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <ExportGrid
+        withWriters
+        withSignal
+        xlsxStart="throws"
+        toolbar={{ items: ["export"] }}
+      />,
+    );
+
+    await exportButton(root).click();
+    await exportMenu(page)
+      .getByRole("menuitem", { name: "Export to Excel" })
+      .click();
+    await expect(root.getByTestId("xlsx-writes")).toHaveText("1");
+    await expect(root.getByTestId("signal-listeners")).toHaveText("0");
+    await root.getByRole("button", { name: "Cancel export" }).click();
+
+    await expect(root.getByTestId("cancelled")).toHaveText("false");
+  });
+
+  test("exportData rejects with its signal's reason, and cancelExport leaves it alone", async ({
+    mount,
+  }) => {
+    const root = await mountGrid(
+      mount,
+      <ExportGrid withWriters withSignal dataFormat="xlsx" />,
+    );
+
+    await root.getByRole("button", { name: "Export data" }).click();
+    await expect(root.getByTestId("xlsx-writes")).toHaveText("1");
+    await root.getByRole("button", { name: "Cancel export" }).click();
+    await expect(root.getByTestId("cancelled")).toHaveText("false");
+    await expect(root.getByTestId("result")).toBeEmpty();
+
+    await root.getByRole("button", { name: "Abort signal" }).click();
+    await expect(root.getByTestId("result")).toHaveText(
+      "the app needs it no more",
+    );
   });
 });
 

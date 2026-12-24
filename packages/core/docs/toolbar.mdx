@@ -45,7 +45,7 @@ The built-ins meant for a toolbar are `sort.clearAll`, `group.clearAll`, `group.
 
 ### The export dropdown
 
-`"export"` stands for a dropdown, keyed and identified `"export"` and labelled `messages.exportMenu`, listing `export.csv`, `export.json`, `export.xlsx` and `export.pdf`, then a separator and `exportSelection.csv`, `exportSelection.json` and `exportSelection.xlsx`. Each hides where it cannot act — xlsx and PDF until a writer for them is registered, the selection exports while no row is selected — so the dropdown lists what the grid can export now: CSV and JSON on a grid with no writers of its own. With nothing to list it is left out, like any dropdown.
+`"export"` stands for a dropdown, keyed and identified `"export"` and labelled `messages.exportMenu`, listing `export.csv`, `export.json`, `export.xlsx` and `export.pdf`, then a separator and `exportSelection.csv`, `exportSelection.json`, `exportSelection.xlsx` and `exportSelection.pdf`. Each hides where it cannot act — xlsx and PDF until a writer for them is registered, the selection exports while no row is selected — so the dropdown lists what the grid can export now: CSV and JSON on a grid with no writers of its own. With nothing to list it is left out, like any dropdown.
 
 ```ts
 toolbar={{ items: ["search", "spacer", "export", "column.choose"] }}

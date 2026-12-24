@@ -5,6 +5,7 @@ import {
   DataGrid,
   type DataGridApi,
   type DataGridProps,
+  type ExportAbortSignal,
   type ExportWriter,
   type GridExportOptions,
 } from "@gridkitjs/react";
@@ -78,6 +79,32 @@ const realWriters: readonly ExportWriter[] = [
   xlsxWriter({ sheetName: "Players" }),
 ];
 
+/** `controller`'s signal, telling `onCount` how many listen to it. */
+function countedSignal(
+  { signal }: AbortController,
+  onCount: (count: number) => void,
+): ExportAbortSignal {
+  let count = 0;
+  return {
+    get aborted() {
+      return signal.aborted;
+    },
+    get reason() {
+      return signal.reason as unknown;
+    },
+    addEventListener: (type, listener) => {
+      signal.addEventListener(type, listener);
+      count += 1;
+      onCount(count);
+    },
+    removeEventListener: (type, listener) => {
+      signal.removeEventListener(type, listener);
+      count -= 1;
+      onCount(count);
+    },
+  };
+}
+
 export interface ExportGridProps extends Omit<
   DataGridProps<Row>,
   "columns" | "dataSource" | "getRowId" | "exportWriters" | "ref"
@@ -89,6 +116,16 @@ export interface ExportGridProps extends Omit<
    * that always fails.
    */
   readonly withWriters?: boolean;
+  /**
+   * What `withWriters`' xlsx writer does as it starts, in place of waiting
+   * to finish: cancels its own export and then writes, or throws.
+   */
+  readonly xlsxStart?: "cancels" | "throws";
+  /**
+   * Gives the grid's `export` option a signal that "Abort signal" aborts,
+   * its listeners counted in `signal-listeners`.
+   */
+  readonly withSignal?: boolean;
   /** Registers the real xlsx writer, `@gridkitjs/export-xlsx`'s. */
   readonly withXlsxWriter?: boolean;
   /** What "Export data" passes to `exportData`; `"csv"` when left out. */
@@ -102,11 +139,14 @@ export interface ExportGridProps extends Omit<
  * "Export data" calls `exportData(dataFormat, dataOptions)`, "Export lines"
  * `exportData` with a writer of the fixture's own. Either writes what the
  * `Blob` held — its type, whether its bytes begin with a UTF-8 byte order
- * mark, and its text — or the rejection's message to `result`.
+ * mark, and its text — or the rejection's message to `result`. "Cancel
+ * export" writes what `cancelExport()` returned to `cancelled`.
  */
 export default function ExportGrid({
   withWriters = false,
   withXlsxWriter = false,
+  xlsxStart,
+  withSignal = false,
   dataFormat = "csv",
   dataOptions,
   ...props
@@ -114,7 +154,13 @@ export default function ExportGrid({
   const gridRef = useRef<DataGridApi<Row>>(null);
   const finishRef = useRef<(() => void) | null>(null);
   const [result, setResult] = useState("");
+  const [cancelled, setCancelled] = useState("");
   const [xlsxWrites, setXlsxWrites] = useState(0);
+  const [signalListeners, setSignalListeners] = useState(0);
+  const [controller] = useState(() => new AbortController());
+  const [signal] = useState(() =>
+    countedSignal(controller, setSignalListeners),
+  );
   const [writers] = useState<readonly ExportWriter[]>(() => [
     {
       format: "xlsx",
@@ -122,6 +168,13 @@ export default function ExportGrid({
       mimeType: "application/octet-stream",
       write: (table) => {
         setXlsxWrites((count) => count + 1);
+        if (xlsxStart === "throws") {
+          throw new Error("the xlsx writer did not start");
+        }
+        if (xlsxStart === "cancels") {
+          gridRef.current?.cancelExport();
+          return "cancelled";
+        }
         return new Promise((resolve) => {
           finishRef.current = () => {
             resolve(
@@ -156,6 +209,7 @@ export default function ExportGrid({
       <DataGrid
         label="Export grid"
         {...props}
+        export={withSignal ? { ...props.export, signal } : props.export}
         ref={gridRef}
         columns={columns}
         dataSource={rows}
@@ -188,6 +242,24 @@ export default function ExportGrid({
       >
         Finish writing
       </button>
+      <button
+        type="button"
+        onClick={() => {
+          setCancelled(String(gridRef.current?.cancelExport()));
+        }}
+      >
+        Cancel export
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          controller.abort(new Error("the app needs it no more"));
+        }}
+      >
+        Abort signal
+      </button>
+      <output data-testid="cancelled">{cancelled}</output>
+      <output data-testid="signal-listeners">{signalListeners}</output>
       <output data-testid="result">{result}</output>
       <output data-testid="xlsx-writes">{xlsxWrites}</output>
     </div>
