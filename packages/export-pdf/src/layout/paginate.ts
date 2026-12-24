@@ -1,3 +1,4 @@
+import { lineTooHighError } from "../errors";
 import type { CellPadding, LineRange, LineStack } from "./rowLayout";
 import type { RowKind } from "./tableRows";
 import { visitAll, type Work } from "./work";
@@ -99,16 +100,16 @@ function createRemainder(stacks: readonly LineStack[], padding: CellPadding) {
       ),
     );
 
-  const rangesWithin = (height: number, least = 0) =>
+  const rangesWithin = (height: number) =>
     stacks.map((stack, cell): LineRange => {
       const from = taken[cell] ?? 0;
       const room = height - 2 * padding.y + TOLERANCE;
-      const fitting = Math.max(least, Math.floor(room / stack.lineHeight));
+      const fitting = Math.max(0, Math.floor(room / stack.lineHeight));
       return { from, to: Math.min(stack.count, from + fitting) };
     });
 
-  const take = (height: number, least = 0) => {
-    const ranges = rangesWithin(height, least);
+  const take = (height: number) => {
+    const ranges = rangesWithin(height);
     taken = ranges.map(({ to }) => to);
     return { ranges, height: heightOf(ranges) };
   };
@@ -120,11 +121,8 @@ function createRemainder(stacks: readonly LineStack[], padding: CellPadding) {
     startHeight: 2 * padding.y + FIRST_LINES * lineHeight,
     height: () => heightOf(rangesWithin(Infinity)),
     isLeft: () => stacks.some(({ count }, cell) => count > (taken[cell] ?? 0)),
-    /**
-     * The next lines that fit in a height, and at least so many of each cell
-     * whether they fit or not.
-     */
-    take,
+    /** All the lines that are left. */
+    takeRest: () => take(Infinity),
     /** The next lines that fit in a height, or `undefined` if none does. */
     takeSome: (height: number) =>
       rangesWithin(height).some(({ from, to }) => to > from)
@@ -204,7 +202,10 @@ export function* paginate(
     // Only what comes after is in the way of the row ending here, so a line
     // is left to go to the next page with it, if there are two.
     if (fits(height)) return rest.takeSome(height - rest.lineHeight);
-    return isWhole() ? rest.take(roomLeft(), 1) : rest.takeSome(roomLeft());
+    const piece = rest.takeSome(roomLeft());
+    // A row starts where some of it fits, so no other page has the room.
+    if (piece === undefined) throw lineTooHighError();
+    return piece;
   };
 
   /**
@@ -218,7 +219,7 @@ export function* paginate(
     }
     for (let isCut = false; rest.isLeft(); isCut = true) {
       if (isCut) startPage();
-      const piece = nextPiece(rest, after) ?? rest.take(Infinity);
+      const piece = nextPiece(rest, after) ?? rest.takeRest();
       put(row, piece.height, isCut || rest.isLeft() ? piece.ranges : undefined);
     }
   };

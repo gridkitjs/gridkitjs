@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 
+import { PdfExportError } from "../errors";
 import { type FlowRow, paginate, type TablePage } from "./paginate";
 import type { LineStack } from "./rowLayout";
 import type { RowKind } from "./tableRows";
@@ -234,19 +235,10 @@ describe("a row higher than a page", () => {
     ]);
   });
 
-  test("is drawn over the edge of a page lower than a line", () => {
+  test("is refused if a page is lower than one of its lines", () => {
     const rows = [row("data", 2)];
-    const pages = finish(
-      paginate(
-        {
-          rows,
-          stacksOf: () => rows[0]?.stacks ?? [],
-          padding: { x: 0, y: 0 },
-        },
-        { first: 5, others: 5 },
-      ),
-    );
-    expect(outline(pages)).toEqual(["0:0-1", "0:1-2"]);
+    expect(() => pagesOf(rows, 0.5)).toThrow(PdfExportError);
+    expect(() => pagesOf(rows, 0.5)).toThrow(/a line of text is higher than/);
   });
 });
 

@@ -134,6 +134,14 @@ export function noRoomForTableError(): PdfExportError {
   );
 }
 
+/** A line is higher than what a page has for the table. */
+export function lineTooHighError(): PdfExportError {
+  return invalidOptionError(
+    "a line of text is higher than the room a page has for it. " +
+      "Use a larger page or smaller margins.",
+  );
+}
+
 /** Where a font file came from, for messages about it. */
 export interface FontOrigin {
   /** The option that holds the file: `"fonts.regular"`. */
