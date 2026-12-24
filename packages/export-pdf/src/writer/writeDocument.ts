@@ -7,6 +7,7 @@ import type { Work } from "../layout/work";
 import { createSlicer, type Slicer, warn } from "../platform";
 import { createTextIssues, type TextPolicy } from "../text/textIssues";
 import type { CellStyleFunction } from "./cellStyles";
+import type { ColumnSettings } from "./columnOptions";
 import { drawPages } from "./drawPages";
 import type { FontLoader } from "./fontLoader";
 import { layOutTable } from "./layOutTable";
@@ -22,6 +23,7 @@ export interface DocumentInput {
   readonly loader: FontLoader | undefined;
   /** Above the table on the first page, `""` for none. */
   readonly title: string;
+  readonly columns: ColumnSettings;
   readonly styles: StyleSheet;
   readonly cellStyle: CellStyleFunction | undefined;
   readonly information: DocumentInformation;
@@ -46,6 +48,7 @@ export async function writeDocument(
   input: DocumentInput,
 ): Promise<Uint8Array> {
   const { page: setup, loader, title, cellStyle, information } = input;
+  const { columns: settings, styles: sheet } = input;
   const slicer = createSlicer();
   try {
     const page = setup.pageFor(table.columns.length);
@@ -57,13 +60,21 @@ export async function writeDocument(
     );
     const { columns } = table;
     const look = await createLook(
-      { sheet: input.styles, columns, mayChange: cellStyle !== undefined },
+      { sheet, columns, settings, mayChange: cellStyle !== undefined },
       createTypefaces({ loader, document, issues }),
     );
 
     const { fitToWidth } = setup;
     const laidOut = await run(
-      layOutTable(table, { page, fitToWidth, title, look, cellStyle, issues }),
+      layOutTable(table, {
+        page,
+        fitToWidth,
+        title,
+        look,
+        cellStyle,
+        settings,
+        issues,
+      }),
       slicer,
     );
     const { width, height } = page;

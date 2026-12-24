@@ -1,6 +1,7 @@
 export type { PdfExportErrorCode } from "./errors";
 export { PdfExportError } from "./errors";
 export type { PdfCellContext } from "./writer/cellStyles";
+export type { PdfColumnOptions } from "./writer/columnOptions";
 export type { PdfFileSource } from "./writer/fileSource";
 export type { PdfFonts } from "./writer/fontLoader";
 export type { PdfColor, PdfLength } from "./writer/optionValues";

@@ -2,6 +2,11 @@ import type { ExportWriteContext, ExportWriter } from "@gridkitjs/core";
 
 import { invalidOptionError } from "../errors";
 import type { CellStyleFunction, PdfCellContext } from "./cellStyles";
+import {
+  checkColumnIds,
+  type PdfColumnOptions,
+  readColumns,
+} from "./columnOptions";
 import { createFontLoader, type FontLoader, type PdfFonts } from "./fontLoader";
 import { readChoice } from "./optionValues";
 import { type PdfPageOptions, readPageOptions } from "./pageOptions";
@@ -30,6 +35,12 @@ export interface PdfWriterOptions<Row = unknown> {
    */
   readonly title?:
     string | ((context: ExportWriteContext) => string) | undefined;
+  /**
+   * How single columns are laid out and look, by column id, as in
+   * `{ notes: { width: "fill", maxLines: 4 } }`. An id the grid has no column
+   * for rejects the export; one of a hidden column does nothing.
+   */
+  readonly columns?: Readonly<Record<string, PdfColumnOptions>> | undefined;
   /** How the parts of the document look. */
   readonly styles?: PdfStyles | undefined;
   /**
@@ -109,6 +120,7 @@ export function pdfWriter<Row = unknown>(
   readChoice("warn", "error")(missingGlyphs, "missingGlyphs");
   readChoice("error", "replace")(unsupportedText, "unsupportedText");
   const cellStyle: CellStyleFunction | undefined = options.cellStyle;
+  const columns = readColumns(options.columns);
   const styles = readStyles(options.styles);
   const page = readPageOptions(options.page);
   const loader = createLoader(options.fonts);
@@ -118,11 +130,13 @@ export function pdfWriter<Row = unknown>(
     fileExtension: "pdf",
     mimeType: "application/pdf",
     write: async (table, context) => {
+      checkColumnIds(columns, context.columnIds);
       const heading = typeof title === "function" ? title(context) : title;
       return writeDocument(table, {
         page,
         loader,
         title: heading,
+        columns,
         styles,
         cellStyle,
         information: {

@@ -4,6 +4,7 @@ import type { RgbColor } from "../document/content";
 import type { CellPadding } from "../layout/rowLayout";
 import type { RowKind } from "../layout/tableRows";
 import type { CellStyle, TextStyle } from "../layout/text";
+import type { ColumnSettings } from "./columnOptions";
 import type { FontStyle } from "./fontLoader";
 import type { StyleChoices, StyleSheet } from "./styles";
 import type { Typeface } from "./typefaces";
@@ -53,6 +54,7 @@ export interface Look {
 export interface LookInput {
   readonly sheet: StyleSheet;
   readonly columns: readonly ExportColumn[];
+  readonly settings: ColumnSettings;
   /**
    * Whether styles are still to come from the app's `cellStyle`, which may ask
    * for any face.
@@ -80,16 +82,17 @@ const faceKey = ({ bold, italic }: FontStyle) =>
 
 /** Settles every style of a document, and loads the fonts those ask for. */
 export async function createLook(
-  { sheet, columns, mayChange }: LookInput,
+  { sheet, columns, settings, mayChange }: LookInput,
   typefaceFor: (style: FontStyle) => Promise<Typeface>,
 ): Promise<Look> {
   const { parts, stripe, padding, lineHeight } = sheet;
 
   const rowOf = (kind: RowKind, stripes: StyleChoices = {}) =>
-    columns.map(({ alignment }): FullStyle => ({
+    columns.map(({ id, alignment }): FullStyle => ({
       ...PLAIN,
       align: alignment,
       ...parts.cell,
+      ...settings.get(id)?.style,
       ...stripes,
       ...parts[kind],
     }));

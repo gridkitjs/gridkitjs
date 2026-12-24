@@ -143,6 +143,18 @@ export function lineTooHighError(): PdfExportError {
   );
 }
 
+/** The options have a column that the grid has not. */
+export function unknownColumnError(
+  id: string,
+  known: readonly string[],
+): PdfExportError {
+  const ids = known.map((name) => `"${name}"`);
+  return invalidOptionError(
+    `columns has "${id}", which the grid has no column for. ` +
+      `Its columns are ${list(ids, LISTED_IN_WARNING)}.`,
+  );
+}
+
 /** Where a font file came from, for messages about it. */
 export interface FontOrigin {
   /** The option that holds the file: `"fonts.regular"`. */

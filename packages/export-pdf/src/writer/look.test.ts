@@ -2,6 +2,7 @@ import type { ExportColumn } from "@gridkitjs/core";
 import { describe, expect, test } from "vitest";
 
 import { PLAIN } from "../layout/testing";
+import { readColumns } from "./columnOptions";
 import type { FontStyle } from "./fontLoader";
 import { createLook } from "./look";
 import { type PdfStyles, readStyles } from "./styles";
@@ -18,7 +19,11 @@ const COLUMNS: readonly ExportColumn[] = (["left", "right"] as const).map(
 );
 
 /** A look, and the faces that were loaded for it. */
-async function lookOf(styles: PdfStyles = {}, mayChange = false) {
+async function lookOf(
+  styles: PdfStyles = {},
+  mayChange = false,
+  settings = readColumns(),
+) {
   const loaded: string[] = [];
   const typefaceFor = ({ bold, italic }: FontStyle) => {
     const names = [bold ? "bold" : "", italic ? "italic" : ""];
@@ -27,7 +32,7 @@ async function lookOf(styles: PdfStyles = {}, mayChange = false) {
     return Promise.resolve({ measurer, ascent, descent } as Typeface);
   };
   const look = await createLook(
-    { sheet: readStyles(styles), columns: COLUMNS, mayChange },
+    { sheet: readStyles(styles), columns: COLUMNS, settings, mayChange },
     typefaceFor,
   );
   return { look, loaded: loaded.toSorted() };
@@ -59,6 +64,30 @@ describe("a cell's style", () => {
       bold: false,
       italic: true,
     });
+  });
+
+  test("is its column's over that of every cell and under its row's", async () => {
+    const settings = readColumns({
+      c1: { style: { color: "#0f0", align: "center", background: "#f00" } },
+    });
+    const styles: PdfStyles = {
+      cell: { color: "#f00", align: "left" },
+      header: { color: "#00f" },
+      stripe: "#00f",
+    };
+    const { look } = await lookOf(styles, false, settings);
+
+    const [first, second] = look.cells("data", false);
+    expect(first).toMatchObject({ color: RED, alignment: "left" });
+    expect(second).toMatchObject({
+      color: GREEN,
+      alignment: "center",
+      background: RED,
+    });
+    expect(look.cells("data", true)[1]?.background).toEqual(BLUE);
+    expect(look.cells("header", false)[1]?.color).toEqual(BLUE);
+    // A group's label is in no column.
+    expect(look.label.color).toEqual(RED);
   });
 
   test("has a stripe under the style of rows of data", async () => {
