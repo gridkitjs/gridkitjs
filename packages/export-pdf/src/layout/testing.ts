@@ -36,6 +36,7 @@ export const SQUARE: TextMeasurer = {
   widestLine: (text) =>
     Math.max(...text.split("\n").map((line) => line.length)),
   widestWord: (text) => Math.max(...text.split(/\s/).map((w) => w.length)),
+  shorten: (line, width) => `${line.slice(0, Math.floor(width + 1e-6) - 1)}…`,
 };
 
 /** Lines are 10 points high, and characters 10 points wide. */
@@ -46,4 +47,5 @@ export const PLAIN: CellStyle = {
   fontSize: 10,
   lineHeight: 1,
   alignment: "left",
+  verticalAlignment: "top",
 };

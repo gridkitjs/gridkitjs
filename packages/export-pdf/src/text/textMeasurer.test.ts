@@ -74,6 +74,32 @@ describe("measuring", () => {
   });
 });
 
+describe("shortening", () => {
+  const { measurer } = setUp();
+  const line = measurer.prepare("Deliver to the back door", PLACE);
+
+  test("ends a line in a mark that fits with it", () => {
+    for (const width of [1.5, 4, 7, 9]) {
+      const short = measurer.shorten(line, width);
+      const kept = short.slice(0, -1);
+
+      expect(short.endsWith("…")).toBe(true);
+      expect(line.startsWith(kept)).toBe(true);
+      expect(kept).toBe(kept.trimEnd());
+      expect(measurer.measure(short)).toBeLessThanOrEqual(width);
+    }
+  });
+
+  test("keeps all of a line there is room for", () => {
+    expect(measurer.shorten(line, 100)).toBe(`${line}…`);
+    expect(measurer.shorten("back\u00ad", 100)).toBe("back…");
+  });
+
+  test("leaves the mark alone where there is no room", () => {
+    expect(measurer.shorten(line, 0.1)).toBe("…");
+  });
+});
+
 describe("the built-in fonts", () => {
   test("draw what they lack with what looks like it", () => {
     const { face, issues, measurer, warnings } = setUp({

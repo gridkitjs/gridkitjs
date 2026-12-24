@@ -57,6 +57,7 @@ test("real text stays on one line in a column made for it", () => {
     fontSize: 9,
     lineHeight: 1.3,
     alignment,
+    verticalAlignment: "top",
   });
   const rows = finish(
     readTable(TABLE, {
@@ -87,7 +88,10 @@ test("real text stays on one line in a column made for it", () => {
       fitToWidth: "auto",
     });
     expect(fit.slices).toHaveLength(1);
-    const layout = createRowLayout(fit, { x: 5, y: 3 });
+    const layout = createRowLayout(fit, {
+      padding: { x: 5, y: 3 },
+      maxLines: [],
+    });
     for (const row of rows) {
       const measured = layout.measure(row);
       const cells = layout.place(row, measured, { slice: 0, top: 0 });

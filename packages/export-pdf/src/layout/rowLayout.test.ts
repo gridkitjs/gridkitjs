@@ -1,12 +1,18 @@
 import { describe, expect, test } from "vitest";
 
 import type { TableFit } from "./columnWidths";
-import { type CellBox, createRowLayout, type PlacedCell } from "./rowLayout";
+import {
+  type CellBox,
+  createRowLayout,
+  type LineRange,
+  type PlacedCell,
+} from "./rowLayout";
 import type { TableCell, TableRow } from "./tableRows";
 import { PLAIN } from "./testing";
 import { type CellStyle, placeLines } from "./text";
 
 const PADDING = { x: 5, y: 3 };
+const RULES = { padding: PADDING, maxLines: [] };
 
 /** Pages across, each a list of `[index, width]`, repeats after the first. */
 function fitOf(...slices: readonly (readonly [number, number][])[]): TableFit {
@@ -56,7 +62,7 @@ describe("a row's height", () => {
       [0, 60],
       [1, 110],
     ]),
-    PADDING,
+    RULES,
   );
 
   test("is that of its highest cell", () => {
@@ -81,7 +87,7 @@ describe("a row's height", () => {
   });
 
   test("is the same on every page across", () => {
-    const split = createRowLayout(fitOf([[0, 60]], [[0, 110]]), PADDING);
+    const split = createRowLayout(fitOf([[0, 60]], [[0, 110]]), RULES);
     const row = data(cell("one two"));
     const measured = split.measure(row);
     expect(measured.height).toBe(26);
@@ -99,7 +105,7 @@ describe("a cell's lines", () => {
       [1, 60],
       [2, 60],
     ]),
-    PADDING,
+    RULES,
   );
 
   test("are aligned and stand under each other", () => {
@@ -120,6 +126,24 @@ describe("a cell's lines", () => {
     for (const { lines } of placed) {
       expect(lines.map(({ baseline }) => baseline)).toEqual([110.5, 120.5]);
     }
+  });
+
+  test("are at the top, in the middle or at the bottom of a row", () => {
+    const row = data(
+      cell("a\nb\nc"),
+      cell("x", { verticalAlignment: "middle" }),
+      cell("y", { verticalAlignment: "bottom" }),
+    );
+    const measured = layout.measure(row);
+    const baselinesIn = (ranges?: readonly LineRange[]) =>
+      layout
+        .place(row, measured, { slice: 0, top: 0, ranges })
+        .map(({ lines }) => lines[0]?.baseline);
+
+    expect(baselinesIn()).toEqual([10.5, 20.5, 30.5]);
+    // A row that is cut is read from the top of each page.
+    const first = { from: 0, to: 1 };
+    expect(baselinesIn([first, first, first])).toEqual([10.5, 10.5, 10.5]);
   });
 
   test("have the face's height in the middle of theirs", () => {
@@ -154,6 +178,39 @@ describe("a cell's lines", () => {
   });
 });
 
+describe("a limit to a column's lines", () => {
+  const layout = createRowLayout(
+    fitOf([
+      [0, 60],
+      [1, 60],
+    ]),
+    { padding: PADDING, maxLines: [2, undefined] },
+  );
+  const linesOf = (row: TableRow) =>
+    textsOf(layout.place(row, layout.measure(row), { slice: 0, top: 0 }));
+
+  test("ends the last of them with a mark", () => {
+    const long = data(cell("aaaaa bbbbb c"), cell("one"));
+    expect(linesOf(long)).toEqual([["aaaaa", "bbbb…"], ["one"]]);
+    expect(layout.measure(long).height).toBe(26);
+  });
+
+  test("leaves text alone that keeps to it", () => {
+    expect(linesOf(data(cell("aaaaa bbbbb"), cell("a b\nc\nd")))).toEqual([
+      ["aaaaa", "bbbbb"],
+      ["a b", "c", "d"],
+    ]);
+  });
+
+  test("is for rows of data alone", () => {
+    const cells = [cell("aaaaa bbbbb c"), cell("one")];
+    for (const kind of ["header", "groupSummary", "total"] as const) {
+      expect(linesOf({ kind, cells })[0]).toEqual(["aaaaa", "bbbbb", "c"]);
+    }
+    expect(linesOf(group(0, "aaaaa bbbbb c", "", "1"))[0]).toHaveLength(3);
+  });
+});
+
 describe("a group's label", () => {
   const shape = ({ slice, column, span, text, isRepeated }: CellBox) => [
     slice,
@@ -171,7 +228,7 @@ describe("a group's label", () => {
         [2, 60],
         [3, 60],
       ]),
-      PADDING,
+      RULES,
     );
     const cells = cellsOf(group(0, "West", "", "", "30", ""));
     expect(cells.map(shape)).toEqual([
@@ -186,7 +243,7 @@ describe("a group's label", () => {
   });
 
   test("moves in for each level, but keeps half its room", () => {
-    const { cellsOf } = createRowLayout(fitOf([[0, 110]]), PADDING);
+    const { cellsOf } = createRowLayout(fitOf([[0, 110]]), RULES);
     const indents = [0, 1, 4, 5].map(
       (level) => cellsOf(group(level, "West", ""))[0]?.indent,
     );
@@ -207,7 +264,7 @@ describe("a group's label", () => {
         ],
         [[4, 60]],
       ),
-      PADDING,
+      RULES,
     );
     const cells = cellsOf(group(0, "West", "", "7", "", "30", "40"));
     expect(cells.map(shape)).toEqual([

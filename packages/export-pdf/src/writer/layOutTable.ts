@@ -113,7 +113,7 @@ export function* layOutTable(
     fitToWidth,
   });
 
-  const layout = createRowLayout(fit, padding);
+  const layout = createRowLayout(fit, { padding, maxLines: [] });
   const rows: LaidOutRow[] = [];
   yield* visitAll(tableRows, (row) => {
     rows.push({ row, ...layout.measure(row) });

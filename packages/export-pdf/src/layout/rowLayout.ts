@@ -8,6 +8,7 @@ import {
   lineHeightOf,
   type PlacedLine,
   placeLines,
+  type VerticalAlignment,
   wrapText,
 } from "./text";
 
@@ -65,6 +66,16 @@ export interface PlacedCell<Style extends CellStyle = CellStyle> {
   readonly lines: readonly PlacedLine[];
 }
 
+/** How cells are filled, beside their styles. */
+export interface CellRules {
+  readonly padding: CellPadding;
+  /**
+   * The most lines a row of data has in each column, `undefined` for no
+   * limit. Names, labels and totals are never cut.
+   */
+  readonly maxLines: readonly (number | undefined)[];
+}
+
 /** Turns rows into cells on pages, for one table and its columns' widths. */
 export interface RowLayout {
   /** A row's cells on every page across, the pages one after another. */
@@ -96,6 +107,13 @@ export interface RowLayout {
 /** The most of a cell's width that an indent takes. */
 const MOST_INDENT = 0.5;
 
+/** How much of the room a row has beside a cell's lines is above them. */
+const TOP_SHARES: Readonly<Record<VerticalAlignment, number>> = {
+  top: 0,
+  middle: 0.5,
+  bottom: 1,
+};
+
 /** How many of a page's columns a label covers: up to the next aggregate. */
 function labelSpan(
   { cells }: TableRow,
@@ -109,10 +127,21 @@ function labelSpan(
 
 export function createRowLayout(
   { slices }: TableFit,
-  padding: CellPadding,
+  { padding, maxLines }: CellRules,
 ): RowLayout {
   const innerWidth = ({ width, indent }: CellBox) =>
     width - 2 * padding.x - indent;
+
+  const wrapBox = ({ kind }: TableRow, box: CellBox) => {
+    const { text, style, column } = box;
+    const width = innerWidth(box);
+    const lines = wrapText(text, style, width);
+    const most = kind === "data" ? maxLines[column] : undefined;
+    if (most === undefined || lines.length <= most) return lines;
+    const kept = lines.slice(0, most);
+    const last = kept.pop() ?? "";
+    return [...kept, style.measurer.shorten(last, width / style.fontSize)];
+  };
 
   const linesOf = (box: CellBox, measured: MeasuredRow, cell: number) =>
     measured.wrapped?.get(cell) ?? [box.text];
@@ -186,7 +215,7 @@ export function createRowLayout(
       let height = 0;
       let wrapped: Map<number, readonly string[]> | undefined;
       cellsOf(row).forEach((box, cell) => {
-        const lines = wrapText(box.text, box.style, innerWidth(box));
+        const lines = wrapBox(row, box);
         if (lines.length !== 1 || lines[0] !== box.text) {
           wrapped = (wrapped ?? new Map()).set(cell, lines);
         }
@@ -202,15 +231,23 @@ export function createRowLayout(
     place: (row, measured, { slice, top, ranges }) =>
       cellsOf(row).flatMap((box, cell) => {
         if (box.slice !== slice) return [];
+        const { style } = box;
         const lines = linesOf(box, measured, cell);
         const range = ranges?.[cell];
+        // The parts of a row that is cut are read from the top of each page.
+        const room =
+          range === undefined
+            ? measured.height -
+              2 * padding.y -
+              lines.length * lineHeightOf(style)
+            : 0;
         const placed = placeLines(
           range === undefined ? lines : lines.slice(range.from, range.to),
-          box.style,
+          style,
           box.alignment,
           {
             x: box.x + padding.x + box.indent,
-            top: top + padding.y,
+            top: top + padding.y + room * TOP_SHARES[style.verticalAlignment],
             width: innerWidth(box),
           },
         );

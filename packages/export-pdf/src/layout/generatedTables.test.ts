@@ -144,7 +144,7 @@ function layOut(seed: number): LaidOut {
     padding: PADDING.x,
     fitToWidth: chance(50) ? "auto" : false,
   });
-  const layout = createRowLayout(fit, PADDING);
+  const layout = createRowLayout(fit, { padding: PADDING, maxLines: [] });
   const measured = rows.map((row) => layout.measure(row));
   const pages = finish(
     layoutPages({

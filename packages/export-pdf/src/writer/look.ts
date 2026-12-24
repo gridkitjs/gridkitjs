@@ -88,6 +88,7 @@ export async function createLook(
     const style = (alignment: ColumnAlignment): DrawnCellStyle => ({
       ...textStyle(typeface, CELL_FONT_SIZE, BLACK),
       alignment,
+      verticalAlignment: "top",
       background,
     });
     return {
