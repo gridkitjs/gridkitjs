@@ -110,8 +110,6 @@ export interface PageContent {
    * be used within another `mark`.
    */
   readonly mark: (marking: Marking, draw: () => void) => void;
-  /** Runs `draw`, showing only what of it falls inside `rectangle`. */
-  readonly clip: (rectangle: Rectangle, draw: () => void) => void;
   /** Makes a link of a part of the page, which draws nothing. */
   readonly addLink: (link: PageLink) => void;
   readonly finish: () => FinishedContent;
@@ -176,10 +174,6 @@ const INITIAL_STATE: GraphicsState = {
 
 function operands(values: readonly number[], decimals: number): string {
   return values.map((value) => pdfNumber(value, decimals)).join(" ");
-}
-
-function rectanglePath({ x, y, width, height }: Rectangle): string {
-  return `${operands([x, y, width, height], COORDINATE_DECIMALS)} re`;
 }
 
 /** `isMarked` is whether the document has a structure to mark parts for. */
@@ -268,10 +262,12 @@ export function createPageContent(isMarked = true): PageContent {
   };
 
   return {
-    fillRectangle: (rectangle, color) => {
+    fillRectangle: ({ x, y, width, height }, color) => {
       startShape();
       set("fill", `${operands(color, COLOR_DECIMALS)} rg`);
-      operators.push(`${rectanglePath(rectangle)} f`);
+      operators.push(
+        `${operands([x, y, width, height], COORDINATE_DECIMALS)} re f`,
+      );
     },
     strokeLine: ({ from, to, width, color }) => {
       startShape();
@@ -313,15 +309,6 @@ export function createPageContent(isMarked = true): PageContent {
       draw();
       interruptMark();
       markState = { kind: "none" };
-    },
-    clip: (rectangle, draw) => {
-      enterGraphics();
-      const outside = state;
-      operators.push("q", `${rectanglePath(rectangle)} W n`);
-      draw();
-      enterGraphics();
-      operators.push("Q");
-      state = outside;
     },
     addLink: (link) => {
       links.push(link);

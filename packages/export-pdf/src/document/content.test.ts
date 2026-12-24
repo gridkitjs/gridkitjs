@@ -271,34 +271,3 @@ describe("mark", () => {
     }).toThrow("A mark cannot be within another.");
   });
 });
-
-describe("clip", () => {
-  test("restores the state it was entered with", () => {
-    const box = { x: 0, y: 0, width: 5, height: 5 };
-    expect(
-      operatorsOf((content) => {
-        content.clip(box, () => {
-          content.fillRectangle(box, RED);
-          content.showText(run("a", 1, 1));
-        });
-        content.fillRectangle(box, BLACK);
-        content.fillRectangle(box, RED);
-      }),
-    ).toEqual([
-      "q",
-      "0 0 5 5 re W n",
-      "1 0 0 rg",
-      "0 0 5 5 re f",
-      "BT",
-      "1 1 Td",
-      "0 0 0 rg",
-      "/F1 9 Tf",
-      "(a) Tj",
-      "ET",
-      "Q",
-      "0 0 5 5 re f",
-      "1 0 0 rg",
-      "0 0 5 5 re f",
-    ]);
-  });
-});

@@ -26,9 +26,6 @@ async function drawTwoPages(document: PdfDocument): Promise<void> {
     width: 4,
     color: BLUE,
   });
-  first.clip({ x: 300, y: 600, width: 50, height: 50 }, () => {
-    first.fillRectangle({ x: 280, y: 580, width: 200, height: 40 }, BLUE);
-  });
   const line = { size: 12, color: BLACK };
   first.showText({
     ...line,
@@ -114,7 +111,7 @@ describe("a two-page document", () => {
     );
   });
 
-  test("has its texts, fills, lines and clipping in PDFium", async () => {
+  test("has its texts, fills and lines in PDFium", async () => {
     const [first, second] = await renderPdf(await writePdf(drawTwoPages));
 
     expect(first?.text).toContain("Customer (all) \\ total");
@@ -126,10 +123,6 @@ describe("a two-page document", () => {
     expect(first?.colorAt(230, 710)).toEqual([238, 241, 245]);
     expect(first?.colorAt(100, 650)).toEqual(blue);
     expect(first?.colorAt(100, 640)).toEqual(white);
-    // Inside the clipped fill, then right of the clip, then above the fill.
-    expect(first?.colorAt(325, 610)).toEqual(blue);
-    expect(first?.colorAt(400, 610)).toEqual(white);
-    expect(first?.colorAt(325, 640)).toEqual(white);
   });
 
   test("says what it is, in the dictionary and in XMP", async () => {
