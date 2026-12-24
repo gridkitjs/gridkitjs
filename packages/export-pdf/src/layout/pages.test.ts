@@ -159,9 +159,13 @@ describe("the room for the table", () => {
 
 describe("a heading", () => {
   const TEXTS = [
-    { text: "aaa bbb ccc", style: { ...PLAIN, fontSize: 20 } },
-    { text: "one\ntwo", style: PLAIN },
-  ];
+    {
+      kind: "title",
+      text: "aaa bbb ccc",
+      style: { ...PLAIN, fontSize: 20 },
+    },
+    { kind: "subtitle", text: "one\ntwo", style: PLAIN },
+  ] as const;
   const linesOf = (pageHeight: number) =>
     layOutHeading(TEXTS, 60, pageHeight).map(({ lines, height }) => ({
       height,
@@ -234,7 +238,7 @@ describe("a band", () => {
   });
 
   test("gives an image a part of its own, and is as high as it", () => {
-    const logo = { image: 2, width: undefined, height: 30 };
+    const logo = { image: 2, width: undefined, height: 30, alt: "" };
     const { height, lines, images } = placeBand(
       { left: "ab", right: logo },
       PLAIN,

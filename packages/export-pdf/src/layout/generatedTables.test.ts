@@ -132,6 +132,7 @@ function layOut(seed: number): LaidOut {
     reader.rowCells(kind, row, index).map((cell) => {
       if (kind !== "data" || !chance(4)) return cell;
       const image = {
+        alt: "",
         image: imageCount++,
         width: chance(50) ? 5 + below(150) : undefined,
         height: chance(20) ? 2000 : 5 + below(90),

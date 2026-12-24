@@ -28,6 +28,8 @@ export interface CellBox<Style extends CellStyle = CellStyle> {
   readonly column: number;
   /** How many of the page's columns it covers. */
   readonly span: number;
+  /** Whether it is the label of a group. */
+  readonly isLabel: boolean;
   /** From the table's left edge. */
   readonly x: number;
   readonly width: number;
@@ -182,6 +184,7 @@ export function createRowLayout(
       slice,
       column: first.index,
       span,
+      isLabel: true,
       x: first.x,
       width,
       indent: Math.min(
@@ -214,6 +217,7 @@ export function createRowLayout(
           slice,
           column: index,
           span: 1,
+          isLabel: false,
           x,
           width,
           indent: 0,

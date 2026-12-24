@@ -198,7 +198,7 @@ describe("measureColumns", () => {
 
   test("takes an image for a word as wide as it is asked to be", () => {
     const row: ExportRow = { kind: "data", rowId: "1", cells: cells("", "") };
-    const image = { image: 0, width: undefined, height: 40 };
+    const image = { image: 0, width: undefined, height: 40, alt: "" };
     const rows = read(tableOf(["A", "B"], [row]), undefined, {
       rowCells: () => [
         { text: "", style: PLAIN, image },

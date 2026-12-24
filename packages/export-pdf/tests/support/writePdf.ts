@@ -21,7 +21,11 @@ export async function writePdf(
 ): Promise<Uint8Array> {
   const slicer = createSlicer(createStopper().signal);
   try {
-    const document = createPdfDocument({ information, slicer });
+    const document = createPdfDocument({
+      information,
+      slicer,
+      isTagged: false,
+    });
     await draw(document);
     return await document.finish();
   } finally {

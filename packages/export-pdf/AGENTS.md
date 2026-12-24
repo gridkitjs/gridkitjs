@@ -52,6 +52,11 @@ In `src/document/`:
   the map `toUnicode.ts` makes for searching and copying its text;
   `links.ts` writes a page's links, `images.ts` an image with its opacity, and
   `document.ts` puts them all and `information.ts`'s metadata together.
+- `structure.ts` holds what a document says it is made of (ISO 32000-1 section
+  14.7), which screen readers go by: a tree of elements, whose content is what
+  `mark` of `content.ts` puts around the operators that draw it. A closed
+  element is written with its page and then let go of, since a large table has
+  one for every cell.
 
 In `src/font/`, a supplied file is **untrusted input**. It is read only through
 `fontTable.ts`, where a read outside a table is a `font-invalid` error, and any
@@ -140,6 +145,24 @@ made, and `writeDocument.ts` runs an export:
 3. `drawPages.ts` draws the result a page at a time, and is where positions
    from the top are turned into the page's own, from the bottom.
 
+`tags.ts` says what everything on a page is to a screen reader, in the order it
+is read, which is not the order it is drawn in. Every text and shape is drawn
+within a `mark`:
+
+- A cell or a row has one element, whatever pages it is on. What a page repeats,
+  such as the column names, and what is there for its looks are artifacts, which
+  are not read.
+- A new `Table` starts at the top of a page once one has 20,000 cells, as some
+  readers load all of a table for each page that has a part of it.
+- With `tagged: false` the document's structure takes elements and writes none,
+  so nothing that draws asks which it is.
+
+No file claims to conform to PDF/UA. When what is tagged changes, check a few
+files by hand with [veraPDF](https://verapdf.org)'s PDF/UA-1 profile. It is not
+a dependency. With supplied fonts the only rule to fail is 5-1, for the claim
+that is missing; the built-in fonts, which are not embedded, fail 7.21.4.1-1 as
+well.
+
 An option that cannot be used throws from `pdfWriter()`, with a message that
 names it. `optionValues.ts` has the readers of single values, which take the
 option's name; `styles.ts` and the other files with an option's type read that
@@ -194,6 +217,7 @@ random number.
 | Machine                | File                       | States                                                                                                | Tests                          |
 | ---------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------ |
 | `Mode` of a page drawn | `src/document/content.ts`  | `graphics`, `text` (inside a text object, with where its line starts and whether it leans)            | `src/document/content.test.ts` |
+| `MarkState` of a page  | `src/document/content.ts`  | `none`, `due` (nothing drawn in it yet, or a text object began or ended), `open`                      | `src/document/content.test.ts` |
 | `FontLoad` of a writer | `src/writer/fontLoader.ts` | `loading` (with how many exports wait for it: a failure or the last one leaving forgets it), `loaded` | `tests/fontLoader.test.ts`     |
 
 The convention is in the root [State](../../AGENTS.md#state) section.
@@ -222,6 +246,8 @@ on any warning), `renderPdf` (PDFium: texts and the drawn colours) and
 `checkSyntax` (`qpdf --check`). pdf.js repairs a broken cross-reference table
 silently, so a new kind of object is always checked with qpdf too. The readers
 are `devDependencies`; nothing under `src/` may import one.
+`tests/support/readStructure.ts` puts a file's elements and the text marked as
+theirs together, and fails if the two do not agree.
 
 The test fonts, Noto Sans and DejaVu Sans, are openly licensed
 `devDependencies`, so no font enters the repo or the tarball.
@@ -231,7 +257,8 @@ changing their tables.
 `tests/pdfWriter.test.ts` holds the tests of whole exports: a grouped grid
 through `exportFile`, and tables of unusual shapes. What each group of options
 does to a file has a test file of its own beside it: `cellStyle`, `columns`,
-`titles`, `pageBands`, `cellContent`, `images`, `cancelling` and `progress`.
+`titles`, `pageBands`, `cellContent`, `images`, `tagging`, `cancelling` and
+`progress`.
 `examples.test.ts` runs the options an app is most likely to start from.
 `tests/support/imageFiles.ts` makes the PNGs, of every kind and damaged ones.
 `tests/support/exports.ts` makes their tables and writes and reads them.

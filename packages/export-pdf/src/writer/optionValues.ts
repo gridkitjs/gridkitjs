@@ -76,6 +76,12 @@ export const readDate: ReadOption<Date> = (date, option) =>
     ? refuse(date, option, "which is not a date.")
     : date;
 
+export const readText: ReadOption<string> = (text, option) =>
+  // An app's data may lack it whatever its type says.
+  typeof (text as unknown) === "string"
+    ? text
+    : refuse(text, option, 'and has to be a text, "" for none.');
+
 /** Reads an option that is one of a few values. */
 export function readChoice<const Choices extends readonly (string | boolean)[]>(
   ...choices: Choices

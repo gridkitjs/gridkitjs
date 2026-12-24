@@ -1,5 +1,12 @@
 import { encodeUtf8, type Slicer } from "../platform";
-import type { FinishedContent, PageFont, PageImage } from "./content";
+import {
+  createPageContent,
+  type FinishedContent,
+  type PageContent,
+  type PageFont,
+  type PageImage,
+  type PageLink,
+} from "./content";
 import { createPdfFile } from "./file";
 import {
   type BuiltInFontData,
@@ -26,6 +33,7 @@ import {
   type PdfValue,
   textString,
 } from "./objects";
+import { createStructure, NO_STRUCTURE, type StructureTree } from "./structure";
 
 export interface Page {
   /** In points. */
@@ -36,6 +44,11 @@ export interface Page {
 
 /** A PDF document, written page by page. */
 export interface PdfDocument {
+  /**
+   * What the document says it is made of. In one that is not tagged it can be
+   * added to all the same, and nothing of it is written.
+   */
+  readonly structure: StructureTree;
   readonly addBuiltInFont: (font: BuiltInFontData) => PageFont;
   /**
    * `describe` is called once, when the document is finished: only then is it
@@ -44,6 +57,8 @@ export interface PdfDocument {
   readonly addEmbeddedFont: (describe: () => EmbeddedFontData) => PageFont;
   /** Writes an image, once for all the pages that draw it. */
   readonly addImage: (image: ImageData) => Promise<PageImage>;
+  /** What to draw the next page on, for `addPage`. */
+  readonly startPage: () => PageContent;
   readonly addPage: (page: Page) => Promise<void>;
   /** The file's bytes. The document needs a page by then. */
   readonly finish: () => Promise<Uint8Array>;
@@ -61,14 +76,23 @@ function resourcesOf(used: ReadonlySet<PageFont | PageImage>): PdfValue {
   );
 }
 
+export interface PdfDocumentInput {
+  readonly information: DocumentInformation;
+  readonly slicer: Slicer;
+  /**
+   * Whether the file has the document's structure, which programs that read
+   * it aloud go by.
+   */
+  readonly isTagged: boolean;
+}
+
 export function createPdfDocument({
   information,
   slicer,
-}: {
-  readonly information: DocumentInformation;
-  readonly slicer: Slicer;
-}): PdfDocument {
+  isTagged,
+}: PdfDocumentInput): PdfDocument {
   const file = createPdfFile(slicer);
+  const structure = isTagged ? createStructure(file) : undefined;
   const pageTree = file.allocate();
   const pages: ObjectId[] = [];
   let fontCount = 0;
@@ -83,7 +107,18 @@ export function createPdfDocument({
     return { id, resourceName: `F${String(fontCount)}` };
   };
 
+  /** Writes a page's link, and returns its annotation. */
+  const addLink = (page: ObjectId, link: PageLink): ObjectId => {
+    const id = file.allocate();
+    const key =
+      link.element && structure?.addAnnotation(page, link.element, id);
+    writeLink(file, id, link, key);
+    return id;
+  };
+
   return {
+    structure: structure?.tree ?? NO_STRUCTURE,
+
     addBuiltInFont: (font) => pageFont(writeBuiltInFont(file, font)),
 
     addEmbeddedFont: (describe) => {
@@ -98,11 +133,15 @@ export function createPdfDocument({
       return { id: await writeImage(file, image), resourceName };
     },
 
+    startPage: () => createPageContent(isTagged),
+
     addPage: async ({ width, height, content }) => {
       const id = file.allocate();
       const contents = file.allocate();
       pages.push(id);
-      const links = content.links.map((link) => writeLink(file, link));
+      const structureKey = structure?.addMarks(id, content.marks);
+      const links = content.links.map((link) => addLink(id, link));
+      structure?.flush();
       file.add(
         id,
         pdfDictionary({
@@ -117,6 +156,9 @@ export function createPdfDocument({
           Contents: pdfReference(contents),
           Annots:
             links.length > 0 ? pdfArray(links.map(pdfReference)) : undefined,
+          StructParents: structureKey,
+          // Links are gone through in the order they are read.
+          Tabs: structure && pdfName("S"),
         }),
       );
       await file.addStream(contents, content.data);
@@ -154,6 +196,8 @@ export function createPdfDocument({
           Pages: pdfReference(pageTree),
           Lang: textString(information.language),
           Metadata: pdfReference(metadata),
+          MarkInfo: structure && pdfDictionary({ Marked: pdfBoolean(true) }),
+          StructTreeRoot: structure && pdfReference(structure.finish()),
           ViewerPreferences: pdfDictionary({
             DisplayDocTitle: pdfBoolean(true),
           }),

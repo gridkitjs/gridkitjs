@@ -1,11 +1,13 @@
 import { encodeUtf8 } from "../platform";
 import {
   type ObjectId,
+  pdfDictionary,
   pdfName,
   pdfNumber,
   type PdfValue,
   roundTo,
 } from "./objects";
+import type { StructureElement } from "./structure";
 
 /** Red, green and blue, each from 0 to 1. */
 export type RgbColor = readonly [red: number, green: number, blue: number];
@@ -52,10 +54,28 @@ export interface TextRun {
     { readonly bold: boolean; readonly italic: boolean } | undefined;
 }
 
+/** What a part of a page is to a program that reads the document aloud. */
+export type Marking =
+  /** What an element of the document's structure has on the page. */
+  | { readonly kind: "element"; readonly element: StructureElement }
+  /**
+   * No part of the document, and left out: it is there for its looks, or
+   * because every page has it (ISO 32000-1 section 14.8.2.2).
+   */
+  | {
+      readonly kind: "artifact";
+      readonly type: "Layout" | "Pagination";
+      readonly subtype?: "Header" | "Footer" | undefined;
+    };
+
 /** A part of a page that leads to an address. */
 export interface PageLink {
   /** In ASCII. */
   readonly address: string;
+  /** What it leads from, for those who cannot see the page. */
+  readonly description: string;
+  /** The `Link` it belongs to, in a document with a structure. */
+  readonly element?: StructureElement | undefined;
   /** What of the page it is: a rectangle for each of its lines. */
   readonly areas: readonly Rectangle[];
 }
@@ -66,6 +86,8 @@ export interface FinishedContent {
   readonly fonts: ReadonlySet<PageFont>;
   readonly images: ReadonlySet<PageImage>;
   readonly links: readonly PageLink[];
+  /** Whose each marked part of the page is, by the part's number. */
+  readonly marks: readonly StructureElement[];
 }
 
 /**
@@ -82,6 +104,12 @@ export interface PageContent {
   /** Fills a rectangle with all of an image. */
   readonly drawImage: (image: PageImage, rectangle: Rectangle) => void;
   readonly showText: (run: TextRun) => void;
+  /**
+   * Runs `draw`, whose content is what `marking` says. Nothing is marked
+   * where it draws nothing, or in a document without a structure. It cannot
+   * be used within another `mark`.
+   */
+  readonly mark: (marking: Marking, draw: () => void) => void;
   /** Runs `draw`, showing only what of it falls inside `rectangle`. */
   readonly clip: (rectangle: Rectangle, draw: () => void) => void;
   /** Makes a link of a part of the page, which draws nothing. */
@@ -101,6 +129,16 @@ type Mode =
       readonly y: number;
       readonly slanted: boolean;
     };
+
+/**
+ * Whether what is drawn is being marked. A mark starts with the first operator
+ * that draws, and has to end before the text object it is in does, or before
+ * one starts: it is `due` again after that.
+ */
+type MarkState =
+  | { readonly kind: "none" }
+  | { readonly kind: "due"; readonly marking: Marking }
+  | { readonly kind: "open"; readonly marking: Marking };
 
 /** The graphics state's parameters in effect, set again only on a change. */
 interface GraphicsState {
@@ -144,12 +182,15 @@ function rectanglePath({ x, y, width, height }: Rectangle): string {
   return `${operands([x, y, width, height], COORDINATE_DECIMALS)} re`;
 }
 
-export function createPageContent(): PageContent {
+/** `isMarked` is whether the document has a structure to mark parts for. */
+export function createPageContent(isMarked = true): PageContent {
   const operators: string[] = [];
   const fonts = new Set<PageFont>();
   const images = new Set<PageImage>();
   const links: PageLink[] = [];
+  const marks: StructureElement[] = [];
   let mode: Mode = { kind: "graphics" };
+  let markState: MarkState = { kind: "none" };
   let state = INITIAL_STATE;
 
   const set = (parameter: keyof GraphicsState, operator: string) => {
@@ -158,9 +199,42 @@ export function createPageContent(): PageContent {
     operators.push(operator);
   };
 
+  const openMark = () => {
+    if (markState.kind !== "due") return;
+    const { marking } = markState;
+    if (marking.kind === "element") {
+      const { element } = marking;
+      const number = pdfDictionary({ MCID: pdfNumber(marks.length) });
+      marks.push(element);
+      operators.push(`${pdfName(element.type)} ${number} BDC`);
+    } else {
+      const { type, subtype } = marking;
+      const properties = pdfDictionary({
+        Type: pdfName(type),
+        Subtype: subtype && pdfName(subtype),
+      });
+      operators.push(`/Artifact ${properties} BDC`);
+    }
+    markState = { kind: "open", marking };
+  };
+
+  const interruptMark = () => {
+    if (markState.kind !== "open") return;
+    operators.push("EMC");
+    markState = { kind: "due", marking: markState.marking };
+  };
+
   const enterGraphics = () => {
-    if (mode.kind === "text") operators.push("ET");
+    if (mode.kind === "text") {
+      interruptMark();
+      operators.push("ET");
+    }
     mode = { kind: "graphics" };
+  };
+
+  const startShape = () => {
+    enterGraphics();
+    openMark();
   };
 
   /**
@@ -170,7 +244,11 @@ export function createPageContent(): PageContent {
    * line's own axes lean, so a move to or from one gives its place outright.
    */
   const moveText = (x: number, y: number, slanted: boolean) => {
-    if (mode.kind === "graphics") operators.push("BT");
+    if (mode.kind === "graphics") {
+      interruptMark();
+      operators.push("BT");
+    }
+    openMark();
     const from = mode.kind === "text" ? mode : { x: 0, y: 0, slanted: false };
     const to = {
       x: roundTo(x, COORDINATE_DECIMALS),
@@ -191,12 +269,12 @@ export function createPageContent(): PageContent {
 
   return {
     fillRectangle: (rectangle, color) => {
-      enterGraphics();
+      startShape();
       set("fill", `${operands(color, COLOR_DECIMALS)} rg`);
       operators.push(`${rectanglePath(rectangle)} f`);
     },
     strokeLine: ({ from, to, width, color }) => {
-      enterGraphics();
+      startShape();
       set("stroke", `${operands(color, COLOR_DECIMALS)} RG`);
       set("lineWidth", `${pdfNumber(width)} w`);
       operators.push(
@@ -205,7 +283,7 @@ export function createPageContent(): PageContent {
     },
     drawImage: (image, { x, y, width, height }) => {
       images.add(image);
-      enterGraphics();
+      startShape();
       const matrix = operands([width, 0, 0, height, x, y], COORDINATE_DECIMALS);
       operators.push(`q ${matrix} cm ${pdfName(image.resourceName)} Do Q`);
     },
@@ -223,6 +301,19 @@ export function createPageContent(): PageContent {
       set("font", `${pdfName(font.resourceName)} ${pdfNumber(size)} Tf`);
       operators.push(`${text} Tj`);
     },
+    mark: (marking, draw) => {
+      if (!isMarked) {
+        draw();
+        return;
+      }
+      if (markState.kind !== "none") {
+        throw new Error("A mark cannot be within another.");
+      }
+      markState = { kind: "due", marking };
+      draw();
+      interruptMark();
+      markState = { kind: "none" };
+    },
     clip: (rectangle, draw) => {
       enterGraphics();
       const outside = state;
@@ -238,7 +329,7 @@ export function createPageContent(): PageContent {
     finish: () => {
       enterGraphics();
       const data = encodeUtf8(operators.join("\n"));
-      return { data, fonts, images, links };
+      return { data, fonts, images, links, marks };
     },
   };
 }

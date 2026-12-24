@@ -7,7 +7,11 @@ import {
   type FitToWidth,
   type TableFit,
 } from "../layout/columnWidths";
-import { type HeadingText, layOutHeading } from "../layout/heading";
+import {
+  type HeadingKind,
+  type HeadingText,
+  layOutHeading,
+} from "../layout/heading";
 import {
   type LaidOutPages,
   layoutPages,
@@ -65,10 +69,12 @@ function headingTexts(
   { title, subtitle, timestamp }: Titles,
   look: Look,
 ): readonly HeadingText<DrawnTextStyle>[] {
-  const prepare = (part: string, text: string, style: DrawnTextStyle) =>
-    text === ""
+  const prepare = (kind: HeadingKind, text: string, style: DrawnTextStyle) => {
+    const { measurer } = style.typeface;
+    return text === ""
       ? []
-      : [{ text: style.typeface.measurer.prepare(text, { part }), style }];
+      : [{ kind, text: measurer.prepare(text, { part: kind }), style }];
+  };
   return [
     ...prepare("title", title, look.title),
     ...prepare("subtitle", subtitle, look.subtitle),

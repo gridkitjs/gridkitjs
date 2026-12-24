@@ -38,6 +38,8 @@ export interface DocumentInput {
   readonly styles: StyleSheet;
   readonly functions: CellFunctions;
   readonly information: DocumentInformation;
+  /** Whether the file has the document's structure. */
+  readonly isTagged: boolean;
   readonly policy: Omit<TextPolicy, "hasSuppliedFont">;
   /** What the app cancels the export with. */
   readonly signal: StopSignal | undefined;
@@ -73,7 +75,11 @@ export async function writeDocument(
   const slicer = createSlicer(signal);
   try {
     const page = setup.pageFor(table.columns.length);
-    const document = createPdfDocument({ information, slicer });
+    const document = createPdfDocument({
+      information,
+      slicer,
+      isTagged: input.isTagged,
+    });
     const warnings = createWarnings();
     const issues = createTextIssues(
       { ...input.policy, hasSuppliedFont: loader !== undefined },
@@ -123,7 +129,8 @@ export async function writeDocument(
       slicer,
       signal,
     });
-    for await (const content of drawPages(laidOut, page, look, imageLoader)) {
+    const drawing = { document, page, look, images: imageLoader };
+    for await (const content of drawPages(laidOut, drawing)) {
       await document.addPage({ width, height, content });
       progress.advance(rowsPerPage);
       await slicer.pause();

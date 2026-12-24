@@ -8,14 +8,19 @@ import {
   wrapText,
 } from "./text";
 
+export type HeadingKind = "title" | "subtitle" | "timestamp";
+
 /** A text above the table, ready to be measured and drawn. */
 export interface HeadingText<Style extends TextStyle = TextStyle> {
+  readonly kind: HeadingKind;
   readonly text: string;
   readonly style: Style;
 }
 
 /** A line above the table, from the top left corner of the page's room. */
 export interface HeadingLine<Style extends TextStyle = TextStyle> {
+  /** Of the text it is a line of. */
+  readonly kind: HeadingKind;
   readonly line: PlacedLine;
   readonly style: Style;
 }
@@ -47,13 +52,13 @@ export function layOutHeading<Style extends TextStyle>(
     top = 0;
   };
 
-  for (const { text, style } of texts) {
+  for (const { kind, text, style } of texts) {
     const height = lineHeightOf(style);
     if (height > pageHeight + TOLERANCE) throw lineTooHighError();
     for (const line of textLines(text, wrapText(text, style, width))) {
       if (top + height > pageHeight + TOLERANCE) endPart();
       const placed = placeLines([line], style, "left", { x: 0, top, width });
-      lines.push(...placed.map((own) => ({ line: own, style })));
+      lines.push(...placed.map((own) => ({ kind, line: own, style })));
       top += height;
     }
   }

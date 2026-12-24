@@ -16,7 +16,7 @@ const drawn = (
   alignments = at("left", "top"),
 ) => {
   const { width } = asked;
-  const box = { image: 3, width, height: asked.height };
+  const box = { image: 3, width, height: asked.height, alt: "" };
   const [across, down] = pixels;
   return fitImage(placeImage(box, ROOM, alignments), {
     width: across,
