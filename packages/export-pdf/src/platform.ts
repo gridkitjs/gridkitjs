@@ -14,6 +14,14 @@ declare const CompressionStream: new (format: "deflate") => {
 };
 declare const MessageChannel:
   (new () => { readonly port1: Port; readonly port2: Port }) | undefined;
+declare const fetch: (address: string) => Promise<{
+  readonly ok: boolean;
+  readonly status: number;
+  readonly statusText: string;
+  readonly arrayBuffer: () => Promise<ArrayBuffer>;
+}>;
+/** Where a page or worker is, and missing on a server. */
+declare const location: object | undefined;
 declare const setTimeout: (callback: () => void, delay: number) => unknown;
 declare const performance: { readonly now: () => number };
 declare const TextEncoder: new () => {
@@ -49,6 +57,20 @@ const encoder = new TextEncoder();
 /** `text` as UTF-8. */
 export function encodeUtf8(text: string): Uint8Array {
   return encoder.encode(text);
+}
+
+/** The bytes at an address. Rejects if it cannot be reached, or refuses. */
+export async function fetchBytes(address: string): Promise<Uint8Array> {
+  const response = await fetch(address);
+  if (!response.ok) {
+    throw new Error(`${String(response.status)} ${response.statusText}`.trim());
+  }
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+/** Whether an address can only be fetched from a page, and this is not one. */
+export function needsPage(address: string): boolean {
+  return typeof location === "undefined" && !/^https?:/i.test(address);
 }
 
 /**

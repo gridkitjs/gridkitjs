@@ -32,11 +32,12 @@ new folder under `src/` needs an entry there and a row here.
 | Path              | What it holds                                                                                                                                                                | May import                 |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | `src/index.ts`    | The entry point: `PdfExportError` and `PdfExportErrorCode`.                                                                                                                  | the layers, `core`         |
-| `src/platform.ts` | The runtime's globals, `deflate`, and the slicer that lets a page draw while an export runs.                                                                                 | nothing                    |
+| `src/platform.ts` | The runtime's globals, `deflate`, `fetchBytes`, and the slicer that lets a page draw while an export runs.                                                                   | nothing                    |
 | `src/errors.ts`   | `PdfExportError` and its messages.                                                                                                                                           | nothing                    |
 | `src/document/`   | The file format: objects and their syntax, object and cross-reference streams, pages, what is drawn on them, metadata. Knows no table and no font's metrics or format.       | `platform.ts`, `errors.ts` |
 | `src/font/`       | The built-in Helvetica fonts' encoding and metrics, and the reader and subsetter of the TrueType files an app supplies. Bytes in, numbers or bytes out: knows no PDF syntax. | `errors.ts`                |
 | `src/text/`       | A supplied font as one document's text uses it: the code each character is written in.                                                                                       | `font/`, `errors.ts`       |
+| `src/writer/`     | What puts the layers together. So far it loads the files an app supplies.                                                                                                    | all of the above, `core`   |
 
 In `src/document/`:
 
@@ -60,6 +61,11 @@ Text in an embedded font is written in a code per **character**, not per glyph:
 fonts draw some characters, such as U+002D and U+2010, with one glyph, and the
 text has to copy out as it was. `src/text/fontFace.ts` gives the codes out as
 text is written, and the document asks for the subset when it is finished.
+
+`src/writer/fontLoader.ts` loads a font when an export first needs it and keeps
+it for the writer's other exports, in the writer's own closure: no cache is
+shared between writers. For a face the app did not supply it says what to
+imitate, and `content.ts` draws that.
 
 Coordinates are in points from the bottom left corner of the page, upward, in
 this layer only.
