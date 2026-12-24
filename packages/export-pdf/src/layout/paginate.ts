@@ -30,6 +30,7 @@ export interface RowPiece {
   readonly row: number;
   /** From the top of the room for the table. */
   readonly top: number;
+  /** Less than the row's own if an image in it had to be made smaller. */
   readonly height: number;
   /** Whether it is the column names, on a page after their first. */
   readonly isRepeated: boolean;
@@ -89,7 +90,10 @@ function blockAt(rows: readonly FlowRow[], start: number): Block {
 /** The lines of a row that are on no page yet. */
 function createRemainder(stacks: readonly LineStack[], padding: CellPadding) {
   let taken: readonly number[] = stacks.map(() => 0);
-  const lineHeight = Math.max(0, ...stacks.map((stack) => stack.lineHeight));
+  const lineHeight = Math.max(
+    0,
+    ...stacks.filter(({ count }) => count > 1).map((stack) => stack.lineHeight),
+  );
 
   const heightOf = (ranges: readonly LineRange[]) =>
     2 * padding.y +
@@ -99,6 +103,10 @@ function createRemainder(stacks: readonly LineStack[], padding: CellPadding) {
         ({ from, to }, cell) => (to - from) * (stacks[cell]?.lineHeight ?? 0),
       ),
     );
+
+  const startHeight = heightOf(
+    stacks.map(({ count }) => ({ from: 0, to: Math.min(count, FIRST_LINES) })),
+  );
 
   const rangesWithin = (height: number) =>
     stacks.map((stack, cell): LineRange => {
@@ -115,10 +123,10 @@ function createRemainder(stacks: readonly LineStack[], padding: CellPadding) {
   };
 
   return {
-    /** The highest of its lines. */
+    /** The highest of the lines that have another one next to them. */
     lineHeight,
     /** What its first lines take. */
-    startHeight: 2 * padding.y + FIRST_LINES * lineHeight,
+    startHeight,
     height: () => heightOf(rangesWithin(Infinity)),
     isLeft: () => stacks.some(({ count }, cell) => count > (taken[cell] ?? 0)),
     /** All the lines that are left. */
@@ -188,7 +196,20 @@ export function* paginate(
     top += height;
   };
 
-  const heightOf = (row: number) => rows[row]?.height ?? 0;
+  /** A row's cells, with images no higher than a page has room for. */
+  const remainderOf = (row: number) => {
+    const most = pageHeight - 2 * padding.y;
+    const stacks = stacksOf(row).map((stack) =>
+      stack.isImage === true && most > 0
+        ? { ...stack, lineHeight: Math.min(stack.lineHeight, most) }
+        : stack,
+    );
+    return createRemainder(stacks, padding);
+  };
+  const heightOf = (row: number) => {
+    const height = rows[row]?.height ?? 0;
+    return height > pageHeight ? remainderOf(row).height() : height;
+  };
   const heightBetween = (start: number, end: number) => {
     let height = 0;
     for (let row = start; row < end; row += 1) height += heightOf(row);
@@ -213,10 +234,8 @@ export function* paginate(
    * has to be on its last page with it.
    */
   const cut = (row: number, after: number) => {
-    const rest = createRemainder(stacksOf(row), padding);
-    if (!fits(Math.min(rest.startHeight, rest.height())) && !isWhole()) {
-      startPage();
-    }
+    const rest = remainderOf(row);
+    if (!fits(rest.startHeight) && !isWhole()) startPage();
     for (let isCut = false; rest.isLeft(); isCut = true) {
       if (isCut) startPage();
       const piece = nextPiece(rest, after) ?? rest.takeRest();
@@ -244,8 +263,7 @@ export function* paginate(
     }
 
     const before = heightBetween(start, core);
-    const { startHeight } = createRemainder(stacksOf(core), padding);
-    const begins = before + Math.min(startHeight, heightOf(core));
+    const begins = before + remainderOf(core).startHeight;
     if (!fits(begins) && !isWhole()) startPage();
     for (let row = start; row < core; row += 1) putWhole(row);
     cut(core, heightBetween(core + 1, end));

@@ -18,6 +18,7 @@ import type { ColumnSettings } from "./columnOptions";
 import { drawPages } from "./drawPages";
 import type { FontLoader } from "./fontLoader";
 import { layOutTable } from "./layOutTable";
+import { createImageLoader, createImageRegistry } from "./images";
 import { createLook } from "./look";
 import type { PageBandInput } from "./pageBands";
 import type { PageSetup } from "./pageOptions";
@@ -95,6 +96,7 @@ export async function writeDocument(
       total: rowCount * STEPS_PER_ROW,
       signal,
     });
+    const images = createImageRegistry();
     const { fitToWidth } = setup;
     const laidOut = await run(
       layOutTable(table, {
@@ -107,13 +109,20 @@ export async function writeDocument(
         settings,
         issues,
         warnings,
+        images,
         progress,
       }),
       slicer,
     );
     const { width, height } = page;
     const rowsPerPage = rowCount / laidOut.pages.bands.length;
-    for (const content of drawPages(laidOut, page, look)) {
+    const imageLoader = createImageLoader({
+      images: images.images,
+      document,
+      slicer,
+      signal,
+    });
+    for await (const content of drawPages(laidOut, page, look, imageLoader)) {
       await document.addPage({ width, height, content });
       progress.advance(rowsPerPage);
       await slicer.pause();

@@ -5,10 +5,12 @@ import {
   type RgbColor,
 } from "../document/content";
 import type { HeadingPart } from "../layout/heading";
+import { fitImage, type PlacedImage } from "../layout/image";
 import type { TablePage } from "../layout/paginate";
 import type { PageBands } from "../layout/pages";
 import type { PlacedCell } from "../layout/rowLayout";
 import type { PlacedLine } from "../layout/text";
+import type { ImageLoader } from "./images";
 import type { LaidOutTable } from "./layOutTable";
 import type { DrawnCellStyle, DrawnTextStyle, Look } from "./look";
 import type { PageBox } from "./pageOptions";
@@ -86,6 +88,23 @@ function drawLink(
     ];
   });
   if (areas.length > 0) content.addLink({ address: link, areas });
+}
+
+/** Draws an image as large as its part of the page allows. */
+function drawImage(
+  content: PageContent,
+  placed: PlacedImage,
+  { x, y, scale }: Frame,
+  images: ImageLoader,
+): void {
+  const { image, ...pixels } = images.get(placed.image);
+  const { x: left, top, width, height } = fitImage(placed, pixels);
+  content.drawImage(image, {
+    x: x(left),
+    y: y(top + height),
+    width: width * scale,
+    height: height * scale,
+  });
 }
 
 /** A row, or the part of one, on a page. */
@@ -208,6 +227,7 @@ interface TablePart {
 interface PageParts {
   readonly heading: HeadingPart<DrawnTextStyle> | undefined;
   readonly table: TablePart | undefined;
+  readonly rows: readonly PlacedRow[];
   readonly bands: PageBands;
 }
 
@@ -218,7 +238,7 @@ function placeRows(
   return tablePage.pieces.flatMap(({ row: index, top, height, ranges }) => {
     const own = rows[index];
     if (own === undefined) return [];
-    const cells = layout.place(own.row, own, { slice, top, ranges });
+    const cells = layout.place(own.row, own, { slice, top, height, ranges });
     return [{ top, height, cells }];
   });
 }
@@ -226,20 +246,25 @@ function placeRows(
 /** Shapes come before all text, which makes a page smallest. */
 function drawPage(
   laidOut: LaidOutTable,
-  { heading, table, bands: { header, footer } }: PageParts,
+  { heading, table, rows, bands: { header, footer } }: PageParts,
   page: PageBox,
   look: Look,
+  images: ImageLoader,
 ): FinishedContent {
   const { fit, pages } = laidOut;
   const content = createPageContent();
 
   const frame = frameAt(page, table?.top ?? 0, fit.scale);
-  const rows = table === undefined ? [] : placeRows(laidOut, table);
   const columns = table && fit.slices[table.slice];
   for (const row of rows) fillRow(content, row, frame);
   drawBorders(content, rows, columns?.width ?? 0, look.borders, frame);
   for (const { cells } of rows) {
-    for (const cell of cells) drawLink(content, cell, frame);
+    for (const cell of cells) {
+      drawLink(content, cell, frame);
+      if (cell.image !== undefined) {
+        drawImage(content, cell.image, frame, images);
+      }
+    }
   }
 
   const headingFrame = frameAt(page, pages.bodyTop);
@@ -266,7 +291,7 @@ function drawPage(
 function* partsOf({
   fit,
   pages,
-}: LaidOutTable): Generator<Omit<PageParts, "bands">, void> {
+}: LaidOutTable): Generator<Pick<PageParts, "heading" | "table">, void> {
   const { headingPages, heading, tablePages, bodyTop, firstTableTop } = pages;
   for (const alone of headingPages) yield { heading: alone, table: undefined };
   for (const [index, tablePage] of tablePages.entries()) {
@@ -281,16 +306,30 @@ function* partsOf({
   }
 }
 
-/** Draws the pages one at a time, in the order the document has them. */
-export function* drawPages(
+/** The images of rows, by their numbers. */
+function imagesIn(rows: readonly PlacedRow[]): readonly number[] {
+  return rows.flatMap(({ cells }) =>
+    cells.flatMap(({ image }) => (image === undefined ? [] : [image.image])),
+  );
+}
+
+/**
+ * Draws the pages one at a time, in the order the document has them, each once
+ * its images are loaded.
+ */
+export async function* drawPages(
   laidOut: LaidOutTable,
   page: PageBox,
   look: Look,
-): Generator<FinishedContent, void> {
+  images: ImageLoader,
+): AsyncGenerator<FinishedContent, void> {
   let index = 0;
   for (const parts of partsOf(laidOut)) {
+    const { table } = parts;
+    const rows = table === undefined ? [] : placeRows(laidOut, table);
     const bands = laidOut.pages.bands[index] ?? {};
-    yield drawPage(laidOut, { ...parts, bands }, page, look);
+    await images.load(imagesIn(rows));
+    yield drawPage(laidOut, { ...parts, rows, bands }, page, look, images);
     index += 1;
   }
 }

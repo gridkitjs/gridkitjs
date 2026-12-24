@@ -196,6 +196,22 @@ describe("measureColumns", () => {
     expect(across).toMatchObject({ line: 10, word: 10 });
   });
 
+  test("takes an image for a word as wide as it is asked to be", () => {
+    const row: ExportRow = { kind: "data", rowId: "1", cells: cells("", "") };
+    const image = { image: 0, width: undefined, height: 40 };
+    const rows = read(tableOf(["A", "B"], [row]), undefined, {
+      rowCells: () => [
+        { text: "", style: PLAIN, image },
+        { text: "", style: PLAIN, image: { ...image, width: 70 } },
+      ],
+    });
+    const { columns } = finish(measureColumns(rows, [false, true]));
+    expect(columns).toEqual([
+      { line: 40, word: 40, character: 10 },
+      { line: 70, word: 70, character: 10 },
+    ]);
+  });
+
   test("has no font size in a table without text", () => {
     const { columns, smallestFont } = needs(tableOf([""], []));
     expect(columns).toEqual([{ line: 0, word: 0, character: 0 }]);

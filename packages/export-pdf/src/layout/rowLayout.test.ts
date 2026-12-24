@@ -93,7 +93,9 @@ describe("a row's height", () => {
     const measured = split.measure(row);
     expect(measured.height).toBe(26);
     const placed = (slice: number) =>
-      textsOf(split.place(row, measured, { slice, top: 0 }));
+      textsOf(
+        split.place(row, measured, { slice, top: 0, height: measured.height }),
+      );
     expect(placed(0)).toEqual([["one", "two"]]);
     expect(placed(1)).toEqual([["one two"]]);
   });
@@ -115,10 +117,9 @@ describe("a cell's lines", () => {
       cell("ab\nabc", { alignment: "center" }),
       cell("ab\nabc", { alignment: "right" }),
     );
-    const placed = layout.place(row, layout.measure(row), {
-      slice: 0,
-      top: 100,
-    });
+    const measured = layout.measure(row);
+    const { height } = measured;
+    const placed = layout.place(row, measured, { slice: 0, top: 100, height });
     expect(placed.map(({ lines }) => lines.map(({ x }) => x))).toEqual([
       [5, 5],
       [80, 75],
@@ -138,7 +139,12 @@ describe("a cell's lines", () => {
     const measured = layout.measure(row);
     const baselinesIn = (ranges?: readonly LineRange[]) =>
       layout
-        .place(row, measured, { slice: 0, top: 0, ranges })
+        .place(row, measured, {
+          slice: 0,
+          top: 0,
+          height: measured.height,
+          ranges,
+        })
         .map(({ lines }) => lines[0]?.baseline);
 
     expect(baselinesIn()).toEqual([10.5, 20.5, 30.5]);
@@ -163,6 +169,7 @@ describe("a cell's lines", () => {
     const placed = layout.place(row, layout.measure(row), {
       slice: 0,
       top: 0,
+      height: 26,
       ranges: [
         { from: 1, to: 3 },
         { from: 1, to: 1 },
@@ -187,8 +194,11 @@ describe("a limit to a column's lines", () => {
     ]),
     { padding: PADDING, maxLines: [2, undefined] },
   );
-  const linesOf = (row: TableRow) =>
-    textsOf(layout.place(row, layout.measure(row), { slice: 0, top: 0 }));
+  const linesOf = (row: TableRow) => {
+    const measured = layout.measure(row);
+    const { height } = measured;
+    return textsOf(layout.place(row, measured, { slice: 0, top: 0, height }));
+  };
 
   test("ends the last of them with a mark", () => {
     const long = data(cell("aaaaa bbbbb c"), cell("one"));

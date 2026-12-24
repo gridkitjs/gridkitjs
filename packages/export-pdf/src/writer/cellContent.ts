@@ -1,6 +1,12 @@
-import { type CellPlace, describePlace, type Warnings } from "../errors";
-import type { TableCell } from "../layout/tableRows";
+import {
+  type CellPlace,
+  describePlace,
+  invalidOptionError,
+  type Warnings,
+} from "../errors";
+import type { RowKind, TableCell } from "../layout/tableRows";
 import { parseAddress } from "../platform";
+import type { ImageRegistry, PdfImage } from "./images";
 import type { DrawnCellStyle, Look } from "./look";
 import { readChoice } from "./optionValues";
 
@@ -21,14 +27,16 @@ export interface PdfLink {
 }
 
 /** What `cellContent` can put in the place of a cell's text. */
-export type PdfCellContent = PdfLink;
+export type PdfCellContent = PdfLink | PdfImage;
+
+type DrawnCell = TableCell<DrawnCellStyle>;
 
 /** Turns what `cellContent` returned for a cell into the cell it makes. */
 export type ContentReader = (
   content: PdfCellContent,
-  cell: TableCell<DrawnCellStyle>,
-  place: CellPlace,
-) => TableCell<DrawnCellStyle>;
+  cell: DrawnCell,
+  place: CellPlace & { readonly rowKind: RowKind },
+) => DrawnCell;
 
 const LINK_PROTOCOLS: ReadonlySet<string> = new Set([
   "http:",
@@ -48,14 +56,18 @@ function safeAddress(href: string): string | undefined {
     : undefined;
 }
 
-const readKind = readChoice("link");
+const readKind = readChoice("link", "image");
 
 export function createContentReader(
   look: Look,
+  images: ImageRegistry,
   warnings: Warnings,
 ): ContentReader {
-  return ({ kind, href, text }, cell, place) => {
-    readKind(kind, `the kind cellContent returned for ${describePlace(place)}`);
+  const readLink = (
+    { href, text }: PdfLink,
+    cell: DrawnCell,
+    place: CellPlace,
+  ): DrawnCell => {
     const { style } = cell;
     const shown = text ?? cell.text;
     const link = safeAddress(href);
@@ -66,5 +78,17 @@ export function createContentReader(
       return { text: shown, style };
     }
     return { text: shown, style: look.link(style), link };
+  };
+
+  return (content, cell, place) => {
+    const { kind } = content;
+    readKind(kind, `the kind cellContent returned for ${describePlace(place)}`);
+    if (kind === "link") return readLink(content, cell, place);
+    if (place.rowKind === "group") {
+      throw invalidOptionError(
+        `cellContent returned an image for ${describePlace(place)}, which is the header of a group and can only have text.`,
+      );
+    }
+    return { text: "", style: cell.style, image: images.add(content, place) };
   };
 }

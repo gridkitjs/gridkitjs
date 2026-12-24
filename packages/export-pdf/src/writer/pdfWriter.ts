@@ -75,9 +75,11 @@ export interface PdfWriterOptions<Row = unknown> {
   readonly cellStyle?:
     ((context: PdfCellContext<Row>) => PdfCellStyle | undefined) | undefined;
   /**
-   * Puts a link in the place of a cell's text, as in
-   * `{ kind: "link", href: order.url }`; `undefined` leaves the text. Called
-   * as `cellStyle` is, right after it for each cell.
+   * Puts a link or an image in the place of a cell's text, as in
+   * `{ kind: "link", href: order.url }` and
+   * `{ kind: "image", source: product.photo, height: 40, alt: product.name }`;
+   * `undefined` leaves the text. Called as `cellStyle` is, right after it for
+   * each cell. The header of a group can have no image.
    */
   readonly cellContent?:
     ((context: PdfCellContext<Row>) => PdfCellContent | undefined) | undefined;

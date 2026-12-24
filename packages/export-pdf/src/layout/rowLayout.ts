@@ -2,13 +2,14 @@ import type { ColumnAlignment } from "@gridkitjs/core";
 
 import { LEVEL_INDENT } from "./columnNeeds";
 import type { SliceColumn, TableFit } from "./columnWidths";
+import { type ImageBox, type PlacedImage, placeImage } from "./image";
 import type { TableRow } from "./tableRows";
 import {
   type CellStyle,
   lineHeightOf,
   type PlacedLine,
   placeLines,
-  type VerticalAlignment,
+  TOP_SHARES,
   wrapText,
 } from "./text";
 
@@ -35,6 +36,8 @@ export interface CellBox<Style extends CellStyle = CellStyle> {
   readonly style: Style;
   /** The address the text leads to. */
   readonly link: string | undefined;
+  /** Drawn in the place of a text, which is empty then. */
+  readonly image: ImageBox | undefined;
   readonly alignment: ColumnAlignment;
   /** Whether an earlier page across has it too. */
   readonly isRepeated: boolean;
@@ -60,12 +63,15 @@ export interface LineRange {
 export interface LineStack {
   readonly count: number;
   readonly lineHeight: number;
+  /** Whether it is an image: one line, made smaller to fit on a page. */
+  readonly isImage?: boolean | undefined;
 }
 
 /** A cell as it is drawn. */
 export interface PlacedCell<Style extends CellStyle = CellStyle> {
   readonly box: CellBox<Style>;
   readonly lines: readonly PlacedLine[];
+  readonly image?: PlacedImage | undefined;
 }
 
 /** How cells are filled, beside their styles. */
@@ -92,7 +98,7 @@ export interface RowLayout {
   ) => readonly LineStack[];
   /**
    * What to draw of a row on one page across, `top` being where the row
-   * starts. `ranges` are the lines of each cell to draw, by its place in
+   * starts and `height` what it takes there. `ranges` are the lines of each cell to draw, by its place in
    * `cellsOf`, for a row that does not fit a page whole.
    */
   readonly place: <Style extends CellStyle>(
@@ -101,6 +107,7 @@ export interface RowLayout {
     at: {
       readonly slice: number;
       readonly top: number;
+      readonly height: number;
       readonly ranges?: readonly LineRange[] | undefined;
     },
   ) => readonly PlacedCell<Style>[];
@@ -109,12 +116,15 @@ export interface RowLayout {
 /** The most of a cell's width that an indent takes. */
 const MOST_INDENT = 0.5;
 
-/** How much of the room a row has beside a cell's lines is above them. */
-const TOP_SHARES: Readonly<Record<VerticalAlignment, number>> = {
-  top: 0,
-  middle: 0.5,
-  bottom: 1,
-};
+/** What a cell takes of its row's height. */
+function stackOf(
+  { image, style }: CellBox,
+  lines: readonly string[],
+): LineStack {
+  return image === undefined
+    ? { count: lines.length, lineHeight: lineHeightOf(style) }
+    : { count: 1, lineHeight: image.height, isImage: true };
+}
 
 /** How many of a page's columns a label covers: up to the next aggregate. */
 function labelSpan(
@@ -180,6 +190,7 @@ export function createRowLayout(
       text,
       style,
       link,
+      image: undefined,
       alignment: "left",
       isRepeated: first.isRepeated,
     };
@@ -197,7 +208,7 @@ export function createRowLayout(
       )) {
         const cell = row.cells[index];
         if (cell === undefined) continue;
-        const { text, style, link } = cell;
+        const { text, style, link, image } = cell;
         boxes.push({
           slice,
           column: index,
@@ -208,6 +219,7 @@ export function createRowLayout(
           text,
           style,
           link,
+          image,
           alignment: style.alignment,
           isRepeated,
         });
@@ -226,36 +238,44 @@ export function createRowLayout(
         if (lines.length !== 1 || lines[0] !== box.text) {
           wrapped = (wrapped ?? new Map()).set(cell, lines);
         }
-        height = Math.max(height, lines.length * lineHeightOf(box.style));
+        const { count, lineHeight } = stackOf(box, lines);
+        height = Math.max(height, count * lineHeight);
       });
       return { height: height + 2 * padding.y, wrapped };
     },
     stacksOf: (row, measured) =>
-      cellsOf(row).map((box, cell) => ({
-        count: linesOf(box, measured, cell).length,
-        lineHeight: lineHeightOf(box.style),
-      })),
-    place: (row, measured, { slice, top, ranges }) =>
+      cellsOf(row).map((box, cell) =>
+        stackOf(box, linesOf(box, measured, cell)),
+      ),
+    place: (row, measured, { slice, top, height, ranges }) =>
       cellsOf(row).flatMap((box, cell) => {
         if (box.slice !== slice) return [];
-        const { style } = box;
-        const lines = linesOf(box, measured, cell);
+        const { style, image } = box;
         const range = ranges?.[cell];
+        const area = {
+          x: box.x + padding.x + box.indent,
+          top: top + padding.y,
+          width: innerWidth(box),
+          height: height - 2 * padding.y,
+        };
+        if (image !== undefined) {
+          return range === undefined || range.to > range.from
+            ? [{ box, lines: [], image: placeImage(image, area, style) }]
+            : [{ box, lines: [] }];
+        }
+        const lines = linesOf(box, measured, cell);
         // The parts of a row that is cut are read from the top of each page.
         const room =
           range === undefined
-            ? measured.height -
-              2 * padding.y -
-              lines.length * lineHeightOf(style)
+            ? area.height - lines.length * lineHeightOf(style)
             : 0;
         const placed = placeLines(
           range === undefined ? lines : lines.slice(range.from, range.to),
           style,
           box.alignment,
           {
-            x: box.x + padding.x + box.indent,
-            top: top + padding.y + room * TOP_SHARES[style.verticalAlignment],
-            width: innerWidth(box),
+            ...area,
+            top: area.top + room * TOP_SHARES[style.verticalAlignment],
           },
         );
         return [{ box, lines: placed }];

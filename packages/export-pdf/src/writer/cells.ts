@@ -122,7 +122,7 @@ export function createCells({
       const content = cellContent?.(context);
       return content === undefined
         ? { text, style }
-        : readContent(content, { text, style }, place);
+        : readContent(content, { text, style }, { ...place, rowKind });
     };
   };
 

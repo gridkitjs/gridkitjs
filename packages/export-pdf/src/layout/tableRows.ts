@@ -6,6 +6,7 @@ import type {
 } from "@gridkitjs/core";
 
 import type { CellPlace } from "../errors";
+import type { ImageBox } from "./image";
 import type { CellStyle } from "./text";
 import { visitAll, type Work } from "./work";
 
@@ -20,6 +21,8 @@ export interface TableCell<Style extends CellStyle = CellStyle> {
   readonly style: Style;
   /** The address the text leads to. */
   readonly link?: string | undefined;
+  /** Drawn in the place of a text, which is empty then. */
+  readonly image?: ImageBox | undefined;
 }
 
 /** The label of a group's header row. */

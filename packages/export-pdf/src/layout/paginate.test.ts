@@ -242,6 +242,38 @@ describe("a row higher than a page", () => {
   });
 });
 
+describe("an image", () => {
+  /** A row with an image, and lines of text beside it. */
+  const withImage = (lines: number, count = 1): Row => ({
+    ...{ kind: "data", height: Math.max(lines, count) * LINE },
+    stacks: [
+      { count: 1, lineHeight: lines * LINE, isImage: true },
+      { count, lineHeight: LINE },
+    ],
+  });
+
+  test("higher than a page is as high as one", () => {
+    const pages = pagesOf([HEADER, DATA, withImage(90), DATA], 5);
+    expect(outline(pages)).toEqual(["0 1", "0r 2", "0r 3"]);
+    expect(pages[1]?.pieces.map(({ height }) => height)).toEqual([10, 40]);
+  });
+
+  test("stands with its group's header and its summary if it can", () => {
+    const rows = [DATA, GROUP, withImage(3), SUMMARY];
+    expect(outline(pagesOf(rows, 5))).toEqual(["0", "1 2 3"]);
+    const high = [GROUP, withImage(90), SUMMARY];
+    expect(outline(pagesOf(high, 5))).toEqual(["0", "1", "2"]);
+  });
+
+  test("is whole on one page of a row that is cut", () => {
+    const rows = [times(3, DATA), withImage(4, 8)].flat();
+    const pages = pagesOf(rows, 5);
+    expect(outline(pages)).toEqual(["0 1 2", "3:0-1", "3:1-1"]);
+    expect(pages[1]?.pieces[0]?.ranges?.[1]).toEqual({ from: 0, to: 5 });
+    expect(pages[2]?.pieces[0]?.height).toBe(30);
+  });
+});
+
 test("offers a pause every few rows", () => {
   const work = paginate(
     {

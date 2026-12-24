@@ -4,14 +4,8 @@
  * would bring the whole DOM (or Node) along with it: browsers, workers and
  * Node 22 all have every one of them.
  */
-declare const CompressionStream: new (format: "deflate") => {
-  readonly readable: {
-    readonly getReader: () => ByteReader;
-  };
-  readonly writable: {
-    readonly getWriter: () => ByteWriter;
-  };
-};
+declare const CompressionStream: new (format: "deflate") => ByteTransform;
+declare const DecompressionStream: new (format: "deflate") => ByteTransform;
 declare const MessageChannel:
   (new () => { readonly port1: Port; readonly port2: Port }) | undefined;
 declare const AbortController: new () => {
@@ -37,11 +31,17 @@ declare const TextEncoder: new () => {
 declare const URL: new (address: string) => Address;
 declare const console: { readonly warn: (message: string) => void };
 
+interface ByteTransform {
+  readonly readable: { readonly getReader: () => ByteReader };
+  readonly writable: { readonly getWriter: () => ByteWriter };
+}
+
 interface ByteReader {
   readonly read: () => Promise<
     | { readonly done: false; readonly value: Uint8Array }
     | { readonly done: true; readonly value?: undefined }
   >;
+  readonly cancel: (reason: unknown) => Promise<void>;
 }
 
 interface ByteWriter {
@@ -61,6 +61,9 @@ const SLICE_MS = 8;
 
 /** How much a compression is fed between two chances to pause. */
 const DEFLATE_PIECE = 64 * 1024;
+
+/** The same for what is inflated, of which each byte makes many more. */
+const INFLATE_PIECE = 16 * 1024;
 
 const encoder = new TextEncoder();
 
@@ -277,11 +280,12 @@ export async function joinBytes(
 async function feed(
   writer: ByteWriter,
   bytes: Uint8Array,
+  pieceLength: number,
   slicer: Slicer,
 ): Promise<void> {
   try {
-    for (let start = 0; start < bytes.length; start += DEFLATE_PIECE) {
-      await writer.write(bytes.subarray(start, start + DEFLATE_PIECE));
+    for (let start = 0; start < bytes.length; start += pieceLength) {
+      await writer.write(bytes.subarray(start, start + pieceLength));
       await slicer.pause();
     }
     await writer.close();
@@ -315,7 +319,42 @@ export async function deflate(
   const { readable, writable } = new CompressionStream("deflate");
   const [compressed] = await Promise.all([
     collect(readable.getReader(), slicer),
-    feed(writable.getWriter(), bytes, slicer),
+    feed(writable.getWriter(), bytes, DEFLATE_PIECE, slicer),
   ]);
   return compressed;
+}
+
+/**
+ * Hands the data in `bytes`, which are in the zlib format, to `visit` piece by
+ * piece. Rejects if there are not exactly `length` bytes of it, or if `visit`
+ * throws, and reads no further then: a few bytes can hold any amount of data.
+ */
+export async function inflate(
+  bytes: Uint8Array,
+  length: number,
+  slicer: Slicer,
+  visit: (piece: Uint8Array) => void,
+): Promise<void> {
+  const { readable, writable } = new DecompressionStream("deflate");
+  const reader = readable.getReader();
+  const readAll = async () => {
+    let left = length;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        left -= value.length;
+        if (left < 0) throw new Error("There is too much of it.");
+        visit(value);
+      }
+      if (left > 0) throw new Error("There is not enough of it.");
+    } catch (error) {
+      await reader.cancel(error);
+      throw error;
+    }
+  };
+  await Promise.all([
+    readAll(),
+    feed(writable.getWriter(), bytes, INFLATE_PIECE, slicer),
+  ]);
 }

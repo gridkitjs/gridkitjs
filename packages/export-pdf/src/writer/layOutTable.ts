@@ -20,6 +20,7 @@ import type { TextIssues } from "../text/textIssues";
 import { createContentReader } from "./cellContent";
 import { type CellFunctions, createCells } from "./cells";
 import { type ColumnSettings, columnSpec } from "./columnOptions";
+import type { ImageRegistry } from "./images";
 import type { DrawnCellStyle, DrawnTextStyle, Look } from "./look";
 import { createBands, type PageBandInput } from "./pageBands";
 import type { PageBox } from "./pageOptions";
@@ -36,6 +37,8 @@ export interface LayoutInput {
   readonly settings: ColumnSettings;
   readonly issues: TextIssues;
   readonly warnings: Warnings;
+  /** Gets the images that the pages are to have. */
+  readonly images: ImageRegistry;
   /** Told of each row twice: when it is read, and when it has its height. */
   readonly progress: Progress;
 }
@@ -85,7 +88,7 @@ export function* layOutTable(
     look,
     columns: table.columns,
     functions: input.functions,
-    readContent: createContentReader(look, input.warnings),
+    readContent: createContentReader(look, input.images, input.warnings),
   });
   const tableRows = yield* readTable(table, {
     ...cells,

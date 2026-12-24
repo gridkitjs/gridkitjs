@@ -195,6 +195,34 @@ export function fontError(
   );
 }
 
+/** Where an image is, and its file came from, for messages about it. */
+export interface ImageOrigin {
+  /** The first place in the export that has it. */
+  readonly place: TextPlace;
+  /** The address it was fetched from, if it was. */
+  readonly url?: string | undefined;
+}
+
+/**
+ * An image file that cannot be used. `problem` completes a sentence that
+ * starts with the image.
+ */
+export function imageError(
+  code: Extract<PdfExportErrorCode, `image-${string}`>,
+  { place, url }: ImageOrigin,
+  problem: string,
+  cause?: unknown,
+): PdfExportError {
+  const where = describePlace(place);
+  const image =
+    url === undefined ? `in ${where}` : `"${shortened(url)}" (${where})`;
+  return new PdfExportError(
+    code,
+    `The image ${image} ${problem}`,
+    cause === undefined ? undefined : { cause },
+  );
+}
+
 /** What an export has met, by a kind of its caller's. */
 export interface FindingsLog<Kind extends string> {
   readonly add: (kind: Kind, item: string, place: TextPlace) => void;

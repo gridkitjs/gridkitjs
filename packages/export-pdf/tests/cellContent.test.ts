@@ -46,7 +46,7 @@ describe("cellContent", () => {
     ).rejects.toMatchObject({
       code: "invalid-option",
       message:
-        'pdfWriter: the kind cellContent returned for column "c0", row "r0" is "button", and has to be "link".',
+        'pdfWriter: the kind cellContent returned for column "c0", row "r0" is "button", and has to be "link" or "image".',
     });
   });
 });

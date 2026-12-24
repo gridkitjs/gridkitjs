@@ -64,10 +64,17 @@ export function wrapText(
 }
 
 /** How much of the room beside a line is to its left. */
-const LEFT_SHARES: Readonly<Record<ColumnAlignment, number>> = {
+export const LEFT_SHARES: Readonly<Record<ColumnAlignment, number>> = {
   left: 0,
   center: 0.5,
   right: 1,
+};
+
+/** How much of the room a row has beside a cell's lines is above them. */
+export const TOP_SHARES: Readonly<Record<VerticalAlignment, number>> = {
+  top: 0,
+  middle: 0.5,
+  bottom: 1,
 };
 
 /**

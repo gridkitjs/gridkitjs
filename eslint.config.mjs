@@ -230,6 +230,15 @@ export default tseslint.config(
     allowed: ["\\./.+", "\\.\\./errors", "vitest"],
   }),
   pdfLayerBlock({
+    files: ["image/**"],
+    allowed: [
+      "\\./.+",
+      "\\.\\./(?:platform|errors)",
+      "\\.\\./document/images",
+      "vitest",
+    ],
+  }),
+  pdfLayerBlock({
     files: ["text/**"],
     allowed: ["\\./.+", "\\.\\./errors", "\\.\\./font/.+", "vitest"],
   }),
@@ -242,7 +251,7 @@ export default tseslint.config(
     allowed: [
       "\\./.+",
       "\\.\\./(?:platform|errors)",
-      "\\.\\./(?:document|font|text|layout)/.+",
+      "\\.\\./(?:document|font|image|text|layout)/.+",
       "@gridkitjs/core",
       "vitest",
     ],

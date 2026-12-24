@@ -40,9 +40,15 @@ const IN_FILE = 1;
 const IN_OBJECT_STREAM = 2;
 
 export interface StreamOptions {
-  /** The stream dictionary's entries, apart from `Length` and `Filter`. */
+  /**
+   * The stream dictionary's entries, apart from `Length`, and from `Filter`
+   * unless `compress` is false.
+   */
   readonly entries?: PdfEntries | undefined;
-  /** `false` keeps the stream readable to tools that search a file's bytes. */
+  /**
+   * `false` for data that is compressed already, or has to stay readable to
+   * tools that search a file's bytes.
+   */
   readonly compress?: boolean | undefined;
 }
 
@@ -124,7 +130,7 @@ export function createPdfFile(slicer: Slicer): PdfFile {
     const body = compressed ? await deflate(data, slicer) : data;
     const dictionary = pdfDictionary({
       ...entries,
-      Filter: compressed ? pdfName("FlateDecode") : undefined,
+      ...(compressed ? { Filter: pdfName("FlateDecode") } : {}),
       Length: pdfNumber(body.length),
     });
     return [
