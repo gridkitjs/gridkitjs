@@ -1,0 +1,97 @@
+# @gridkitjs/export-pdf
+
+A PDF export writer, with no third-party runtime code: it writes the file
+format itself. Private until its first release: `"private": true` keeps it out
+of the release, pack and docs tooling. So far it holds the layers that write a
+PDF file; there is no `ExportWriter` yet.
+
+## What must not go in it
+
+`export-pdf` is held to `core`'s rule, so the writer runs in browsers, workers
+and Node: no DOM in its `tsconfig.json` `lib`, and the `packages/export-pdf/**`
+block of `eslint.config.mjs` rejects `react`, `react-dom`, `@gridkitjs/react`,
+`@gridkitjs/dom`, `@gridkitjs/forms-dom`, `@gridkitjs/forms`,
+`@gridkitjs/forms-lookup` and form-library adapter
+(`@gridkitjs/forms-react-hook-form`, `@gridkitjs/forms-tanstack-form`)
+imports.
+
+Its only dependency is `@gridkitjs/core`, and no code is copied from a PDF or
+font library. A runtime global it needs is declared in `src/platform.ts`, as
+narrowly as it is used.
+
+**GridKit ships no font.** The built-in ones draw Western European Latin only;
+the app supplies a file for any other text. An error or a page about fonts
+says so.
+
+## Layout
+
+Each layer knows nothing of the others' insides, and may import only what the
+table lists; the `pdfLayerBlock` entries of `eslint.config.mjs` enforce it. A
+new folder under `src/` needs an entry there and a row here.
+
+| Path              | What it holds                                                                                                                                                          | May import                 |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `src/index.ts`    | The entry point: `PdfExportError` and `PdfExportErrorCode`.                                                                                                            | the layers, `core`         |
+| `src/platform.ts` | The runtime's globals, `deflate`, and the slicer that lets a page draw while an export runs.                                                                           | nothing                    |
+| `src/errors.ts`   | `PdfExportError` and its messages.                                                                                                                                     | nothing                    |
+| `src/document/`   | The file format: objects and their syntax, object and cross-reference streams, pages, what is drawn on them, metadata. Knows no table and no font's metrics or format. | `platform.ts`, `errors.ts` |
+| `src/font/`       | The built-in Helvetica fonts: their encoding and metrics. Knows no PDF syntax.                                                                                         | `errors.ts`                |
+
+In `src/document/`:
+
+- `objects.ts` turns values into PDF syntax, typed `PdfValue` so that plain
+  text cannot be mistaken for it. Everything it returns is ASCII.
+- `file.ts` numbers the objects, writes them and records where each one is.
+  An object written twice, or referred to and never written, is an error
+  rather than a broken file.
+- `content.ts` draws on one page and `fonts.ts` writes a font's objects;
+  `document.ts` puts them and `information.ts`'s metadata together.
+
+Coordinates are in points from the bottom left corner of the page, upward, in
+this layer only.
+
+Long work awaits `slicer.pause()` between pieces, never once per object: an
+`await` for each of a large table's cells takes several times as long.
+
+The same input gives the same bytes in the same runtime, so nothing here reads
+the clock for its output or a random number.
+
+## State
+
+| Machine                | File                      | States                                                                | Tests                          |
+| ---------------------- | ------------------------- | --------------------------------------------------------------------- | ------------------------------ |
+| `Mode` of a page drawn | `src/document/content.ts` | `graphics`, `text` (inside a text object, with where its line starts) | `src/document/content.test.ts` |
+
+The convention is in the root [State](../../AGENTS.md#state) section.
+
+## Commands
+
+```bash
+pnpm --filter @gridkitjs/export-pdf test        # Vitest
+pnpm --filter @gridkitjs/export-pdf typecheck
+pnpm --filter @gridkitjs/export-pdf lint
+pnpm --filter @gridkitjs/export-pdf build       # tsup, only for publishing
+```
+
+## Tests
+
+Vitest, in two places:
+
+- `src/**/*.test.ts`, next to the code, for what needs no reader.
+- `tests/`, for whole files read back. It has a `tsconfig.json` of its own,
+  with Node and the DOM, so that neither reaches `src/`.
+
+`tests/support/readPdf.ts` reads a file with three programs that share no code
+with the writer: `readPdf` (pdf.js: pages, texts, positions, metadata; fails
+on any warning), `renderPdf` (PDFium: texts and the drawn colours) and
+`checkSyntax` (`qpdf --check`). pdf.js repairs a broken cross-reference table
+silently, so a new kind of object is always checked with qpdf too. The readers
+are `devDependencies`; nothing under `src/` may import one.
+
+Never compare a file's bytes with a stored copy: another runtime compresses
+differently.
+
+## Releasing
+
+Private until its first release, so it takes no changeset yet: nothing
+releases it.

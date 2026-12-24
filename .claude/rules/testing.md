@@ -23,7 +23,9 @@ pnpm test                            # all packages
 pnpm --filter @gridkitjs/core test     # one package
 ```
 
-`react` and `dom` each have their own Vitest notes in their `AGENTS.md`.
+`react`, `dom` and `export-pdf` each have their own Vitest notes in their
+`AGENTS.md`; `export-pdf` keeps the tests that read whole files back in
+`tests/`, beside `src/`.
 Prefer testing logic in `core`, where no DOM is required.
 
 ## Playwright component tests

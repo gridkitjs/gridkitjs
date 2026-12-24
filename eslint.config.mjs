@@ -8,6 +8,7 @@ const GRID_PACKAGES = [
   "@gridkitjs/dom",
   "@gridkitjs/react",
   "@gridkitjs/export-xlsx",
+  "@gridkitjs/export-pdf",
 ];
 
 // The form-library adapters, built on the forms. No other package imports one.
@@ -50,6 +51,29 @@ const adapterBlock = ({ folder, library, otherLibraries }) => ({
               ),
             ],
             message: `${folder} binds ${library} only, see AGENTS.md`,
+          },
+        ],
+      },
+    ],
+  },
+});
+
+/**
+ * One layer of the PDF writer's source, which may import only the paths
+ * `allowed` matches, each a regular expression for a whole path. Naming what
+ * is allowed also keeps third-party code out.
+ */
+const pdfLayerBlock = ({ files, allowed }) => ({
+  files: files.map((file) => `packages/export-pdf/src/${file}`),
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        patterns: [
+          {
+            regex: `^(?!(?:${allowed.join("|")})$)`,
+            message:
+              "this layer of export-pdf may not import it, see its AGENTS.md; no layer imports third-party code",
           },
         ],
       },
@@ -166,6 +190,46 @@ export default tseslint.config(
     },
   },
   {
+    // The pdf writer is held to core's rule too. Its source is narrowed
+    // further by the layer blocks below; this one covers the rest.
+    files: ["packages/export-pdf/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: banned([
+                "react",
+                "react-dom",
+                "@gridkitjs/react",
+                "@gridkitjs/dom",
+                "@gridkitjs/forms-dom",
+                "@gridkitjs/forms",
+                "@gridkitjs/forms-lookup",
+                ...FORMS_ADAPTERS,
+              ]),
+              message: "export-pdf is framework- and DOM-free, see AGENTS.md",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  pdfLayerBlock({
+    files: ["*.ts"],
+    allowed: ["\\./.+", "@gridkitjs/core", "vitest"],
+  }),
+  pdfLayerBlock({ files: ["platform.ts", "errors.ts"], allowed: [] }),
+  pdfLayerBlock({
+    files: ["document/**"],
+    allowed: ["\\./.+", "\\.\\./(?:platform|errors)", "vitest"],
+  }),
+  pdfLayerBlock({
+    files: ["font/**"],
+    allowed: ["\\./.+", "\\.\\./errors", "vitest"],
+  }),
+  {
     // forms-core runs anywhere a field can be driven from: no DOM (its
     // tsconfig's `lib`), no framework, and nothing from the workspace.
     files: ["packages/forms-core/**"],
@@ -253,6 +317,7 @@ export default tseslint.config(
                 "@gridkitjs/core",
                 "@gridkitjs/dom",
                 "@gridkitjs/export-xlsx",
+                "@gridkitjs/export-pdf",
               ]),
               message:
                 "forms-lookup uses the grid only through @gridkitjs/react, see AGENTS.md",

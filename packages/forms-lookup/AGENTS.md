@@ -17,8 +17,8 @@ logic with no DOM goes in `forms-core`, browser behaviour in `forms-dom`.
 This package adds the grid parts and the public `Lookup`.
 
 The boundary is enforced, not just agreed: the `packages/forms-lookup/**`
-block of `eslint.config.mjs` refuses `@gridkitjs/core`, `@gridkitjs/dom`
-and `@gridkitjs/export-xlsx` and the form-library adapters
+block of `eslint.config.mjs` refuses `@gridkitjs/core`, `@gridkitjs/dom`,
+`@gridkitjs/export-xlsx` and `@gridkitjs/export-pdf` and the form-library adapters
 (`@gridkitjs/forms-react-hook-form`, `@gridkitjs/forms-tanstack-form`),
 every other package's block refuses
 `@gridkitjs/forms-lookup`, and TypeScript resolves only what
