@@ -1,4 +1,4 @@
-import type { ExportWriteContext, ExportWriter } from "@gridkitjs/core";
+import type { ExportWriter } from "@gridkitjs/core";
 
 import { invalidOptionError } from "../errors";
 import type { CellStyleFunction, PdfCellContext } from "./cellStyles";
@@ -8,9 +8,11 @@ import {
   readColumns,
 } from "./columnOptions";
 import { createFontLoader, type FontLoader, type PdfFonts } from "./fontLoader";
-import { readChoice } from "./optionValues";
+import { checkMetadata, informationOf, type PdfMetadata } from "./metadata";
+import { readChoice, readDate } from "./optionValues";
 import { type PdfPageOptions, readPageOptions } from "./pageOptions";
 import { type PdfCellStyle, type PdfStyles, readStyles } from "./styles";
+import { type TextOption, titlesOf } from "./titles";
 import { writeDocument } from "./writeDocument";
 
 /**
@@ -30,11 +32,17 @@ export interface PdfWriterOptions<Row = unknown> {
   readonly fonts?: PdfFonts | undefined;
   /**
    * A heading above the table on the first page, and the document's title. A
-   * function is asked per export. None by default; the document's title is
-   * then the export's `fileName`.
+   * function is asked per export. Defaults to the grid's `label`; `""` leaves
+   * it out.
    */
-  readonly title?:
-    string | ((context: ExportWriteContext) => string) | undefined;
+  readonly title?: TextOption | undefined;
+  /** A line under the title. A function is asked per export. */
+  readonly subtitle?: TextOption | undefined;
+  /**
+   * When the document was made, in a line under those: `true` for its
+   * `metadata.creationDate`, or a `Date` to print instead. Off by default.
+   */
+  readonly timestamp?: boolean | Date | undefined;
   /**
    * How single columns are laid out and look, by column id, as in
    * `{ notes: { width: "fill", maxLines: 4 } }`. An id the grid has no column
@@ -52,6 +60,8 @@ export interface PdfWriterOptions<Row = unknown> {
    */
   readonly cellStyle?:
     ((context: PdfCellContext<Row>) => PdfCellStyle | undefined) | undefined;
+  /** The document's properties: its author, its language and so on. */
+  readonly metadata?: PdfMetadata | undefined;
   /**
    * What to do about a character the font does not have, such as an emoji.
    * `"warn"`, the default, draws a box or a question mark in its place and
@@ -67,9 +77,6 @@ export interface PdfWriterOptions<Row = unknown> {
   readonly unsupportedText?: "error" | "replace" | undefined;
 }
 
-/** What a document without any other name is called. */
-const DEFAULT_TITLE = "Export";
-
 function createLoader(fonts: PdfFonts | undefined): FontLoader | undefined {
   if (fonts === undefined) return undefined;
   // Required by its type, which an app in plain JavaScript does not see.
@@ -80,21 +87,6 @@ function createLoader(fonts: PdfFonts | undefined): FontLoader | undefined {
     );
   }
   return createFontLoader(fonts);
-}
-
-/** The title in a document's properties, which a reader shows as its name. */
-function documentTitle(title: string, { options }: ExportWriteContext): string {
-  if (title !== "") return title;
-  const { fileName } = options;
-  return typeof fileName === "string" && fileName !== ""
-    ? fileName
-    : DEFAULT_TITLE;
-}
-
-/** The grid's first language, else the runtime's. */
-function languageOf({ locale }: ExportWriteContext): string {
-  const first = typeof locale === "string" ? locale : locale?.[0];
-  return first ?? new Intl.DateTimeFormat().resolvedOptions().locale;
 }
 
 /**
@@ -113,10 +105,13 @@ export function pdfWriter<Row = unknown>(
   options: PdfWriterOptions<Row> = {},
 ): ExportWriter {
   const {
-    title = "",
+    timestamp,
+    metadata = {},
     missingGlyphs = "warn",
     unsupportedText = "error",
   } = options;
+  if (typeof timestamp === "object") readDate(timestamp, "timestamp");
+  checkMetadata(metadata);
   readChoice("warn", "error")(missingGlyphs, "missingGlyphs");
   readChoice("error", "replace")(unsupportedText, "unsupportedText");
   const cellStyle: CellStyleFunction | undefined = options.cellStyle;
@@ -131,19 +126,16 @@ export function pdfWriter<Row = unknown>(
     mimeType: "application/pdf",
     write: async (table, context) => {
       checkColumnIds(columns, context.columnIds);
-      const heading = typeof title === "function" ? title(context) : title;
+      const date = metadata.creationDate ?? new Date();
+      const titles = titlesOf(options, context, date);
       return writeDocument(table, {
         page,
         loader,
-        title: heading,
+        titles,
         columns,
         styles,
         cellStyle,
-        information: {
-          title: documentTitle(heading, context),
-          language: languageOf(context),
-          creationDate: new Date(),
-        },
+        information: informationOf(metadata, titles.title, context, date),
         policy: { missingGlyphs, unsupportedText },
       });
     },

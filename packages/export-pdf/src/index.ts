@@ -4,6 +4,7 @@ export type { PdfCellContext } from "./writer/cellStyles";
 export type { PdfColumnOptions } from "./writer/columnOptions";
 export type { PdfFileSource } from "./writer/fileSource";
 export type { PdfFonts } from "./writer/fontLoader";
+export type { PdfMetadata } from "./writer/metadata";
 export type { PdfColor, PdfLength } from "./writer/optionValues";
 export type { PdfMargins, PdfPageOptions } from "./writer/pageOptions";
 export type { PdfWriterOptions } from "./writer/pdfWriter";

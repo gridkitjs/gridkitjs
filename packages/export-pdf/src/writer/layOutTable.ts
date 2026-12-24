@@ -22,12 +22,12 @@ import { type CellStyleFunction, createCellStyles } from "./cellStyles";
 import { type ColumnSettings, columnSpec } from "./columnOptions";
 import type { DrawnCellStyle, DrawnTextStyle, Look } from "./look";
 import type { PageBox } from "./pageOptions";
+import type { Titles } from "./titles";
 
 export interface LayoutInput {
   readonly page: PageBox;
   readonly fitToWidth: FitToWidth;
-  /** Above the table on the first page, `""` for none. */
-  readonly title: string;
+  readonly titles: Titles;
   readonly look: Look;
   readonly cellStyle: CellStyleFunction | undefined;
   readonly settings: ColumnSettings;
@@ -47,13 +47,18 @@ export interface LaidOutTable {
 }
 
 function headingTexts(
-  title: string,
+  { title, subtitle, timestamp }: Titles,
   look: Look,
 ): readonly HeadingText<DrawnTextStyle>[] {
-  if (title === "") return [];
-  const { measurer } = look.title.typeface;
-  const text = measurer.prepare(title, { part: "title" });
-  return [{ text, style: look.title }];
+  const prepare = (part: string, text: string, style: DrawnTextStyle) =>
+    text === ""
+      ? []
+      : [{ text: style.typeface.measurer.prepare(text, { part }), style }];
+  return [
+    ...prepare("title", title, look.title),
+    ...prepare("subtitle", subtitle, look.subtitle),
+    ...prepare("timestamp", timestamp, look.subtitle),
+  ];
 }
 
 /** Finds a place for everything on the pages, without drawing any of it. */
@@ -61,7 +66,7 @@ export function* layOutTable(
   table: ExportTable,
   input: LayoutInput,
 ): Work<LaidOutTable> {
-  const { page, fitToWidth, title, look, cellStyle, settings, issues } = input;
+  const { page, fitToWidth, look, cellStyle, settings, issues } = input;
   const { margin } = page;
   const width = page.width - margin.left - margin.right;
   const { padding, pageFooter } = look;
@@ -69,7 +74,7 @@ export function* layOutTable(
     throw invalidOptionError("styles.cellPadding leaves no room for any text.");
   }
 
-  const heading = headingTexts(title, look);
+  const heading = headingTexts(input.titles, look);
   const tableRows = yield* readTable(table, {
     ...createCellStyles(look, table.columns, cellStyle),
     prepare: (text, { typeface }, place) =>

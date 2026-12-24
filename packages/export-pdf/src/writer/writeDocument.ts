@@ -14,6 +14,7 @@ import { layOutTable } from "./layOutTable";
 import { createLook } from "./look";
 import type { PageSetup } from "./pageOptions";
 import type { StyleSheet } from "./styles";
+import type { Titles } from "./titles";
 import { createTypefaces } from "./typefaces";
 
 /** What a document is made with, beside its table. */
@@ -21,8 +22,7 @@ export interface DocumentInput {
   readonly page: PageSetup;
   /** Loads the app's fonts, or `undefined` to draw with the built-in ones. */
   readonly loader: FontLoader | undefined;
-  /** Above the table on the first page, `""` for none. */
-  readonly title: string;
+  readonly titles: Titles;
   readonly columns: ColumnSettings;
   readonly styles: StyleSheet;
   readonly cellStyle: CellStyleFunction | undefined;
@@ -47,7 +47,7 @@ export async function writeDocument(
   table: ExportTable,
   input: DocumentInput,
 ): Promise<Uint8Array> {
-  const { page: setup, loader, title, cellStyle, information } = input;
+  const { page: setup, loader, cellStyle, information } = input;
   const { columns: settings, styles: sheet } = input;
   const slicer = createSlicer();
   try {
@@ -69,7 +69,7 @@ export async function writeDocument(
       layOutTable(table, {
         page,
         fitToWidth,
-        title,
+        titles: input.titles,
         look,
         cellStyle,
         settings,
