@@ -153,6 +153,10 @@ that waits: every `slicer.pause()` and every load rejects once it aborts. The
 stopper also stops when the export ends in any other way, so that nothing
 goes on loading for an export that has failed.
 
+`progress.ts` counts what `onProgress` is told, in steps of a row: each row is
+read, given its height and drawn. The last report alone has `done` at the
+`total`, after the file is ready.
+
 Coordinates are in points from the bottom left corner of the page, upward, in
 `src/document/` only.
 
@@ -205,8 +209,8 @@ changing their tables.
 `tests/pdfWriter.test.ts` holds the tests of whole exports: a grouped grid
 through `exportFile`, and tables of unusual shapes. What each group of options
 does to a file has a test file of its own beside it: `cellStyle`, `columns`,
-`titles`, `pageBands` and `cancelling`. `tests/support/exports.ts` makes their
-tables and writes and reads them.
+`titles`, `pageBands`, `cancelling` and `progress`. `tests/support/exports.ts`
+makes their tables and writes and reads them.
 
 Never compare a file's bytes with a stored copy: another runtime compresses
 differently.

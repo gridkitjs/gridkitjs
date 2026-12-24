@@ -68,6 +68,11 @@ export function encodeUtf8(text: string): Uint8Array {
   return encoder.encode(text);
 }
 
+/** Milliseconds on a clock that only goes forward. */
+export function now(): number {
+  return performance.now();
+}
+
 /** Tells the developer about something in a file that was still written. */
 export function warn(message: string): void {
   console.warn(message);
@@ -219,12 +224,12 @@ function createWaiter(): {
  */
 export function createSlicer(signal: StopSignal): Slicer {
   const waiter = createWaiter();
-  let sliceStart = performance.now();
+  let sliceStart = now();
   return {
     pause: async () => {
-      if (performance.now() - sliceStart >= SLICE_MS) {
+      if (now() - sliceStart >= SLICE_MS) {
         await waiter.wait();
-        sliceStart = performance.now();
+        sliceStart = now();
       }
       if (signal.aborted) await unlessAborted(Promise.resolve(), signal);
     },

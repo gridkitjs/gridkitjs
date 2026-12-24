@@ -22,6 +22,7 @@ import { type ColumnSettings, columnSpec } from "./columnOptions";
 import type { DrawnCellStyle, DrawnTextStyle, Look } from "./look";
 import { createBands, type PageBandInput } from "./pageBands";
 import type { PageBox } from "./pageOptions";
+import type { Progress } from "./progress";
 import type { Titles } from "./titles";
 
 export interface LayoutInput {
@@ -33,6 +34,8 @@ export interface LayoutInput {
   readonly cellStyle: CellStyleFunction | undefined;
   readonly settings: ColumnSettings;
   readonly issues: TextIssues;
+  /** Told of each row twice: when it is read, and when it has its height. */
+  readonly progress: Progress;
 }
 
 export interface LaidOutRow extends MeasuredRow {
@@ -67,7 +70,8 @@ export function* layOutTable(
   table: ExportTable,
   input: LayoutInput,
 ): Work<LaidOutTable> {
-  const { page, fitToWidth, look, cellStyle, settings, issues } = input;
+  const { page, fitToWidth, look, cellStyle, settings, issues, progress } =
+    input;
   const { margin } = page;
   const width = page.width - margin.left - margin.right;
   const { padding } = look;
@@ -76,8 +80,13 @@ export function* layOutTable(
   }
 
   const heading = headingTexts(input.titles, look);
+  const styles = createCellStyles(look, table.columns, cellStyle);
   const tableRows = yield* readTable(table, {
-    ...createCellStyles(look, table.columns, cellStyle),
+    ...styles,
+    rowStyles: (kind, row, index) => {
+      progress.advance(1);
+      return styles.rowStyles(kind, row, index);
+    },
     prepare: (text, { typeface }, place) =>
       typeface.measurer.prepare(text, place),
   });
@@ -103,6 +112,7 @@ export function* layOutTable(
   const rows: LaidOutRow[] = [];
   yield* visitAll(tableRows, (row) => {
     rows.push({ row, ...layout.measure(row) });
+    progress.advance(1);
   });
 
   const pages = yield* layoutPages({

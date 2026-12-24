@@ -3,6 +3,7 @@ import type { ExportTable } from "@gridkitjs/core";
 import { createPdfDocument } from "../document/document";
 import type { DocumentInformation } from "../document/information";
 import { createWarnings } from "../errors";
+import { countRows } from "../layout/tableRows";
 import type { Work } from "../layout/work";
 import {
   createSlicer,
@@ -20,6 +21,7 @@ import { layOutTable } from "./layOutTable";
 import { createLook } from "./look";
 import type { PageBandInput } from "./pageBands";
 import type { PageSetup } from "./pageOptions";
+import { createProgress, type ProgressInput } from "./progress";
 import type { StyleSheet } from "./styles";
 import type { Titles } from "./titles";
 import { createTypefaces } from "./typefaces";
@@ -38,7 +40,11 @@ export interface DocumentInput {
   readonly policy: Omit<TextPolicy, "hasSuppliedFont">;
   /** What the app cancels the export with. */
   readonly signal: StopSignal | undefined;
+  readonly onProgress: ProgressInput["onProgress"];
 }
+
+/** Each row is read, then given its height, then drawn. */
+const STEPS_PER_ROW = 3;
 
 /** Runs work to its end, letting the page draw in between. */
 async function run<Result>(
@@ -78,6 +84,12 @@ export async function writeDocument(
       createTypefaces({ loader, document, issues, signal }),
     );
 
+    const rowCount = countRows(table);
+    const progress = createProgress({
+      onProgress: input.onProgress,
+      total: rowCount * STEPS_PER_ROW,
+      signal,
+    });
     const { fitToWidth } = setup;
     const laidOut = await run(
       layOutTable(table, {
@@ -89,16 +101,20 @@ export async function writeDocument(
         cellStyle,
         settings,
         issues,
+        progress,
       }),
       slicer,
     );
     const { width, height } = page;
+    const rowsPerPage = rowCount / laidOut.pages.bands.length;
     for (const content of drawPages(laidOut, page, look)) {
       await document.addPage({ width, height, content });
+      progress.advance(rowsPerPage);
       await slicer.pause();
     }
     const bytes = await document.finish();
     warnings.messages().forEach(warn);
+    progress.finish();
     return bytes;
   } finally {
     stop();

@@ -147,7 +147,7 @@ export function pdfWriter<Row = unknown>(
       const { title } = titles;
       const {
         locale,
-        options: { signal },
+        options: { signal, onProgress },
       } = context;
       return writeDocument(table, {
         page,
@@ -160,6 +160,7 @@ export function pdfWriter<Row = unknown>(
         information: informationOf(metadata, title, context, date),
         policy: { missingGlyphs, unsupportedText },
         signal,
+        onProgress,
       });
     },
   };

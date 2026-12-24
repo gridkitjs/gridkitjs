@@ -87,6 +87,17 @@ export function rowName(row: BodyRow): string {
   }
 }
 
+/** How many rows `readTable` gives. */
+export function countRows({
+  columns,
+  header,
+  rows,
+  footer,
+}: ExportTable): number {
+  if (columns.length === 0) return 0;
+  return rows.length + (header ? 1 : 0) + (footer === null ? 0 : 1);
+}
+
 /**
  * The rows of a table from top to bottom: the column names if it has them,
  * the body, and the grand total. A table without columns has no rows.
