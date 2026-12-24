@@ -48,6 +48,7 @@ function exportMenu<Row>(): MenuSubmenuEntry<Row> {
       "exportSelection.csv",
       "exportSelection.json",
       "exportSelection.xlsx",
+      "exportSelection.pdf",
     ],
   };
 }

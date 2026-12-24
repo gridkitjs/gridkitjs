@@ -49,15 +49,16 @@ An export from a row's menu still exports the whole grid, not the row; `exportSe
 
 ## The commands
 
-| Command                | Item                      | Shown when                                     |
-| ---------------------- | ------------------------- | ---------------------------------------------- |
-| `export.csv`           | Export to CSV             | Always.                                        |
-| `export.json`          | Export to JSON            | Always.                                        |
-| `export.xlsx`          | Export to Excel           | An `xlsx` writer is registered.                |
-| `export.pdf`           | Export to PDF             | A `pdf` writer is registered.                  |
-| `exportSelection.csv`  | Export selection to CSV   | Rows are selected.                             |
-| `exportSelection.json` | Export selection to JSON  | Rows are selected.                             |
-| `exportSelection.xlsx` | Export selection to Excel | Rows are selected and an `xlsx` writer is too. |
+| Command                | Item                      | Shown when                                          |
+| ---------------------- | ------------------------- | --------------------------------------------------- |
+| `export.csv`           | Export to CSV             | Always.                                             |
+| `export.json`          | Export to JSON            | Always.                                             |
+| `export.xlsx`          | Export to Excel           | An `xlsx` writer is registered.                     |
+| `export.pdf`           | Export to PDF             | A `pdf` writer is registered.                       |
+| `exportSelection.csv`  | Export selection to CSV   | Rows are selected.                                  |
+| `exportSelection.json` | Export selection to JSON  | Rows are selected.                                  |
+| `exportSelection.xlsx` | Export selection to Excel | Rows are selected and an `xlsx` writer is too.      |
+| `exportSelection.pdf`  | Export selection to PDF   | Rows are selected and a `pdf` writer is registered. |
 
 Each shows in the toolbar, a row's menu and the body's menu, never a header's or a group's, and is disabled while there is nothing to export. They report to `onCommand` like any command. See [built-in commands](/docs/core/commands#built-in-commands).
 
@@ -136,7 +137,7 @@ The workbook holds what a CSV would, with numbers, dates and booleans stored as 
 
 GridKit ships no PDF writer. To save a PDF, the user prints the grid and chooses "Save as PDF" in the print dialog — see [Save as PDF](/docs/react/printing#save-as-pdf). The browser draws the text itself, so every script reads correctly with no font to supply.
 
-A programmatic PDF is the app's own: register a writer with `format: "pdf"` and "Export to PDF" appears in the dropdown, with `export.pdf` running it. This sketch builds one on jsPDF and its autoTable plugin, named only as an example — any PDF library does. jsPDF's built-in fonts cover Latin text only, so for Cyrillic or other scripts the app must embed a font file of its own (`doc.addFileToVFS` and `doc.addFont`) and carry it in its bundle.
+A programmatic PDF is the app's own: register a writer with `format: "pdf"` and "Export to PDF" appears in the dropdown, with `export.pdf` running it, and "Export selection to PDF" while rows are selected. This sketch builds one on jsPDF and its autoTable plugin, named only as an example — any PDF library does. jsPDF's built-in fonts cover Latin text only, so for Cyrillic or other scripts the app must embed a font file of its own (`doc.addFileToVFS` and `doc.addFont`) and carry it in its bundle.
 
 ```ts
 import { jsPDF } from "jspdf";
@@ -190,7 +191,7 @@ A format with no built-in command of its own, like `html` here, is reached throu
 | `export`        | `GridExportOptions`       |         | How the grid exports unless a call says otherwise — see [options](#options). |
 | `exportWriters` | `readonly ExportWriter[]` |         | Formats beyond CSV and JSON, by `format`; one replaces a built-in's.         |
 
-The dropdown's name, every export item's label and the "Export failed" announcement are messages — `exportMenu`, `exportCsv`, `exportJson`, `exportXlsx`, `exportPdf`, `exportSelectionCsv`, `exportSelectionJson`, `exportSelectionXlsx` and `exportFailed` — see [localization](/docs/react/localization).
+The dropdown's name, every export item's label and the "Export failed" announcement are messages — `exportMenu`, `exportCsv`, `exportJson`, `exportXlsx`, `exportPdf`, `exportSelectionCsv`, `exportSelectionJson`, `exportSelectionXlsx`, `exportSelectionPdf` and `exportFailed` — see [localization](/docs/react/localization).
 
 ## See also
 

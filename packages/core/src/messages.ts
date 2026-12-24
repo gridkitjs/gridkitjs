@@ -271,6 +271,8 @@ export interface GridMessages {
   exportSelectionJson: string;
   /** `exportSelection.xlsx` */
   exportSelectionXlsx: string;
+  /** `exportSelection.pdf` */
+  exportSelectionPdf: string;
   /**
    * Announced when an export's writer fails or the browser refuses its
    * download, so no file is saved.
@@ -569,6 +571,7 @@ export function createDefaultMessages(locale?: FormatLocale): GridMessages {
     exportSelectionCsv: "Export selection to CSV",
     exportSelectionJson: "Export selection to JSON",
     exportSelectionXlsx: "Export selection to Excel",
+    exportSelectionPdf: "Export selection to PDF",
     exportFailed: "Export failed",
     exportCancelled: "Export cancelled",
     editCell: "Edit cell",

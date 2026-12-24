@@ -146,6 +146,7 @@ describe("builtInCommands", () => {
       "exportSelection.csv",
       "exportSelection.json",
       "exportSelection.xlsx",
+      "exportSelection.pdf",
       "edit.cell",
       "copy.cell",
       "copy.row",
@@ -1256,7 +1257,7 @@ describe("exportSelection", () => {
     expect(savedFile(command.host)).toMatchObject({ content: "1 3" });
   });
 
-  test("labels JSON and Excel, Excel showing only with an xlsx writer", () => {
+  test("labels JSON, Excel and PDF, the last two showing only with their writers", () => {
     const controller = create({ defaultRowSelection: ["1"] });
 
     expect(builtIn("exportSelection.json", controller, GRID).label()).toBe(
@@ -1265,20 +1266,23 @@ describe("exportSelection", () => {
     expect(builtIn("exportSelection.json", controller, GRID).visible()).toBe(
       true,
     );
-    expect(builtIn("exportSelection.xlsx", controller, GRID).visible()).toBe(
-      false,
-    );
+    for (const [id, format, label] of [
+      ["exportSelection.xlsx", "xlsx", "Export selection to Excel"],
+      ["exportSelection.pdf", "pdf", "Export selection to PDF"],
+    ] as const) {
+      expect(builtIn(id, controller, GRID).visible()).toBe(false);
 
-    const withXlsx = builtIn(
-      "exportSelection.xlsx",
-      create({
-        defaultRowSelection: ["1"],
-        exportWriters: [idsWriter("xlsx")],
-      }),
-      GRID,
-    );
-    expect(withXlsx.label()).toBe("Export selection to Excel");
-    expect(withXlsx.visible()).toBe(true);
+      const command = builtIn(
+        id,
+        create({
+          defaultRowSelection: ["1"],
+          exportWriters: [idsWriter(format)],
+        }),
+        GRID,
+      );
+      expect(command.label()).toBe(label);
+      expect(command.visible()).toBe(true);
+    }
   });
 });
 

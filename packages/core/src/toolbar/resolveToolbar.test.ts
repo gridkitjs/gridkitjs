@@ -445,6 +445,23 @@ describe("resolveToolbar: the export entry", () => {
     expect(menuOutline(menu)).toEqual(["export.csv", "export.json"]);
   });
 
+  test("lists PDF with a writer for it, and its selection export last", () => {
+    const controller = create({
+      defaultRowSelection: ["2"],
+      exportWriters: [{ ...xlsxWriter, format: "pdf" }],
+    });
+
+    expect(menuOutline(resolve(["export"], { controller })[0])).toEqual([
+      "export.csv",
+      "export.json",
+      "export.pdf",
+      "---",
+      "exportSelection.csv",
+      "exportSelection.json",
+      "exportSelection.pdf",
+    ]);
+  });
+
   test("lists xlsx with a writer for it, and the selection exports while rows are selected", () => {
     const controller = create({
       defaultRowSelection: ["2"],
