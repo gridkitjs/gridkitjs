@@ -121,12 +121,16 @@ export function tableTooWideError(columnCount: number): PdfExportError {
   );
 }
 
-/** The page's header and footer take the whole page. */
+/** An option that cannot be used. `problem` is a sentence that names it. */
+export function invalidOptionError(problem: string): PdfExportError {
+  return new PdfExportError("invalid-option", `pdfWriter: ${problem}`);
+}
+
+/** What stands above and below the table takes the whole page. */
 export function noRoomForTableError(): PdfExportError {
-  return new PdfExportError(
-    "invalid-option",
-    "pdfWriter: pageHeader and pageFooter leave no room for the table on the page. " +
-      "Shorten them, or use a larger page or smaller margins.",
+  return invalidOptionError(
+    "the header and footer of the pages leave no room for the table. " +
+      "Use a larger page or smaller margins.",
   );
 }
 
