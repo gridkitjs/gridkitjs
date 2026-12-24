@@ -400,6 +400,21 @@ describe("tables of unusual shapes", () => {
     expect(contentOf(pages)).toContain("after");
   });
 
+  test("with wrapped text keeps its words apart", async () => {
+    const text = "One of them is internationalization.";
+    const table = tableOf([[text]], { header: false });
+    const [page] = await renderPdf(
+      await write(table, {
+        columns: { c0: { width: 60 } },
+        pageFooter: false,
+      }),
+    );
+    const lines = page?.text.split("\r\n") ?? [];
+
+    expect(lines.length).toBeGreaterThan(3);
+    expect(lines.join("")).toBe(text);
+  });
+
   test("with long unbroken words cuts them and loses none", async () => {
     const word = "Wm0123456789".repeat(100);
     const table = tableOf([[word, "short", word]], { header: false });

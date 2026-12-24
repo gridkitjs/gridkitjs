@@ -49,7 +49,9 @@ function drawLines(
       color,
       x: x(line.x),
       y: y(line.baseline),
-      text: typeface.encode(line.text),
+      // The space keeps two words apart for whoever copies the text, or has
+      // it read aloud.
+      text: typeface.encode(line.endsWord ? `${line.text} ` : line.text),
       imitate: typeface.imitate,
     });
   }

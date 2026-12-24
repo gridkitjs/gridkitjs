@@ -9,6 +9,7 @@ import {
   lineHeightOf,
   type PlacedLine,
   placeLines,
+  textLines,
   TOP_SHARES,
   wrapText,
 } from "./text";
@@ -263,7 +264,7 @@ export function createRowLayout(
             ? [{ box, lines: [], image: placeImage(image, area, style) }]
             : [{ box, lines: [] }];
         }
-        const lines = linesOf(box, measured, cell);
+        const lines = textLines(box.text, linesOf(box, measured, cell));
         // The parts of a row that is cut are read from the top of each page.
         const room =
           range === undefined

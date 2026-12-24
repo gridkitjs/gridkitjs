@@ -9,7 +9,7 @@ import {
 } from "./rowLayout";
 import type { TableCell, TableRow } from "./tableRows";
 import { PLAIN } from "./testing";
-import { type CellStyle, placeLines } from "./text";
+import { type CellStyle, placeLines, textLines } from "./text";
 
 const PADDING = { x: 5, y: 3 };
 const RULES = { padding: PADDING, maxLines: [] };
@@ -155,7 +155,7 @@ describe("a cell's lines", () => {
 
   test("have the face's height in the middle of theirs", () => {
     const style = { ...PLAIN, ascent: 1, descent: -0.5, lineHeight: 2.5 };
-    const [line] = placeLines(["a"], style, "left", {
+    const [line] = placeLines(textLines("a", ["a"]), style, "left", {
       x: 0,
       top: 0,
       width: 50,
