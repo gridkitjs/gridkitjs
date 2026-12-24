@@ -46,10 +46,19 @@ export interface TextRun {
     { readonly bold: boolean; readonly italic: boolean } | undefined;
 }
 
+/** A part of a page that leads to an address. */
+export interface PageLink {
+  /** In ASCII. */
+  readonly address: string;
+  /** What of the page it is: a rectangle for each of its lines. */
+  readonly areas: readonly Rectangle[];
+}
+
 /** What a finished page's content is and draws with. */
 export interface FinishedContent {
   readonly data: Uint8Array;
   readonly fonts: ReadonlySet<PageFont>;
+  readonly links: readonly PageLink[];
 }
 
 /**
@@ -66,6 +75,8 @@ export interface PageContent {
   readonly showText: (run: TextRun) => void;
   /** Runs `draw`, showing only what of it falls inside `rectangle`. */
   readonly clip: (rectangle: Rectangle, draw: () => void) => void;
+  /** Makes a link of a part of the page, which draws nothing. */
+  readonly addLink: (link: PageLink) => void;
   readonly finish: () => FinishedContent;
 }
 
@@ -127,6 +138,7 @@ function rectanglePath({ x, y, width, height }: Rectangle): string {
 export function createPageContent(): PageContent {
   const operators: string[] = [];
   const fonts = new Set<PageFont>();
+  const links: PageLink[] = [];
   let mode: Mode = { kind: "graphics" };
   let state = INITIAL_STATE;
 
@@ -204,9 +216,12 @@ export function createPageContent(): PageContent {
       operators.push("Q");
       state = outside;
     },
+    addLink: (link) => {
+      links.push(link);
+    },
     finish: () => {
       enterGraphics();
-      return { data: encodeUtf8(operators.join("\n")), fonts };
+      return { data: encodeUtf8(operators.join("\n")), fonts, links };
     },
   };
 }

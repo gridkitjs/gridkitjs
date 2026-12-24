@@ -33,6 +33,8 @@ export interface CellBox<Style extends CellStyle = CellStyle> {
   readonly indent: number;
   readonly text: string;
   readonly style: Style;
+  /** The address the text leads to. */
+  readonly link: string | undefined;
   readonly alignment: ColumnAlignment;
   /** Whether an earlier page across has it too. */
   readonly isRepeated: boolean;
@@ -158,7 +160,10 @@ export function createRowLayout(
     const [first] = columns;
     if (row.label === undefined || first === undefined) return undefined;
     if (slice > 0 && !first.isRepeated) return undefined;
-    const { level, texts, style } = row.label;
+    const { level, cells } = row.label;
+    const cell = cells[first.index];
+    if (cell === undefined) return undefined;
+    const { text, style, link } = cell;
     const span = labelSpan(row, columns);
     const last = columns[span - 1] ?? first;
     const width = last.x + last.width - first.x;
@@ -172,8 +177,9 @@ export function createRowLayout(
         level * LEVEL_INDENT,
         Math.max(0, width - 2 * padding.x) * MOST_INDENT,
       ),
-      text: texts[first.index] ?? "",
+      text,
       style,
+      link,
       alignment: "left",
       isRepeated: first.isRepeated,
     };
@@ -191,7 +197,7 @@ export function createRowLayout(
       )) {
         const cell = row.cells[index];
         if (cell === undefined) continue;
-        const { text, style } = cell;
+        const { text, style, link } = cell;
         boxes.push({
           slice,
           column: index,
@@ -201,6 +207,7 @@ export function createRowLayout(
           indent: 0,
           text,
           style,
+          link,
           alignment: style.alignment,
           isRepeated,
         });

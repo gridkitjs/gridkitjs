@@ -53,6 +53,41 @@ function drawLines(
   }
 }
 
+/** How thick the line under a link is, and how far down, by the text's size. */
+const UNDERLINE_WIDTH = 0.05;
+const UNDERLINE_DROP = 0.12;
+
+/** Makes a link of a cell that is one, with a line under its text. */
+function drawLink(
+  content: PageContent,
+  { box, lines }: PlacedCell<DrawnCellStyle>,
+  { x, y, scale }: Frame,
+): void {
+  const { link, style } = box;
+  if (link === undefined) return;
+  const { measurer, fontSize, ascent, descent, color } = style;
+  const areas = lines.flatMap((line) => {
+    const width = measurer.measure(line.text) * fontSize;
+    if (width === 0) return [];
+    const under = y(line.baseline + UNDERLINE_DROP * fontSize);
+    content.strokeLine({
+      from: [x(line.x), under],
+      to: [x(line.x + width), under],
+      width: UNDERLINE_WIDTH * fontSize * scale,
+      color,
+    });
+    return [
+      {
+        x: x(line.x),
+        y: y(line.baseline - descent * fontSize),
+        width: width * scale,
+        height: (ascent - descent) * fontSize * scale,
+      },
+    ];
+  });
+  if (areas.length > 0) content.addLink({ address: link, areas });
+}
+
 /** A row, or the part of one, on a page. */
 interface PlacedRow {
   readonly top: number;
@@ -203,6 +238,9 @@ function drawPage(
   const columns = table && fit.slices[table.slice];
   for (const row of rows) fillRow(content, row, frame);
   drawBorders(content, rows, columns?.width ?? 0, look.borders, frame);
+  for (const { cells } of rows) {
+    for (const cell of cells) drawLink(content, cell, frame);
+  }
 
   const headingFrame = frameAt(page, pages.bodyTop);
   for (const { line, style } of heading?.lines ?? []) {

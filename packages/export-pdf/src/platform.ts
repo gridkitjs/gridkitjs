@@ -34,6 +34,7 @@ declare const performance: { readonly now: () => number };
 declare const TextEncoder: new () => {
   readonly encode: (text: string) => Uint8Array;
 };
+declare const URL: new (address: string) => Address;
 declare const console: { readonly warn: (message: string) => void };
 
 interface ByteReader {
@@ -161,6 +162,26 @@ export async function fetchBytes(
     throw new Error(`${String(response.status)} ${response.statusText}`.trim());
   }
   return new Uint8Array(await response.arrayBuffer());
+}
+
+/** A whole address, as the platform reads it. */
+export interface Address {
+  /** In lower case and with its colon: `"https:"`. */
+  readonly protocol: string;
+  /** All of it, in ASCII. */
+  readonly href: string;
+}
+
+/**
+ * Reads an address the way a browser does, which drops the white space that
+ * could hide what it starts with. `undefined` for a relative one.
+ */
+export function parseAddress(address: string): Address | undefined {
+  try {
+    return new URL(address);
+  } catch {
+    return undefined;
+  }
 }
 
 /** Whether an address can only be fetched from a page, and this is not one. */

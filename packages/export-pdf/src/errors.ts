@@ -226,6 +226,16 @@ const WARNING_TEXTS = {
     "The PDF has boxes or question marks in the place of text the writer cannot lay out: " +
     `${list(scripts.items, LISTED_IN_WARNING)}, first in ${describePlace(scripts.first)}. ` +
     'Print the grid and choose "Save as PDF" to have that text.',
+  "unsafe-link": ({ items, first }: Findings) => {
+    const addresses = Array.from(items, (address) =>
+      JSON.stringify(shortened(address)),
+    );
+    return (
+      "The PDF has plain text in the place of links it cannot have: " +
+      `${list(addresses, LISTED_IN_WARNING)}, first in ${describePlace(first)}. ` +
+      'A link needs a whole address that starts with "http:", "https:", "mailto:" or "tel:".'
+    );
+  },
 } as const;
 
 export type WarningKind = keyof typeof WARNING_TEXTS;

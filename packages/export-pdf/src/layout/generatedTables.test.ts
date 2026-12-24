@@ -6,7 +6,7 @@ import { type ColumnSpec, type ColumnWidth, fitColumns } from "./columnWidths";
 import { type LaidOutPages, layoutPages } from "./pages";
 import { createRowLayout, type PlacedCell } from "./rowLayout";
 import { readTable, type TableRow } from "./tableRows";
-import { finish, PLAIN } from "./testing";
+import { finish, PLAIN, readerOf } from "./testing";
 
 const PADDING = { x: 4, y: 2 };
 const TOLERANCE = 1e-6;
@@ -116,19 +116,17 @@ function layOut(seed: number): LaidOut {
   const headingHeight = below(120);
 
   const rows = finish(
-    readTable(table, {
-      rowStyles: (kind) =>
-        table.columns.map(() => ({
-          ...PLAIN,
-          fontSize: kind === "header" ? 12 : chance(5) ? 18 : 8,
-          lineHeight: 1.25,
-          alignment: (["left", "center", "right"] as const)[below(3)] ?? "left",
-          verticalAlignment:
-            (["top", "middle", "bottom"] as const)[below(3)] ?? "top",
-        })),
-      labelStyle: () => PLAIN,
-      prepare: (text) => text,
-    }),
+    readTable(
+      table,
+      readerOf(table.columns, (kind) => ({
+        ...PLAIN,
+        fontSize: kind === "header" ? 12 : chance(5) ? 18 : 8,
+        lineHeight: 1.25,
+        alignment: (["left", "center", "right"] as const)[below(3)] ?? "left",
+        verticalAlignment:
+          (["top", "middle", "bottom"] as const)[below(3)] ?? "top",
+      })),
+    ),
   );
   const specs = table.columns.map((column): ColumnSpec => ({
     width: makeWidth(choices, column.width),
@@ -212,7 +210,9 @@ function expectedTexts(
     rows.flatMap(({ cells, label }, row) =>
       cells.flatMap(({ text }, column): [string, string][] => {
         const isLabel = label !== undefined && column === labelColumns.get(row);
-        const own = withoutSpaces(isLabel ? (label.texts[column] ?? "") : text);
+        const own = withoutSpaces(
+          isLabel ? (label.cells[column]?.text ?? "") : text,
+        );
         return own === "" ? [] : [[`${String(row)}/${String(column)}`, own]];
       }),
     ),

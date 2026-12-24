@@ -13,7 +13,7 @@ import {
   warn,
 } from "../platform";
 import { createTextIssues, type TextPolicy } from "../text/textIssues";
-import type { CellStyleFunction } from "./cellStyles";
+import type { CellFunctions } from "./cells";
 import type { ColumnSettings } from "./columnOptions";
 import { drawPages } from "./drawPages";
 import type { FontLoader } from "./fontLoader";
@@ -35,7 +35,7 @@ export interface DocumentInput {
   readonly bands: PageBandInput;
   readonly columns: ColumnSettings;
   readonly styles: StyleSheet;
-  readonly cellStyle: CellStyleFunction | undefined;
+  readonly functions: CellFunctions;
   readonly information: DocumentInformation;
   readonly policy: Omit<TextPolicy, "hasSuppliedFont">;
   /** What the app cancels the export with. */
@@ -66,7 +66,7 @@ export async function writeDocument(
   table: ExportTable,
   input: DocumentInput,
 ): Promise<Uint8Array> {
-  const { page: setup, loader, cellStyle, information } = input;
+  const { page: setup, loader, functions, information } = input;
   const { columns: settings, styles: sheet } = input;
   const { signal, stop } = createStopper(input.signal);
   const slicer = createSlicer(signal);
@@ -80,7 +80,12 @@ export async function writeDocument(
     );
     const { columns } = table;
     const look = await createLook(
-      { sheet, columns, settings, mayChange: cellStyle !== undefined },
+      {
+        sheet,
+        columns,
+        settings,
+        mayChange: functions.cellStyle !== undefined,
+      },
       createTypefaces({ loader, document, issues, signal }),
     );
 
@@ -98,9 +103,10 @@ export async function writeDocument(
         titles: input.titles,
         bands: input.bands,
         look,
-        cellStyle,
+        functions,
         settings,
         issues,
+        warnings,
         progress,
       }),
       slicer,

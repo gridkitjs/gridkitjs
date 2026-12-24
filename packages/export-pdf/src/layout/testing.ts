@@ -1,3 +1,6 @@
+import type { ExportColumn } from "@gridkitjs/core";
+
+import type { RowKind, TableReader } from "./tableRows";
 import type { CellStyle, TextMeasurer } from "./text";
 import type { Work } from "./work";
 
@@ -49,3 +52,20 @@ export const PLAIN: CellStyle = {
   alignment: "left",
   verticalAlignment: "top",
 };
+
+/** Reads the texts a table has, each in the style `styleOf` gives its cell. */
+export function readerOf(
+  columns: readonly ExportColumn[],
+  styleOf: (kind: RowKind, column?: ExportColumn) => CellStyle = () => PLAIN,
+): TableReader {
+  return {
+    rowCells: (kind, row) =>
+      columns.map((column, index) => ({
+        text:
+          row === undefined ? column.header : (row.cells[index]?.text ?? ""),
+        style: styleOf(kind, column),
+      })),
+    label: ({ label }) => ({ text: label, style: styleOf("group") }),
+    prepare: (text) => text,
+  };
+}

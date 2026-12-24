@@ -7,7 +7,7 @@ import { measureColumns } from "../src/layout/columnNeeds";
 import { fitColumns } from "../src/layout/columnWidths";
 import { createRowLayout } from "../src/layout/rowLayout";
 import { readTable } from "../src/layout/tableRows";
-import { finish } from "../src/layout/testing";
+import { finish, readerOf } from "../src/layout/testing";
 import type { CellStyle } from "../src/layout/text";
 import { createBuiltInFace } from "../src/text/builtInFace";
 import { createTextIssues } from "../src/text/textIssues";
@@ -61,8 +61,9 @@ test("real text stays on one line in a column made for it", () => {
   });
   const rows = finish(
     readTable(TABLE, {
-      rowStyles: () => TABLE.columns.map(({ alignment }) => style(alignment)),
-      labelStyle: () => style("left"),
+      ...readerOf(TABLE.columns, (_, column) =>
+        style(column?.alignment ?? "left"),
+      ),
       prepare: (text, { measurer: own }, place) =>
         own === measurer ? measurer.prepare(text, place) : text,
     }),

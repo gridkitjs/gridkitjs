@@ -12,6 +12,7 @@ import {
   informationDictionary,
   xmpPacket,
 } from "./information";
+import { writeLink } from "./links";
 import {
   type ObjectId,
   pdfArray,
@@ -84,6 +85,7 @@ export function createPdfDocument({
           pdfReference(font.id),
         ]),
       );
+      const links = content.links.map((link) => writeLink(file, link));
       file.add(
         id,
         pdfDictionary({
@@ -92,6 +94,8 @@ export function createPdfDocument({
           MediaBox: pdfNumbers([0, 0, width, height]),
           Resources: pdfDictionary({ Font: pdfDictionary(fonts) }),
           Contents: pdfReference(contents),
+          Annots:
+            links.length > 0 ? pdfArray(links.map(pdfReference)) : undefined,
         }),
       );
       await file.addStream(contents, content.data);

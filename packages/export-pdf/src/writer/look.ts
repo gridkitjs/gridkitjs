@@ -39,6 +39,11 @@ export interface Look {
     style: DrawnCellStyle,
     choices: StyleChoices,
   ) => DrawnCellStyle;
+  /**
+   * A style as a link has it: in the color of links, unless a color was asked
+   * for. The same object each time.
+   */
+  readonly link: (style: DrawnCellStyle) => DrawnCellStyle;
   readonly title: DrawnTextStyle;
   readonly subtitle: DrawnTextStyle;
   readonly pageHeader: DrawnTextStyle;
@@ -72,6 +77,9 @@ const PLAIN: FullStyle = {
   align: "left",
   verticalAlign: "top",
 };
+
+/** `#0b57d0`. */
+const LINK_COLOR: RgbColor = [0x0b / 0xff, 0x57 / 0xff, 0xd0 / 0xff];
 
 const EVERY_FACE: readonly FontStyle[] = [true, false].flatMap((bold) =>
   [true, false].map((italic) => ({ bold, italic })),
@@ -154,11 +162,21 @@ export async function createLook(
     total: rows.total.map(drawn),
   };
   const stripedCells = striped.map(drawn);
+  const links = new Map<DrawnCellStyle, DrawnCellStyle>();
 
   return {
     cells: (kind, isStriped) => (isStriped ? stripedCells : cells[kind]),
     label: drawn(label),
     change: (style, choices) => drawn({ ...style, ...choices }),
+    link: (style) => {
+      // Black that was asked for is another object than the default one.
+      if (style.color !== PLAIN.color) return style;
+      const known = links.get(style);
+      if (known !== undefined) return known;
+      const link = { ...style, color: LINK_COLOR };
+      links.set(style, link);
+      return link;
+    },
     title: drawn(title),
     subtitle: drawn(subtitle),
     pageHeader: drawn(pageHeader),

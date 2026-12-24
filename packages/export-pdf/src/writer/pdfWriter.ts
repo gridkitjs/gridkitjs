@@ -1,7 +1,8 @@
 import type { ExportWriter } from "@gridkitjs/core";
 
 import { invalidOptionError } from "../errors";
-import type { CellStyleFunction, PdfCellContext } from "./cellStyles";
+import type { PdfCellContent } from "./cellContent";
+import type { CellFunctions, PdfCellContext } from "./cells";
 import {
   checkColumnIds,
   type PdfColumnOptions,
@@ -73,6 +74,13 @@ export interface PdfWriterOptions<Row = unknown> {
    */
   readonly cellStyle?:
     ((context: PdfCellContext<Row>) => PdfCellStyle | undefined) | undefined;
+  /**
+   * Puts a link in the place of a cell's text, as in
+   * `{ kind: "link", href: order.url }`; `undefined` leaves the text. Called
+   * as `cellStyle` is, right after it for each cell.
+   */
+  readonly cellContent?:
+    ((context: PdfCellContext<Row>) => PdfCellContent | undefined) | undefined;
   /** The document's properties: its author, its language and so on. */
   readonly metadata?: PdfMetadata | undefined;
   /**
@@ -130,7 +138,10 @@ export function pdfWriter<Row = unknown>(
   const footer = pageFooter === false ? undefined : pageFooter;
   readChoice("warn", "error")(missingGlyphs, "missingGlyphs");
   readChoice("error", "replace")(unsupportedText, "unsupportedText");
-  const cellStyle: CellStyleFunction | undefined = options.cellStyle;
+  const functions: CellFunctions = {
+    cellStyle: options.cellStyle,
+    cellContent: options.cellContent,
+  };
   const columns = readColumns(options.columns);
   const styles = readStyles(options.styles);
   const page = readPageOptions(options.page);
@@ -156,7 +167,7 @@ export function pdfWriter<Row = unknown>(
         bands: { header, footer, context: { title, date, locale } },
         columns,
         styles,
-        cellStyle,
+        functions,
         information: informationOf(metadata, title, context, date),
         policy: { missingGlyphs, unsupportedText },
         signal,

@@ -46,8 +46,9 @@ function group(level: number, label: string, ...cells: readonly string[]) {
     cells: cells.map((text) => cell(text)),
     label: {
       level,
-      style: PLAIN,
-      texts: cells.map((text) => (text === "" ? label : `${label}  ${text}`)),
+      cells: cells.map((text) =>
+        cell(text === "" ? label : `${label}  ${text}`),
+      ),
     },
   } as const satisfies TableRow;
 }

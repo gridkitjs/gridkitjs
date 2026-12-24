@@ -1,6 +1,6 @@
 import type { ExportTable } from "@gridkitjs/core";
 
-import { invalidOptionError } from "../errors";
+import { invalidOptionError, type Warnings } from "../errors";
 import { measureColumns } from "../layout/columnNeeds";
 import {
   fitColumns,
@@ -17,7 +17,8 @@ import {
 import { readTable, type TableRow } from "../layout/tableRows";
 import { visitAll, type Work } from "../layout/work";
 import type { TextIssues } from "../text/textIssues";
-import { type CellStyleFunction, createCellStyles } from "./cellStyles";
+import { createContentReader } from "./cellContent";
+import { type CellFunctions, createCells } from "./cells";
 import { type ColumnSettings, columnSpec } from "./columnOptions";
 import type { DrawnCellStyle, DrawnTextStyle, Look } from "./look";
 import { createBands, type PageBandInput } from "./pageBands";
@@ -31,9 +32,10 @@ export interface LayoutInput {
   readonly titles: Titles;
   readonly bands: PageBandInput;
   readonly look: Look;
-  readonly cellStyle: CellStyleFunction | undefined;
+  readonly functions: CellFunctions;
   readonly settings: ColumnSettings;
   readonly issues: TextIssues;
+  readonly warnings: Warnings;
   /** Told of each row twice: when it is read, and when it has its height. */
   readonly progress: Progress;
 }
@@ -70,8 +72,7 @@ export function* layOutTable(
   table: ExportTable,
   input: LayoutInput,
 ): Work<LaidOutTable> {
-  const { page, fitToWidth, look, cellStyle, settings, issues, progress } =
-    input;
+  const { page, fitToWidth, look, settings, issues, progress } = input;
   const { margin } = page;
   const width = page.width - margin.left - margin.right;
   const { padding } = look;
@@ -80,12 +81,17 @@ export function* layOutTable(
   }
 
   const heading = headingTexts(input.titles, look);
-  const styles = createCellStyles(look, table.columns, cellStyle);
+  const cells = createCells({
+    look,
+    columns: table.columns,
+    functions: input.functions,
+    readContent: createContentReader(look, input.warnings),
+  });
   const tableRows = yield* readTable(table, {
-    ...styles,
-    rowStyles: (kind, row, index) => {
+    ...cells,
+    rowCells: (kind, row, index) => {
       progress.advance(1);
-      return styles.rowStyles(kind, row, index);
+      return cells.rowCells(kind, row, index);
     },
     prepare: (text, { typeface }, place) =>
       typeface.measurer.prepare(text, place),

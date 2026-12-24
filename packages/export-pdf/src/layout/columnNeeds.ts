@@ -58,12 +58,12 @@ export function* measureColumns(
 
     // A label reaches over the empty cells after it. With none, its words
     // have only the first column's room.
-    const text = label?.texts[0];
-    if (label === undefined || text === undefined) return;
-    const needs = see(0, text, label.style);
+    const first = label?.cells[0];
+    if (label === undefined || first === undefined) return;
+    const { text, style } = first;
+    const needs = see(0, text, style);
     if (needs !== undefined && cells[1]?.text !== "") {
-      const { measurer, fontSize } = label.style;
-      const word = measurer.widestWord(text) * fontSize;
+      const word = style.measurer.widestWord(text) * style.fontSize;
       needs.word = Math.max(needs.word, word + label.level * LEVEL_INDENT);
     }
   });

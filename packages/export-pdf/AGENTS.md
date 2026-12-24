@@ -49,7 +49,8 @@ In `src/document/`:
   rather than a broken file.
 - `content.ts` draws on one page and `fonts.ts` writes a font's objects, with
   the map `toUnicode.ts` makes for searching and copying its text;
-  `document.ts` puts them and `information.ts`'s metadata together.
+  `links.ts` writes a page's links, and `document.ts` puts them all and
+  `information.ts`'s metadata together.
 
 In `src/font/`, a supplied file is **untrusted input**. It is read only through
 `fontTable.ts`, where a read outside a table is a `font-invalid` error, and any
@@ -87,7 +88,7 @@ is refused rather than drawn in the wrong order.
 In `src/layout/`, one step hands its result to the next:
 
 1. `tableRows.ts` reads an `ExportTable` into rows of cells, each with its
-   prepared text and its style.
+   prepared text, its style and its link.
 2. `columnNeeds.ts` measures what each column's texts take, and
    `columnWidths.ts` settles the widths, in one of three ways when they do not
    fit a page: narrower columns, a smaller table, or a table split into slices,
@@ -121,10 +122,10 @@ made, and `writeDocument.ts` runs an export:
    each style: a font's measurer, its code for each character and its place in
    the file.
 2. `layOutTable.ts` runs the steps of `src/layout/` as one `Work`, and draws
-   nothing. `cellStyles.ts` gives it the style of each cell, and asks the app's
-   `cellStyle`; `pageBands.ts` gives it the page header and footer, and asks
-   the app for those. Both are asked while the table is laid out, never while it
-   is drawn.
+   nothing. `cells.ts` gives it each cell, and asks the app's `cellStyle` and
+   `cellContent`, whose content `cellContent.ts` reads; `pageBands.ts` gives it
+   the page header and footer, and asks the app for those. All are asked while
+   the table is laid out, never while it is drawn.
 3. `drawPages.ts` draws the result a page at a time, and is where positions
    from the top are turned into the page's own, from the bottom.
 
@@ -141,6 +142,11 @@ Cells share their style objects, as every cell of a large table keeps one.
 
 An app's function gets readonly data and returns a value. It is given nothing to
 change, and never the objects a layout works with.
+
+A link's address is **untrusted input** too, as it comes from a table's data. It
+gets into a file only as `cellContent.ts` reads it: a whole address of a scheme
+on its list, as the platform's own `URL` writes it. Any other prints as plain
+text and is in one warning per export, since data must not fail an export.
 
 `fontLoader.ts` loads a font when an export first needs it and keeps
 it for the writer's other exports, in the writer's own closure: no cache is
@@ -209,8 +215,8 @@ changing their tables.
 `tests/pdfWriter.test.ts` holds the tests of whole exports: a grouped grid
 through `exportFile`, and tables of unusual shapes. What each group of options
 does to a file has a test file of its own beside it: `cellStyle`, `columns`,
-`titles`, `pageBands`, `cancelling` and `progress`. `tests/support/exports.ts`
-makes their tables and writes and reads them.
+`titles`, `pageBands`, `cellContent`, `cancelling` and `progress`.
+`tests/support/exports.ts` makes their tables and writes and reads them.
 
 Never compare a file's bytes with a stored copy: another runtime compresses
 differently.

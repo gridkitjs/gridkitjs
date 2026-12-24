@@ -48,10 +48,20 @@ export interface TextRead {
   readonly fontSize: number;
 }
 
+/** A part of a page that leads somewhere. */
+export interface LinkRead {
+  readonly address: string;
+  /** Left, bottom, right and top, in points from the bottom left corner. */
+  readonly edges: readonly number[];
+  /** The corners of each of its lines, if the file has them. */
+  readonly corners: readonly number[];
+}
+
 export interface PageRead {
   readonly width: number;
   readonly height: number;
   readonly texts: readonly TextRead[];
+  readonly links: readonly LinkRead[];
 }
 
 export interface PdfRead {
@@ -74,7 +84,21 @@ async function readPage(page: PDFPageProxy): Promise<PageRead> {
     }
     return [{ text: item.str, x, y, width: item.width, fontSize }];
   });
-  return { width, height, texts };
+  const annotations = (await page.getAnnotations()) as readonly LinkFound[];
+  const links = annotations.map(({ unsafeUrl, rect, quadPoints }) => ({
+    address: unsafeUrl,
+    edges: rect,
+    corners: Array.from(quadPoints ?? []),
+  }));
+  return { width, height, texts, links };
+}
+
+/** What pdf.js gives for a link. */
+interface LinkFound {
+  /** The address as the file has it. */
+  readonly unsafeUrl: string;
+  readonly rect: readonly number[];
+  readonly quadPoints?: ArrayLike<number> | null;
 }
 
 async function readDocument(document: PDFDocumentProxy): Promise<PdfRead> {
