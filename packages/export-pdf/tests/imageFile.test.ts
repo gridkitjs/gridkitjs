@@ -1,6 +1,6 @@
 import { deflateSync } from "node:zlib";
 
-import { afterAll, describe, expect, test } from "vitest";
+import { afterAll, afterEach, describe, expect, test, vi } from "vitest";
 
 import { PdfExportError } from "../src/errors";
 import { readImageFile } from "../src/image/imageFile";
@@ -20,6 +20,9 @@ import {
 
 const slicer = createSlicer(createStopper().signal);
 afterAll(slicer.close);
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const ORIGIN = { place: { columnId: "photo", row: "17" }, url: "/17.png" };
 
@@ -219,11 +222,26 @@ describe("a damaged file", () => {
   });
 
   test("is not inflated past the size it gives", async () => {
-    const bomb = deflateSync(Buffer.alloc(200_000_000));
+    const bomb = deflateSync(Buffer.alloc(50_000_000));
     const bytes = pngOf(header(2, 2, 8, GRAY), chunk("IDAT", bomb), END);
-    const start = performance.now();
+    let inflated = 0;
+    const count = (
+      piece: Uint8Array,
+      output: TransformStreamDefaultController,
+    ) => {
+      inflated += piece.length;
+      output.enqueue(piece);
+    };
+    const Inflating = DecompressionStream;
+    vi.stubGlobal("DecompressionStream", function (format: CompressionFormat) {
+      const { readable, writable } = new Inflating(format);
+      const counter = new TransformStream({ transform: count });
+      return { readable: readable.pipeThrough(counter), writable };
+    });
     await expectRefused(bytes, "is damaged: its data cannot be read");
-    expect(performance.now() - start).toBeLessThan(1000);
+
+    expect(inflated).toBeGreaterThan(0);
+    expect(inflated).toBeLessThan(5_000_000);
   });
 
   test.each([
