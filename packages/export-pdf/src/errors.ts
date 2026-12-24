@@ -112,6 +112,15 @@ export function unsupportedTextError(
   );
 }
 
+/** The table has more columns than a page has room for, at any text size. */
+export function tableTooWideError(columnCount: number): PdfExportError {
+  return new PdfExportError(
+    "table-too-wide",
+    `The table's ${String(columnCount)} columns do not fit the width of a page, even with a character in each. ` +
+      'Set page.fitToWidth: "auto" to split it across pages, use a larger page, or export fewer columns.',
+  );
+}
+
 /** Where a font file came from, for messages about it. */
 export interface FontOrigin {
   /** The option that holds the file: `"fonts.regular"`. */

@@ -1,0 +1,49 @@
+import type { CellStyle, TextMeasurer } from "./text";
+import type { Work } from "./work";
+
+/** Runs work to its end without a pause. */
+export function finish<Result>(work: Work<Result>): Result {
+  for (;;) {
+    const step = work.next();
+    if (step.done === true) return step.value;
+  }
+}
+
+/** Each character is as wide as the text is high; lines break at spaces. */
+export const SQUARE: TextMeasurer = {
+  measure: (line) => line.length,
+  wrap: (text, width) => {
+    const most = Math.max(1, Math.floor(width + 1e-6));
+    return text.split("\n").flatMap((paragraph) => {
+      const lines: string[] = [];
+      let line = "";
+      for (const word of paragraph.split(" ")) {
+        const longer = line === "" ? word : `${line} ${word}`;
+        if (longer.length <= most) {
+          line = longer;
+          continue;
+        }
+        if (line !== "") lines.push(line);
+        line = word;
+        while (line.length > most) {
+          lines.push(line.slice(0, most));
+          line = line.slice(most);
+        }
+      }
+      return [...lines, line];
+    });
+  },
+  widestLine: (text) =>
+    Math.max(...text.split("\n").map((line) => line.length)),
+  widestWord: (text) => Math.max(...text.split(/\s/).map((w) => w.length)),
+};
+
+/** Lines are 10 points high, and characters 10 points wide. */
+export const PLAIN: CellStyle = {
+  measurer: SQUARE,
+  ascent: 0.75,
+  descent: -0.25,
+  fontSize: 10,
+  lineHeight: 1,
+  alignment: "left",
+};

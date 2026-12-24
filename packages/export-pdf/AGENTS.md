@@ -2,8 +2,8 @@
 
 A PDF export writer, with no third-party runtime code: it writes the file
 format itself. Private until its first release: `"private": true` keeps it out
-of the release, pack and docs tooling. So far it holds the layers that write a
-PDF file; there is no `ExportWriter` yet.
+of the release, pack and docs tooling. So far it holds the layers that lay out a
+table and write a PDF file; there is no `ExportWriter` yet.
 
 ## What must not go in it
 
@@ -37,6 +37,7 @@ new folder under `src/` needs an entry there and a row here.
 | `src/document/`   | The file format: objects and their syntax, object and cross-reference streams, pages, what is drawn on them, metadata. Knows no table and no font's metrics or format.       | `platform.ts`, `errors.ts` |
 | `src/font/`       | The built-in Helvetica fonts' encoding and metrics, and the reader and subsetter of the TrueType files an app supplies. Bytes in, numbers or bytes out: knows no PDF syntax. | `errors.ts`                |
 | `src/text/`       | Text as one document draws it: preparing, measuring and wrapping it, the code each character is written in, and what happens to text that cannot be drawn.                   | `font/`, `errors.ts`       |
+| `src/layout/`     | Where a table goes on its pages: column widths, wrapped cells. Pure functions over `core`'s `ExportTable` and a text measurer it declares itself. Knows no PDF.              | `errors.ts`, `core`        |
 | `src/writer/`     | What puts the layers together. So far it loads the files an app supplies.                                                                                                    | all of the above, `core`   |
 
 In `src/document/`:
@@ -82,6 +83,24 @@ In `src/text/`:
 
 The scripts in `scripts.ts` are a list of what is **drawn**, so that any other
 is refused rather than drawn in the wrong order.
+
+In `src/layout/`, one step hands its result to the next:
+
+1. `tableRows.ts` reads an `ExportTable` into rows of cells, each with its
+   prepared text and its style.
+2. `columnNeeds.ts` measures what each column's texts take, and
+   `columnWidths.ts` settles the widths, in one of three ways when they do not
+   fit a page: narrower columns, a smaller table, or a table split into slices,
+   each a page across.
+3. `rowLayout.ts` finds a row's cells on every slice, wraps their texts, and
+   says where each line of them is drawn.
+
+Long steps are `Work` (`work.ts`), a generator that yields where the writer may
+pause, so that layout stays free of promises and is tested without them.
+
+A layout measures from the top left corner, downward. All of a table is laid out
+at its full size and drawn at `TableFit.scale`; what is around it is not scaled.
+`testing.ts` has the measurer its tests use, with characters all of one width.
 
 `src/writer/fontLoader.ts` loads a font when an export first needs it and keeps
 it for the writer's other exports, in the writer's own closure: no cache is
