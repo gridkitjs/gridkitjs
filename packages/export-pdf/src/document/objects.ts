@@ -85,19 +85,26 @@ export function hexString(bytes: Iterable<number>): PdfValue {
   return asValue(`<${Array.from(bytes, hexByte).join("")}>`);
 }
 
-/**
- * Text a reader shows or reads aloud, such as a title: UTF-16BE after a byte
- * order mark, in hexadecimal. Not for text on a page, which is written in
- * its font's encoding.
- */
-export function textString(text: string): PdfValue {
+/** Text as UTF-16BE, in hexadecimal. */
+export function utf16String(text: string): PdfValue {
   const wellFormed = text.toWellFormed();
-  let hex = "FEFF";
+  let hex = "";
   for (let index = 0; index < wellFormed.length; index += 1) {
     const unit = wellFormed.charCodeAt(index);
     hex += hexByte(unit >> 8) + hexByte(unit & 0xff);
   }
   return asValue(`<${hex}>`);
+}
+
+/** What makes a string UTF-16BE to a reader that expects one of text. */
+const BYTE_ORDER_MARK = "\ufeff";
+
+/**
+ * Text a reader shows or reads aloud, such as a title. Not for text on a
+ * page, which is written in its font's encoding.
+ */
+export function textString(text: string): PdfValue {
+  return utf16String(BYTE_ORDER_MARK + text);
 }
 
 /** A date to the second, in UTC. */

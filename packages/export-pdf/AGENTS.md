@@ -29,13 +29,15 @@ Each layer knows nothing of the others' insides, and may import only what the
 table lists; the `pdfLayerBlock` entries of `eslint.config.mjs` enforce it. A
 new folder under `src/` needs an entry there and a row here.
 
-| Path              | What it holds                                                                                                                                                          | May import                 |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `src/index.ts`    | The entry point: `PdfExportError` and `PdfExportErrorCode`.                                                                                                            | the layers, `core`         |
-| `src/platform.ts` | The runtime's globals, `deflate`, and the slicer that lets a page draw while an export runs.                                                                           | nothing                    |
-| `src/errors.ts`   | `PdfExportError` and its messages.                                                                                                                                     | nothing                    |
-| `src/document/`   | The file format: objects and their syntax, object and cross-reference streams, pages, what is drawn on them, metadata. Knows no table and no font's metrics or format. | `platform.ts`, `errors.ts` |
-| `src/font/`       | The built-in Helvetica fonts: their encoding and metrics. Knows no PDF syntax.                                                                                         | `errors.ts`                |
+| Path              | What it holds                                                                                                                                                                | May import                 |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `src/index.ts`    | The entry point: `PdfExportError` and `PdfExportErrorCode`.                                                                                                                  | the layers, `core`         |
+| `src/platform.ts` | The runtime's globals, `deflate`, `fetchBytes`, and the slicer that lets a page draw while an export runs.                                                                   | nothing                    |
+| `src/errors.ts`   | `PdfExportError` and its messages, and the warnings an export collects.                                                                                                      | nothing                    |
+| `src/document/`   | The file format: objects and their syntax, object and cross-reference streams, pages, what is drawn on them, metadata. Knows no table and no font's metrics or format.       | `platform.ts`, `errors.ts` |
+| `src/font/`       | The built-in Helvetica fonts' encoding and metrics, and the reader and subsetter of the TrueType files an app supplies. Bytes in, numbers or bytes out: knows no PDF syntax. | `errors.ts`                |
+| `src/text/`       | Text as one document draws it: preparing, measuring and wrapping it, the code each character is written in, and what happens to text that cannot be drawn.                   | `font/`, `errors.ts`       |
+| `src/writer/`     | What puts the layers together. So far it loads the files an app supplies.                                                                                                    | all of the above, `core`   |
 
 In `src/document/`:
 
@@ -44,8 +46,47 @@ In `src/document/`:
 - `file.ts` numbers the objects, writes them and records where each one is.
   An object written twice, or referred to and never written, is an error
   rather than a broken file.
-- `content.ts` draws on one page and `fonts.ts` writes a font's objects;
+- `content.ts` draws on one page and `fonts.ts` writes a font's objects, with
+  the map `toUnicode.ts` makes for searching and copying its text;
   `document.ts` puts them and `information.ts`'s metadata together.
+
+In `src/font/`, a supplied file is **untrusted input**. It is read only through
+`fontTable.ts`, where a read outside a table is a `font-invalid` error, and any
+other count or offset is checked before it sizes an allocation or bounds a
+loop. `trueTypeFont.ts` puts the readers together: `characterMap.ts` finds a
+character's glyph, `glyphs.ts` its outline, `subset.ts` cuts the font down and
+`fontFile.ts` finds and writes the tables.
+
+Text in an embedded font is written in a code per **character**, not per glyph:
+fonts draw some characters, such as U+002D and U+2010, with one glyph, and the
+text has to copy out as it was. `src/text/fontFace.ts` gives the codes out as
+text is written, and the document asks for the subset when it is finished.
+
+In `src/text/`:
+
+- `textMeasurer.ts` is what a layout uses, one for each font of an export.
+  Its `prepare` takes an app's text; everything after that takes what it
+  returned. Text of ordinary characters is prepared and measured in one pass
+  over a table of widths, since a large table has hundreds of thousands of
+  cells: what needs more, such as a mark or a line end, keeps its characters
+  out of that table.
+- `cleanText.ts` composes text and drops what draws nothing, `scripts.ts`
+  finds text that needs shaping or runs from right to left, and
+  `lineBreaking.ts` breaks lines and knows no font.
+- `fontFace.ts` and `builtInFace.ts` encode text for the two kinds of font,
+  with the look-alikes of `fallbacks.ts` for characters a font lacks.
+- `textIssues.ts` holds what an export does about text it cannot draw. Such
+  text ends in an error or in one warning of its kind per export, never in
+  silence. Call its `check` once all the text so far is prepared, so that the
+  error for a missing font lists every character the app's font needs.
+
+The scripts in `scripts.ts` are a list of what is **drawn**, so that any other
+is refused rather than drawn in the wrong order.
+
+`src/writer/fontLoader.ts` loads a font when an export first needs it and keeps
+it for the writer's other exports, in the writer's own closure: no cache is
+shared between writers. For a face the app did not supply it says what to
+imitate, and `content.ts` draws that.
 
 Coordinates are in points from the bottom left corner of the page, upward, in
 this layer only.
@@ -58,9 +99,9 @@ the clock for its output or a random number.
 
 ## State
 
-| Machine                | File                      | States                                                                | Tests                          |
-| ---------------------- | ------------------------- | --------------------------------------------------------------------- | ------------------------------ |
-| `Mode` of a page drawn | `src/document/content.ts` | `graphics`, `text` (inside a text object, with where its line starts) | `src/document/content.test.ts` |
+| Machine                | File                      | States                                                                                     | Tests                          |
+| ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------ |
+| `Mode` of a page drawn | `src/document/content.ts` | `graphics`, `text` (inside a text object, with where its line starts and whether it leans) | `src/document/content.test.ts` |
 
 The convention is in the root [State](../../AGENTS.md#state) section.
 
@@ -78,8 +119,9 @@ pnpm --filter @gridkitjs/export-pdf build       # tsup, only for publishing
 Vitest, in two places:
 
 - `src/**/*.test.ts`, next to the code, for what needs no reader.
-- `tests/`, for whole files read back. It has a `tsconfig.json` of its own,
-  with Node and the DOM, so that neither reaches `src/`.
+- `tests/`, for whole files read back and for what needs a real font. It has a
+  `tsconfig.json` of its own, with Node and the DOM, so that neither reaches
+  `src/`.
 
 `tests/support/readPdf.ts` reads a file with three programs that share no code
 with the writer: `readPdf` (pdf.js: pages, texts, positions, metadata; fails
@@ -87,6 +129,11 @@ on any warning), `renderPdf` (PDFium: texts and the drawn colours) and
 `checkSyntax` (`qpdf --check`). pdf.js repairs a broken cross-reference table
 silently, so a new kind of object is always checked with qpdf too. The readers
 are `devDependencies`; nothing under `src/` may import one.
+
+The test fonts, Noto Sans and DejaVu Sans, are openly licensed
+`devDependencies`, so no font enters the repo or the tarball.
+`tests/support/fontFiles.ts` loads them, and makes the damaged fonts by
+changing their tables.
 
 Never compare a file's bytes with a stored copy: another runtime compresses
 differently.

@@ -1,39 +1,15 @@
 import { describe, expect, test } from "vitest";
 
 import { createPageContent, type RgbColor } from "../src/document/content";
-import { createPdfDocument, type PdfDocument } from "../src/document/document";
-import type { DocumentInformation } from "../src/document/information";
+import type { PdfDocument } from "../src/document/document";
 import { byteString } from "../src/document/objects";
 import { HELVETICA } from "../src/font/builtInFonts";
-import { createSlicer } from "../src/platform";
 import { checkSyntax, readPdf, renderPdf } from "./support/readPdf";
-
-const INFORMATION: DocumentInformation = {
-  title: "Нарачки (март) – 2026",
-  author: "Ана Čović",
-  subject: "Orders & returns",
-  keywords: ["orders", "март"],
-  language: "mk",
-  creationDate: new Date("2026-03-04T05:06:07Z"),
-};
+import { INFORMATION, writePdf } from "./support/writePdf";
 
 const BLACK: RgbColor = [0, 0, 0];
 const BLUE: RgbColor = [0, 0, 1];
 const PALE: RgbColor = [238 / 255, 241 / 255, 245 / 255];
-
-async function write(
-  draw: (document: PdfDocument) => Promise<void>,
-  information = INFORMATION,
-): Promise<Uint8Array> {
-  const slicer = createSlicer();
-  try {
-    const document = createPdfDocument({ information, slicer });
-    await draw(document);
-    return await document.finish();
-  } finally {
-    slicer.close();
-  }
-}
 
 /** An A4 page and an A5 landscape one, with both weights and some shapes. */
 async function drawTwoPages(document: PdfDocument): Promise<void> {
@@ -91,7 +67,9 @@ async function drawTwoPages(document: PdfDocument): Promise<void> {
 
 describe("a two-page document", () => {
   test("is sound to qpdf, with no errors and no warnings", async () => {
-    const { exitCode, output } = await checkSyntax(await write(drawTwoPages));
+    const { exitCode, output } = await checkSyntax(
+      await writePdf(drawTwoPages),
+    );
 
     expect(output).toContain("No syntax or stream encoding errors found");
     expect(output).not.toContain("WARNING");
@@ -99,7 +77,7 @@ describe("a two-page document", () => {
   });
 
   test("has its page sizes, texts and positions in pdf.js", async () => {
-    const { pages } = await readPdf(await write(drawTwoPages));
+    const { pages } = await readPdf(await writePdf(drawTwoPages));
 
     expect(pages.map(({ width, height }) => [width, height])).toEqual([
       [595.28, 841.89],
@@ -121,7 +99,7 @@ describe("a two-page document", () => {
   });
 
   test("spaces its texts as they were measured", async () => {
-    const [page] = (await readPdf(await write(drawTwoPages))).pages;
+    const [page] = (await readPdf(await writePdf(drawTwoPages))).pages;
     const width = (font: keyof typeof HELVETICA, text: string) =>
       HELVETICA[font].measure(HELVETICA[font].encode(text).bytes) * 12;
 
@@ -137,7 +115,7 @@ describe("a two-page document", () => {
   });
 
   test("has its texts, fills, lines and clipping in PDFium", async () => {
-    const [first, second] = await renderPdf(await write(drawTwoPages));
+    const [first, second] = await renderPdf(await writePdf(drawTwoPages));
 
     expect(first?.text).toContain("Customer (all) \\ total");
     expect(first?.text).toContain("Zürich: 1.234,50 € – “ok”");
@@ -155,7 +133,7 @@ describe("a two-page document", () => {
   });
 
   test("says what it is, in the dictionary and in XMP", async () => {
-    const read = await readPdf(await write(drawTwoPages));
+    const read = await readPdf(await writePdf(drawTwoPages));
 
     expect(read.information).toMatchObject({
       PDFFormatVersion: "1.7",
@@ -177,9 +155,9 @@ describe("a two-page document", () => {
   });
 
   test("is the same bytes for the same input", async () => {
-    const once = await write(drawTwoPages);
-    const again = await write(drawTwoPages);
-    const retitled = await write(drawTwoPages, {
+    const once = await writePdf(drawTwoPages);
+    const again = await writePdf(drawTwoPages);
+    const retitled = await writePdf(drawTwoPages, {
       ...INFORMATION,
       title: "Нарачки (март) – 2027",
     });
@@ -190,7 +168,7 @@ describe("a two-page document", () => {
 });
 
 test("qpdf notices objects that are not where the file says", async () => {
-  const bytes = await write(drawTwoPages);
+  const bytes = await writePdf(drawTwoPages);
   const moved = Buffer.concat([
     bytes.subarray(0, 15),
     Buffer.from("not an object\n"),
@@ -204,7 +182,7 @@ test("qpdf notices objects that are not where the file says", async () => {
 
 test("a document of many pages fills several object streams", async () => {
   const pageCount = 450;
-  const bytes = await write(async (document) => {
+  const bytes = await writePdf(async (document) => {
     const font = document.addBuiltInFont(HELVETICA.regular.metrics);
     for (let page = 1; page <= pageCount; page += 1) {
       const content = createPageContent();
@@ -233,5 +211,5 @@ test("a document of many pages fills several object streams", async () => {
 });
 
 test("a document with no page is refused", async () => {
-  await expect(write(() => Promise.resolve())).rejects.toThrow("one page");
+  await expect(writePdf(() => Promise.resolve())).rejects.toThrow("one page");
 });

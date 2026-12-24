@@ -229,6 +229,20 @@ export default tseslint.config(
     files: ["font/**"],
     allowed: ["\\./.+", "\\.\\./errors", "vitest"],
   }),
+  pdfLayerBlock({
+    files: ["text/**"],
+    allowed: ["\\./.+", "\\.\\./errors", "\\.\\./font/.+", "vitest"],
+  }),
+  pdfLayerBlock({
+    files: ["writer/**"],
+    allowed: [
+      "\\./.+",
+      "\\.\\./(?:platform|errors)",
+      "\\.\\./(?:document|font|text)/.+",
+      "@gridkitjs/core",
+      "vitest",
+    ],
+  }),
   {
     // forms-core runs anywhere a field can be driven from: no DOM (its
     // tsconfig's `lib`), no framework, and nothing from the workspace.
