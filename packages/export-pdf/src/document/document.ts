@@ -1,7 +1,12 @@
 import { encodeUtf8, type Slicer } from "../platform";
 import type { FinishedContent, PageFont } from "./content";
 import { createPdfFile } from "./file";
-import { type BuiltInFontData, writeBuiltInFont } from "./fonts";
+import {
+  type BuiltInFontData,
+  type EmbeddedFontData,
+  writeBuiltInFont,
+  writeEmbeddedFont,
+} from "./fonts";
 import {
   type DocumentInformation,
   informationDictionary,
@@ -29,6 +34,11 @@ export interface Page {
 /** A PDF document, written page by page. */
 export interface PdfDocument {
   readonly addBuiltInFont: (font: BuiltInFontData) => PageFont;
+  /**
+   * `describe` is called once, when the document is finished: only then is it
+   * known which characters the pages used.
+   */
+  readonly addEmbeddedFont: (describe: () => EmbeddedFontData) => PageFont;
   readonly addPage: (page: Page) => Promise<void>;
   /** The file's bytes. The document needs a page by then. */
   readonly finish: () => Promise<Uint8Array>;
@@ -45,14 +55,23 @@ export function createPdfDocument({
   const pageTree = file.allocate();
   const pages: ObjectId[] = [];
   let fontCount = 0;
+  const embeddedFonts: {
+    readonly id: ObjectId;
+    readonly describe: () => EmbeddedFontData;
+  }[] = [];
+
+  const pageFont = (id: ObjectId): PageFont => {
+    fontCount += 1;
+    return { id, resourceName: `F${String(fontCount)}` };
+  };
 
   return {
-    addBuiltInFont: (font) => {
-      fontCount += 1;
-      return {
-        id: writeBuiltInFont(file, font),
-        resourceName: `F${String(fontCount)}`,
-      };
+    addBuiltInFont: (font) => pageFont(writeBuiltInFont(file, font)),
+
+    addEmbeddedFont: (describe) => {
+      const id = file.allocate();
+      embeddedFonts.push({ id, describe });
+      return pageFont(id);
     },
 
     addPage: async ({ width, height, content }) => {
@@ -81,6 +100,9 @@ export function createPdfDocument({
 
     finish: async () => {
       if (pages.length === 0) throw new Error("A PDF needs at least one page.");
+      for (const { id, describe } of embeddedFonts) {
+        await writeEmbeddedFont(file, id, describe());
+      }
       file.add(
         pageTree,
         pdfDictionary({

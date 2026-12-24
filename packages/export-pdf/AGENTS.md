@@ -36,6 +36,7 @@ new folder under `src/` needs an entry there and a row here.
 | `src/errors.ts`   | `PdfExportError` and its messages.                                                                                                                                           | nothing                    |
 | `src/document/`   | The file format: objects and their syntax, object and cross-reference streams, pages, what is drawn on them, metadata. Knows no table and no font's metrics or format.       | `platform.ts`, `errors.ts` |
 | `src/font/`       | The built-in Helvetica fonts' encoding and metrics, and the reader and subsetter of the TrueType files an app supplies. Bytes in, numbers or bytes out: knows no PDF syntax. | `errors.ts`                |
+| `src/text/`       | A supplied font as one document's text uses it: the code each character is written in.                                                                                       | `font/`, `errors.ts`       |
 
 In `src/document/`:
 
@@ -44,7 +45,8 @@ In `src/document/`:
 - `file.ts` numbers the objects, writes them and records where each one is.
   An object written twice, or referred to and never written, is an error
   rather than a broken file.
-- `content.ts` draws on one page and `fonts.ts` writes a font's objects;
+- `content.ts` draws on one page and `fonts.ts` writes a font's objects, with
+  the map `toUnicode.ts` makes for searching and copying its text;
   `document.ts` puts them and `information.ts`'s metadata together.
 
 In `src/font/`, a supplied file is **untrusted input**. It is read only through
@@ -53,6 +55,11 @@ other count or offset is checked before it sizes an allocation or bounds a
 loop. `trueTypeFont.ts` puts the readers together: `characterMap.ts` finds a
 character's glyph, `glyphs.ts` its outline, `subset.ts` cuts the font down and
 `fontFile.ts` finds and writes the tables.
+
+Text in an embedded font is written in a code per **character**, not per glyph:
+fonts draw some characters, such as U+002D and U+2010, with one glyph, and the
+text has to copy out as it was. `src/text/fontFace.ts` gives the codes out as
+text is written, and the document asks for the subset when it is finished.
 
 Coordinates are in points from the bottom left corner of the page, upward, in
 this layer only.

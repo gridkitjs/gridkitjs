@@ -124,6 +124,8 @@ export interface RenderedPage {
   readonly text: string;
   /** The colour at a point from the bottom left corner, `[r, g, b]`. */
   readonly colorAt: (x: number, y: number) => readonly number[];
+  /** Every pixel, four bytes each, from the top left corner. */
+  readonly pixels: Uint8Array;
 }
 
 /** Draws every page with PDFium, the engine of Chrome's own viewer. */
@@ -137,6 +139,7 @@ export async function renderPdf(bytes: Uint8Array): Promise<RenderedPage[]> {
       const { data, width, height } = await page.render({ scale: 1 });
       rendered.push({
         text,
+        pixels: data,
         colorAt: (x, y) => {
           const start =
             ((height - 1 - Math.floor(y)) * width + Math.floor(x)) * 4;
