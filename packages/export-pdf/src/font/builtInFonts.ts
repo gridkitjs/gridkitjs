@@ -121,7 +121,7 @@ function builtInFont(
   };
 }
 
-/** The built-in Helvetica family. Its slanted faces are as wide as its upright ones. */
+/** The Helvetica family. Its slanted faces are as wide as its upright ones. */
 export const HELVETICA = {
   regular: builtInFont({
     name: "Helvetica",

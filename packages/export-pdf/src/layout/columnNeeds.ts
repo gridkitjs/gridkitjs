@@ -24,8 +24,9 @@ export const LEVEL_INDENT = 12;
 
 /**
  * Measures the texts of every column, and its images, which count as a word
- * as wide as they are asked to be, or as they are high. `keepsLines` says which columns are
- * made as wide as their lines, whose words then need no measuring.
+ * as wide as they are asked to be, or as they are high. `keepsLines` says
+ * which columns are made as wide as their lines, whose words then need no
+ * measuring.
  */
 export function* measureColumns(
   rows: readonly TableRow[],

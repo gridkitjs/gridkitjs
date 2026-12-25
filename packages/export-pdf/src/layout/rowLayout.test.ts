@@ -9,7 +9,7 @@ import {
 } from "./rowLayout";
 import type { TableCell, TableRow } from "./tableRows";
 import { PLAIN } from "./testing";
-import { type CellStyle, placeLines, textLines } from "./text";
+import { type CellStyle, placeLines, type TextMeasurer } from "./text";
 
 const PADDING = { x: 5, y: 3 };
 const RULES = { padding: PADDING, maxLines: [] };
@@ -67,35 +67,30 @@ describe("a row's height", () => {
   );
 
   test("is that of its highest cell", () => {
-    const short = layout.measure(data(cell("one"), cell("two")));
-    expect(short).toEqual({ height: 16, wrapped: undefined });
+    const heightOf = (...texts: readonly string[]) =>
+      layout.heightOf(data(...texts.map((text) => cell(text))));
 
-    const mixed = layout.measure(data(cell("one"), cell("one two three")));
-    expect(mixed.height).toBe(26);
-    expect(mixed.wrapped).toEqual(new Map([[1, ["one two", "three"]]]));
-
-    const high = layout.measure(data(cell("abcdefghijklm"), cell("one\ntwo")));
-    expect(high.height).toBe(36);
+    expect(heightOf("one", "two")).toBe(16);
+    expect(heightOf("one", "one two three")).toBe(26);
+    expect(heightOf("abcdefghijklm", "one\ntwo")).toBe(36);
   });
 
   test("goes by each cell's own line height", () => {
     const row = data(cell("a b c"), cell("d", { fontSize: 20, lineHeight: 2 }));
-    expect(layout.measure(row).height).toBe(46);
+    expect(layout.heightOf(row)).toBe(46);
   });
 
   test("is that of an empty line without any text", () => {
-    expect(layout.measure(data(cell(""), cell(""))).height).toBe(16);
+    expect(layout.heightOf(data(cell(""), cell("")))).toBe(16);
   });
 
   test("is the same on every page across", () => {
     const split = createRowLayout(fitOf([[0, 60]], [[0, 110]]), RULES);
     const row = data(cell("one two"));
-    const measured = split.measure(row);
-    expect(measured.height).toBe(26);
+    const height = split.heightOf(row);
+    expect(height).toBe(26);
     const placed = (slice: number) =>
-      textsOf(
-        split.place(row, measured, { slice, top: 0, height: measured.height }),
-      );
+      textsOf(split.place(row, { slice, top: 0, height }));
     expect(placed(0)).toEqual([["one", "two"]]);
     expect(placed(1)).toEqual([["one two"]]);
   });
@@ -117,9 +112,8 @@ describe("a cell's lines", () => {
       cell("ab\nabc", { alignment: "center" }),
       cell("ab\nabc", { alignment: "right" }),
     );
-    const measured = layout.measure(row);
-    const { height } = measured;
-    const placed = layout.place(row, measured, { slice: 0, top: 100, height });
+    const height = layout.heightOf(row);
+    const placed = layout.place(row, { slice: 0, top: 100, height });
     expect(placed.map(({ lines }) => lines.map(({ x }) => x))).toEqual([
       [5, 5],
       [80, 75],
@@ -136,15 +130,10 @@ describe("a cell's lines", () => {
       cell("x", { verticalAlignment: "middle" }),
       cell("y", { verticalAlignment: "bottom" }),
     );
-    const measured = layout.measure(row);
+    const height = layout.heightOf(row);
     const baselinesIn = (ranges?: readonly LineRange[]) =>
       layout
-        .place(row, measured, {
-          slice: 0,
-          top: 0,
-          height: measured.height,
-          ranges,
-        })
+        .place(row, { slice: 0, top: 0, height, ranges })
         .map(({ lines }) => lines[0]?.baseline);
 
     expect(baselinesIn()).toEqual([10.5, 20.5, 30.5]);
@@ -155,7 +144,7 @@ describe("a cell's lines", () => {
 
   test("have the face's height in the middle of theirs", () => {
     const style = { ...PLAIN, ascent: 1, descent: -0.5, lineHeight: 2.5 };
-    const [line] = placeLines(textLines("a", ["a"]), style, "left", {
+    const [line] = placeLines([{ text: "a", endsWord: false }], style, "left", {
       x: 0,
       top: 0,
       width: 50,
@@ -166,7 +155,7 @@ describe("a cell's lines", () => {
 
   test("are only those in range on a page", () => {
     const row = data(cell("a\nb\nc\nd"), cell("one"), cell("x\ny"));
-    const placed = layout.place(row, layout.measure(row), {
+    const placed = layout.place(row, {
       slice: 0,
       top: 0,
       height: 26,
@@ -178,12 +167,35 @@ describe("a cell's lines", () => {
     });
     expect(textsOf(placed)).toEqual([["b", "c"], [], ["y"]]);
     expect(placed[0]?.lines[0]?.baseline).toBe(10.5);
-    expect(layout.stacksOf(row, layout.measure(row))).toEqual([
+    expect(layout.stacksOf(row)).toEqual([
       { count: 4, lineHeight: 10 },
       { count: 1, lineHeight: 10 },
       { count: 2, lineHeight: 10 },
     ]);
   });
+});
+
+test("a row on many pages is wrapped once for all of them", () => {
+  let wrapped = 0;
+  const measurer: TextMeasurer = {
+    ...PLAIN.measurer,
+    wrap: (text, width) => {
+      wrapped += 1;
+      return PLAIN.measurer.wrap(text, width);
+    },
+  };
+  const layout = createRowLayout(fitOf([[0, 60]]), RULES);
+  const names = data(cell("name"));
+  const long = data(cell("a\n".repeat(100), { measurer }));
+
+  layout.stacksOf(long);
+  for (let from = 0; from < 100; from += 10) {
+    const ranges = [{ from, to: from + 10 }];
+    layout.place(names, { slice: 0, top: 0, height: 16 });
+    layout.place(long, { slice: 0, top: 16, height: 106, ranges });
+  }
+
+  expect(wrapped).toBe(1);
 });
 
 describe("a limit to a column's lines", () => {
@@ -195,15 +207,14 @@ describe("a limit to a column's lines", () => {
     { padding: PADDING, maxLines: [2, undefined] },
   );
   const linesOf = (row: TableRow) => {
-    const measured = layout.measure(row);
-    const { height } = measured;
-    return textsOf(layout.place(row, measured, { slice: 0, top: 0, height }));
+    const height = layout.heightOf(row);
+    return textsOf(layout.place(row, { slice: 0, top: 0, height }));
   };
 
   test("ends the last of them with a mark", () => {
     const long = data(cell("aaaaa bbbbb c"), cell("one"));
     expect(linesOf(long)).toEqual([["aaaaa", "bbbb…"], ["one"]]);
-    expect(layout.measure(long).height).toBe(26);
+    expect(layout.heightOf(long)).toBe(26);
   });
 
   test("leaves text alone that keeps to it", () => {

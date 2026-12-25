@@ -1,6 +1,7 @@
 import { lineTooHighError } from "../errors";
 import type { CellPadding, LineRange, LineStack } from "./rowLayout";
 import type { RowKind } from "./tableRows";
+import { TOLERANCE } from "./tolerance";
 import { visitAll, type Work } from "./work";
 
 /** A row on its way to a page. */
@@ -59,9 +60,6 @@ const HIGHEST_HEADER = 1 / 3;
 
 /** How many lines of a row have to fit for it to start on a page. */
 const FIRST_LINES = 3;
-
-/** Sums of heights can miss a page's by their last digits. */
-const TOLERANCE = 1e-6;
 
 /** Whether a row belongs with the one after it. */
 function leads(kind: RowKind): boolean {

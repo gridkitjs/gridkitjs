@@ -9,7 +9,7 @@ import {
   lineHeightOf,
   type PlacedLine,
   placeLines,
-  textLines,
+  type TextLine,
   TOP_SHARES,
   wrapText,
 } from "./text";
@@ -46,16 +46,6 @@ export interface CellBox<Style extends CellStyle = CellStyle> {
   readonly isRepeated: boolean;
 }
 
-/** How high a row is, and its texts that do not stay as they are. */
-export interface MeasuredRow {
-  readonly height: number;
-  /**
-   * Lines by the cell's place in `cellsOf`, only where they are not the text
-   * itself: most cells of a large table are one line, and need no memory.
-   */
-  readonly wrapped: ReadonlyMap<number, readonly string[]> | undefined;
-}
-
 /** Lines `from` up to, and not including, `to`. */
 export interface LineRange {
   readonly from: number;
@@ -87,26 +77,27 @@ export interface CellRules {
   readonly maxLines: readonly (number | undefined)[];
 }
 
-/** Turns rows into cells on pages, for one table and its columns' widths. */
+/**
+ * Turns rows into cells on pages, for one table and its columns' widths. It
+ * wraps a row's texts again whenever it is asked about it, as the lines of a
+ * large table take more memory than the table does.
+ */
 export interface RowLayout {
   /** A row's cells on every page across, the pages one after another. */
   readonly cellsOf: <Style extends CellStyle>(
     row: TableRow<Style>,
   ) => readonly CellBox<Style>[];
-  /** Wraps a row's texts. A row is as high as its highest cell on any page. */
-  readonly measure: (row: TableRow) => MeasuredRow;
-  readonly stacksOf: (
-    row: TableRow,
-    measured: MeasuredRow,
-  ) => readonly LineStack[];
+  /** How high a row is: as its highest cell on any page. */
+  readonly heightOf: (row: TableRow) => number;
+  readonly stacksOf: (row: TableRow) => readonly LineStack[];
   /**
    * What to draw of a row on one page across, `top` being where the row
-   * starts and `height` what it takes there. `ranges` are the lines of each cell to draw, by its place in
-   * `cellsOf`, for a row that does not fit a page whole.
+   * starts and `height` what it takes there. `ranges` are the lines of each
+   * cell to draw, by its place in `cellsOf`, for a row that does not fit a
+   * page whole.
    */
   readonly place: <Style extends CellStyle>(
     row: TableRow<Style>,
-    measured: MeasuredRow,
     at: {
       readonly slice: number;
       readonly top: number;
@@ -122,7 +113,7 @@ const MOST_INDENT = 0.5;
 /** What a cell takes of its row's height. */
 function stackOf(
   { image, style }: CellBox,
-  lines: readonly string[],
+  lines: readonly TextLine[],
 ): LineStack {
   return image === undefined
     ? { count: lines.length, lineHeight: lineHeightOf(style) }
@@ -153,13 +144,28 @@ export function createRowLayout(
     const lines = wrapText(text, style, width);
     const most = kind === "data" ? maxLines[column] : undefined;
     if (most === undefined || lines.length <= most) return lines;
-    const kept = lines.slice(0, most);
-    const last = kept.pop() ?? "";
-    return [...kept, style.measurer.shorten(last, width / style.fontSize)];
+    const last = lines[most - 1]?.text ?? "";
+    const shortened = style.measurer.shorten(last, width / style.fontSize);
+    return [...lines.slice(0, most - 1), { text: shortened, endsWord: false }];
   };
 
-  const linesOf = (box: CellBox, measured: MeasuredRow, cell: number) =>
-    measured.wrapped?.get(cell) ?? [box.text];
+  /**
+   * The row that was asked about last, but for whole ones that are placed: a
+   * row that is cut is asked about for each of its pages, with the names of
+   * the columns in between.
+   */
+  let recent:
+    | { readonly row: TableRow; readonly lines: (readonly TextLine[])[] }
+    | undefined;
+
+  /** The lines of a cell, by its place in `cellsOf`. */
+  const linesOf = (row: TableRow, box: CellBox, cell: number) => {
+    if (recent?.row !== row) recent = { row, lines: [] };
+    return (recent.lines[cell] ??= wrapBox(row, box));
+  };
+
+  const stacksOf = (row: TableRow) =>
+    cellsOf(row).map((box, cell) => stackOf(box, linesOf(row, box, cell)));
 
   /**
    * The label of a group is on the first page, and on the others that start
@@ -235,24 +241,14 @@ export function createRowLayout(
 
   return {
     cellsOf,
-    measure: (row) => {
-      let height = 0;
-      let wrapped: Map<number, readonly string[]> | undefined;
-      cellsOf(row).forEach((box, cell) => {
-        const lines = wrapBox(row, box);
-        if (lines.length !== 1 || lines[0] !== box.text) {
-          wrapped = (wrapped ?? new Map()).set(cell, lines);
-        }
-        const { count, lineHeight } = stackOf(box, lines);
-        height = Math.max(height, count * lineHeight);
-      });
-      return { height: height + 2 * padding.y, wrapped };
-    },
-    stacksOf: (row, measured) =>
-      cellsOf(row).map((box, cell) =>
-        stackOf(box, linesOf(box, measured, cell)),
-      ),
-    place: (row, measured, { slice, top, height, ranges }) =>
+    heightOf: (row) =>
+      stacksOf(row).reduce(
+        (height, { count, lineHeight }) => Math.max(height, count * lineHeight),
+        0,
+      ) +
+      2 * padding.y,
+    stacksOf,
+    place: (row, { slice, top, height, ranges }) =>
       cellsOf(row).flatMap((box, cell) => {
         if (box.slice !== slice) return [];
         const { style, image } = box;
@@ -268,7 +264,8 @@ export function createRowLayout(
             ? [{ box, lines: [], image: placeImage(image, area, style) }]
             : [{ box, lines: [] }];
         }
-        const lines = textLines(box.text, linesOf(box, measured, cell));
+        const lines =
+          range === undefined ? wrapBox(row, box) : linesOf(row, box, cell);
         // The parts of a row that is cut are read from the top of each page.
         const room =
           range === undefined

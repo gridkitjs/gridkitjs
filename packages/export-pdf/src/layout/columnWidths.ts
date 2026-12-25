@@ -1,5 +1,6 @@
 import { tableTooWideError } from "../errors";
 import type { ColumnNeeds, TableNeeds } from "./columnNeeds";
+import { TOLERANCE } from "./tolerance";
 
 /** The width an app asks for, in points. */
 export type ColumnWidth =
@@ -69,9 +70,6 @@ const WIDEST_WORD = 96;
 /** The smallest text a table is scaled to without and with being told to. */
 const READABLE_FONT = 6;
 const SMALLEST_FONT = 4;
-
-/** Sums of widths can miss the page's by their last digits. */
-const TOLERANCE = 1e-6;
 
 /** A column's narrowest and its wanted width. */
 interface ColumnRange {

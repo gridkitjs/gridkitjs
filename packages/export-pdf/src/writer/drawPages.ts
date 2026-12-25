@@ -124,8 +124,8 @@ function drawImage(
   images: ImageLoader,
   markingFor: (place: Rectangle) => Marking,
 ): void {
-  const { image, ...pixels } = images.get(placed.image);
-  const { x: left, top, width, height } = fitImage(placed, pixels);
+  const image = images.get(placed.image);
+  const { x: left, top, width, height } = fitImage(placed, image);
   const place = {
     x: x(left),
     y: y(top + height),
@@ -268,8 +268,8 @@ function placeRows(
     ({ row, top, height, isRepeated, ranges }) => {
       const own = rows[row];
       if (own === undefined) return [];
-      const cells = layout.place(own.row, own, { slice, top, height, ranges });
-      return [{ row, kind: own.row.kind, isRepeated, top, height, cells }];
+      const cells = layout.place(own, { slice, top, height, ranges });
+      return [{ row, kind: own.kind, isRepeated, top, height, cells }];
     },
   );
 }
@@ -392,7 +392,7 @@ export async function* drawPages(
   drawing: Drawing,
 ): AsyncGenerator<FinishedContent, void> {
   const tagger = createTagger(drawing.document.structure, {
-    hasNames: laidOut.rows[0]?.row.kind === "header",
+    hasNames: laidOut.rows[0]?.kind === "header",
   });
   let index = 0;
   for (const parts of partsOf(laidOut)) {

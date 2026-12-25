@@ -7,7 +7,7 @@ import {
   type TextPlace,
 } from "../errors";
 import { readImageFile } from "../image/imageFile";
-import type { ImageBox, Size } from "../layout/image";
+import type { ImageBox } from "../layout/image";
 import {
   needsPage,
   type Slicer,
@@ -103,17 +103,12 @@ export function createImageRegistry(): ImageRegistry {
   };
 }
 
-/** An image that is in the document, with its size in pixels. */
-export interface DrawableImage extends Size {
-  readonly image: PageImage;
-}
-
 /** Puts an export's images in its document as its pages need them. */
 export interface ImageLoader {
   /** Resolves once a page can draw the images of these numbers. */
   readonly load: (numbers: Iterable<number>) => Promise<void>;
   /** An image that was loaded. */
-  readonly get: (number: number) => DrawableImage;
+  readonly get: (number: number) => PageImage;
 }
 
 export interface ImageLoaderInput {
@@ -162,7 +157,7 @@ export function createImageLoader({
   signal,
 }: ImageLoaderInput): ImageLoader {
   const loads: Promise<Uint8Array>[] = [];
-  const drawable = new Map<number, DrawableImage>();
+  const drawable = new Map<number, PageImage>();
 
   const loadAhead = () => {
     const first = drawable.size + loads.length;
@@ -186,9 +181,7 @@ export function createImageLoader({
     }
     const bytes = await unlessAborted(load, signal);
     const data = await readImageFile(bytes, needed.origin, slicer);
-    const { width, height } = data;
-    const image = await document.addImage(data);
-    drawable.set(number, { width, height, image });
+    drawable.set(number, await document.addImage(data));
   };
 
   return {

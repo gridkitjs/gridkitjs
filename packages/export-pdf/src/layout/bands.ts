@@ -5,7 +5,6 @@ import {
   lineHeightOf,
   type PlacedLine,
   placeLines,
-  textLines,
   type TextStyle,
   wrapText,
 } from "./text";
@@ -38,7 +37,7 @@ function placeSlot(
 ): PlacedBand {
   if (slot === "") return { height: 0, lines: [], images: [] };
   if (typeof slot === "string") {
-    const lines = textLines(slot, wrapText(slot, style, width));
+    const lines = wrapText(slot, style, width);
     return {
       height: lines.length * lineHeightOf(style),
       lines: placeLines(lines, style, alignment, { x, top: 0, width }),

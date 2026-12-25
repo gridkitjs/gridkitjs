@@ -1,5 +1,5 @@
-import { graphemesOf } from "./graphemes";
 import { REPLACEMENT_CHARACTER } from "./cleanText";
+import { graphemesOf } from "./graphemes";
 
 /**
  * Anything outside the scripts that are drawn right one character after

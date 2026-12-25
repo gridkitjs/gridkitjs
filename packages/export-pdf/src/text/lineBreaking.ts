@@ -23,26 +23,36 @@ const NOT_FIRST =
   "\\p{Close_Punctuation}\\p{M}、。，．：；！？％・･｡､〜゠ーｰ゛゜ﾞﾟ々〻ヽヾゝゞ" +
   "ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶㇰ-ㇿｧ-ｯ";
 
-/** The places between two characters where a line may break. */
+/**
+ * What a line may break after: spaces and break marks, which it leaves out, a
+ * hyphen in a word, or a CJK character.
+ */
 const BREAKS = new RegExp(
   [
-    `(?<=[${SPACES}\\u200b\\u00ad])(?![${SPACES}])`,
-    "(?<=[\\p{L}\\p{M}][-\\u2010\\u2013])(?=\\p{L})",
-    `(?<=[${CJK}])(?<!\\p{Open_Punctuation})(?=[${CJK}])(?![${NOT_FIRST}])`,
+    `([${SPACES}\\u200b\\u00ad]+)`,
+    "[-\\u2010\\u2013](?<=[\\p{L}\\p{M}].)(?=\\p{L})",
+    `[${CJK}](?<!\\p{Open_Punctuation})(?=[${CJK}])(?![${NOT_FIRST}])`,
   ].join("|"),
-  "u",
+  "gu",
 );
 
-/** The spaces and break marks at the end of what `BREAKS` cuts out. */
-const TAIL = new RegExp(`[${SPACES}\\u200b\\u00ad]*$`, "u");
 const BREAK_MARKS = /[\u00ad\u200b]/g;
 
-/** A stretch of text that a line does not break in, if it has the room. */
-interface Word {
+/** A line of a text, without the space that was after it. */
+export interface TextLine {
   readonly text: string;
+  /** Whether there was one, and so whether the next line is another word. */
+  readonly endsWord: boolean;
+}
+
+/** A stretch of a paragraph that a line with room for it does not break in. */
+interface Word {
+  /** Its place in the paragraph. */
+  readonly start: number;
+  readonly end: number;
   readonly width: number;
-  /** The spaces after it, left out at the end of a line. */
-  readonly gap: string;
+  /** Whether there are spaces after it, left out at the end of a line. */
+  readonly hasGap: boolean;
   readonly gapWidth: number;
   /** The width of the hyphen it has at the end of a line, if it has one. */
   readonly hyphenWidth: number;
@@ -55,50 +65,58 @@ interface Word {
 const TOLERANCE = 1e-6;
 
 function splitWords(paragraph: string, measure: MeasureText): Word[] {
-  const pieces = paragraph.split(BREAKS);
-  return pieces.map((piece, index) => {
-    const end = TAIL.exec(piece)?.index ?? piece.length;
-    const text = piece.slice(0, end);
-    const gap = piece.slice(end).replace(BREAK_MARKS, "");
+  const words: Word[] = [];
+  let start = 0;
+  const add = (end: number, tail: string) => {
+    const next = end + tail.length;
+    const gap = tail.replace(BREAK_MARKS, "");
     const mayHyphenate =
-      piece.endsWith(SOFT_HYPHEN) && index < pieces.length - 1;
-    return {
-      text,
-      width: measure(text),
-      gap,
+      gap === "" && tail.includes(SOFT_HYPHEN) && next < paragraph.length;
+    words.push({
+      start,
+      end,
+      width: measure(paragraph.slice(start, end)),
+      hasGap: gap !== "",
       gapWidth: measure(gap),
       hyphenWidth: mayHyphenate ? measure(SOFT_HYPHEN) : 0,
-    };
-  });
+    });
+    start = next;
+  };
+  for (const { 0: found, 1: tail = "", index } of paragraph.matchAll(BREAKS)) {
+    add(index + found.length - tail.length, tail);
+  }
+  if (start < paragraph.length || start === 0) add(paragraph.length, "");
+  return words;
 }
 
 /** Cuts a word that is too wide for a line into pieces that are not. */
-function cutWord(word: Word, width: number, measure: MeasureText): Word[] {
+function cutWord(
+  paragraph: string,
+  word: Word,
+  width: number,
+  measure: MeasureText,
+): Word[] {
   if (word.width + word.hyphenWidth <= width) return [word];
   // There is no room for the hyphen, so the word goes without.
   if (word.width <= width) return [{ ...word, hyphenWidth: 0 }];
 
   const pieces: Word[] = [];
-  let text = "";
-  let textWidth = 0;
-  for (const grapheme of graphemesOf(word.text)) {
+  let { start } = word;
+  let end = start;
+  let taken = 0;
+  for (const grapheme of graphemesOf(paragraph.slice(start, word.end))) {
     const graphemeWidth = measure(grapheme);
-    if (text !== "" && textWidth + graphemeWidth > width) {
-      pieces.push({
-        text,
-        width: textWidth,
-        gap: "",
-        gapWidth: 0,
-        hyphenWidth: 0,
-      });
-      text = "";
-      textWidth = 0;
+    if (end > start && taken + graphemeWidth > width) {
+      const noGap = { hasGap: false, gapWidth: 0, hyphenWidth: 0 };
+      pieces.push({ start, end, width: taken, ...noGap });
+      start = end;
+      taken = 0;
     }
-    text += grapheme;
-    textWidth += graphemeWidth;
+    end += grapheme.length;
+    taken += graphemeWidth;
   }
-  const last = { ...word, text, width: textWidth };
-  const hasRoom = textWidth + word.hyphenWidth <= width;
+  const last = { ...word, start, width: taken };
+  const hasRoom = taken + word.hyphenWidth <= width;
   return [...pieces, hasRoom ? last : { ...last, hyphenWidth: 0 }];
 }
 
@@ -119,16 +137,6 @@ function lineEnd(words: readonly Word[], start: number, width: number): number {
   return end;
 }
 
-function joinLine(words: readonly Word[]): string {
-  const last = words.at(-1);
-  if (last === undefined) return "";
-  const before = words
-    .slice(0, -1)
-    .map(({ text, gap }) => text + gap)
-    .join("");
-  return before + last.text + (last.hyphenWidth > 0 ? SOFT_HYPHEN : "");
-}
-
 /**
  * Cuts clean text into lines at most `width` wide, each as full as it gets.
  * Spaces at the end of a line are left out. A soft hyphen is left only where
@@ -139,24 +147,33 @@ export function breakLines(
   text: string,
   width: number,
   measure: MeasureText,
-): string[] {
+): TextLine[] {
   const room = width + TOLERANCE;
-  return text.split("\n").flatMap((paragraph) => {
+  const lines: TextLine[] = [];
+  const paragraphs = text.split("\n");
+  paragraphs.forEach((paragraph, index) => {
+    const isLast = index === paragraphs.length - 1;
     const words = splitWords(paragraph, measure).flatMap((word) =>
-      cutWord(word, room, measure),
+      cutWord(paragraph, word, room, measure),
     );
-    const lines: string[] = [];
-    let start = 0;
-    while (start < words.length) {
-      const end = lineEnd(words, start, room);
-      const line = joinLine(words.slice(start, end + 1));
-      start = end + 1;
+    for (let next = 0; next < words.length;) {
+      const first = words[next];
+      const end = lineEnd(words, next, room);
+      const last = words[end];
+      if (first === undefined || last === undefined) break;
+      next = end + 1;
+      const drawn = paragraph.slice(first.start, last.end);
+      const line =
+        drawn.replace(BREAK_MARKS, "") +
+        (last.hyphenWidth > 0 ? SOFT_HYPHEN : "");
+      const isEnd = next === words.length;
       // Spaces a paragraph starts with take no line of their own when the
       // first word does not fit after them.
-      if (line !== "" || start === words.length) lines.push(line);
+      if (line === "" && !isEnd) continue;
+      lines.push({ text: line, endsWord: isEnd ? !isLast : last.hasGap });
     }
-    return lines;
   });
+  return lines;
 }
 
 /** The room clean text needs for none of its words to be cut. */

@@ -1,19 +1,61 @@
 import { crc32, deflateSync } from "node:zlib";
 
-/** A JPEG of 16 by 8 pixels, its left half red and its right half blue. */
+/**
+ * A JPEG of 32 by 16 pixels, in four parts: red and green, and under those
+ * blue and black.
+ */
 export const JPEG = new Uint8Array(
   Buffer.from(
     [
-      "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBM",
-      "S0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZT",
-      "fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAAR",
-      "CAAIABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAA",
-      "AAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAABf/EABkRAAIDAQAAAAAAAAAAAAAAAAAFQoHB",
-      "Q//aAAwDAQACEQMRAD8AlJgEEnStFG8Lw//Z",
+      "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB",
+      "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/2wBDAQEBAQEBAQEBAQEBAQEBAQEBAQEB",
+      "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/wAARCAAQACADAREA",
+      "AhEBAxEB/8QAFwABAQEBAAAAAAAAAAAAAAAAAAoICf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAY",
+      "AQEAAwEAAAAAAAAAAAAAAAAACQoLCP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/",
+      "AOL6Kdf4AUoIt2FeAg3bTC1gAwuoDuqAH//Z",
     ].join(""),
     "base64",
   ),
 );
+
+/** The content of the segment that a camera puts its notes in. */
+export function exifOf(orientation: number, order: "II" | "MM" = "MM"): Buffer {
+  const entries = [
+    [0x0100, 3, 32],
+    [0x0112, 3, orientation],
+  ];
+  const tiff = Buffer.alloc(8 + 2 + entries.length * 12 + 4);
+  const isLittleEndian = order === "II";
+  const put16 = (value: number, offset: number) =>
+    isLittleEndian
+      ? tiff.writeUInt16LE(value, offset)
+      : tiff.writeUInt16BE(value, offset);
+  const put32 = (value: number, offset: number) =>
+    isLittleEndian
+      ? tiff.writeUInt32LE(value, offset)
+      : tiff.writeUInt32BE(value, offset);
+  tiff.write(order, "latin1");
+  put16(42, 2);
+  put32(8, 4);
+  put16(entries.length, 8);
+  entries.forEach(([tag = 0, type = 0, value = 0], index) => {
+    const entry = 10 + index * 12;
+    put16(tag, entry);
+    put16(type, entry + 2);
+    put32(1, entry + 4);
+    put16(value, entry + 8);
+  });
+  return Buffer.concat([Buffer.from("Exif\0\0"), tiff]);
+}
+
+/** A JPEG with a segment of notes after its start. */
+export function withNotes(jpeg: Uint8Array, notes: Uint8Array): Uint8Array {
+  const head = Buffer.of(0xff, 0xe1, 0, 0);
+  head.writeUInt16BE(notes.length + 2, 2);
+  return new Uint8Array(
+    Buffer.concat([jpeg.subarray(0, 2), head, notes, jpeg.subarray(2)]),
+  );
+}
 
 /** The color types of a PNG. */
 export const GRAY = 0;

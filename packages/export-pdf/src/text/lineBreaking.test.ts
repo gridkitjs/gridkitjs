@@ -6,7 +6,8 @@ import { breakLines, widestWord } from "./lineBreaking";
 const measure = (text: string) =>
   Array.from(text.replaceAll("\u200b", "")).length;
 
-const wrap = (text: string, width: number) => breakLines(text, width, measure);
+const wrap = (text: string, width: number) =>
+  breakLines(text, width, measure).map((line) => line.text);
 
 describe("breakLines", () => {
   test.each<[string, string, number, string[]]>([
@@ -38,6 +39,7 @@ describe("breakLines", () => {
       ["a", "bbb\u00ad", "ccc"],
     ],
     ["shows none at the end of a text", "aaa\u00ad", 9, ["aaa"]],
+    ["leaves out break marks beside a space", "a\u00ad \u200bb", 1, ["a", "b"]],
     ["leaves out a hyphen with no room", "aaa\u00adbbb", 3, ["aaa", "bbb"]],
     ["holds words at a no-break space", "a b\u00a0c", 3, ["a", "b\u00a0c"]],
     ["holds a number together", "a 1\u202f234", 5, ["a", "1\u202f234"]],
@@ -84,7 +86,64 @@ describe("breakLines", () => {
   test("text fits a box made to its measure", () => {
     const tenth = (text: string) => measure(text) * 0.1;
     // Added up one by one, three tenths are more than 0.3.
-    expect(breakLines("a b", 0.3, tenth)).toEqual(["a b"]);
+    expect(breakLines("a b", 0.3, tenth)).toHaveLength(1);
+  });
+
+  test.each<[string, string, number, [string, boolean][]]>([
+    [
+      "ends a word at a space",
+      "a b  c",
+      1,
+      [
+        ["a", true],
+        ["b", true],
+        ["c", false],
+      ],
+    ],
+    [
+      "ends one at a line end",
+      "a\n\nb",
+      9,
+      [
+        ["a", true],
+        ["", true],
+        ["b", false],
+      ],
+    ],
+    [
+      "does not in a word that is cut",
+      "aaa b",
+      2,
+      [
+        ["aa", false],
+        ["a", true],
+        ["b", false],
+      ],
+    ],
+    [
+      "does not after a hyphen",
+      "a-b",
+      2,
+      [
+        ["a-", false],
+        ["b", false],
+      ],
+    ],
+    [
+      "does not at a break mark",
+      "a\u00adb\u200bc d",
+      2,
+      [
+        ["ab", false],
+        ["c", true],
+        ["d", false],
+      ],
+    ],
+    ["has one line that ends nothing", "a ", 9, [["a", false]]],
+  ])("%s", (_, text, width, expected) => {
+    expect(breakLines(text, width, measure)).toEqual(
+      expected.map(([line, endsWord]) => ({ text: line, endsWord })),
+    );
   });
 
   test("makes no line wider than its box, and loses no text", () => {

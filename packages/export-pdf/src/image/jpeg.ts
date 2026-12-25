@@ -1,9 +1,11 @@
 import type { ImageColors, ImageData } from "../document/images";
+import { readOrientation } from "./exif";
 import { hasText, type ImageReader } from "./imageReader";
 
 /** The second byte of each marker read here (ITU T.81 table B.1). */
 const START_OF_SCAN = 0xda;
 const END_OF_IMAGE = 0xd9;
+const EXIF = 0xe1;
 const ADOBE = 0xee;
 
 /** Frames of the kinds that a PDF reader draws: baseline and progressive. */
@@ -78,6 +80,7 @@ export function readJpeg(file: ImageReader): ImageData {
   /** The frame, once there is data of it. */
   let drawn: Frame | undefined;
   let isAdobe = false;
+  let axes: ImageData["axes"];
   let offset = 0;
 
   for (;;) {
@@ -103,6 +106,8 @@ export function readJpeg(file: ImageReader): ImageData {
       );
     } else if (marker === ADOBE) {
       isAdobe ||= hasText(segment, 2, "Adobe");
+    } else if (marker === EXIF) {
+      axes ??= readOrientation(segment.subarray(2));
     }
     offset += segment.length;
     if (marker === START_OF_SCAN) {
@@ -117,6 +122,7 @@ export function readJpeg(file: ImageReader): ImageData {
   return {
     width,
     height,
+    axes,
     colors: colorsOf(file, drawn, isAdobe),
     bitsPerSample: 8,
     encoding: "jpeg",

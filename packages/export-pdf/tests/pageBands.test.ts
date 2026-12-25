@@ -156,8 +156,8 @@ describe("a page's header and footer", () => {
         const [red = 0, , blue = 0] = page.colorAt(x, y);
         return red - blue > 150;
       };
-      // 40 points high is 80 wide, red in its left half.
-      expect(isRed(36 + 20, height - 36 - 20)).toBe(true);
+      // 40 points high is 80 wide, red in its top left quarter.
+      expect(isRed(36 + 20, height - 36 - 10)).toBe(true);
       expect(isRed(36 + 20, height - 36 - 42)).toBe(false);
       const header = texts.find(({ text }) => text === "Orders");
       const table = texts.filter(({ fontSize }) => fontSize !== 8);
@@ -166,7 +166,7 @@ describe("a page's header and footer", () => {
         height - 36 - 40,
       );
       // 20 points wide is 10 high, at the top of the 100 its band has.
-      expect(isRed(width - 36 - 15, 36 + 95)).toBe(index === 1);
+      expect(isRed(width - 36 - 15, 36 + 98)).toBe(index === 1);
     }
     const file = Buffer.from(bytes).toString("latin1");
     expect(file.split("/Subtype /Image")).toHaveLength(2);

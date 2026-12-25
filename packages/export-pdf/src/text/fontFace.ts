@@ -21,7 +21,7 @@ export interface UsedFont extends TrueTypeMetrics {
 /** A supplied font as the text of one document uses it. */
 export interface FontFace {
   /**
-   * `text` in the codes the document draws it with, each as two bytes. A
+   * `text` in the codes the document draws it with, one for each character. A
    * character the font lacks has a code too: it draws the font's missing
    * glyph, and still copies out as itself.
    */
@@ -38,7 +38,8 @@ export interface FontFace {
  * with one glyph, and text has to copy out as the character it was.
  */
 export function createFontFace(font: TrueTypeFont): FontFace {
-  const codes = new Map<string, number>();
+  /** By code point, in the order they were given out. */
+  const codes = new Map<number, number>();
   const glyphs: number[] = [];
 
   const ownGlyph = (character: string) =>
@@ -52,10 +53,10 @@ export function createFontFace(font: TrueTypeFont): FontFace {
     return drawn === undefined ? MISSING_GLYPH : ownGlyph(drawn);
   };
 
-  const codeOf = (character: string) => {
-    const known = codes.get(character);
+  const codeOf = (codePoint: number) => {
+    const known = codes.get(codePoint);
     if (known !== undefined) return known;
-    glyphs.push(glyphFor(character));
+    glyphs.push(glyphFor(String.fromCodePoint(codePoint)));
     const code = glyphs.length;
     if (code >= MAX_GLYPHS) {
       throw fontError(
@@ -64,18 +65,20 @@ export function createFontFace(font: TrueTypeFont): FontFace {
         `cannot be used for more than ${String(MAX_GLYPHS - 1)} different characters in one file.`,
       );
     }
-    codes.set(character, code);
+    codes.set(codePoint, code);
     return code;
   };
 
   return {
     encode: (text) => {
-      const bytes: number[] = [];
-      for (const character of text) {
-        const code = codeOf(character);
-        bytes.push(code >> 8, code & 0xff);
+      const result: number[] = [];
+      for (let index = 0; index < text.length; index += 1) {
+        const codePoint = text.codePointAt(index) ?? 0;
+        // It is in two parts, of which this is the first.
+        if (codePoint > 0xffff) index += 1;
+        result.push(codeOf(codePoint));
       }
-      return bytes;
+      return result;
     },
     draw: (character) => {
       const glyph = glyphFor(character);
@@ -86,7 +89,9 @@ export function createFontFace(font: TrueTypeFont): FontFace {
     },
     used: () => ({
       ...font.metrics,
-      characters: [...codes.keys()],
+      characters: Array.from(codes.keys(), (codePoint) =>
+        String.fromCodePoint(codePoint),
+      ),
       widths: glyphs.map(font.advanceOf),
       file: font.subset(glyphs),
     }),

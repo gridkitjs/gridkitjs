@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import {
   byteString,
+  codeString,
   dateString,
   hexString,
   pdfArray,
@@ -73,6 +74,11 @@ describe("byteString", () => {
   test("an octal escape ends before a digit that follows it", () => {
     expect(byteString("\x011")).toBe("(\\0011)");
   });
+});
+
+test("codeString writes two bytes for each code", () => {
+  expect(codeString([1, 0xabcd])).toBe("<0001ABCD>");
+  expect(codeString([])).toBe("<>");
 });
 
 describe("text and dates", () => {

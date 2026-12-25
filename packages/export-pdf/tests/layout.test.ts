@@ -94,12 +94,8 @@ test("real text stays on one line in a column made for it", () => {
       maxLines: [],
     });
     for (const row of rows) {
-      const measured = layout.measure(row);
-      const cells = layout.place(row, measured, {
-        slice: 0,
-        top: 0,
-        height: measured.height,
-      });
+      const height = layout.heightOf(row);
+      const cells = layout.place(row, { slice: 0, top: 0, height });
       const texts = cells.map(({ lines }) => lines.map(({ text }) => text));
       expect(texts).toEqual(row.cells.map(({ text }) => text.split("\n")));
 

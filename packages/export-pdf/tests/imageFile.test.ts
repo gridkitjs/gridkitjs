@@ -1,12 +1,13 @@
 import { deflateSync } from "node:zlib";
 
-import { afterAll, describe, expect, test } from "vitest";
+import { afterAll, afterEach, describe, expect, test, vi } from "vitest";
 
 import { PdfExportError } from "../src/errors";
 import { readImageFile } from "../src/image/imageFile";
 import { createSlicer, createStopper } from "../src/platform";
 import {
   chunk,
+  exifOf,
   GRAY,
   JPEG,
   makePng,
@@ -14,10 +15,14 @@ import {
   PNG_SIGNATURE,
   type PngChoices,
   RGBA,
+  withNotes,
 } from "./support/imageFiles";
 
 const slicer = createSlicer(createStopper().signal);
 afterAll(slicer.close);
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const ORIGIN = { place: { columnId: "photo", row: "17" }, url: "/17.png" };
 
@@ -137,6 +142,29 @@ describe("a JPEG's headers", () => {
     });
   });
 
+  const TURNED = [0, -1, 1, 0];
+  const axesWith = async (notes: Uint8Array) =>
+    (await readFile(withNotes(JPEG, notes))).axes;
+
+  test("say which way up it is, in either order of bytes", async () => {
+    expect(await axesWith(exifOf(6, "MM"))).toEqual(TURNED);
+    expect(await axesWith(exifOf(6, "II"))).toEqual(TURNED);
+    expect((await readFile(JPEG)).axes).toBeUndefined();
+  });
+
+  test("leave it as it is where they are damaged", async () => {
+    expect(await axesWith(exifOf(0))).toBeUndefined();
+    expect(await axesWith(exifOf(9))).toBeUndefined();
+    const notes = exifOf(6);
+    for (let length = 0; length < notes.length - 14; length += 1) {
+      expect(await axesWith(notes.subarray(0, length))).toBeUndefined();
+    }
+    for (let place = 0; place < notes.length; place += 1) {
+      const axes = await axesWith(notes.with(place, 0xff));
+      expect([undefined, TURNED]).toContainEqual(axes);
+    }
+  });
+
   test("of no known colors or no size are refused", async () => {
     await expectRefused(jpeg(2), "is damaged: it has 2 colors to a pixel");
     const flat = withFrame((frame) => frame.writeUInt16BE(0, 5));
@@ -194,11 +222,26 @@ describe("a damaged file", () => {
   });
 
   test("is not inflated past the size it gives", async () => {
-    const bomb = deflateSync(Buffer.alloc(200_000_000));
+    const bomb = deflateSync(Buffer.alloc(50_000_000));
     const bytes = pngOf(header(2, 2, 8, GRAY), chunk("IDAT", bomb), END);
-    const start = performance.now();
+    let inflated = 0;
+    const count = (
+      piece: Uint8Array,
+      output: TransformStreamDefaultController,
+    ) => {
+      inflated += piece.length;
+      output.enqueue(piece);
+    };
+    const Inflating = DecompressionStream;
+    vi.stubGlobal("DecompressionStream", function (format: CompressionFormat) {
+      const { readable, writable } = new Inflating(format);
+      const counter = new TransformStream({ transform: count });
+      return { readable: readable.pipeThrough(counter), writable };
+    });
     await expectRefused(bytes, "is damaged: its data cannot be read");
-    expect(performance.now() - start).toBeLessThan(1000);
+
+    expect(inflated).toBeGreaterThan(0);
+    expect(inflated).toBeLessThan(5_000_000);
   });
 
   test.each([

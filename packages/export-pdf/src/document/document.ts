@@ -14,7 +14,7 @@ import {
   writeBuiltInFont,
   writeEmbeddedFont,
 } from "./fonts";
-import { type ImageData, writeImage } from "./images";
+import { type ImageAxes, type ImageData, writeImage } from "./images";
 import {
   type DocumentInformation,
   informationDictionary,
@@ -63,6 +63,8 @@ export interface PdfDocument {
   /** The file's bytes. The document needs a page by then. */
   readonly finish: () => Promise<Uint8Array>;
 }
+
+const UPRIGHT: ImageAxes = [1, 0, 0, 1];
 
 /** A page's resources of one type, by the names its content has for them. */
 function resourcesOf(used: ReadonlySet<PageFont | PageImage>): PdfValue {
@@ -130,7 +132,15 @@ export function createPdfDocument({
     addImage: async (image) => {
       imageCount += 1;
       const resourceName = `I${String(imageCount)}`;
-      return { id: await writeImage(file, image), resourceName };
+      const { width, height, axes = UPRIGHT } = image;
+      const isTurned = axes[0] === 0;
+      return {
+        id: await writeImage(file, image),
+        resourceName,
+        width: isTurned ? height : width,
+        height: isTurned ? width : height,
+        axes,
+      };
     },
 
     startPage: () => createPageContent(isTagged),

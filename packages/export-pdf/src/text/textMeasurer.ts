@@ -8,7 +8,7 @@ import {
 } from "./cleanText";
 import type { DrawnCharacter } from "./drawnCharacter";
 import { graphemesOf } from "./graphemes";
-import { breakLines, widestWord } from "./lineBreaking";
+import { breakLines, type TextLine, widestWord } from "./lineBreaking";
 import { replaceUnsupported, unsupportedScript } from "./scripts";
 import type { TextIssues } from "./textIssues";
 
@@ -26,7 +26,7 @@ export interface TextMeasurer {
   /** The width of one line, as `wrap` gives them. */
   readonly measure: (line: string) => number;
   /** Lines no wider than `width`. `Infinity` breaks only at line ends. */
-  readonly wrap: (text: string, width: number) => readonly string[];
+  readonly wrap: (text: string, width: number) => readonly TextLine[];
   /** The width `text` needs for its lines to break only at line ends. */
   readonly widestLine: (text: string) => number;
   /** The width `text` needs for none of its words to be cut. */
@@ -55,10 +55,12 @@ export function createTextMeasurer(
    */
   const plainWidths = new Float64Array(CODE_UNITS).fill(NaN);
 
-  const plainWidth = (text: string) => {
+  /** Counts no further once it is past `most`. */
+  const plainWidth = (text: string, most = Infinity) => {
     let width = 0;
     for (let index = 0; index < text.length; index += 1) {
       width += plainWidths[text.charCodeAt(index)] ?? NaN;
+      if (width > most) break;
     }
     return width;
   };
@@ -88,8 +90,8 @@ export function createTextMeasurer(
   };
 
   /** The width of a text that is one line as it is, or `undefined`. */
-  const oneLineWidth = (text: string) => {
-    const width = plainWidth(text);
+  const oneLineWidth = (text: string, most?: number) => {
+    const width = plainWidth(text, most);
     return Number.isNaN(width) || text !== text.trimEnd() ? undefined : width;
   };
 
@@ -111,15 +113,15 @@ export function createTextMeasurer(
     },
     measure,
     wrap: (text, width) => {
-      const own = oneLineWidth(text);
+      const own = oneLineWidth(text, width);
       return own !== undefined && own <= width
-        ? [text]
+        ? [{ text, endsWord: false }]
         : breakLines(text, width, measure);
     },
     widestLine: (text) =>
       oneLineWidth(text) ??
       breakLines(text, Infinity, measure).reduce(
-        (widest, line) => Math.max(widest, measure(line)),
+        (widest, line) => Math.max(widest, measure(line.text)),
         0,
       ),
     widestWord: (text) => widestWord(text, measure),

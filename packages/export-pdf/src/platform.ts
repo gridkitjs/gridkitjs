@@ -2,7 +2,7 @@
  * What the writer takes from the runtime it runs in. Each global is declared
  * here, as narrowly as it is used, rather than taken from a `lib`, which
  * would bring the whole DOM (or Node) along with it: browsers, workers and
- * Node 22 all have every one of them.
+ * Node 22 all have every one of them, but for those that may be `undefined`.
  */
 declare const CompressionStream: new (format: "deflate") => ByteTransform;
 declare const DecompressionStream: new (format: "deflate") => ByteTransform;
@@ -24,6 +24,8 @@ declare const fetch: (
 /** Where a page or worker is, and missing on a server. */
 declare const location: object | undefined;
 declare const setTimeout: (callback: () => void, delay: number) => unknown;
+/** Node's own. */
+declare const setImmediate: ((callback: () => void) => unknown) | undefined;
 declare const performance: { readonly now: () => number };
 declare const TextEncoder: new () => {
   readonly encode: (text: string) => Uint8Array;
@@ -211,17 +213,21 @@ export interface Slicer {
 /**
  * How a slicer waits: through a `MessageChannel`, or a timeout in a runtime
  * without one. Not `scheduler.yield`, whose continuations run ahead of the
- * page's drawing.
+ * page's drawing. Node answers up to a thousand messages before it does
+ * anything else, so `setImmediate` comes first, for a server to answer its
+ * other requests.
  */
 function createWaiter(): {
   readonly wait: () => Promise<void>;
   readonly close: () => void;
 } {
-  if (typeof MessageChannel === "undefined") {
+  const isNode = typeof setImmediate !== "undefined";
+  if (isNode || typeof MessageChannel === "undefined") {
     return {
       wait: () =>
         new Promise((resolve) => {
-          setTimeout(resolve, 0);
+          if (isNode) setImmediate(resolve);
+          else setTimeout(resolve, 0);
         }),
       close: () => undefined,
     };

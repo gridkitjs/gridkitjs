@@ -68,10 +68,11 @@ character's glyph, `glyphs.ts` its outline, `subset.ts` cuts the font down and
 In `src/image/`, a supplied file is **untrusted input** as well, read only
 through `imageReader.ts`, where a read past its end is an `image-invalid` error.
 `imageFile.ts` tells the formats apart. A JPEG goes into the file as it is, once
-`jpeg.ts` has followed it to its end. `png.ts` inflates a PNG to see that all of
-its rows are there, never past the size its header gives, and passes its data on
-as it was; only the opacity of its pixels, which a PDF keeps in a second image,
-is taken out of the rows by `pngRows.ts`.
+`jpeg.ts` has followed it to its end; which way up it is, which a PDF has no
+place for, is read by `exif.ts` and drawn by `content.ts`. `png.ts` inflates a
+PNG to see that all of its rows are there, never past the size its header gives,
+and passes its data on as it was; only the opacity of its pixels, which a PDF
+keeps in a second image, is taken out of the rows by `pngRows.ts`.
 
 Text in an embedded font is written in a code per **character**, not per glyph:
 fonts draw some characters, such as U+002D and U+2010, with one glyph, and the
@@ -108,7 +109,9 @@ In `src/layout/`, one step hands its result to the next:
    fit a page: narrower columns, a smaller table, or a table split into slices,
    each a page across.
 3. `rowLayout.ts` finds a row's cells on every slice, wraps their texts, and
-   says where each line of them is drawn.
+   says where each line of them is drawn. It wraps a text once for the row's
+   height and again to draw it: the lines of a large table are never all in
+   memory.
 4. `paginate.ts` breaks the rows into pages. It works on heights and counts of
    lines alone, and holds every rule about which rows stay together.
 5. `pages.ts` makes room for the bands of `bands.ts` above and below the table,
@@ -129,7 +132,8 @@ pause, so that layout stays free of promises and is tested without them.
 
 A layout measures from the top left corner, downward. All of a table is laid out
 at its full size and drawn at `TableFit.scale`; what is around it is not scaled.
-`testing.ts` has the measurer its tests use, with characters all of one width.
+`testing.ts` has the measurer its tests use, with characters all of one width,
+and the choices generated tables are made with, which a seed repeats.
 
 In `src/writer/`, `pdfWriter.ts` reads the options once, when the writer is
 made, and `writeDocument.ts` runs an export:
@@ -206,7 +210,9 @@ Coordinates are in points from the bottom left corner of the page, upward, in
 `src/document/` only.
 
 Long work awaits `slicer.pause()` between pieces, never once per object: an
-`await` for each of a large table's cells takes several times as long.
+`await` for each of a large table's cells takes several times as long. Node has
+a way to wait of its own there, since it would answer the message a browser's
+slicer sends itself before any other request a server has.
 
 The same input gives the same bytes in the same runtime. The one thing read from
 the clock for a file is its creation date, in `pdfWriter.ts`; nothing reads a
@@ -260,6 +266,19 @@ does to a file has a test file of its own beside it: `cellStyle`, `columns`,
 `titles`, `pageBands`, `cellContent`, `images`, `tagging`, `cancelling` and
 `progress`.
 `examples.test.ts` runs the options an app is most likely to start from.
+
+Three files hold every export to the same:
+
+- `generatedExports.test.ts` writes random tables with random text, fonts and
+  options, and finds every cell's text in the file's structure. The name of a
+  test has the seed that makes its export again. To look for rare cases, raise
+  the number of seeds for a while: a thousand take two minutes.
+- `hostileText.test.ts` puts text that looks like PDF or XML syntax in every
+  place that takes one.
+- `budgets.test.ts` limits the time, the size and the objects of a large
+  export, how long it works before others have their turn, and what is left in
+  memory. It counts wherever that shows the same as a clock would.
+
 `tests/support/imageFiles.ts` makes the PNGs, of every kind and damaged ones.
 `tests/support/exports.ts` makes their tables and writes and reads them.
 

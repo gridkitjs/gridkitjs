@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { createPageContent, type PageFont } from "../src/document/content";
 import type { PdfDocument } from "../src/document/document";
-import { byteString, hexString, type PdfValue } from "../src/document/objects";
+import { byteString, codeString, type PdfValue } from "../src/document/objects";
 import { createWarnings } from "../src/errors";
 import { HELVETICA } from "../src/font/builtInFonts";
 import { createBuiltInFace } from "../src/text/builtInFace";
@@ -32,7 +32,7 @@ function suppliedFont(file: Uint8Array): Drawing {
   const face = createFontFace(readFont(file));
   return {
     draw: face.draw,
-    encode: (text) => hexString(face.encode(text)),
+    encode: (text) => codeString(face.encode(text)),
     addTo: (document) => document.addEmbeddedFont(face.used),
   };
 }
@@ -106,7 +106,9 @@ describe.each<[string, () => Drawing, readonly string[]]>([
   const wrapAll = (drawing: Drawing) => {
     const { measurer } = createMeasurer(drawing);
     const lines = texts.flatMap((text) =>
-      measurer.wrap(measurer.prepare(text, PLACE), BOX_WIDTH / SIZE),
+      measurer
+        .wrap(measurer.prepare(text, PLACE), BOX_WIDTH / SIZE)
+        .map((line) => line.text),
     );
     return { lines, measure: measurer.measure };
   };
@@ -157,7 +159,9 @@ describe("text in a supplied font", () => {
     const drawing = suppliedFont(NOTO_SANS);
     const { measurer, issues, warnings } = createMeasurer(drawing);
     const text = "Нарачка бр. 17: Љупчо Ѓорѓиевски, Скопје – ќе се испорача.";
-    const lines = measurer.wrap(measurer.prepare(text, PLACE), 10);
+    const lines = measurer
+      .wrap(measurer.prepare(text, PLACE), 10)
+      .map((line) => line.text);
 
     issues.check();
     const [page] = (await readPdf(await writeLines(drawing, lines))).pages;
@@ -177,7 +181,7 @@ describe("text in a supplied font", () => {
     });
     const drawing: Drawing = {
       draw: face.draw,
-      encode: (text) => hexString(face.encode(text)),
+      encode: (text) => codeString(face.encode(text)),
       addTo: (document) => document.addEmbeddedFont(face.used),
     };
     const { measurer, warnings } = createMeasurer(drawing);

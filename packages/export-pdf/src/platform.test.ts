@@ -21,9 +21,10 @@ async function inflate(bytes: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await new Response(inflated).arrayBuffer());
 }
 
-/** A channel that counts what is opened, sent and closed. */
+/** A browser's channel, which counts what is opened, sent and closed. */
 function stubMessageChannel() {
   const counts = { opened: 0, messages: 0, closedPorts: 0 };
+  vi.stubGlobal("setImmediate", undefined);
   vi.stubGlobal(
     "MessageChannel",
     class {
@@ -47,6 +48,7 @@ function stubMessageChannel() {
 }
 
 declare const queueMicrotask: (callback: () => void) => void;
+declare const setImmediate: (callback: () => void) => unknown;
 
 function stubClock() {
   const clock = { now: 0 };
@@ -90,7 +92,26 @@ describe("createSlicer", () => {
     expect(channel).toEqual({ opened: 1, messages: 5, closedPorts: 2 });
   });
 
+  test("lets Node do all it has to, not only answer the message", async () => {
+    const clock = stubClock();
+    const slicer = createSlicer(createStopper().signal);
+    let turns = 0;
+    const count = () => {
+      turns += 1;
+      if (turns < 20) setImmediate(count);
+    };
+    setImmediate(count);
+
+    for (clock.now = 10; clock.now <= 200; clock.now += 10) {
+      await slicer.pause();
+    }
+    slicer.close();
+
+    expect(turns).toBe(20);
+  });
+
   test("waits on a timeout where there is no MessageChannel", async () => {
+    vi.stubGlobal("setImmediate", undefined);
     vi.stubGlobal("MessageChannel", undefined);
     const clock = stubClock();
     const slicer = createSlicer(createStopper().signal);

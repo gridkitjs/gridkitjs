@@ -9,14 +9,21 @@ import { cellsOf, CONTEXT, tableOf, textsOf, write } from "./support/exports";
 import {
   GRAY,
   GRAY_ALPHA,
+  exifOf,
   JPEG,
   makePng,
   PALETTE,
   type PngChoices,
   RGB,
   RGBA,
+  withNotes,
 } from "./support/imageFiles";
-import { checkSyntax, readPdf, renderPdf } from "./support/readPdf";
+import {
+  checkSyntax,
+  readPdf,
+  type RenderedPage,
+  renderPdf,
+} from "./support/readPdf";
 
 const TOP = 841.89 - 36;
 
@@ -181,19 +188,58 @@ describe("a PNG", () => {
   });
 });
 
-test("a JPEG is drawn, its file as it is", async () => {
-  const bytes = await drawImage(imageOf(JPEG));
-  const [page] = await renderPdf(bytes);
+describe("a JPEG", () => {
+  test("is drawn, its file as it is", async () => {
+    const bytes = await drawImage(imageOf(JPEG));
+    const [page] = await renderPdf(bytes);
 
-  expect(await checkSyntax(bytes)).toMatchObject({ exitCode: 0 });
-  await readPdf(bytes);
-  // 200 points wide, as it is 100 high.
-  const [red = 0, , blueInRed = 0] = page?.colorAt(60, TOP - 50) ?? [];
-  const [redInBlue = 0, , blue = 0] = page?.colorAt(210, TOP - 50) ?? [];
-  expect(red - blueInRed).toBeGreaterThan(150);
-  expect(blue - redInBlue).toBeGreaterThan(150);
-  expect(page?.colorAt(240, TOP - 50)).toEqual([255, 255, 255]);
-  expect(Buffer.from(bytes).includes(Buffer.from(JPEG))).toBe(true);
+    expect(await checkSyntax(bytes)).toMatchObject({ exitCode: 0 });
+    await readPdf(bytes);
+    // 200 points wide, as it is 100 high.
+    expect(page && colorsIn(page, 200)).toEqual([
+      "red",
+      "green",
+      "blue",
+      "black",
+    ]);
+    expect(page?.colorAt(240, TOP - 50)).toEqual([255, 255, 255]);
+    expect(Buffer.from(bytes).includes(Buffer.from(JPEG))).toBe(true);
+  });
+
+  /** The colors at the four corners of an image, 100 points high. */
+  const colorsIn = ({ colorAt }: RenderedPage, width: number) =>
+    [
+      [0.25, 25],
+      [0.75, 25],
+      [0.25, 75],
+      [0.75, 75],
+    ].map(([across = 0, down = 0]) => {
+      const color = colorAt(36 + across * width, TOP - down);
+      const brightest = color.findIndex((channel) => channel > 200);
+      return ["black", "red", "green", "blue"][brightest + 1];
+    });
+
+  // A camera held on its side stores the picture as its sensor has it.
+  test.each([
+    [1, 200, "red green blue black"],
+    [2, 200, "green red black blue"],
+    [3, 200, "black blue green red"],
+    [4, 200, "blue black red green"],
+    [5, 50, "red blue green black"],
+    [6, 50, "blue red black green"],
+    [7, 50, "black green blue red"],
+    [8, 50, "green black red blue"],
+  ])(
+    "is turned as its orientation %i says, %i points wide",
+    async (orientation, width, colors) => {
+      const photo = withNotes(JPEG, exifOf(orientation));
+      const bytes = await drawImage(imageOf(photo));
+      const [page] = await renderPdf(bytes);
+
+      expect(page && colorsIn(page, width).join(" ")).toBe(colors);
+      expect(page?.colorAt(36 + width + 5, TOP - 50)).toEqual([255, 255, 255]);
+    },
+  );
 });
 
 describe("an image's place", () => {
