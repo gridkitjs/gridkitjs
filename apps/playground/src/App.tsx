@@ -9,6 +9,7 @@ import { GroupedGrid } from "./demos/GroupedGrid";
 import { InfiniteScrollGrid } from "./demos/InfiniteScrollGrid";
 import { LiveMetricsGrid } from "./demos/LiveMetricsGrid";
 import { PaginatedGrid } from "./demos/PaginatedGrid";
+import { PdfExportGrid } from "./demos/PdfExportGrid";
 import { PinnedColumnsGrid } from "./demos/PinnedColumnsGrid";
 import { PropsTable } from "./demos/PropsTable";
 import { ReactiveToolbarGrid } from "./demos/ReactiveToolbarGrid";
@@ -179,6 +180,18 @@ export default function App() {
       </p>
       <div className="mt-2">
         <ToolbarGrid />
+      </div>
+      <h2 className="mt-8 text-lg font-bold">
+        <code>exportWriters</code>, a PDF writer
+      </h2>
+      <p className="mt-2 text-sm text-gray-600">
+        "Export to PDF" in the Export dropdown writes the grid in a font this
+        app supplies, with its groups, totals and colours. "Every column" adds
+        twelve hidden columns, which splits the table across pages. Also on a
+        page of its own: <a href="?demo=pdf">?demo=pdf</a>.
+      </p>
+      <div className="mt-2">
+        <PdfExportGrid />
       </div>
       <h2 className="mt-8 text-lg font-bold">
         <code>usePaginationState</code>/<code>useSelectionState</code>, an

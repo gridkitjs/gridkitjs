@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { CellEditingGrid } from "./demos/CellEditingGrid";
+import { PdfExportGrid } from "./demos/PdfExportGrid";
 import { PinnedColumnsGrid } from "./demos/PinnedColumnsGrid";
 import { ServerDataGrid } from "./demos/ServerDataGrid";
 import { SharedFieldsDemo } from "./demos/SharedFieldsDemo";
@@ -39,6 +40,10 @@ const demos: Readonly<Record<string, WalkthroughDemo>> = {
   editing: {
     title: "Editing cells",
     render: () => <CellEditingGrid />,
+  },
+  pdf: {
+    title: "PDF export",
+    render: () => <PdfExportGrid />,
   },
   "shared-fields": {
     title: "One definition for a grid and a form",

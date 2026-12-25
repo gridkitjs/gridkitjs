@@ -90,6 +90,9 @@ importers:
       '@axe-core/playwright':
         specifier: ^4.14.0
         version: 4.14.0(playwright-core@1.62.1)
+      '@expo-google-fonts/noto-sans':
+        specifier: ^0.4.2
+        version: 0.4.2
       '@hookform/resolvers':
         specifier: ^7.0.12
         version: 7.0.12(@standard-schema/spec@1.1.0)(react-hook-form@7.93.0(@types/react@19.2.18)(react@19.2.8))(zod@4.6.7)
@@ -126,6 +129,9 @@ importers:
       nyc:
         specifier: ^18.0.0
         version: 18.0.0
+      pdfjs-dist:
+        specifier: ^6.5.438
+        version: 6.5.438
       react-hook-form:
         specifier: ^7.93.0
         version: 7.93.0(@types/react@19.2.18)(react@19.2.8)
