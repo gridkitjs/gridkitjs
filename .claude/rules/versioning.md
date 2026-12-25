@@ -13,9 +13,9 @@ change needs a changeset, how to write one, and how a release goes out.
 ## Versioning
 
 Every change that reaches a **published** package — `core`, `dom`, `react`,
-`theme-tailwind`, `theme-css`, `export-xlsx`, `forms-core`, `forms-dom`,
-`forms`, `forms-lookup`, `forms-react-hook-form`, `forms-tanstack-form` —
-needs a changeset, in the same commit as the change:
+`theme-tailwind`, `theme-css`, `export-xlsx`, `export-pdf`, `forms-core`,
+`forms-dom`, `forms`, `forms-lookup`, `forms-react-hook-form`,
+`forms-tanstack-form` — needs a changeset, in the same commit as the change:
 
 ```bash
 pnpm changeset
@@ -43,10 +43,10 @@ at `0.0.1` is correct — a package with no pending changeset does not move.
 their code, CSS or tests, to any of these, apart from the additions below:
 
 - anything exported from `@gridkitjs/core`, `@gridkitjs/react`,
-  `@gridkitjs/export-xlsx`, `@gridkitjs/forms`, `@gridkitjs/forms-lookup`,
-  `@gridkitjs/forms-react-hook-form` or `@gridkitjs/forms-tanstack-form`,
-  including `DataGrid`'s props, `DataGridApi` and every forms component's
-  props;
+  `@gridkitjs/export-xlsx`, `@gridkitjs/export-pdf`, `@gridkitjs/forms`,
+  `@gridkitjs/forms-lookup`, `@gridkitjs/forms-react-hook-form` or
+  `@gridkitjs/forms-tanstack-form`, including `DataGrid`'s props,
+  `DataGridApi` and every forms component's props;
 - the class names, `is-*` state classes and `data-gridkit-*` attributes
   listed in `packages/theme-tailwind/docs/class-names.mdx` and
   `forms-class-names.mdx`;
@@ -64,11 +64,11 @@ still says so.
 
 **Which packages 1.0 covers.** `core` (its root entry), `react`,
 `export-xlsx`, `theme-tailwind` and `theme-css` go to 1.0 together; from
-then a break in them waits for a major. `dom` and the six forms packages
-stay at 0.x, where a break still goes in a minor, with one exception: the
-forms-core types a column definition is built from, `FieldDefinition` and
-the types its fields name (`FieldPath`, `FieldType`, `FieldFormat`,
-`ChoiceOption`), are covered by the grid's promise, so a break in them
+then a break in them waits for a major. `dom`, `export-pdf` and the six forms
+packages stay at 0.x, where a break still goes in a minor, with one
+exception: the forms-core types a column definition is built from,
+`FieldDefinition` and the types its fields name (`FieldPath`, `FieldType`,
+`FieldFormat`, `ChoiceOption`), are covered by the grid's promise, so a break in them
 waits for a major of the grid. The `forms.css` the themes ship follows the
 forms packages: its `gridkit-forms-*` classes and `--gridkit-forms-*`
 tokens are not covered by the themes' 1.0. The stability page says the

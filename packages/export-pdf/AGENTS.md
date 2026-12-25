@@ -1,9 +1,7 @@
 # @gridkitjs/export-pdf
 
 A PDF export writer, with no third-party runtime code: it writes the file
-format itself. Private until its first release: `"private": true` keeps it out
-of the release, pack and docs tooling. `pdfWriter(options)` makes the
-`ExportWriter`.
+format itself. `pdfWriter(options)` makes the `ExportWriter`. Published.
 
 ## What must not go in it
 
@@ -300,5 +298,6 @@ exports from its toolbar in the three browsers.
 
 ## Releasing
 
-Private until its first release, so it takes no changeset yet: nothing
-releases it.
+Published, so a change to what it ships needs a changeset; tests, docs and
+README edits do not. See
+[.claude/rules/versioning.md](../../.claude/rules/versioning.md).

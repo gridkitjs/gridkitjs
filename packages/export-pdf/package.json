@@ -1,8 +1,7 @@
 {
   "name": "@gridkitjs/export-pdf",
   "version": "0.0.0",
-  "private": true,
-  "description": "A PDF export writer for GridKit, with no third-party code.",
+  "description": "A PDF export writer for GridKit with no third-party code: selectable text, repeated column names, groups, totals, styles, links and images.",
   "license": "MIT",
   "author": "Blagoja Blazhevski",
   "homepage": "https://github.com/gridkitjs/gridkitjs#readme",

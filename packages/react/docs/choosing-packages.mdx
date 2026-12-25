@@ -1,26 +1,27 @@
 ---
 title: "Choosing packages"
-description: "What each GridKit package does, which ones a React app installs, and when to add core, dom, export-xlsx, the forms, the lookup or an adapter."
+description: "What each GridKit package does, which ones a React app installs, and when to add core, dom, an export writer, the forms, the lookup or an adapter."
 ---
 
-GridKit is split into twelve published packages, so an app installs only what it uses. A React app needs two of them: `@gridkitjs/react` and a theme, `@gridkitjs/theme-tailwind` or `@gridkitjs/theme-css`.
+GridKit is split into thirteen published packages, so an app installs only what it uses. A React app needs two of them: `@gridkitjs/react` and a theme, `@gridkitjs/theme-tailwind` or `@gridkitjs/theme-css`.
 
 ## The packages
 
-| Package                            | What it holds                                                                                                                     | Install it                                                                                                 |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `@gridkitjs/react`                 | The `DataGrid` component, its hooks and its types.                                                                                | In every React app.                                                                                        |
-| `@gridkitjs/theme-tailwind`        | The stylesheet: palette tokens, dark mode and the grid's styles, for Tailwind CSS v4.                                             | In every app that uses Tailwind. See [theming](/docs/theme-tailwind).                                      |
-| `@gridkitjs/theme-css`             | The same stylesheet as plain CSS, generated from `theme-tailwind`.                                                                | In place of `theme-tailwind`, in an app without Tailwind. See [plain CSS](/docs/theme-css).                |
-| `@gridkitjs/core`                  | The grid's logic in plain TypeScript: column definitions, sorting, filtering, row grouping, aggregates, pagination and the state. | Comes with `react`. Add it yourself to import from it, as below.                                           |
-| `@gridkitjs/dom`                   | Browser behaviours with no framework: pointer gestures, keyboard focus, observers, the virtualizer, overlays and menus.           | Comes with `react`. Needed directly only to build a renderer of your own.                                  |
-| `@gridkitjs/export-xlsx`           | The Excel export writer.                                                                                                          | Only to offer "Export to Excel". See [Excel export](/docs/export-xlsx).                                    |
-| `@gridkitjs/forms`                 | Form inputs and form structure for React, styled by the themes' `forms.css` to match the grid.                                    | Comes with `react`, whose own inputs it draws. Add it yourself to draw forms, as below.                    |
-| `@gridkitjs/forms-lookup`          | `Lookup`, the form input that chooses a record by its code, with suggestions and a picker dialog holding a grid.                  | Only for lookups in forms. Needs `forms` and `react`. See [Forms lookup](/docs/forms-lookup).              |
-| `@gridkitjs/forms-react-hook-form` | `useFormsController` and `FormsController`, which bind the form inputs to a react-hook-form form.                                 | Only for forms kept in react-hook-form. Needs `forms`. See [react-hook-form](/docs/forms-react-hook-form). |
-| `@gridkitjs/forms-tanstack-form`   | `useFormsField` and `FormsField`, which bind the form inputs to a TanStack Form form.                                             | Only for forms kept in TanStack Form. Needs `forms`. See [TanStack Form](/docs/forms-tanstack-form).       |
-| `@gridkitjs/forms-core`            | The forms' logic in plain TypeScript: values, events, parsing, validation and messages.                                           | Comes with `forms`, and with `core`, which shares a few helpers with it.                                   |
-| `@gridkitjs/forms-dom`             | The forms' browser behaviours with no framework, the overlays and virtualizer the grid shares among them.                         | Comes with `forms`, and with `dom`. Needed directly only to build a forms renderer.                        |
+| Package                            | What it holds                                                                                                                     | Install it                                                                                                                            |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `@gridkitjs/react`                 | The `DataGrid` component, its hooks and its types.                                                                                | In every React app.                                                                                                                   |
+| `@gridkitjs/theme-tailwind`        | The stylesheet: palette tokens, dark mode and the grid's styles, for Tailwind CSS v4.                                             | In every app that uses Tailwind. See [theming](/docs/theme-tailwind).                                                                 |
+| `@gridkitjs/theme-css`             | The same stylesheet as plain CSS, generated from `theme-tailwind`.                                                                | In place of `theme-tailwind`, in an app without Tailwind. See [plain CSS](/docs/theme-css).                                           |
+| `@gridkitjs/core`                  | The grid's logic in plain TypeScript: column definitions, sorting, filtering, row grouping, aggregates, pagination and the state. | Comes with `react`. Add it yourself to import from it, as below.                                                                      |
+| `@gridkitjs/dom`                   | Browser behaviours with no framework: pointer gestures, keyboard focus, observers, the virtualizer, overlays and menus.           | Comes with `react`. Needed directly only to build a renderer of your own.                                                             |
+| `@gridkitjs/export-xlsx`           | The Excel export writer.                                                                                                          | Only to offer "Export to Excel". See [Excel export](/docs/export-xlsx).                                                               |
+| `@gridkitjs/export-pdf`            | The PDF export writer.                                                                                                            | Only to offer "Export to PDF". Your app supplies the font for text beyond Western European Latin. See [PDF export](/docs/export-pdf). |
+| `@gridkitjs/forms`                 | Form inputs and form structure for React, styled by the themes' `forms.css` to match the grid.                                    | Comes with `react`, whose own inputs it draws. Add it yourself to draw forms, as below.                                               |
+| `@gridkitjs/forms-lookup`          | `Lookup`, the form input that chooses a record by its code, with suggestions and a picker dialog holding a grid.                  | Only for lookups in forms. Needs `forms` and `react`. See [Forms lookup](/docs/forms-lookup).                                         |
+| `@gridkitjs/forms-react-hook-form` | `useFormsController` and `FormsController`, which bind the form inputs to a react-hook-form form.                                 | Only for forms kept in react-hook-form. Needs `forms`. See [react-hook-form](/docs/forms-react-hook-form).                            |
+| `@gridkitjs/forms-tanstack-form`   | `useFormsField` and `FormsField`, which bind the form inputs to a TanStack Form form.                                             | Only for forms kept in TanStack Form. Needs `forms`. See [TanStack Form](/docs/forms-tanstack-form).                                  |
+| `@gridkitjs/forms-core`            | The forms' logic in plain TypeScript: values, events, parsing, validation and messages.                                           | Comes with `forms`, and with `core`, which shares a few helpers with it.                                                              |
+| `@gridkitjs/forms-dom`             | The forms' browser behaviours with no framework, the overlays and virtualizer the grid shares among them.                         | Comes with `forms`, and with `dom`. Needed directly only to build a forms renderer.                                                   |
 
 The split follows what each layer needs to run. `core` needs no DOM, so it runs in Node, in tests and on a server. `dom` needs a browser but no framework. `react` only draws: every decision the grid makes comes from `core`, and every browser behaviour from `dom`, so a renderer for another framework reuses both.
 
@@ -40,7 +41,7 @@ The grid and the forms share more than a stylesheet. Both read typed numbers and
 
 <PackageInstall pkg="@gridkitjs/react @gridkitjs/theme-tailwind" />
 
-That is the whole install for every feature in the React docs except Excel export. Import the stylesheet once, as the [quick start](/docs/react) shows, and import components and types from `@gridkitjs/react`, which re-exports the types its props use, such as `ColumnDefinition`, `FilterState` and `SelectionState`.
+That is the whole install for every feature in the React docs except Excel and PDF export. Import the stylesheet once, as the [quick start](/docs/react) shows, and import components and types from `@gridkitjs/react`, which re-exports the types its props use, such as `ColumnDefinition`, `FilterState` and `SelectionState`.
 
 ## Importing from core
 
@@ -55,6 +56,12 @@ Install the same version `@gridkitjs/react` depends on (`npm ls @gridkitjs/core`
 <PackageInstall pkg="@gridkitjs/export-xlsx" />
 
 Register its writer on the grid with `exportWriters`, and "Export to Excel" joins the grid's export commands. CSV and JSON export are built in and need no extra package. See [Excel export](/docs/export-xlsx) and [export](/docs/react/export).
+
+## PDF export
+
+<PackageInstall pkg="@gridkitjs/export-pdf" />
+
+Its writer adds "Export to PDF" the same way. **GridKit ships no font**: for anything beyond Western European Latin (Croatian, Polish, Cyrillic, Greek and so on) your app must [supply a `.ttf` file](/docs/export-pdf/fonts). See [PDF export](/docs/export-pdf), and [which to use](/docs/react/printing#save-as-pdf) for when the browser's own "Save as PDF" is enough.
 
 ## Forms
 

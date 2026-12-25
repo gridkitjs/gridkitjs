@@ -19,6 +19,7 @@ body:
         - "@gridkitjs/theme-tailwind"
         - "@gridkitjs/theme-css"
         - "@gridkitjs/export-xlsx"
+        - "@gridkitjs/export-pdf"
         - "@gridkitjs/forms-core"
         - "@gridkitjs/forms-dom"
         - "@gridkitjs/forms"
