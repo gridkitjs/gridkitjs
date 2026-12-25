@@ -1,4 +1,5 @@
 import { defineColumnsFromRows } from "@gridkitjs/core";
+import { pdfWriter } from "@gridkitjs/export-pdf";
 import { Checkbox, Field, Form, TextInput } from "@gridkitjs/forms";
 import {
   Lookup,
@@ -28,6 +29,8 @@ const orders: Order[] = [
 ];
 
 const columns = defineColumnsFromRows(orders);
+
+const exportWriters = [pdfWriter<Order>({ subtitle: "All customers" })];
 
 const customers: Customer[] = [
   { id: 1, code: "C-0001", name: "Alpha" },
@@ -60,7 +63,8 @@ export function App() {
         dataSource={orders}
         label="Orders"
         paginated
-        toolbar
+        toolbar={{ items: ["search", "spacer", "export"] }}
+        exportWriters={exportWriters}
       />
       <Form
         aria-label="Customer"
