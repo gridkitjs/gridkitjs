@@ -1,5 +1,33 @@
 # @gridkitjs/core
 
+## 0.23.0
+
+### Minor Changes
+
+- 42c1007: An export can be cancelled and followed. `GridExportOptions` takes a
+  `signal`, an `AbortSignal` or any `ExportAbortSignal`: when it aborts,
+  `exportFile` rejects with the signal's `reason` at once, whichever writer is
+  running, and one that has already aborted runs no writer. It also takes an
+  `onProgress`, which a writer that reports its progress calls with an
+  `ExportProgress`, `{ done, total }`. A writer finds both in its context's
+  `options`; writers that read neither keep working as they are.
+
+  A `GridCommandHost` may have an `exportSignal`, which gives the export
+  commands the signal to export under, and `GridMessages` has a new key,
+  `exportCancelled` ("Export cancelled").
+
+- 42c1007: A new built-in command, `exportSelection.pdf`, exports the selected rows with
+  the grid's `pdf` writer. The toolbar's `"export"` dropdown lists it last, while
+  rows are selected and a writer with `format: "pdf"` is registered. Its label is a
+  new `GridMessages` key, `exportSelectionPdf` ("Export selection to PDF").
+- 42c1007: An export writer is told more about the grid. `ExportDataRow.row` is the
+  app's own row object, for a writer that styles or links a row by a field the
+  export leaves out. `ExportWriteContext.label` is the grid's `label`, and
+  `ExportWriteContext.columnIds` the id of every data column, hidden and
+  `exportable: false` ones included. All three are optional in their types, so a
+  table or a context built by hand still compiles. The `options` of an
+  `ExportFileSource` may carry the `label`.
+
 ## 0.22.0
 
 ### Minor Changes

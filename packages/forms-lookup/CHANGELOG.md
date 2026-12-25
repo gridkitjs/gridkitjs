@@ -1,5 +1,13 @@
 # @gridkitjs/forms-lookup
 
+## 0.1.3
+
+### Patch Changes
+
+- Updated dependencies [42c1007]
+- Updated dependencies [5bf5ca6]
+  - @gridkitjs/react@0.24.0
+
 ## 0.1.2
 
 ### Patch Changes

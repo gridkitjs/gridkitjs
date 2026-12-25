@@ -1,5 +1,14 @@
 # @gridkitjs/dom
 
+## 0.10.2
+
+### Patch Changes
+
+- Updated dependencies [42c1007]
+- Updated dependencies [42c1007]
+- Updated dependencies [42c1007]
+  - @gridkitjs/core@0.23.0
+
 ## 0.10.1
 
 ### Patch Changes

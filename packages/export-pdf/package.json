@@ -1,6 +1,6 @@
 {
   "name": "@gridkitjs/export-pdf",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "A PDF export writer for GridKit, with no third-party code.",
   "license": "MIT",
