@@ -285,6 +285,19 @@ Three files hold every export to the same:
 Never compare a file's bytes with a stored copy: another runtime compresses
 differently.
 
+## Docs
+
+`docs/` holds the overview, fonts, layout and server-side pages.
+`PdfExportError`'s text links `/docs/export-pdf/fonts`, so that page keeps
+its address. The font rule above is stated wherever a reader could start: the
+overview's install section and options table, the fonts and server-side pages,
+`README.md` and `packages/react/docs/export.mdx`. An option that is added or
+changed updates its table, and a limit that goes updates "Limits". The writing
+rules are in [.claude/rules/docs.md](../../.claude/rules/docs.md).
+
+The playground's demo is `/?demo=pdf`, and `tests-ct/pdf-export.spec.tsx`
+exports from its toolbar in the three browsers.
+
 ## Releasing
 
 Private until its first release, so it takes no changeset yet: nothing
