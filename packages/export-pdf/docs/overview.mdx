@@ -1,0 +1,307 @@
+---
+title: "Overview"
+description: "Export a GridKit grid to PDF: selectable text, repeated column names, groups, totals and page numbers, with a font your app supplies."
+---
+
+@gridkitjs/export-pdf writes what a grid shows as a PDF file, in the browser or on a server. It is an [export writer](/docs/core/export#writers): register `pdfWriter()` on the grid's `exportWriters`, and "Export to PDF" appears in the toolbar's [Export dropdown](/docs/react/export#from-the-toolbar), wherever else export commands are listed, and behind `ref.current.exportData("pdf")`. The text in the file can be selected, searched and copied.
+
+It writes the file itself, with no third-party code: its one dependency is @gridkitjs/core.
+
+## When to use it
+
+| You want                                                       | Use                                                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| A file at a click, with no dialog, or a file to upload or mail | This writer.                                                                          |
+| The same file from a server or a script                        | This writer: see [server-side](/docs/export-pdf/server-side).                         |
+| Your own layout, colours, logo, links or images                | This writer: see [layout and styling](/docs/export-pdf/layout-and-styling).           |
+| Arabic, Hebrew, Hindi, Thai or another script it can't lay out | Print, then ["Save as PDF"](/docs/react/printing#save-as-pdf). See [limits](#limits). |
+| A PDF now and then, with no package and no font file           | Print, then "Save as PDF". The browser draws the text with the fonts it already has.  |
+
+## Install
+
+<PackageInstall pkg="@gridkitjs/export-pdf" />
+
+<Callout type="warning" title="GridKit ships no font">
+
+PDF's built-in font, Helvetica, covers Western European Latin only. For anything beyond it (Croatian, Polish, Cyrillic, Greek and so on) **your app must supply a TrueType (`.ttf`) file**, as [below](#with-a-font). Without one, an export of such text fails with an error that says so.
+
+</Callout>
+
+## A first export
+
+For English and other Western European text, there is nothing to set up:
+
+```tsx title="App.tsx"
+import { DataGrid, type ColumnDefinition } from "@gridkitjs/react";
+import { pdfWriter } from "@gridkitjs/export-pdf";
+
+interface Order {
+  id: number;
+  customer: string;
+  amount: number;
+}
+
+const orders: Order[] = [
+  { id: 1, customer: "Alpha", amount: 1250.5 },
+  { id: 2, customer: "Beta", amount: 80 },
+  { id: 3, customer: "Gamma", amount: 19.99 },
+];
+
+const columns: ColumnDefinition<Order>[] = [
+  { field: "id", label: "No.", type: "number" },
+  { field: "customer", label: "Customer" },
+  { field: "amount", label: "Amount", type: "number" },
+];
+
+const writers = [pdfWriter()];
+
+export default function App() {
+  return (
+    <DataGrid
+      label="Orders"
+      columns={columns}
+      dataSource={orders}
+      getRowId={(order) => String(order.id)}
+      toolbar={{ items: ["export"] }}
+      export={{ fileName: "orders" }}
+      exportWriters={writers}
+    />
+  );
+}
+```
+
+Choosing "Export to PDF" downloads `orders.pdf`, with the grid's `label` as its title. "Export selection to PDF" appears beside it while rows are selected.
+
+Make the writer once, outside the component as here, or in a `useMemo`: it keeps the fonts it has loaded for its next export.
+
+## With a font
+
+Put a `.ttf` file where your app serves files from, such as `public/fonts/` in Vite and Next.js, and give the writer its address. [Noto Sans](https://fonts.google.com/noto/specimen/Noto+Sans) is free and covers Latin, Cyrillic and Greek:
+
+```tsx title="App.tsx" {23-28}
+import { DataGrid, type ColumnDefinition } from "@gridkitjs/react";
+import { pdfWriter } from "@gridkitjs/export-pdf";
+
+interface Order {
+  id: number;
+  customer: string;
+  city: string;
+  amount: number;
+}
+
+const orders: Order[] = [
+  { id: 1, customer: "Јана Петровска", city: "Скопје", amount: 1250.5 },
+  { id: 2, customer: "Đorđe Čović", city: "Varaždin", amount: 80 },
+  { id: 3, customer: "Νίκος Γεωργίου", city: "Αθήνα", amount: 19.99 },
+];
+
+const columns: ColumnDefinition<Order>[] = [
+  { field: "customer", label: "Купувач" },
+  { field: "city", label: "Град" },
+  { field: "amount", label: "Износ", type: "number" },
+];
+
+const writers = [
+  pdfWriter({
+    fonts: {
+      regular: "/fonts/NotoSans-Regular.ttf",
+      bold: "/fonts/NotoSans-Bold.ttf",
+    },
+  }),
+];
+
+export default function App() {
+  return (
+    <DataGrid
+      label="Нарачки"
+      locale="mk"
+      columns={columns}
+      dataSource={orders}
+      getRowId={(order) => String(order.id)}
+      toolbar={{ items: ["export"] }}
+      export={{ fileName: "naracki" }}
+      exportWriters={writers}
+    />
+  );
+}
+```
+
+`bold` is optional: without it, bold text is drawn by thickening `regular`. Which files work, and where else a font can come from, is on the [fonts](/docs/export-pdf/fonts) page.
+
+## Options
+
+`pdfWriter(options)` takes a `PdfWriterOptions` object, exported as a type from the package. Every field is optional:
+
+| Option            | Type                                                       | Default                   | Description                                                                                                                                                      |
+| ----------------- | ---------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fonts`           | `PdfFonts`                                                 | built-in Helvetica        | The `.ttf` files to draw with. GridKit ships none: **your app must supply one for anything beyond Western European Latin**. See [fonts](/docs/export-pdf/fonts). |
+| `page`            | `PdfPageOptions`                                           | A4, 36pt margins          | The paper, its margins, and what happens to a wide table. See [page](/docs/export-pdf/layout-and-styling#page).                                                  |
+| `title`           | `string \| (context) => string`                            | the grid's `label`        | A heading on the first page, and the document's title. `""` leaves it out. A function is asked per export.                                                       |
+| `subtitle`        | `string \| (context) => string`                            | none                      | A line under the title.                                                                                                                                          |
+| `timestamp`       | `boolean \| Date`                                          | `false`                   | When the document was made, under those: `true` for now, or a `Date`, in the grid's `locale`.                                                                    |
+| `pageHeader`      | `PdfBand \| (context) => PdfBand \| undefined`             | none                      | What is at the top of every page. See [page header and footer](/docs/export-pdf/layout-and-styling#page-header-and-footer).                                      |
+| `pageFooter`      | `PdfBand \| (context) => PdfBand \| undefined`, or `false` | the page number, `3 / 12` | What is at the foot of every page; `false` for nothing.                                                                                                          |
+| `columns`         | `Record<string, PdfColumnOptions>`                         | none                      | Widths, wrapping and style of single columns, by column id. See [columns](/docs/export-pdf/layout-and-styling#columns).                                          |
+| `styles`          | `PdfStyles`                                                | see its section           | How each part of the document looks. See [styles](/docs/export-pdf/layout-and-styling#styles).                                                                   |
+| `cellStyle`       | `(context) => PdfCellStyle \| undefined`                   | none                      | A style for single cells, such as red for a negative amount. See [styling single cells](/docs/export-pdf/layout-and-styling#styling-single-cells).               |
+| `cellContent`     | `(context) => PdfCellContent \| undefined`                 | none                      | A link or an image in place of a cell's text. See [links and images](/docs/export-pdf/layout-and-styling#links-and-images).                                      |
+| `metadata`        | `PdfMetadata`                                              | see below                 | The document's properties: `title`, `author`, `subject`, `keywords`, `language` and `creationDate`. `language` defaults to the grid's `locale`.                  |
+| `tagged`          | `boolean`                                                  | `true`                    | Whether the file says what its text is, for programs that read it aloud. See [accessibility](#accessibility).                                                    |
+| `missingGlyphs`   | `"warn" \| "error"`                                        | `"warn"`                  | A character your font lacks: draw a box and warn in the console, or fail. See [missing characters](/docs/export-pdf/fonts#missing-characters).                   |
+| `unsupportedText` | `"error" \| "replace"`                                     | `"error"`                 | Text in a script it can't lay out: fail, or draw boxes and warn. See [scripts it can't lay out](/docs/export-pdf/fonts#scripts-it-cant-lay-out).                 |
+
+An option that can't be used, such as a margin wider than the page, throws from `pdfWriter()` with a message that names it.
+
+What goes in, such as the rows, the columns and the file's name, is the grid's own [`export` option](/docs/react/export#options), the same for every format.
+
+## What goes where
+
+| In the grid                     | In the PDF                                                                                                                                           |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The `label`                     | The title on the first page.                                                                                                                         |
+| The header row                  | Bold on a pale fill, at the top of every page.                                                                                                       |
+| A cell                          | Its text as the grid shows it, `valueFormatter` included, aligned as its column is. A `cellTemplate` is not drawn.                                   |
+| Long text                       | Goes on in more lines. Nothing is cut unless you set `maxLines`.                                                                                     |
+| A column's width                | The start of its width on the page: columns grow or shrink from it to fill the page.                                                                 |
+| A group header                  | A bold row with the group's label, indented by its level. It stays on the page of the row after it.                                                  |
+| A group summary and the total   | Bold rows with the totals under their columns, and no "Total" label. The grand total is once, at the end.                                            |
+| More rows than fit on a page    | More pages. A row is kept whole unless it is higher than a page.                                                                                     |
+| More columns than fit on a page | A smaller table, down to a size that can still be read, and past that a table [split across pages](/docs/export-pdf/layout-and-styling#wide-tables). |
+
+## Cancelling and progress
+
+The writer works in short steps, so the page stays responsive during a large export. It reports its progress to the `export` option's `onProgress`, and stops when the export is [cancelled](/docs/react/export#cancelling-and-progress):
+
+```tsx title="App.tsx"
+import { useRef, useState } from "react";
+import {
+  DataGrid,
+  type ColumnDefinition,
+  type DataGridApi,
+  type ExportProgress,
+} from "@gridkitjs/react";
+import { pdfWriter } from "@gridkitjs/export-pdf";
+
+interface Order {
+  id: number;
+  customer: string;
+  amount: number;
+}
+
+const orders: Order[] = Array.from({ length: 20_000 }, (_, index) => ({
+  id: index + 1,
+  customer: `Customer ${String((index % 500) + 1)}`,
+  amount: (index * 37) % 1000,
+}));
+
+const columns: ColumnDefinition<Order>[] = [
+  { field: "id", label: "No.", type: "number" },
+  { field: "customer", label: "Customer" },
+  { field: "amount", label: "Amount", type: "number" },
+];
+
+const writers = [pdfWriter()];
+
+export default function App() {
+  const gridRef = useRef<DataGridApi<Order>>(null);
+  const [progress, setProgress] = useState<ExportProgress | null>(null);
+
+  return (
+    <>
+      {progress && (
+        <p>
+          <progress
+            aria-label="Export"
+            value={progress.done}
+            max={progress.total}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              gridRef.current?.cancelExport();
+              setProgress(null);
+            }}
+          >
+            Cancel
+          </button>
+        </p>
+      )}
+      <DataGrid
+        ref={gridRef}
+        label="Orders"
+        columns={columns}
+        dataSource={orders}
+        getRowId={(order) => String(order.id)}
+        paginated
+        toolbar={{ items: ["export"] }}
+        exportWriters={writers}
+        export={{
+          onProgress: (next) => {
+            setProgress(next.done === next.total ? null : next);
+          },
+        }}
+      />
+    </>
+  );
+}
+```
+
+## Errors
+
+An export that can't be written fails rather than leaving anything out. From the toolbar or a menu it is logged to the console and announced as "Export failed"; `exportData("pdf")` rejects. The error is a `PdfExportError`, whose `message` says what to do and whose `code` says what kind it is:
+
+| Code                       | When                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `font-required`            | The text needs a font, and the app supplied none.                                                      |
+| `font-load`                | A font file couldn't be loaded: a wrong address, most often.                                           |
+| `font-invalid`             | A font file is damaged or empty.                                                                       |
+| `font-unsupported`         | The file is not a TrueType `.ttf` font: a web font, an `.otf` with CFF outlines, or a web page.        |
+| `font-embedding-forbidden` | The font's own licence setting forbids embedding it.                                                   |
+| `missing-glyph`            | The font lacks a character, and `missingGlyphs` is `"error"`.                                          |
+| `unsupported-text`         | Text is in a script it can't lay out, and `unsupportedText` is `"error"`.                              |
+| `image-load`               | An image couldn't be loaded.                                                                           |
+| `image-invalid`            | An image is damaged, or is not a JPEG or a non-interlaced PNG.                                         |
+| `table-too-wide`           | The columns don't fit a page at any text size.                                                         |
+| `invalid-option`           | An option can't be used. Most throw from `pdfWriter()`; one that depends on the table fails an export. |
+
+A minor release may add a code, so keep a `default` when you branch on one.
+
+## Accessibility
+
+Files are tagged: they say which text is the title, a column's name or a cell of a row, in reading order, and which language they are in. A screen reader needs that to read a table as a table.
+
+- Set the grid's `locale`, or `metadata.language`, to the language the text is in.
+- Give every image an `alt` text, or `""` for one that only decorates.
+- Keep the header row: with the grid's `export` option at `includeHeader: false`, the table has no column names to read.
+- `tagged: false` leaves the tags out, for a file about a third as large. Use it only for large files nobody has read to them.
+
+<Callout type="note" title="What has been checked">
+
+No one has worked through these files with a screen reader yet, and they make no claim to conform to PDF/UA. A file without a supplied font can't conform, since PDF/UA requires every font to be in the file.
+
+</Callout>
+
+## Limits
+
+- **Fonts.** Anything beyond Western European Latin needs a `.ttf` your app supplies. One font family draws the whole file, with no fallback to a second.
+- **Scripts.** Right-to-left scripts and those that need shaping (Arabic, Hebrew, Hindi, Thai and others) can't be laid out. Such text fails the export, or is drawn as boxes if you ask for it. [Print and choose "Save as PDF"](/docs/react/printing#save-as-pdf) for them.
+- **Text.** No kerning, no ligatures, no colour emoji. Broken Unicode, such as half an emoji, is drawn as `?` or a box with no warning.
+- **The euro sign without a font.** On a system with no fonts of its own, some viewers draw the built-in font's `€` touching the digit after it. Supply a font to avoid it.
+- **Images.** JPEG and non-interlaced PNG only. An image is never cut across two pages; one higher than a page is made smaller.
+- **Links.** Whole addresses that start with `http:`, `https:`, `mailto:` or `tel:`. Any other is printed as plain text, with one warning in the console.
+- **Cells.** Text, links and images. What a `cellTemplate` draws is not in the file.
+- **Large tables.** 50,000 rows of 10 columns take about 4 seconds in Chromium on a desktop computer, for a file of 15 MB (5 MB with `tagged: false`). When most cells wrap, expect about 15 seconds and over 400 MB of memory. Other browsers can take several times as long. Export fewer rows, or export [on a server](/docs/export-pdf/server-side).
+- **Not in it.** No PDF/A, encryption, bookmarks or charts.
+- **Viewers.** Files were checked in the viewers of Chromium, Firefox and Windows, not in Adobe Acrobat, macOS Preview or Safari.
+
+## Versions
+
+The package is at 0.x, where a minor release may break: read its changelog before you upgrade across one. That holds while the grid is at 1.0 too; see [stability](/docs/react/stability#packages-at-10).
+
+## See also
+
+- [Fonts](/docs/export-pdf/fonts) for text beyond Western European Latin.
+- [Layout and styling](/docs/export-pdf/layout-and-styling) for pages, columns, colours, links and images.
+- [Server-side](/docs/export-pdf/server-side) for a PDF from Node.
+- [Export in React](/docs/react/export) for the toolbar, the context menu and what goes in.
+- [Printing](/docs/react/printing) for the browser's own "Save as PDF".

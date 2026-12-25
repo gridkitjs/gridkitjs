@@ -3,7 +3,7 @@ title: "Export"
 description: "Download what the grid shows as CSV or JSON from the toolbar, the context menu or the ref, and add formats of your own through export writers."
 ---
 
-The grid exports what the user sees as a file: CSV or JSON out of the box, and any other format — Excel, or one of your own — through an export writer. The toolbar's Export dropdown, an export item in the context menu and `ref.current.runCommand("export.csv")` all run the same built-in commands and download the same file; `ref.current.exportData("csv")` hands you the file as a `Blob` instead, to upload or keep.
+The grid exports what the user sees as a file: CSV or JSON out of the box, and any other format, such as Excel, PDF or one of your own, through an export writer. The toolbar's Export dropdown, an export item in the context menu and `ref.current.runCommand("export.csv")` all run the same built-in commands and download the same file; `ref.current.exportData("csv")` hands you the file as a `Blob` instead, to upload or keep.
 
 An export is built from the grid's state, never from its page, so rows on another page, inside a collapsed group or scrolled out of a virtualized body still export. By default it holds every row the filter, search and sort leave, every group expanded, and the shown columns in their current order, each cell's text as the grid formats it. See @gridkitjs/core's [export model](/docs/core/export) for exactly what goes in and how each format writes it.
 
@@ -22,7 +22,7 @@ An export is built from the grid's state, never from its page, so rows on anothe
 />
 ```
 
-It lists "Export to CSV" and "Export to JSON", "Export to Excel" and "Export to PDF" once a writer for those formats is [registered](#formats-of-your-own), then — while rows are selected — the same exports of the selected rows alone. Choosing one downloads `export.csv`, `export.json`, and so on. The dropdown is not among the default toolbar's items, so `toolbar` alone does not show it; list it where you want it. For a different list — a single CSV button, or the exports in a dropdown of your own — list the command ids yourself: `"export.csv"` alone, or a [submenu](/docs/react/toolbar#items-of-your-own) of the ones you want.
+It lists "Export to CSV" and "Export to JSON", "Export to Excel" and "Export to PDF" once the writer for [Excel](#excel) or [PDF](#pdf) is registered, then — while rows are selected — the same exports of the selected rows alone. Choosing one downloads `export.csv`, `export.json`, and so on. The dropdown is not among the default toolbar's items, so `toolbar` alone does not show it; list it where you want it. For a different list — a single CSV button, or the exports in a dropdown of your own — list the command ids yourself: `"export.csv"` alone, or a [submenu](/docs/react/toolbar#items-of-your-own) of the ones you want.
 
 ## From the context menu
 
@@ -259,31 +259,53 @@ The workbook holds what a CSV would, with numbers, dates and booleans stored as 
 
 ## PDF
 
-GridKit ships no PDF writer. To save a PDF, the user prints the grid and chooses "Save as PDF" in the print dialog — see [Save as PDF](/docs/react/printing#save-as-pdf). The browser draws the text itself, so every script reads correctly with no font to supply.
+PDF export ships as a package of its own, [@gridkitjs/export-pdf](/docs/export-pdf), with no third-party code in it. Register its writer and "Export to PDF" appears in the dropdown, with "Export selection to PDF" while rows are selected.
 
-A programmatic PDF is the app's own: register a writer with `format: "pdf"` and "Export to PDF" appears in the dropdown, with `export.pdf` running it, and "Export selection to PDF" while rows are selected. This sketch builds one on jsPDF and its autoTable plugin, named only as an example — any PDF library does. jsPDF's built-in fonts cover Latin text only, so for Cyrillic or other scripts the app must embed a font file of its own (`doc.addFileToVFS` and `doc.addFont`) and carry it in its bundle.
+<PackageInstall pkg="@gridkitjs/export-pdf" />
 
-```ts
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
-import type { ExportWriter } from "@gridkitjs/react";
+**GridKit ships no font.** For anything beyond Western European Latin (Croatian, Polish, Cyrillic, Greek and so on) your app must supply a TrueType (`.ttf`) file, such as [Noto Sans](https://fonts.google.com/noto/specimen/Noto+Sans), from a folder it serves:
 
-const pdfWriter: ExportWriter = {
-  format: "pdf",
-  fileExtension: "pdf",
-  mimeType: "application/pdf",
-  write: (table) => {
-    const doc = new jsPDF({ orientation: "landscape" });
-    autoTable(doc, {
-      head: [table.columns.map((column) => column.header)],
-      body: table.rows.map((row) => row.cells.map((cell) => cell.text)),
-    });
-    return new Uint8Array(doc.output("arraybuffer"));
-  },
-};
+```tsx title="App.tsx"
+import { DataGrid, type ColumnDefinition } from "@gridkitjs/react";
+import { pdfWriter } from "@gridkitjs/export-pdf";
 
-<DataGrid columns={columns} dataSource={orders} exportWriters={[pdfWriter]} />;
+interface Order {
+  id: number;
+  customer: string;
+  amount: number;
+}
+
+const orders: Order[] = [
+  { id: 1, customer: "Јана Петровска", amount: 1250.5 },
+  { id: 2, customer: "Đorđe Čović", amount: 80 },
+];
+
+const columns: ColumnDefinition<Order>[] = [
+  { field: "customer", label: "Customer" },
+  { field: "amount", label: "Amount", type: "number" },
+];
+
+const writers = [
+  pdfWriter({ fonts: { regular: "/fonts/NotoSans-Regular.ttf" } }),
+];
+
+export default function App() {
+  return (
+    <DataGrid
+      label="Orders"
+      columns={columns}
+      dataSource={orders}
+      getRowId={(order) => String(order.id)}
+      toolbar={{ items: ["export"] }}
+      exportWriters={writers}
+    />
+  );
+}
 ```
+
+For English and other Western European text, `pdfWriter()` alone is enough. The file has the title, the column names on every page, groups, totals and page numbers, and its text can be selected and searched. See its [overview](/docs/export-pdf) for the options, and [fonts](/docs/export-pdf/fonts) for which files work.
+
+The writer can't lay out Arabic, Hebrew, Hindi, Thai and other scripts that run from right to left or need shaping. For those, or to have a PDF with no package and no font file, the user prints the grid and chooses "Save as PDF": [which to use](/docs/react/printing#save-as-pdf).
 
 ## Formats of your own
 
@@ -321,4 +343,5 @@ The dropdown's name, every export item's label and the "Export failed" and "Expo
 
 - [core: Export](/docs/core/export) for the writers and options.
 - [@gridkitjs/export-xlsx](/docs/export-xlsx) for the Excel writer's options.
+- [@gridkitjs/export-pdf](/docs/export-pdf) for the PDF writer's options, and the font your app supplies.
 - [Printing](/docs/react/printing) and [clipboard](/docs/react/clipboard) for the other ways out.

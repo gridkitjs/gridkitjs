@@ -1,0 +1,148 @@
+---
+title: "Fonts"
+description: "GridKit ships no font. Supply a TrueType file for Cyrillic, Greek, Croatian, Polish and any other text beyond Western European Latin."
+---
+
+**GridKit ships no font. For anything beyond Western European Latin (Croatian, Polish, Cyrillic, Greek and so on), your app must supply a TrueType (`.ttf`) file** through `pdfWriter`'s `fonts` option. Without `fonts`, text is drawn in Helvetica, which every PDF viewer has.
+
+## When you need one
+
+| Your text                                                                                            | Font                                                  |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| English, Dutch, French, German, Italian, Spanish, Portuguese and the Nordic languages, with `€`      | None needed.                                          |
+| Croatian, Czech, Hungarian, Polish, Romanian, Turkish and other Latin with letters such as `č ł ő ş` | **Yours to supply.**                                  |
+| Cyrillic: Macedonian, Serbian, Bulgarian, Ukrainian, Russian                                         | **Yours to supply.**                                  |
+| Greek, Armenian, Georgian, Chinese, Japanese, Korean                                                 | **Yours to supply**, a font that has the script.      |
+| Arabic, Hebrew, Hindi, Thai and other scripts that need shaping                                      | No font helps: see [below](#scripts-it-cant-lay-out). |
+
+Names and addresses come from everywhere, so an app that exports what people type should supply a font whatever its own language is. The first letter Helvetica lacks fails the export, with an error that names the letter, the cell and this page.
+
+## Supply a font
+
+1. Get a font in `.ttf` files. [Noto Sans](https://fonts.google.com/noto/specimen/Noto+Sans) is free under the SIL Open Font License and covers Latin, Cyrillic and Greek. Its download has a `static` folder: take `NotoSans-Regular.ttf` and `NotoSans-Bold.ttf` from there.
+2. Put them where your app serves files from: `public/fonts/` in Vite and Next.js.
+3. Give the writer their addresses:
+
+```tsx title="App.tsx" {21-26}
+import { DataGrid, type ColumnDefinition } from "@gridkitjs/react";
+import { pdfWriter } from "@gridkitjs/export-pdf";
+
+interface Order {
+  id: number;
+  customer: string;
+  amount: number;
+}
+
+const orders: Order[] = [
+  { id: 1, customer: "Јана Петровска", amount: 1250.5 },
+  { id: 2, customer: "Đorđe Čović", amount: 80 },
+  { id: 3, customer: "Łukasz Żółty", amount: 19.99 },
+];
+
+const columns: ColumnDefinition<Order>[] = [
+  { field: "customer", label: "Купувач" },
+  { field: "amount", label: "Износ", type: "number" },
+];
+
+const pdf = pdfWriter({
+  fonts: {
+    regular: "/fonts/NotoSans-Regular.ttf",
+    bold: "/fonts/NotoSans-Bold.ttf",
+  },
+});
+
+const writers = [pdf];
+
+export default function App() {
+  return (
+    <DataGrid
+      label="Нарачки"
+      locale="mk"
+      columns={columns}
+      dataSource={orders}
+      getRowId={(order) => String(order.id)}
+      toolbar={{ items: ["export"] }}
+      exportWriters={writers}
+    />
+  );
+}
+```
+
+The file holds only the characters the export uses: this one comes to about 10 KB, where the two font files are 1.2 MB. The reader needs no font installed.
+
+## The four files
+
+| Field        | Type            | Default              | Description                                                            |
+| ------------ | --------------- | -------------------- | ---------------------------------------------------------------------- |
+| `regular`    | `PdfFileSource` | required             | Draws everything that has no file of its own.                          |
+| `bold`       | `PdfFileSource` | `regular`, thickened | Column names, group headers and totals are bold unless you style them. |
+| `italic`     | `PdfFileSource` | `regular`, slanted   | Nothing is italic unless a style asks for it.                          |
+| `boldItalic` | `PdfFileSource` | `bold`, slanted      | The same, for both.                                                    |
+
+`regular` alone is enough. A real `bold` file looks better than the imitation, at the cost of a second download.
+
+## Where a file can come from
+
+A `PdfFileSource` is one of these:
+
+| Type                              | Use it for                                                                           |
+| --------------------------------- | ------------------------------------------------------------------------------------ |
+| `string`                          | An address the browser fetches: `"/fonts/NotoSans-Regular.ttf"`.                     |
+| `{ href: string }`                | The same, as a `URL` object.                                                         |
+| `() => Uint8Array \| ArrayBuffer` | A function that gives the bytes, or a promise of them. The way to do it on a server. |
+| `Uint8Array \| ArrayBuffer`       | Bytes you already have.                                                              |
+
+To have your bundler handle the file instead of a `public` folder, import its address. In Vite:
+
+```ts title="pdf.ts"
+import { pdfWriter } from "@gridkitjs/export-pdf";
+import bold from "./fonts/NotoSans-Bold.ttf?url";
+import regular from "./fonts/NotoSans-Regular.ttf?url";
+
+export const pdf = pdfWriter({ fonts: { regular, bold } });
+```
+
+On a server there is no address to fetch from, so read the file: see [server-side](/docs/export-pdf/server-side).
+
+A font from another origin is fetched as any other request is, so that server has to allow it with CORS headers.
+
+## Loaded once
+
+Fonts load when the first export needs them, never when the writer is made, so a user who never exports downloads none. The writer keeps them for its next exports. Make it once, outside the component or in a `useMemo`: a writer made on every render downloads its fonts for every export. A load that failed is tried again by the next export.
+
+`bold` and the italics load only when a style uses them. With a [`cellStyle`](/docs/export-pdf/layout-and-styling#styling-single-cells) function every file you supplied loads, since the function may ask for any of them.
+
+## Which files work
+
+| File                                       | Works                                                                                          |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `.ttf`                                     | Yes.                                                                                           |
+| A variable `.ttf`, with all weights in one | At its default weight only. Take the static files, one per weight.                             |
+| `.otf` with PostScript (CFF) outlines      | No. Most font families have a `.ttf` version.                                                  |
+| `.woff`, `.woff2`                          | No. Supply the `.ttf` the web font was made from.                                              |
+| `.ttc`, several fonts in one               | No. Supply one of them as a `.ttf`.                                                            |
+| A font whose settings forbid embedding     | No. Embedding puts part of the font in every PDF, so check that its licence allows it as well. |
+
+Anything else fails the export with an error that says what the file is. If it says the address answered with something other than a font, open the address in the browser: a wrong path often answers with the app's own HTML page.
+
+## Missing characters
+
+One font draws the whole file, with no fallback to another, so choose one that has every script your data has.
+
+A character your font lacks, an emoji most often, is drawn as a box, and the console has one warning per export that lists them. Set `missingGlyphs: "error"` to fail the export instead, for files that must be complete. Without `fonts`, an emoji or a symbol is drawn as `?`, and a letter, digit or currency sign Helvetica lacks always fails the export.
+
+## Scripts it can't lay out
+
+Arabic, Hebrew, Hindi, Thai and the like join, reorder or stack their letters, or run from right to left, which this writer can't do. Such text fails the export, whatever the font, rather than coming out wrong. Your options:
+
+- [Print the grid and choose "Save as PDF"](/docs/react/printing#save-as-pdf): the browser lays the text out itself.
+- Set `unsupportedText: "replace"` when such text is rare and the rest matters more: it is drawn as boxes, with one warning in the console.
+
+Latin, Cyrillic, Greek, Armenian, Georgian, Chinese, Japanese, Korean, Ethiopic, Cherokee and Canadian Aboriginal text can be laid out, with a font that has it.
+
+## See also
+
+- [Overview](/docs/export-pdf) for the options and the errors.
+- [Layout and styling](/docs/export-pdf/layout-and-styling) for sizes, bold and italic.
+- [Server-side](/docs/export-pdf/server-side) for reading a font in Node.
+- [Save as PDF](/docs/react/printing#save-as-pdf) for text this writer can't lay out.

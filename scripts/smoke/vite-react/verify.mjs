@@ -8,7 +8,8 @@
  * input and a checkbox, so the duration input, which nothing imports, must
  * not reach its JavaScript, and the calendar, which only the grid's filter
  * menu loads, on demand, must reach none of the JavaScript the page loads
- * first (the scripts `index.html` names) but a chunk of its own.
+ * first (the scripts `index.html` names) but a chunk of its own. The PDF
+ * writer has to be in the JavaScript, and no font file in the build.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -74,6 +75,11 @@ const checks = [
   [
     "no duration input in the JavaScript",
     !js.includes("gridkit-forms-duration-input"),
+  ],
+  ["the PDF writer in the JavaScript", js.includes("application/pdf")],
+  [
+    "no font file",
+    !readdirSync(assets).some((file) => /\.(ttf|otf|woff2?)$/.test(file)),
   ],
 ];
 

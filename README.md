@@ -29,6 +29,7 @@ Guides and full API reference live at **[gridkitjs.com](https://gridkitjs.com)**
 - [Theme (Tailwind)](https://gridkitjs.com/en/docs/theme-tailwind/overview) — palette tokens, dark mode
 - [Theme (plain CSS)](https://gridkitjs.com/en/docs/theme-css/overview) — the same theme without Tailwind
 - [Excel export](https://gridkitjs.com/en/docs/export-xlsx/overview) — the optional xlsx writer
+- [PDF export](https://gridkitjs.com/en/docs/export-pdf/overview) — the optional PDF writer; your app supplies the font for text beyond Western European Latin
 - [Forms](https://gridkitjs.com/en/docs/forms/overview) — React form inputs and form structure, styled to match the grid
 - [Forms lookup](https://gridkitjs.com/en/docs/forms-lookup/overview) — the lookup input: a typed code resolved to a record, with a grid to pick from
 - [Forms with react-hook-form](https://gridkitjs.com/en/docs/forms-react-hook-form/overview) and [with TanStack Form](https://gridkitjs.com/en/docs/forms-tanstack-form/overview) — the adapters that bind the forms inputs to a form library
@@ -53,6 +54,7 @@ this repo has no docs build — they're only rendered by the separate
 | `@gridkitjs/react`                 | React components consuming `core`, `dom` and `forms`, rendering semantic class names.                     | [docs](https://gridkitjs.com/en/docs/react/overview)                 |
 | `@gridkitjs/theme-tailwind`        | Tailwind theme layer — palette tokens, dark mode, grid styles.                                            | [docs](https://gridkitjs.com/en/docs/theme-tailwind/overview)        |
 | `@gridkitjs/export-xlsx`           | Excel export writer — typed cells, frozen header, column widths, groups and totals.                       | [docs](https://gridkitjs.com/en/docs/export-xlsx/overview)           |
+| `@gridkitjs/export-pdf`            | PDF export writer with no third-party code — selectable text, groups, totals, styles, links and images.   | [docs](https://gridkitjs.com/en/docs/export-pdf/overview)            |
 | `@gridkitjs/theme-css`             | The same stylesheet as plain CSS, for consumers not using Tailwind.                                       | [docs](https://gridkitjs.com/en/docs/theme-css/overview)             |
 | `@gridkitjs/forms`                 | React form inputs and form structure, styled by `forms.css`. Needs no grid; draws the grid's own inputs.  | [docs](https://gridkitjs.com/en/docs/forms/overview)                 |
 | `@gridkitjs/forms-lookup`          | The lookup input — a typed code resolved to a record, with suggestions and a grid to pick from.           | [docs](https://gridkitjs.com/en/docs/forms-lookup/overview)          |
@@ -76,6 +78,10 @@ npm install @gridkitjs/theme-css
 
 # Excel export, optionally:
 npm install @gridkitjs/export-xlsx
+
+# PDF export, optionally. GridKit ships no font: beyond Western European Latin
+# (Croatian, Polish, Cyrillic, Greek and so on), your app supplies a .ttf file:
+npm install @gridkitjs/export-pdf
 
 # Form inputs, with either theme. The grid brings them; list them yourself
 # to import from them, at the range @gridkitjs/react depends on:
@@ -216,8 +222,6 @@ Not in GridKit yet:
       checklist, row grouping and aggregates cover the rows of that page.
 - [ ] **Tree data**: hierarchical rows from a parent id or a path.
 - [ ] **Cell ranges**: selecting more than one cell at a time.
-- [ ] **PDF export**: a built-in `pdf` export writer. Printing to the
-      browser's "Save as PDF" works today.
 
 ## Development
 

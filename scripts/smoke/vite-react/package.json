@@ -9,6 +9,7 @@
   "dependencies": {
     "@gridkitjs/core": "*",
     "@gridkitjs/dom": "*",
+    "@gridkitjs/export-pdf": "*",
     "@gridkitjs/forms": "*",
     "@gridkitjs/forms-core": "*",
     "@gridkitjs/forms-dom": "*",

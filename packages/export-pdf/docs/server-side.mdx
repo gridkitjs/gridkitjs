@@ -1,0 +1,186 @@
+---
+title: "Server-side"
+description: "Write a grid's PDF in Node, from a script or an HTTP server, with @gridkitjs/core and a font read from disk."
+---
+
+`pdfWriter` needs no DOM and no React, so a scheduled report or a download route can write the same PDF as the grid. `@gridkitjs/core` holds the rows, the columns and the state; `exportFile` runs the writer.
+
+## Install
+
+<PackageInstall pkg="@gridkitjs/core @gridkitjs/export-pdf" />
+
+<Callout type="warning" title="GridKit ships no font">
+
+For anything beyond Western European Latin (Croatian, Polish, Cyrillic, Greek and so on) your app must supply a TrueType (`.ttf`) file, on a server as in the browser. Keep it beside your code and deploy it with it: [fonts](/docs/export-pdf/fonts) says where to get one.
+
+</Callout>
+
+It needs Node 22 or later.
+
+## A script
+
+Put `NotoSans-Regular.ttf` and `NotoSans-Bold.ttf` in a `fonts` folder beside this file, and run it with `node report.ts` (Node 22.18 or later runs TypeScript as it is):
+
+```ts title="report.ts"
+import { readFile, writeFile } from "node:fs/promises";
+import {
+  createGridController,
+  defaultMessages,
+  exportFile,
+  resolveExportWriters,
+} from "@gridkitjs/core";
+import { pdfWriter } from "@gridkitjs/export-pdf";
+
+interface Order {
+  id: number;
+  customer: string;
+  region: string;
+  amount: number;
+}
+
+const orders: Order[] = [
+  { id: 1, customer: "Јана Петровска", region: "Скопје", amount: 1250.5 },
+  { id: 2, customer: "Марко Илиев", region: "Битола", amount: 80 },
+  { id: 3, customer: "Ана Стојанова", region: "Скопје", amount: 19.99 },
+];
+
+const writer = pdfWriter<Order>({
+  fonts: {
+    regular: () =>
+      readFile(new URL("fonts/NotoSans-Regular.ttf", import.meta.url)),
+    bold: () => readFile(new URL("fonts/NotoSans-Bold.ttf", import.meta.url)),
+  },
+});
+
+const controller = createGridController<Order>({
+  label: "Нарачки",
+  locale: "mk",
+  dataSource: orders,
+  columns: [
+    { field: "customer", label: "Купувач" },
+    { field: "region", label: "Град" },
+    { field: "amount", label: "Износ", type: "number" },
+  ],
+  getRowId: (order) => String(order.id),
+  defaultGroupBy: [{ columnId: "region" }],
+  aggregates: [{ columnId: "amount", fn: "sum" }],
+});
+
+const file = await exportFile(
+  {
+    view: controller.getView(),
+    state: controller.getState(),
+    options: controller.getOptions(),
+    messages: defaultMessages,
+  },
+  writer,
+  { fileName: "orders" },
+  resolveExportWriters([writer]),
+);
+
+if (file === null) throw new Error("There is no writer for this format.");
+await writeFile(file.fileName, file.content);
+```
+
+It writes `orders.pdf`. Give the controller the same columns, grouping and aggregates as the grid's, and the file has what the user sees.
+
+## An HTTP server
+
+Make the writer once, when the server starts: it keeps the fonts it has read for every request after. This one also stops writing when the user goes away or after 30 seconds:
+
+```ts title="server.ts"
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import {
+  createGridController,
+  defaultMessages,
+  exportFile,
+  resolveExportWriters,
+} from "@gridkitjs/core";
+import { pdfWriter } from "@gridkitjs/export-pdf";
+
+interface Order {
+  id: number;
+  customer: string;
+  amount: number;
+}
+
+const orders: Order[] = Array.from({ length: 500 }, (_, index) => ({
+  id: index + 1,
+  customer: `Купувач ${String(index + 1)}`,
+  amount: (index * 37) % 1000,
+}));
+
+const writer = pdfWriter<Order>({
+  fonts: {
+    regular: () =>
+      readFile(new URL("fonts/NotoSans-Regular.ttf", import.meta.url)),
+  },
+});
+const writers = resolveExportWriters([writer]);
+
+async function writeOrders(signal: AbortSignal) {
+  const controller = createGridController<Order>({
+    label: "Нарачки",
+    locale: "mk",
+    dataSource: orders,
+    columns: [
+      { field: "id", label: "Број", type: "number" },
+      { field: "customer", label: "Купувач" },
+      { field: "amount", label: "Износ", type: "number" },
+    ],
+    getRowId: (order) => String(order.id),
+  });
+  const file = await exportFile(
+    {
+      view: controller.getView(),
+      state: controller.getState(),
+      options: controller.getOptions(),
+      messages: defaultMessages,
+    },
+    writer,
+    { fileName: "orders", signal },
+    writers,
+  );
+  if (file === null) throw new Error("There is no writer for this format.");
+  return file;
+}
+
+const server = createServer((_request, response) => {
+  const gone = new AbortController();
+  response.on("close", () => {
+    gone.abort();
+  });
+  writeOrders(AbortSignal.any([gone.signal, AbortSignal.timeout(30_000)])).then(
+    ({ content, fileName, mimeType }) => {
+      response.writeHead(200, {
+        "Content-Type": mimeType,
+        "Content-Disposition": `attachment; filename="${fileName}"`,
+      });
+      response.end(content);
+    },
+    (error: unknown) => {
+      if (gone.signal.aborted) return;
+      console.error(error);
+      response.writeHead(500).end("The export failed.");
+    },
+  );
+});
+
+server.listen(3000);
+```
+
+An export lets the server answer other requests as it goes, but it is work for the processor all the same. Run many large exports in a worker thread or a queue.
+
+## What is different on a server
+
+- **Fonts and images have no address to be relative to.** `"/fonts/NotoSans-Regular.ttf"` works in a page and fails here. Give a function that reads the file, or a whole `https:` address.
+- **The language is the server's** unless you set `locale`: it formats the numbers and dates, and is the language the file says it is in.
+- **The time zone is the server's too**, for dates in cells, the `timestamp` and the page header.
+- **Fake timers stop an export.** In a test that replaces `setImmediate`, as `vi.useFakeTimers()` can, a longer export never ends. Fake only what the test needs.
+
+## See also
+
+- [Fonts](/docs/export-pdf/fonts) for which font files work.
+- [Core export](/docs/core/export#exporting-a-file) for `exportFile` and its options.
+- [Controller](/docs/core/controller) for the state behind the export.

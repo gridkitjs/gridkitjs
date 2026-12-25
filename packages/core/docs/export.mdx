@@ -248,7 +248,7 @@ export const linksWriter: ExportWriter = {
 
 `resolveExportWriters(writers)` returns every writer a grid can export with, keyed by format: CSV and JSON, then `writers` — one with a built-in's format replacing it, as an app command replaces a built-in of the same id.
 
-GridKit ships no PDF writer. The `pdf` format is reserved for one of your own: register an `ExportWriter` with `format: "pdf"` and `export.pdf`, `exportSelection.pdf` and the Export dropdown's PDF items show. Without one, the browser's print dialog saves a PDF of the same table — see [Save as PDF](/docs/react/printing#save-as-pdf), and [PDF in code](/docs/react/export#pdf) for a writer's sketch.
+The PDF writer is `pdfWriter` from [@gridkitjs/export-pdf](/docs/export-pdf), a package of its own too. With it registered, or a writer of your own with `format: "pdf"`, `export.pdf`, `exportSelection.pdf` and the Export dropdown's PDF items show. GridKit ships no font, so for text beyond Western European Latin (Croatian, Polish, Cyrillic, Greek and so on) the app must [supply a `.ttf` file](/docs/export-pdf/fonts). Without a writer, the browser's print dialog saves a PDF of the same table: see [Save as PDF](/docs/react/printing#save-as-pdf).
 
 ## Exporting a file
 
@@ -450,4 +450,5 @@ A grid's `print` option, a `PrintOptions`, says how it prints unless a call says
 
 - [Export in React](/docs/react/export) for the toolbar, the context menu and the options.
 - [@gridkitjs/export-xlsx](/docs/export-xlsx) for the Excel writer.
+- [@gridkitjs/export-pdf](/docs/export-pdf) for the PDF writer.
 - [Commands and menus](/docs/core/commands) for the export commands.

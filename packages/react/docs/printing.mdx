@@ -118,7 +118,17 @@ The heading is `header.gridkit-print-header` holding `h1.gridkit-print-title`, `
 
 ## Save as PDF
 
-GridKit's PDF is the browser's own: print, and choose to save instead of paying for paper. Nothing is downloaded or bundled for it, and because the browser draws the text with the fonts it already has, any script comes out right — Macedonian and Croatian, Greek, CJK — where a library that writes PDFs itself would need a font file embedded first.
+There are two ways to a PDF. This one is the browser's own: print, and choose to save instead of paying for paper. The other is the [PDF writer](/docs/export-pdf), a package that writes the file itself.
+
+| You want                                                          | Use                                |
+| ----------------------------------------------------------------- | ---------------------------------- |
+| No package and no font file                                       | Save as PDF                        |
+| Arabic, Hebrew, Hindi, Thai or any other script                   | Save as PDF                        |
+| A file at a click, with no dialog                                 | The [PDF writer](/docs/export-pdf) |
+| A file in code, to upload or mail, or one written on a server     | The [PDF writer](/docs/export-pdf) |
+| Page numbers, colours, links and images the same in every browser | The [PDF writer](/docs/export-pdf) |
+
+The browser draws a print with the fonts it already has, so any script comes out right with nothing to supply. The PDF writer draws with a font of its own: GridKit ships none, so for anything beyond Western European Latin (Croatian, Polish, Cyrillic, Greek and so on) your app must [supply one](/docs/export-pdf/fonts).
 
 1. Run Print from the toolbar, the context menu or `ref.current.print()`.
 2. In the print dialog, choose "Save as PDF" as the destination: Chrome and Edge list it with the printers; Firefox lists "Save to PDF" (or "Microsoft Print to PDF" on Windows); Safari and macOS offer it in the PDF menu of the dialog.
@@ -145,7 +155,7 @@ The PDF holds what the print holds: the title, subtitle and timestamp above the 
 />
 ```
 
-The grid shows no "Export to PDF" item of its own, because it writes no PDF. An app that must produce the file in code — to upload it, or to save it without a dialog — registers a `pdf` writer, and the Export dropdown and `export.pdf` then pick it up: see [PDF in code](/docs/react/export#pdf).
+"Export to PDF" in the grid's Export dropdown is the PDF writer's: it appears once the app registers one, as [PDF export](/docs/react/export#pdf) shows.
 
 <Callout type="note" title="Browser support">
 
@@ -170,5 +180,6 @@ The button's and the menu item's label and the "Print failed" announcement are m
 ## See also
 
 - [Export](/docs/react/export) for writing the grid to a file.
+- [@gridkitjs/export-pdf](/docs/export-pdf) for a PDF without the print dialog.
 - [Toolbar](/docs/react/toolbar) and [context menu](/docs/react/context-menu) for where Print is offered.
 - [core: Export](/docs/core/export) for the printing options.

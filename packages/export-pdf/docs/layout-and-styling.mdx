@@ -1,0 +1,293 @@
+---
+title: "Layout and styling"
+description: "Set the PDF's paper, column widths, header and footer, colours, conditional cell styles, links and images, all in one options object."
+---
+
+Everything about how the PDF looks is in the options of `pdfWriter`: `page` and `columns` for where things go, `styles` and `cellStyle` for how they look, `cellContent` for links and images. The theme's CSS doesn't reach the file, and no option changes the grid.
+
+The samples on this page have English text. For anything beyond Western European Latin, add the [font your app supplies](/docs/export-pdf/fonts).
+
+## An example
+
+```tsx title="App.tsx"
+import { DataGrid, type ColumnDefinition } from "@gridkitjs/react";
+import { pdfWriter } from "@gridkitjs/export-pdf";
+
+interface Order {
+  id: number;
+  customer: string;
+  region: string;
+  amount: number;
+  notes: string;
+  overdue: boolean;
+}
+
+const orders: Order[] = [
+  {
+    id: 1,
+    customer: "Alpha",
+    region: "West",
+    amount: 1250.5,
+    notes: "Deliver to the back door, before noon if at all possible.",
+    overdue: false,
+  },
+  {
+    id: 2,
+    customer: "Beta",
+    region: "East",
+    amount: -80,
+    notes: "Credit note.",
+    overdue: false,
+  },
+  {
+    id: 3,
+    customer: "Gamma",
+    region: "West",
+    amount: 19.99,
+    notes: "",
+    overdue: true,
+  },
+];
+
+const columns: ColumnDefinition<Order>[] = [
+  { field: "id", label: "No.", type: "number" },
+  { field: "customer", label: "Customer" },
+  { field: "region", label: "Region" },
+  { field: "amount", label: "Amount", type: "number" },
+  { field: "notes", label: "Notes" },
+];
+
+const writers = [
+  pdfWriter<Order>({
+    page: { size: "A4", orientation: "landscape", margin: "15mm" },
+    subtitle: "Internal, not for customers",
+    timestamp: true,
+    columns: {
+      id: { width: 40 },
+      notes: { width: "fill", maxLines: 3 },
+    },
+    styles: {
+      header: { background: "#1f2937", color: "#ffffff" },
+      stripe: "#f8fafc",
+    },
+    cellStyle: ({ column, cell, row }) => {
+      if (row?.overdue) return { background: "#fdecea" };
+      return column.id === "amount" && Number(cell.value) < 0
+        ? { color: "#b00020" }
+        : undefined;
+    },
+  }),
+];
+
+export default function App() {
+  return (
+    <DataGrid
+      label="Orders"
+      columns={columns}
+      dataSource={orders}
+      getRowId={(order) => String(order.id)}
+      defaultGroupBy={[{ columnId: "region" }]}
+      aggregates={[{ columnId: "amount", fn: "sum" }]}
+      toolbar={{ items: ["export"] }}
+      exportWriters={writers}
+    />
+  );
+}
+```
+
+`pdfWriter<Order>` takes the type of your rows, so `row` is typed in `cellStyle` and `cellContent`.
+
+## Lengths and colours
+
+A `PdfLength` is a number of points, 72 to the inch, or a number with its unit: `36`, `"12mm"`, `"1.2cm"`, `"0.5in"`, `"36pt"`. A `PdfColor` is `"#rgb"` or `"#rrggbb"`.
+
+## Page
+
+| Option        | Type                                                                                     | Default                             | Description                                                                    |
+| ------------- | ---------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------ |
+| `size`        | `"A3" \| "A4" \| "A5" \| "Letter" \| "Legal" \| { width: PdfLength; height: PdfLength }` | `"A4"`                              | The paper.                                                                     |
+| `orientation` | `"portrait" \| "landscape"`                                                              | landscape for more than six columns | Which way it is turned. A size of your own stays as you give it.               |
+| `margin`      | `PdfLength \| { top, right, bottom, left }`                                              | `36`                                | The space around the page: one length, or one per side. A side left out is 36. |
+| `fitToWidth`  | `boolean \| "auto"`                                                                      | `"auto"`                            | What happens to a table too wide for the page: see [below](#wide-tables).      |
+
+### Wide tables
+
+Columns first get narrower and wrap their text. When even that isn't enough, `fitToWidth` decides:
+
+- `"auto"` makes the whole table smaller while its text stays at 6 points or more, and splits it across pages past that.
+- `true` always makes it smaller, down to 4 points. Past that, words are broken to fit.
+- `false` always splits it: the first columns on one page, the next on another, then the next rows. Each page repeats the first column, or the columns with `repeat: true`.
+
+## Columns
+
+`columns` sets single columns by their id, which is the column's `id` or else its `field`:
+
+| Option     | Type                                     | Default                       | Description                                                                                                    |
+| ---------- | ---------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `width`    | `PdfLength \| "20%" \| "auto" \| "fill"` | from its width in the grid    | A length, a share of the page, `"auto"` for its longest line, or `"fill"` for the room the others leave.       |
+| `minWidth` | `PdfLength`                              | none                          | The least it gets when the table is too wide.                                                                  |
+| `wrap`     | `boolean`                                | `true` for text, else `false` | Whether long text goes on in more lines. Numbers and dates get a column wide enough for one line.              |
+| `maxLines` | `number`                                 | no limit                      | The most lines a data row has in the column. The rest is left out, ending in `…`. Nothing else ever cuts text. |
+| `repeat`   | `boolean`                                | `true` for the first column   | Whether it is on every page of a table split across pages. Setting it on any column replaces the default.      |
+| `style`    | `PdfCellStyle`                           | none                          | How its cells look.                                                                                            |
+
+An id the grid has no column for fails the export, so a typo doesn't pass unseen. A hidden column's settings do nothing until it is shown.
+
+## Page header and footer
+
+`pageHeader` and `pageFooter` are drawn inside the margins of every page. Each is a text, an object with a text or an image for its `left`, `center` and `right`, or a function that returns one of those for a page:
+
+```ts title="pdf.ts"
+import { pdfWriter } from "@gridkitjs/export-pdf";
+
+export const pdf = pdfWriter({
+  pageHeader: ({ page, title }) =>
+    page === 1 ? undefined : { left: title, right: "Confidential" },
+  pageFooter: ({ page, pageCount, date, locale }) => ({
+    left: date.toLocaleDateString(locale),
+    right: `Page ${String(page)} of ${String(pageCount)}`,
+  }),
+});
+```
+
+| Field       | Type                 | Description                                 |
+| ----------- | -------------------- | ------------------------------------------- |
+| `page`      | `number`             | The page's number, from 1.                  |
+| `pageCount` | `number`             | How many pages there are.                   |
+| `title`     | `string`             | The title on the first page, `""` for none. |
+| `date`      | `Date`               | When the document was made.                 |
+| `locale`    | `string \| string[]` | The grid's `locale`.                        |
+
+The function can be asked more than once for a page, so it must return the same each time: don't count pages in it. `pageFooter: false` leaves out the page number.
+
+## Styles
+
+`styles` sets how the parts of the document look:
+
+| Option                     | Type                        | Default                | Description                                       |
+| -------------------------- | --------------------------- | ---------------------- | ------------------------------------------------- |
+| `cell`                     | `PdfCellStyle`              | 9pt, black, at the top | Every cell.                                       |
+| `header`                   | `PdfCellStyle`              | bold on `#eef1f5`      | The column names.                                 |
+| `data`                     | `PdfCellStyle`              | none                   | The rows of data.                                 |
+| `group`                    | `PdfCellStyle`              | bold on `#f6f7f9`      | Group headers.                                    |
+| `groupSummary`             | `PdfCellStyle`              | bold                   | Group summaries in rows of their own.             |
+| `total`                    | `PdfCellStyle`              | bold on `#eef1f5`      | The grand total.                                  |
+| `stripe`                   | `PdfColor`                  | none                   | A background for every second row of data.        |
+| `borders`                  | `"rows" \| "all" \| "none"` | `"rows"`               | A line under each row, around each cell, or none. |
+| `borderColor`              | `PdfColor`                  | `#d5d9e0`              | Their colour.                                     |
+| `cellPadding`              | `PdfLength \| { x, y }`     | `{ x: 5, y: 3 }`       | The space around a cell's text.                   |
+| `lineHeight`               | `number`                    | `1.3`                  | From one line to the next, times the font size.   |
+| `title`                    | `PdfTextStyle`              | bold, 14pt             | The title.                                        |
+| `subtitle`                 | `PdfTextStyle`              | 10pt, `#666666`        | The subtitle and the timestamp.                   |
+| `pageHeader`, `pageFooter` | `PdfTextStyle`              | 8pt, `#666666`         | The text at the top and the foot of every page.   |
+
+A `PdfTextStyle` has `color`, `bold`, `italic` and `fontSize`, in points. A `PdfCellStyle` has those, and `background`, `align` (`"left"`, `"center"`, `"right"`) and `verticalAlign` (`"top"`, `"middle"`, `"bottom"`).
+
+A cell takes its style field by field, each of these over the one before: `cell`, its column's `style`, `stripe`, its kind of row (`header`, `data`, `group`, `groupSummary`, `total`), then what `cellStyle` returns.
+
+## Styling single cells
+
+`cellStyle` is asked once for every cell but the column names, and returns a style or `undefined`:
+
+| Field      | Type                                             | Description                                                                            |
+| ---------- | ------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `column`   | `ExportColumn`                                   | The cell's column: `column.id`, `column.type` and so on.                               |
+| `cell`     | `ExportCell`                                     | Its `value` and its `text`.                                                            |
+| `rowKind`  | `"data" \| "group" \| "groupSummary" \| "total"` | What kind of row it is in.                                                             |
+| `row`      | `Row \| undefined`                               | Your own row, with the fields the grid doesn't show. `undefined` outside rows of data. |
+| `rowId`    | `string \| undefined`                            | The row's id, for a row of data.                                                       |
+| `rowIndex` | `number`                                         | Which row of the table it is in, from 0, group headers and summaries included.         |
+| `level`    | `number`                                         | How deep a group header or summary is nested, from 0.                                  |
+
+Don't change what it is given, and keep it quick: a large export asks it hundreds of thousands of times. With a `cellStyle`, every [font file](/docs/export-pdf/fonts#loaded-once) you supplied loads.
+
+## Links and images
+
+`cellContent` is asked after `cellStyle`, with the same context, and returns a link or an image to draw in place of the cell's text, or `undefined` to leave the text:
+
+```tsx title="App.tsx" {28-39}
+import { DataGrid, type ColumnDefinition } from "@gridkitjs/react";
+import { pdfWriter } from "@gridkitjs/export-pdf";
+
+interface Product {
+  id: number;
+  name: string;
+  photo: string;
+  url: string;
+}
+
+const products: Product[] = [
+  {
+    id: 1,
+    name: "Desk lamp",
+    photo: "/photos/desk-lamp.jpg",
+    url: "https://example.com/products/1",
+  },
+  { id: 2, name: "Stool", photo: "", url: "https://example.com/products/2" },
+];
+
+const columns: ColumnDefinition<Product>[] = [
+  { field: "photo", label: "Photo" },
+  { field: "name", label: "Name" },
+];
+
+const writers = [
+  pdfWriter<Product>({
+    pageHeader: {
+      right: { kind: "image", source: "/logo.png", height: 24, alt: "" },
+    },
+    cellContent: ({ column, row }) => {
+      if (row === undefined) return undefined;
+      if (column.id === "name") return { kind: "link", href: row.url };
+      return column.id === "photo" && row.photo !== ""
+        ? { kind: "image", source: row.photo, height: 40, alt: row.name }
+        : undefined;
+    },
+  }),
+];
+
+export default function App() {
+  return (
+    <DataGrid
+      label="Products"
+      columns={columns}
+      dataSource={products}
+      getRowId={(product) => String(product.id)}
+      toolbar={{ items: ["export"] }}
+      exportWriters={writers}
+    />
+  );
+}
+```
+
+### Links
+
+| Field  | Type     | Default         | Description                                                              |
+| ------ | -------- | --------------- | ------------------------------------------------------------------------ |
+| `kind` | `"link"` | required        |                                                                          |
+| `href` | `string` | required        | A whole address that starts with `http:`, `https:`, `mailto:` or `tel:`. |
+| `text` | `string` | the cell's text | What it reads.                                                           |
+
+A relative address, or any other kind, is printed as plain text and named in one warning per export: a PDF has no page for `/orders/1` to be relative to. Use `new URL(path, location.origin).href` for your app's own pages. Links are underlined, and blue unless the cell has a colour.
+
+### Images
+
+| Field    | Type            | Default               | Description                                                                            |
+| -------- | --------------- | --------------------- | -------------------------------------------------------------------------------------- |
+| `kind`   | `"image"`       | required              |                                                                                        |
+| `source` | `PdfFileSource` | required              | A JPEG or a non-interlaced PNG: its address, its bytes, or a function that gives them. |
+| `height` | `PdfLength`     | required              | The most height it takes. It keeps its shape.                                          |
+| `width`  | `PdfLength`     | the width of its cell | The most width it takes.                                                               |
+| `alt`    | `string`        | required              | What it shows, for those who have the document read to them; `""` for decoration.      |
+
+- WebP, GIF, SVG and interlaced PNG files fail the export.
+- An image that can't be loaded fails the export too, so return `undefined` for a row that has none.
+- The file holds an image once for every place that has the same source: the same address, or the same object or function. Make a function or an array of bytes once, not anew for each cell.
+- An image is never cut across two pages. One higher than a page is made smaller.
+- A group header can have a link but no image.
+
+## See also
+
+- [Overview](/docs/export-pdf) for every option in one table.
+- [Fonts](/docs/export-pdf/fonts) for the font your app supplies.
+- [Export in React](/docs/react/export#options) for which rows and columns go in.
