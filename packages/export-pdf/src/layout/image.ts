@@ -9,6 +9,8 @@ export interface ImageBox {
   /** The most it takes, in points; all of the width it can have by default. */
   readonly width: number | undefined;
   readonly height: number;
+  /** What it shows, in words, or `""` if it is there for its looks alone. */
+  readonly alt: string;
 }
 
 export interface Size {

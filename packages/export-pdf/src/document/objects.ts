@@ -136,12 +136,19 @@ export function pdfNumbers(values: readonly number[]): PdfValue {
   return pdfArray(values.map((value) => pdfNumber(value)));
 }
 
-/** The entries of a dictionary by key; one that is `undefined` is left out. */
+/**
+ * The entries of a dictionary by key; one that is `undefined` is left out.
+ * Keys are names the format defines, or as plain, and are not escaped.
+ */
 export type PdfEntries = Readonly<Record<string, PdfValue | undefined>>;
 
 export function pdfDictionary(entries: PdfEntries): PdfValue {
-  const written = Object.entries(entries).flatMap(([key, value]) =>
-    value === undefined ? [] : [`${pdfName(key)} ${value}`],
-  );
-  return asValue(`<<${written.join(" ")}>>`);
+  // Built in place: a large table's structure is one for each of its cells.
+  let written = "";
+  for (const key in entries) {
+    const value = entries[key];
+    if (value === undefined) continue;
+    written += `${written === "" ? "" : " "}/${key} ${value}`;
+  }
+  return asValue(`<<${written}>>`);
 }

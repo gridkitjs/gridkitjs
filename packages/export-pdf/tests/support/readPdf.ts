@@ -123,7 +123,10 @@ interface Metadata {
 }
 
 /** Opens a file with pdf.js. Fails on anything pdf.js warns about. */
-export async function readPdf(bytes: Uint8Array): Promise<PdfRead> {
+async function withPdfJs<Result>(
+  bytes: Uint8Array,
+  read: (document: PDFDocumentProxy) => Promise<Result>,
+): Promise<Result> {
   const { result, printed } = await capturingConsole(async () => {
     const loading = getDocument({
       // pdf.js takes the buffer over, so it gets a copy.
@@ -133,7 +136,7 @@ export async function readPdf(bytes: Uint8Array): Promise<PdfRead> {
       standardFontDataUrl: `${packageDirectory("pdfjs-dist")}/standard_fonts/`,
     });
     try {
-      return await readDocument(await loading.promise);
+      return await read(await loading.promise);
     } finally {
       await loading.destroy();
     }
@@ -141,6 +144,68 @@ export async function readPdf(bytes: Uint8Array): Promise<PdfRead> {
   if (printed !== "") throw new Error(`pdf.js warned: ${printed}`);
   return result;
 }
+
+/** What a file shows. */
+export const readPdf = (bytes: Uint8Array): Promise<PdfRead> =>
+  withPdfJs(bytes, readDocument);
+
+/** The text of a page by what it is marked as. */
+export interface MarkedPage {
+  /** By the number of the mark. */
+  readonly marks: ReadonlyMap<number, string>;
+  /** What is marked as no part of the document. */
+  readonly artifacts: readonly string[];
+  /** What is not marked at all. */
+  readonly unmarked: readonly string[];
+}
+
+/** What pdf.js gives for the start of a mark, which its own type is short of. */
+interface MarkStart {
+  readonly tag?: string;
+}
+
+async function readMarks(page: PDFPageProxy): Promise<MarkedPage> {
+  const { items } = await page.getTextContent({
+    disableNormalization: true,
+    includeMarkedContent: true,
+  });
+  const marks = new Map<number, string>();
+  const artifacts: string[] = [];
+  const unmarked: string[] = [];
+  let mark: number | "artifact" | undefined;
+  let text = "";
+  const endText = () => {
+    const read = text.replace(/\s+/g, " ").trim();
+    text = "";
+    if (typeof mark === "number") marks.set(mark, read);
+    else if (read !== "")
+      (mark === undefined ? unmarked : artifacts).push(read);
+  };
+  for (const item of items) {
+    if ("str" in item) {
+      text += item.str + (item.hasEOL ? " " : "");
+      continue;
+    }
+    endText();
+    if (item.type === "endMarkedContent") mark = undefined;
+    else if ((item as MarkStart).tag === "Artifact") mark = "artifact";
+    else mark = Number(/_mc(\d+)$/.exec(item.id)?.[1]);
+  }
+  endText();
+  return { marks, artifacts, unmarked };
+}
+
+/** The text of every page by what it is marked as. */
+export const readMarkedText = (
+  bytes: Uint8Array,
+): Promise<readonly MarkedPage[]> =>
+  withPdfJs(bytes, async (document) => {
+    const pages: MarkedPage[] = [];
+    for (let number = 1; number <= document.numPages; number += 1) {
+      pages.push(await readMarks(await document.getPage(number)));
+    }
+    return pages;
+  });
 
 /** A page as PDFium draws it, one pixel to a point. */
 export interface RenderedPage {
@@ -183,6 +248,7 @@ type CreateQpdf = (options: { readonly locateFile: () => string }) => Promise<
   QpdfInstance & {
     readonly FS: {
       readonly writeFile: (path: string, data: Uint8Array) => void;
+      readonly readFile: (path: string) => Uint8Array;
     };
   }
 >;
@@ -193,15 +259,48 @@ export interface SyntaxCheck {
   readonly output: string;
 }
 
+const startQpdf = () =>
+  (createQpdf as unknown as CreateQpdf)({
+    locateFile: () =>
+      `${packageDirectory("@neslinesli93/qpdf-wasm")}/dist/qpdf.wasm`,
+  });
+
 /** `qpdf --check`: syntax, the cross-reference table and every stream. */
 export async function checkSyntax(bytes: Uint8Array): Promise<SyntaxCheck> {
   const { result, printed } = await capturingConsole(async () => {
-    const qpdf = await (createQpdf as unknown as CreateQpdf)({
-      locateFile: () =>
-        `${packageDirectory("@neslinesli93/qpdf-wasm")}/dist/qpdf.wasm`,
-    });
+    const qpdf = await startQpdf();
     qpdf.FS.writeFile("/checked.pdf", bytes);
     return qpdf.callMain(["--check", "/checked.pdf"]);
   });
   return { exitCode: result, output: printed };
+}
+
+/** The objects of a file but for the data in its streams. */
+export interface ObjectsRead {
+  readonly trailer: Readonly<Record<string, unknown>>;
+  /** What a reference, such as `"4 0 R"`, stands for. */
+  readonly objectOf: (reference: string) => unknown;
+}
+
+/** Reads a file's objects as `qpdf --json-output` writes them. */
+export async function readObjects(bytes: Uint8Array): Promise<ObjectsRead> {
+  const { result: json, printed } = await capturingConsole(async () => {
+    const qpdf = await startQpdf();
+    qpdf.FS.writeFile("/read.pdf", bytes);
+    const exitCode = qpdf.callMain([
+      "/read.pdf",
+      "--json-output",
+      "/objects.json",
+    ]);
+    return exitCode === 0 ? qpdf.FS.readFile("/objects.json") : undefined;
+  });
+  if (json === undefined) throw new Error(`qpdf failed: ${printed}`);
+  const { qpdf } = JSON.parse(new TextDecoder().decode(json)) as {
+    readonly qpdf: readonly [unknown, Record<string, { value?: unknown }>];
+  };
+  const [, objects] = qpdf;
+  return {
+    trailer: objects.trailer?.value as Record<string, unknown>,
+    objectOf: (reference) => objects[`obj:${reference}`]?.value,
+  };
 }

@@ -9,6 +9,7 @@ import {
   lineHeightOf,
   type PlacedLine,
   placeLines,
+  textLines,
   TOP_SHARES,
   wrapText,
 } from "./text";
@@ -27,6 +28,8 @@ export interface CellBox<Style extends CellStyle = CellStyle> {
   readonly column: number;
   /** How many of the page's columns it covers. */
   readonly span: number;
+  /** Whether it is the label of a group. */
+  readonly isLabel: boolean;
   /** From the table's left edge. */
   readonly x: number;
   readonly width: number;
@@ -181,6 +184,7 @@ export function createRowLayout(
       slice,
       column: first.index,
       span,
+      isLabel: true,
       x: first.x,
       width,
       indent: Math.min(
@@ -213,6 +217,7 @@ export function createRowLayout(
           slice,
           column: index,
           span: 1,
+          isLabel: false,
           x,
           width,
           indent: 0,
@@ -263,7 +268,7 @@ export function createRowLayout(
             ? [{ box, lines: [], image: placeImage(image, area, style) }]
             : [{ box, lines: [] }];
         }
-        const lines = linesOf(box, measured, cell);
+        const lines = textLines(box.text, linesOf(box, measured, cell));
         // The parts of a row that is cut are read from the top of each page.
         const room =
           range === undefined

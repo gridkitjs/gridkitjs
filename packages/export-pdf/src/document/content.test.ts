@@ -7,6 +7,7 @@ import {
   type RgbColor,
 } from "./content";
 import { byteString } from "./objects";
+import type { StructureElement } from "./structure";
 
 const BLACK: RgbColor = [0, 0, 0];
 const RED: RgbColor = [1, 0, 0];
@@ -196,6 +197,78 @@ describe("text", () => {
     content.showText(run("b", 0, 0));
 
     expect([...content.finish().fonts]).toEqual([REGULAR]);
+  });
+});
+
+describe("mark", () => {
+  const CELL: StructureElement = { id: 7, type: "TD" };
+  const ofCell = { kind: "element", element: CELL } as const;
+  const LAYOUT = { kind: "artifact", type: "Layout" } as const;
+  const box = { x: 0, y: 0, width: 5, height: 5 };
+  const START = "/TD <</MCID 0>> BDC";
+
+  test("goes around all that is drawn in it", () => {
+    expect(
+      operatorsOf((content) => {
+        content.mark(ofCell, () => {
+          content.showText(run("a", 1, 1));
+          content.showText(run("b", 1, 1));
+        });
+        content.mark(LAYOUT, () => {
+          content.fillRectangle(box, BLACK);
+        });
+      }),
+    ).toEqual([
+      ...["BT", START, "1 1 Td", "/F1 9 Tf", "(a) Tj", "0 0 Td", "(b) Tj"],
+      ...["EMC", "ET"],
+      ...["/Artifact <</Type /Layout>> BDC", "0 0 5 5 re f", "EMC"],
+    ]);
+  });
+
+  test("ends and starts again where a text object does", () => {
+    const content = createPageContent();
+    content.mark(ofCell, () => {
+      content.fillRectangle(box, BLACK);
+      content.showText(run("a", 1, 1));
+      content.fillRectangle(box, BLACK);
+    });
+    const { data, marks } = content.finish();
+
+    expect(String.fromCharCode(...data).split("\n")).toEqual([
+      ...[START, "0 0 5 5 re f", "EMC"],
+      ...["BT", "/TD <</MCID 1>> BDC", "1 1 Td", "/F1 9 Tf", "(a) Tj"],
+      ...["EMC", "ET"],
+      ...["/TD <</MCID 2>> BDC", "0 0 5 5 re f", "EMC"],
+    ]);
+    expect(marks).toEqual([CELL, CELL, CELL]);
+  });
+
+  test("is not there when nothing is drawn", () => {
+    const content = createPageContent();
+    content.mark(ofCell, () => undefined);
+
+    expect(content.finish()).toMatchObject({ data: { length: 0 }, marks: [] });
+  });
+
+  test("is not there in a document without a structure", () => {
+    const content = createPageContent(false);
+    content.mark(ofCell, () => {
+      content.fillRectangle(box, BLACK);
+    });
+    const { data, marks } = content.finish();
+
+    expect(String.fromCharCode(...data)).toBe("0 0 5 5 re f");
+    expect(marks).toEqual([]);
+  });
+
+  test("cannot be in another", () => {
+    const content = createPageContent();
+
+    expect(() => {
+      content.mark(ofCell, () => {
+        content.mark(LAYOUT, () => undefined);
+      });
+    }).toThrow("A mark cannot be within another.");
   });
 });
 

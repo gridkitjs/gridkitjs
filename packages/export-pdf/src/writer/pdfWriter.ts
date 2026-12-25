@@ -86,6 +86,13 @@ export interface PdfWriterOptions<Row = unknown> {
   /** The document's properties: its author, its language and so on. */
   readonly metadata?: PdfMetadata | undefined;
   /**
+   * Whether the file says what its text is: a heading, a column's name, a
+   * cell of a row. Programs that read a document aloud need it, so it is on
+   * unless `false`, which makes a file about a third as large, for tables of
+   * tens of thousands of rows that nobody has read to them.
+   */
+  readonly tagged?: boolean | undefined;
+  /**
    * What to do about a character the font does not have, such as an emoji.
    * `"warn"`, the default, draws a box or a question mark in its place and
    * logs one warning; `"error"` rejects the export. Without `fonts`, a
@@ -132,12 +139,14 @@ export function pdfWriter<Row = unknown>(
     pageHeader: header,
     pageFooter = PAGE_NUMBER,
     metadata = {},
+    tagged = true,
     missingGlyphs = "warn",
     unsupportedText = "error",
   } = options;
   if (typeof timestamp === "object") readDate(timestamp, "timestamp");
   checkMetadata(metadata);
   const footer = pageFooter === false ? undefined : pageFooter;
+  readChoice(true, false)(tagged, "tagged");
   readChoice("warn", "error")(missingGlyphs, "missingGlyphs");
   readChoice("error", "replace")(unsupportedText, "unsupportedText");
   const functions: CellFunctions = {
@@ -170,6 +179,7 @@ export function pdfWriter<Row = unknown>(
         columns,
         styles,
         functions,
+        isTagged: tagged,
         information: informationOf(metadata, title, context, date),
         policy: { missingGlyphs, unsupportedText },
         signal,

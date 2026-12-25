@@ -37,9 +37,15 @@ export interface CellStyle extends TextStyle {
   readonly verticalAlignment: VerticalAlignment;
 }
 
-/** A line in its place: its left end, and the baseline it stands on. */
-export interface PlacedLine {
+/** A line of a text, without the space that was after it. */
+export interface TextLine {
   readonly text: string;
+  /** Whether there was one, and so whether the next line is another word. */
+  readonly endsWord: boolean;
+}
+
+/** A line in its place: its left end, and the baseline it stands on. */
+export interface PlacedLine extends TextLine {
   readonly x: number;
   readonly baseline: number;
 }
@@ -63,6 +69,28 @@ export function wrapText(
   return style.measurer.wrap(text, width / style.fontSize);
 }
 
+/** What says where a line may break: a line has none but a hyphen it shows. */
+const BREAK_MARKS = /[\u00ad\u200b]/g;
+
+/** The lines `text` was wrapped into, with which of them end a word. */
+export function textLines(
+  text: string,
+  lines: readonly string[],
+): readonly TextLine[] {
+  const last = lines.length - 1;
+  if (last === 0) return lines.map((line) => ({ text: line, endsWord: false }));
+  const whole = text.replace(BREAK_MARKS, "");
+  let end = 0;
+  return lines.map((line, index) => {
+    const own = line.replace(BREAK_MARKS, "");
+    end = whole.indexOf(own, end) + own.length;
+    return {
+      text: line,
+      endsWord: index < last && /\s/.test(whole.charAt(end)),
+    };
+  });
+}
+
 /** How much of the room beside a line is to its left. */
 export const LEFT_SHARES: Readonly<Record<ColumnAlignment, number>> = {
   left: 0,
@@ -82,7 +110,7 @@ export const TOP_SHARES: Readonly<Record<VerticalAlignment, number>> = {
  * of its line.
  */
 export function placeLines(
-  lines: readonly string[],
+  lines: readonly TextLine[],
   style: TextStyle,
   alignment: ColumnAlignment,
   box: TextBox,
@@ -91,8 +119,9 @@ export function placeLines(
   const firstBaseline =
     box.top + (height + (style.ascent + style.descent) * style.fontSize) / 2;
   const share = LEFT_SHARES[alignment];
-  return lines.map((text, index) => ({
+  return lines.map(({ text, endsWord }, index) => ({
     text,
+    endsWord,
     x:
       share === 0
         ? box.x

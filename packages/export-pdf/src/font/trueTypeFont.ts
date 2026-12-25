@@ -183,7 +183,8 @@ function rewritten(
   length: number,
   numbers: Readonly<Record<number, number>>,
 ): Uint8Array {
-  const copy = table.slice(0, length).slice();
+  // Not with its own `slice`, which in Node's `Buffer` does not copy.
+  const copy = new Uint8Array(table.slice(0, length));
   const view = new DataView(copy.buffer);
   for (const [offset, value] of Object.entries(numbers)) {
     view.setUint16(Number(offset), value);

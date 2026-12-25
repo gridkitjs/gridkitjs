@@ -25,6 +25,7 @@ import {
   readLength,
   type ReadOption,
   readPositive,
+  readText,
 } from "./optionValues";
 
 /** An image in the place of a cell's text, or in a page's header or footer. */
@@ -40,7 +41,11 @@ export interface PdfImage {
   readonly height: PdfLength;
   /** How wide it is at most: as wide as its cell or its part unless given. */
   readonly width?: PdfLength | undefined;
-  /** What it shows, for readers who cannot see it. */
+  /**
+   * What it shows, for those who have the document read to them, or `""` for
+   * an image they miss nothing without. One in a page's header or footer is
+   * never read, as neither is a page's number.
+   */
   readonly alt: string;
 }
 
@@ -77,7 +82,7 @@ export function createImageRegistry(): ImageRegistry {
 
   return {
     images,
-    add: ({ source, width, height }, place) => {
+    add: ({ source, width, height, alt }, place) => {
       const of = (field: string) =>
         `the ${field} of the image in ${describePlace(place)}`;
       // An address the data lacks may be missing whatever its type says.
@@ -92,6 +97,7 @@ export function createImageRegistry(): ImageRegistry {
         image: numberOf(source, place),
         width: width === undefined ? undefined : readSize(width, of("width")),
         height: readSize(height, of("height")),
+        alt: readText(alt, of("alt")),
       };
     },
   };

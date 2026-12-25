@@ -1,9 +1,11 @@
-import {
-  createPageContent,
-  type FinishedContent,
-  type PageContent,
-  type RgbColor,
+import type {
+  FinishedContent,
+  Marking,
+  PageContent,
+  Rectangle,
+  RgbColor,
 } from "../document/content";
+import type { PdfDocument } from "../document/document";
 import type { HeadingPart } from "../layout/heading";
 import { fitImage, type PlacedImage } from "../layout/image";
 import type { TablePage } from "../layout/paginate";
@@ -14,6 +16,17 @@ import type { ImageLoader } from "./images";
 import { imagesOf, type LaidOutTable } from "./layOutTable";
 import type { DrawnCellStyle, DrawnTextStyle, Look } from "./look";
 import type { PageBox } from "./pageOptions";
+import {
+  createTagger,
+  DECORATION,
+  PAGE_FOOTER,
+  PAGE_HEADER,
+  type RowOnPage,
+  type TaggedCell,
+  type Tagger,
+} from "./tags";
+
+type Cell = PlacedCell<DrawnCellStyle>;
 
 /**
  * Where a part of a page is that was laid out from its own top left corner,
@@ -49,7 +62,9 @@ function drawLines(
       color,
       x: x(line.x),
       y: y(line.baseline),
-      text: typeface.encode(line.text),
+      // The space keeps two words apart for whoever copies the text, or has
+      // it read aloud.
+      text: typeface.encode(line.endsWord ? `${line.text} ` : line.text),
       imitate: typeface.imitate,
     });
   }
@@ -62,21 +77,23 @@ const UNDERLINE_DROP = 0.12;
 /** Makes a link of a cell that is one, with a line under its text. */
 function drawLink(
   content: PageContent,
-  { box, lines }: PlacedCell<DrawnCellStyle>,
+  { cell: { box, lines }, tags }: TaggedCell<Cell>,
   { x, y, scale }: Frame,
 ): void {
-  const { link, style } = box;
+  const { link, style, text } = box;
   if (link === undefined) return;
   const { measurer, fontSize, ascent, descent, color } = style;
   const areas = lines.flatMap((line) => {
     const width = measurer.measure(line.text) * fontSize;
     if (width === 0) return [];
     const under = y(line.baseline + UNDERLINE_DROP * fontSize);
-    content.strokeLine({
-      from: [x(line.x), under],
-      to: [x(line.x + width), under],
-      width: UNDERLINE_WIDTH * fontSize * scale,
-      color,
+    content.mark(DECORATION, () => {
+      content.strokeLine({
+        from: [x(line.x), under],
+        to: [x(line.x + width), under],
+        width: UNDERLINE_WIDTH * fontSize * scale,
+        color,
+      });
     });
     return [
       {
@@ -87,31 +104,43 @@ function drawLink(
       },
     ];
   });
-  if (areas.length > 0) content.addLink({ address: link, areas });
+  if (areas.length === 0) return;
+  content.addLink({
+    address: link,
+    description: text,
+    element: tags.link,
+    areas,
+  });
 }
 
-/** Draws an image as large as its part of the page allows. */
+/**
+ * Draws an image as large as its part of the page allows. `markingFor` says
+ * what it is, by its place on the page.
+ */
 function drawImage(
   content: PageContent,
   placed: PlacedImage,
   { x, y, scale }: Frame,
   images: ImageLoader,
+  markingFor: (place: Rectangle) => Marking,
 ): void {
   const { image, ...pixels } = images.get(placed.image);
   const { x: left, top, width, height } = fitImage(placed, pixels);
-  content.drawImage(image, {
+  const place = {
     x: x(left),
     y: y(top + height),
     width: width * scale,
     height: height * scale,
+  };
+  content.mark(markingFor(place), () => {
+    content.drawImage(image, place);
   });
 }
 
 /** A row, or the part of one, on a page. */
-interface PlacedRow {
+interface PlacedRow extends RowOnPage<Cell> {
   readonly top: number;
   readonly height: number;
-  readonly cells: readonly PlacedCell<DrawnCellStyle>[];
 }
 
 /** Whether two cells have the same background, or both have none. */
@@ -235,69 +264,95 @@ function placeRows(
   { rows, layout }: LaidOutTable,
   { tablePage, slice }: TablePart,
 ): readonly PlacedRow[] {
-  return tablePage.pieces.flatMap(({ row: index, top, height, ranges }) => {
-    const own = rows[index];
-    if (own === undefined) return [];
-    const cells = layout.place(own.row, own, { slice, top, height, ranges });
-    return [{ top, height, cells }];
-  });
+  return tablePage.pieces.flatMap(
+    ({ row, top, height, isRepeated, ranges }) => {
+      const own = rows[row];
+      if (own === undefined) return [];
+      const cells = layout.place(own.row, own, { slice, top, height, ranges });
+      return [{ row, kind: own.row.kind, isRepeated, top, height, cells }];
+    },
+  );
 }
 
-/** The header and the footer of a page, each with its frame and its style. */
+/** The header and the footer of a page, each with how it is drawn. */
 function frameBands({ header, footer }: PageBands, page: PageBox, look: Look) {
   const bodyHeight = page.height - page.margin.top - page.margin.bottom;
   const placed = [
-    { band: header, top: 0, style: look.pageHeader },
+    { band: header, top: 0, style: look.pageHeader, marking: PAGE_HEADER },
     {
       band: footer,
       top: bodyHeight - (footer?.height ?? 0),
       style: look.pageFooter,
+      marking: PAGE_FOOTER,
     },
   ];
-  return placed.flatMap(({ band, top, style }) =>
-    band === undefined ? [] : [{ band, style, frame: frameAt(page, top) }],
+  return placed.flatMap(({ band, top, ...own }) =>
+    band === undefined ? [] : [{ band, frame: frameAt(page, top), ...own }],
   );
+}
+
+/** What the pages of a document are drawn with. */
+export interface Drawing {
+  readonly document: PdfDocument;
+  readonly page: PageBox;
+  readonly look: Look;
+  readonly images: ImageLoader;
 }
 
 /** Shapes come before all text, which makes a page smallest. */
 function drawPage(
-  laidOut: LaidOutTable,
+  { fit, pages }: LaidOutTable,
   { heading, table, rows, bands }: PageParts,
-  page: PageBox,
-  look: Look,
-  images: ImageLoader,
+  { document, page, look, images }: Drawing,
+  tagger: Tagger,
 ): FinishedContent {
-  const { fit, pages } = laidOut;
-  const content = createPageContent();
+  const content = document.startPage();
+  const columns = table && fit.slices[table.slice];
+
+  // What is on the page is told of in the order it is read, not drawn.
+  const headingLines = (heading?.lines ?? []).map((line) => ({
+    ...line,
+    marking: tagger.heading(line.kind),
+  }));
+  if (table?.slice === 0) tagger.startTablePage(table.tablePage.pieces);
+  const cells = rows.flatMap((row) => tagger.row(row, columns?.columns ?? []));
 
   const frame = frameAt(page, table?.top ?? 0, fit.scale);
-  const columns = table && fit.slices[table.slice];
-  for (const row of rows) fillRow(content, row, frame);
-  drawBorders(content, rows, columns?.width ?? 0, look.borders, frame);
-  for (const { cells } of rows) {
-    for (const cell of cells) {
-      drawLink(content, cell, frame);
-      if (cell.image !== undefined) {
-        drawImage(content, cell.image, frame, images);
-      }
+  content.mark(DECORATION, () => {
+    for (const row of rows) fillRow(content, row, frame);
+    drawBorders(content, rows, columns?.width ?? 0, look.borders, frame);
+  });
+  for (const tagged of cells) {
+    drawLink(content, tagged, frame);
+    const { box, image } = tagged.cell;
+    if (image !== undefined) {
+      drawImage(content, image, frame, images, (place) =>
+        tagger.image(tagged.tags, box.image?.alt ?? "", place),
+      );
     }
   }
   const framedBands = frameBands(bands, page, look);
-  for (const { band, frame: own } of framedBands) {
-    for (const image of band.images) drawImage(content, image, own, images);
+  for (const { band, frame: own, marking } of framedBands) {
+    for (const image of band.images) {
+      drawImage(content, image, own, images, () => marking);
+    }
   }
 
   const headingFrame = frameAt(page, pages.bodyTop);
-  for (const { line, style } of heading?.lines ?? []) {
-    drawLines(content, [line], style, headingFrame);
+  for (const { line, style, marking } of headingLines) {
+    content.mark(marking, () => {
+      drawLines(content, [line], style, headingFrame);
+    });
   }
-  for (const { cells } of rows) {
-    for (const { box, lines } of cells) {
-      drawLines(content, lines, box.style, frame);
-    }
+  for (const { cell, tags } of cells) {
+    content.mark(tags.text, () => {
+      drawLines(content, cell.lines, cell.box.style, frame);
+    });
   }
-  for (const { band, style, frame: own } of framedBands) {
-    drawLines(content, band.lines, style, own);
+  for (const { band, style, frame: own, marking } of framedBands) {
+    content.mark(marking, () => {
+      drawLines(content, band.lines, style, own);
+    });
   }
   return content.finish();
 }
@@ -334,17 +389,18 @@ function imagesIn(rows: readonly PlacedRow[]): readonly number[] {
  */
 export async function* drawPages(
   laidOut: LaidOutTable,
-  page: PageBox,
-  look: Look,
-  images: ImageLoader,
+  drawing: Drawing,
 ): AsyncGenerator<FinishedContent, void> {
+  const tagger = createTagger(drawing.document.structure, {
+    hasNames: laidOut.rows[0]?.row.kind === "header",
+  });
   let index = 0;
   for (const parts of partsOf(laidOut)) {
     const { table } = parts;
     const rows = table === undefined ? [] : placeRows(laidOut, table);
     const bands = laidOut.pages.bands[index] ?? {};
-    await images.load([...imagesOf(bands), ...imagesIn(rows)]);
-    yield drawPage(laidOut, { ...parts, rows, bands }, page, look, images);
+    await drawing.images.load([...imagesOf(bands), ...imagesIn(rows)]);
+    yield drawPage(laidOut, { ...parts, rows, bands }, drawing, tagger);
     index += 1;
   }
 }
